@@ -64,7 +64,7 @@ export function CtaScene({ emplacement, compact = false }: { emplacement: string
       >
         {CTA_PRINCIPAL}
       </a>
-      <p className="mt-2 text-[11px] leading-5 text-slate-400">{REASSURANCE}</p>
+      <p className="mt-2 text-[11px] leading-5 text-gris-400">{REASSURANCE}</p>
     </div>
   );
 }
@@ -253,7 +253,7 @@ export function EcranProduit({
       <div className="flex items-center gap-2 border-b border-white/8 px-3 py-2">
         <span className="h-1.5 w-1.5 rounded-full" style={{ background: PALETTE.magenta }} aria-hidden="true" />
         <span className="h-1.5 w-1.5 rounded-full bg-white/20" aria-hidden="true" />
-        <span className="ml-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+        <span className="ml-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-gris-500">
           {titreEcran}
         </span>
       </div>
@@ -288,7 +288,7 @@ export function CartesQuiSurgissent({ cartes, teinte }: { cartes: Array<{ titre:
             }}
           >
             <p className="text-[12px] font-semibold text-white">{carte.titre}</p>
-            <p className="mt-1 text-[11px] leading-5 text-slate-400">{carte.texte}</p>
+            <p className="mt-1 text-[11px] leading-5 text-gris-400">{carte.texte}</p>
           </div>
         );
       })}

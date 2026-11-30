@@ -64,7 +64,7 @@ export default function AuthCallback() {
     <div className="grid min-h-screen place-items-center px-4">
       <Card className="w-full max-w-sm p-8 text-center">
         <LoadingState label="Connexion en cours…" />
-        <p className="mt-2 text-xs text-slate-500">Vous serez redirigé automatiquement.</p>
+        <p className="mt-2 text-xs text-gris-500">Vous serez redirigé automatiquement.</p>
         <Link to="/connexion" className="mt-4 inline-block text-xs text-brand-300">Aller à la connexion</Link>
       </Card>
     </div>

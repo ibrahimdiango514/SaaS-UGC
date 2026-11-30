@@ -8,7 +8,7 @@ export default function NotFound() {
       <div>
         <p className="text-7xl font-black text-white/10">404</p>
         <h1 className="mt-2 text-2xl font-bold text-white">Page introuvable</h1>
-        <p className="mt-2 text-sm text-slate-400">La page demandée n’existe pas ou a été déplacée.</p>
+        <p className="mt-2 text-sm text-gris-400">La page demandée n’existe pas ou a été déplacée.</p>
         <Link to="/" className="btn btn-primary btn-md mt-6"><ArrowLeft size={15} /> Retour à l’accueil</Link>
         <div className="mt-3"><Button variant="ghost" size="sm" onClick={() => window.history.back()}>Revenir en arrière</Button></div>
       </div>

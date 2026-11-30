@@ -171,8 +171,8 @@ export default function Layout() {
       data-vy-scope={scope === 'admin' ? 'admin' : scope}
     >
       {/* Desktop sidebar — masquée sur le canvas immersif du Studio. */}
-      <aside className={cn('relative sticky top-0 hidden h-screen w-[252px] shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-[#070c13]/95 px-3 py-5 backdrop-blur-2xl lg:flex', (isHub || isGrowthOs || isAgentSpace) && 'lg:hidden')}>
-        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-cyan-400/[0.10] blur-[80px]" />
+      <aside className={cn('relative sticky top-0 hidden h-screen w-[252px] shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-[#070310]/95 px-3 py-5 backdrop-blur-2xl lg:flex', (isHub || isGrowthOs || isAgentSpace) && 'lg:hidden')}>
+        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-brand-400/[0.10] blur-[80px]" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-violet-500/[0.10] blur-[80px]" />
         {/* Liseré d'identité : cyan en Studio, violet en SORAHNEX Grow. */}
         {!isHub && (
@@ -180,7 +180,7 @@ export default function Layout() {
             aria-hidden="true"
             className={cn(
               'pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-gradient-to-b from-transparent to-transparent',
-              isBusiness ? 'via-violet-400/70' : 'via-cyan-400/70',
+              isBusiness ? 'via-violet-400/70' : 'via-brand-400/70',
             )}
           />
         )}
@@ -206,22 +206,22 @@ export default function Layout() {
             <WorkspaceNav scope={isBusiness ? 'business' : 'studio'} />
           </div>
         )}
-        {!isAdmin && !isBusiness && !isHub && <div className="relative mt-4 overflow-hidden rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-cyan-400/[0.10] via-panel/70 to-violet-500/[0.05] p-3.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-cyan-100"><Coins size={14} /> Crédits Studio UGC</div>
+        {!isAdmin && !isBusiness && !isHub && <div className="relative mt-4 overflow-hidden rounded-2xl border border-brand-300/15 bg-gradient-to-br from-brand-400/[0.10] via-panel/70 to-violet-500/[0.05] p-3.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-brand-100"><Coins size={14} /> Crédits Studio UGC</div>
           <p className="mt-1 text-2xl font-bold tracking-tight text-white">{quota?.credits ?? 0}</p>
           <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-violet-400 transition-all duration-700"
+              className="h-full rounded-full bg-gradient-to-r from-brand-300 to-violet-400 transition-all duration-700"
               style={{ width: `${Math.min(100, Math.max(2, ((quota?.usage?.video ?? 0) / Math.max(1, quota?.plan?.max_videos_per_month ?? 1)) * 100))}%` }}
             />
           </div>
-          <p className="mt-1.5 text-[11px] text-slate-400">{quota?.plan?.display_name ?? 'Formule'} · {quota?.usage?.video ?? 0}/{quota?.plan?.max_videos_per_month ?? 0} vidéos ce mois</p>
+          <p className="mt-1.5 text-[11px] text-gris-400">{quota?.plan?.display_name ?? 'Formule'} · {quota?.usage?.video ?? 0}/{quota?.plan?.max_videos_per_month ?? 0} vidéos ce mois</p>
           <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => navigate('/app/abonnement')}>Gérer le Studio</Button>
         </div>}
         {!isAdmin && isBusiness && (
-          <div className="relative mt-4 overflow-hidden rounded-2xl border border-violet-300/15 bg-gradient-to-br from-violet-400/[0.10] via-panel/70 to-cyan-400/[0.04] p-3.5">
+          <div className="relative mt-4 overflow-hidden rounded-2xl border border-violet-300/15 bg-gradient-to-br from-violet-400/[0.10] via-panel/70 to-brand-400/[0.04] p-3.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-violet-100"><Brain size={14} /> Espace SORAHNEX Grow</div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">Données métier isolées. Aucun accès aux crédits ni aux fichiers Studio.</p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-gris-400">Données métier isolées. Aucun accès aux crédits ni aux fichiers Studio.</p>
             <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => navigate('/app/business/modules')}>Ouvrir les modules métier</Button>
           </div>
         )}
@@ -229,15 +229,15 @@ export default function Layout() {
 
       {/* Main column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className={cn('sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-white/[0.06] bg-[#05080e]/80 px-4 backdrop-blur-2xl sm:px-6')}>
+        <header className={cn('sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-white/[0.06] bg-[#050208]/80 px-4 backdrop-blur-2xl sm:px-6')}>
           <button className="btn btn-ghost btn-icon lg:hidden" onClick={() => setDrawerOpen(true)} aria-label="Ouvrir le menu"><Menu size={20} /></button>
           <div className="lg:hidden"><Logo compact to={isAdmin ? '/admin' : '/app'} /></div>
 
           {!isAdmin && !isBusiness && !isHub && <form className="hidden max-w-md flex-1 items-center gap-2 rounded-xl border border-line bg-white/[0.025] px-3 py-2 md:flex"
             onSubmit={(e) => { e.preventDefault(); navigate(`/app/projets?q=${encodeURIComponent(search)}`); }}>
-            <Search size={16} className="text-slate-500" />
+            <Search size={16} className="text-gris-500" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un projet…"
-              className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500" />
+              className="w-full bg-transparent text-sm text-white outline-none placeholder:text-gris-500" />
           </form>}
 
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
@@ -263,14 +263,14 @@ export default function Layout() {
                     <button onClick={() => void onMarkAll()} disabled={markingAllNotifications || markingNotificationId !== null || unread === 0} className="flex items-center gap-1 text-xs text-brand-300 hover:text-brand-200 disabled:cursor-not-allowed disabled:opacity-50"><CheckCheck size={14} /> Tout lire</button>
                   </div>
                   <div className="max-h-[360px] overflow-y-auto">
-                    {notificationsLoading && <p className="px-4 py-8 text-center text-sm text-slate-400" role="status">Chargement des notifications…</p>}
+                    {notificationsLoading && <p className="px-4 py-8 text-center text-sm text-gris-400" role="status">Chargement des notifications…</p>}
                     {!notificationsLoading && notificationsError && (
                       <div className="space-y-3 px-4 py-6 text-center" role="alert">
                         <p className="text-sm text-rose-200">{notificationsError}</p>
                         <button type="button" onClick={() => void loadNotifications(true)} className="text-xs text-brand-300 underline">Réessayer</button>
                       </div>
                     )}
-                    {!notificationsLoading && !notificationsError && notificationItems.length === 0 && <p className="px-4 py-8 text-center text-sm text-slate-500">Aucune notification.</p>}
+                    {!notificationsLoading && !notificationsError && notificationItems.length === 0 && <p className="px-4 py-8 text-center text-sm text-gris-500">Aucune notification.</p>}
                     {!notificationsLoading && !notificationsError && notificationItems.map((n) => (
                       <button key={n.id} onClick={() => { void onMarkRead(n); if (n.href) navigate(n.href); }} disabled={markingAllNotifications || markingNotificationId !== null}
                         className={cn('block w-full border-b border-white/[0.06] px-4 py-3 text-left hover:bg-white/5', !n.read_at && 'bg-brand-500/5')}>
@@ -278,8 +278,8 @@ export default function Layout() {
                           {!n.read_at && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-400" />}
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-medium text-white">{n.title}</p>
-                            <p className="mt-0.5 text-xs text-slate-400">{truncate(n.body, 110)}</p>
-                            <p className="mt-1 text-[11px] text-slate-600">{relativeDate(n.created_at)}</p>
+                            <p className="mt-0.5 text-xs text-gris-400">{truncate(n.body, 110)}</p>
+                            <p className="mt-1 text-[11px] text-gris-600">{relativeDate(n.created_at)}</p>
                           </div>
                         </div>
                       </button>
@@ -293,22 +293,22 @@ export default function Layout() {
               <button onClick={() => { setUserOpen((v) => !v); setNotifOpen(false); }} className="flex items-center gap-2 rounded-xl border border-line bg-white/[0.04] px-2 py-1.5">
                 <span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-brand-400 to-brand-700 text-xs font-bold text-white">{initials(displayName, user?.email)}</span>
                 <span className="hidden max-w-[130px] truncate text-sm font-medium text-white sm:block">{displayName}</span>
-                <ChevronDown size={14} className="hidden text-slate-400 sm:block" />
+                <ChevronDown size={14} className="hidden text-gris-400 sm:block" />
               </button>
               {userOpen && (
                 <div className="absolute right-0 top-12 z-40 w-56 rounded-2xl border border-line bg-panel p-2 shadow-2xl">
                   <div className="border-b border-line px-3 py-2">
                     <p className="truncate text-sm font-semibold text-white">{displayName}</p>
-                    <p className="truncate text-xs text-slate-500">{user?.email}</p>
+                    <p className="truncate text-xs text-gris-500">{user?.email}</p>
                     {isAdmin && <Badge tone="info" >Administrateur</Badge>}
                   </div>
                   {isAdmin
-                    ? <button onClick={() => navigate('/admin')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5"><Shield size={15} /> Console d’administration</button>
+                    ? <button onClick={() => navigate('/admin')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><Shield size={15} /> Console d’administration</button>
                     : <>
-                      <button onClick={() => navigate('/app/parametres')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5"><Settings size={15} /> Paramètres</button>
-                      {!isBusiness && <button onClick={() => navigate('/app/abonnement')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5"><CreditCard size={15} /> Abonnement Studio</button>}
-                      {isBusiness && <button onClick={() => navigate('/app/business/abonnement')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5"><CreditCard size={15} /> Formules SORAHNEX Grow</button>}
-                      {!isHub && <button onClick={() => navigate('/app')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-white/5"><ArrowLeftRight size={15} /> Tous les espaces</button>}
+                      <button onClick={() => navigate('/app/parametres')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><Settings size={15} /> Paramètres</button>
+                      {!isBusiness && <button onClick={() => navigate('/app/abonnement')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><CreditCard size={15} /> Abonnement Studio</button>}
+                      {isBusiness && <button onClick={() => navigate('/app/business/abonnement')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><CreditCard size={15} /> Formules SORAHNEX Grow</button>}
+                      {!isHub && <button onClick={() => navigate('/app')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><ArrowLeftRight size={15} /> Tous les espaces</button>}
                     </>}
                   <button onClick={() => void onLogout()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-300 hover:bg-rose-500/10"><LogOut size={15} /> Déconnexion</button>
                 </div>
@@ -318,7 +318,7 @@ export default function Layout() {
         </header>
 
         <main className={cn('relative flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-10 lg:pt-8')}>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(34,211,238,0.07),transparent_70%)]" />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(139,43,255,0.07),transparent_70%)]" />
           <div className="relative mx-auto w-full max-w-[1400px]"><Outlet /></div>
         </main>
       </div>
@@ -331,8 +331,8 @@ export default function Layout() {
             {!isAdmin && (
               <div className="mb-3 space-y-2" onClick={() => setDrawerOpen(false)}>
                 <SpaceSwitcher scope={scope} />
-                <Link to="/app" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-semibold text-slate-300">
-                  <ArrowLeftRight size={14} className="text-slate-400" /> Tous les espaces
+                <Link to="/app" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-semibold text-gris-300">
+                  <ArrowLeftRight size={14} className="text-gris-400" /> Tous les espaces
                 </Link>
               </div>
             )}
@@ -354,8 +354,8 @@ export default function Layout() {
               />
               </>
             )}
-            {!isAdmin && !isBusiness && !isHub && <div className="mt-6 rounded-2xl border border-cyan-300/15 bg-cyan-400/[0.06] p-3 text-sm">
-              <p className="text-xs text-slate-400">Crédits Studio UGC</p>
+            {!isAdmin && !isBusiness && !isHub && <div className="mt-6 rounded-2xl border border-brand-300/15 bg-brand-400/[0.06] p-3 text-sm">
+              <p className="text-xs text-gris-400">Crédits Studio UGC</p>
               <p className="text-xl font-bold text-white">{quota?.credits ?? 0}</p>
             </div>}
           </div>
@@ -365,7 +365,7 @@ export default function Layout() {
       {/* Mobile bottom nav */}
       {/* Sur tablette, le Growth OS affiche déjà sa barre latérale : garder la
           barre basse donnerait deux navigations identiques à l'écran. */}
-      <nav className={cn('safe-bottom fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-white/[0.07] bg-[#070c13]/95 px-1 pt-2 backdrop-blur-2xl', (isHub || isAgentSpace) ? 'hidden' : isGrowthOs ? 'md:hidden' : 'lg:hidden')}>
+      <nav className={cn('safe-bottom fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-white/[0.07] bg-[#070310]/95 px-1 pt-2 backdrop-blur-2xl', (isHub || isAgentSpace) ? 'hidden' : isGrowthOs ? 'md:hidden' : 'lg:hidden')}>
         {mobileNav.map((item) => {
           const itemClass =
             'flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1 text-[10px] font-medium transition';
@@ -375,7 +375,7 @@ export default function Layout() {
             return (
               <button key={item.label} type="button" onClick={() => setDrawerOpen(true)}
                 aria-label="Plus d’options" aria-expanded={drawerOpen}
-                className={cn(itemClass, 'text-slate-500')}>
+                className={cn(itemClass, 'text-gris-500')}>
                 <item.icon size={19} /> <span className="truncate">{item.label}</span>
               </button>
             );
@@ -384,7 +384,7 @@ export default function Layout() {
           return (
             <Link key={item.to} to={item.to}
               aria-current={active ? 'page' : undefined}
-              className={cn(itemClass, active ? 'bg-cyan-400/[0.08] text-cyan-200' : 'text-slate-500')}>
+              className={cn(itemClass, active ? 'bg-brand-400/[0.08] text-brand-200' : 'text-gris-500')}>
               <item.icon size={19} /> <span className="truncate">{item.label.split(' ')[0]}</span>
             </Link>
           );

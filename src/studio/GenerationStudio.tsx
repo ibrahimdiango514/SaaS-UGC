@@ -795,23 +795,23 @@ export default function GenerationStudio() {
         <div className="mx-auto mt-3 grid max-w-[1400px] gap-4 px-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <details className="studio-sheet p-4 sm:p-5" open={false}>
             <summary className="cursor-pointer list-none">
-              <span className="text-[10px] uppercase tracking-[0.18em] text-cyan-300">Plan de production · {plan.source === 'ai' ? 'IA validée' : 'préparé à partir de votre brief'}</span>
+              <span className="text-[10px] uppercase tracking-[0.18em] text-brand-300">Plan de production · {plan.source === 'ai' ? 'IA validée' : 'préparé à partir de votre brief'}</span>
               <span className="mt-1 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-lg font-semibold text-white">{plan.product || 'Votre publicité UGC'}</span>
-                <span className="rounded-lg border border-cyan-400/25 bg-cyan-400/[0.07] px-2.5 py-1 text-[11px] text-cyan-200">{plan.scenes.length} scènes · {plan.totalDuration.toFixed(0)} s · {plan.ratio}</span>
+                <span className="rounded-lg border border-brand-400/25 bg-brand-400/[0.07] px-2.5 py-1 text-[11px] text-brand-200">{plan.scenes.length} scènes · {plan.totalDuration.toFixed(0)} s · {plan.ratio}</span>
               </span>
-              <span className="mt-1 block max-w-xl text-xs leading-relaxed text-slate-400 line-clamp-2">{form.prompt}</span>
-              <span className="mt-2 inline-block text-[10px] text-slate-500">Voir / masquer le détail des scènes</span>
+              <span className="mt-1 block max-w-xl text-xs leading-relaxed text-gris-400 line-clamp-2">{form.prompt}</span>
+              <span className="mt-2 inline-block text-[10px] text-gris-500">Voir / masquer le détail des scènes</span>
             </summary>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {plan.scenes.map((s, i) => (
                 <div key={`${s.role}-${i}`} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-white">{i + 1}. {s.label}</span>
-                    <span className="text-[10px] text-cyan-300">{s.durationSeconds} s</span>
+                    <span className="text-[10px] text-brand-300">{s.durationSeconds} s</span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-slate-400">{s.visualPrompt}</p>
-                  {s.subtitle && <p className="mt-1.5 text-[10px] italic text-slate-500">« {s.subtitle} »</p>}
+                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-gris-400">{s.visualPrompt}</p>
+                  {s.subtitle && <p className="mt-1.5 text-[10px] italic text-gris-500">« {s.subtitle} »</p>}
                 </div>
               ))}
             </div>
@@ -827,21 +827,21 @@ export default function GenerationStudio() {
             </div>
           </details>
           <details className="space-y-3" open={false}>
-            <summary className="mb-2 cursor-pointer list-none text-[11px] font-medium text-slate-500 transition hover:text-slate-300">
+            <summary className="mb-2 cursor-pointer list-none text-[11px] font-medium text-gris-500 transition hover:text-gris-300">
               Devis détaillé, paramètres réels et devis fournisseur
             </summary>
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4">
               <p className="text-[11px] font-semibold text-white">Devis serveur</p>
               <div className="mt-3 space-y-2 text-[11px]">
-                <div className="flex justify-between gap-2"><span className="text-slate-500">Qualité</span><span className="text-white">{QUALITY_TIERS.find((q) => q.id === form.quality)?.label}</span></div>
-                <div className="flex justify-between gap-2"><span className="text-slate-500">Modèle</span><span className="text-right text-white">{model ? (MODE_LABELS[modeFromModel(model)] ?? 'Vidéo') : '—'}</span></div>
-                <div className="flex justify-between gap-2"><span className="text-slate-500">Type de création</span><span className="text-right text-white">Vidéo SORAHNEX</span></div>
-                <div className="flex justify-between gap-2"><span className="text-slate-500">Coût en crédits</span><span className="font-bold text-cyan-300">{cost ?? '…'}</span></div>
-                <div className="flex justify-between gap-2"><span className="text-slate-500">Solde après réservation</span><span className="text-white">{summary.remaining ?? '—'}</span></div>
+                <div className="flex justify-between gap-2"><span className="text-gris-500">Qualité</span><span className="text-white">{QUALITY_TIERS.find((q) => q.id === form.quality)?.label}</span></div>
+                <div className="flex justify-between gap-2"><span className="text-gris-500">Modèle</span><span className="text-right text-white">{model ? (MODE_LABELS[modeFromModel(model)] ?? 'Vidéo') : '—'}</span></div>
+                <div className="flex justify-between gap-2"><span className="text-gris-500">Type de création</span><span className="text-right text-white">Vidéo SORAHNEX</span></div>
+                <div className="flex justify-between gap-2"><span className="text-gris-500">Coût en crédits</span><span className="font-bold text-brand-300">{cost ?? '…'}</span></div>
+                <div className="flex justify-between gap-2"><span className="text-gris-500">Solde après réservation</span><span className="text-white">{summary.remaining ?? '—'}</span></div>
               </div>
               {estimate?.pricing_error && <p className="mt-2 text-[10px] text-amber-200">{estimate.pricing_error}</p>}
               {summary.quoteToConfirm && <p data-testid="studio-quote-warning" className="mt-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.05] px-2 py-1.5 text-[10px] font-semibold leading-relaxed text-amber-200">Coût en crédits à confirmer : génération bloquée.</p>}
-              <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-slate-500"><Info size={11} className="mt-0.5 shrink-0" /> Le coût est vérifié avant réservation. Les crédits sont débités uniquement après réussite et restitués en cas d’échec.</p>
+              <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-gris-500"><Info size={11} className="mt-0.5 shrink-0" /> Le coût est vérifié avant réservation. Les crédits sont débités uniquement après réussite et restitués en cas d’échec.</p>
             </div>
             <ProviderQuotePanel
               quote={providerQuote}
@@ -849,13 +849,13 @@ export default function GenerationStudio() {
               error={providerQuoteError}
               onRefresh={() => { void refreshProviderQuote(); }}
             />
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4">
               <p className="text-[11px] font-semibold text-white">Paramètres réellement envoyés</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {Object.entries(compatible).map(([k, v]) => <span key={k} className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[10px] text-slate-300">{paramLabel(k)} : {String(v)}</span>)}
-                {Object.keys(compatible).length === 0 && <span className="text-[11px] text-slate-500">Prompt uniquement.</span>}
+                {Object.entries(compatible).map(([k, v]) => <span key={k} className="rounded-lg border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[10px] text-gris-300">{paramLabel(k)} : {String(v)}</span>)}
+                {Object.keys(compatible).length === 0 && <span className="text-[11px] text-gris-500">Prompt uniquement.</span>}
               </div>
-              <p className="mt-2 text-[10px] text-slate-600">Les options affichées correspondent aux paramètres disponibles pour ce modèle.</p>
+              <p className="mt-2 text-[10px] text-gris-600">Les options affichées correspondent aux paramètres disponibles pour ce modèle.</p>
             </div>
           </details>
         </div>
@@ -928,9 +928,9 @@ export default function GenerationStudio() {
         <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Ex. Campagne Sérum Éclat" className="studio-input" />
       </Modal>
 
-      <footer className="mx-auto mt-2 flex w-full max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-[10px] text-slate-600 sm:px-6">
+      <footer className="mx-auto mt-2 flex w-full max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-[10px] text-gris-600 sm:px-6">
         <span className="inline-flex items-center gap-1"><Clapperboard size={11} /> Crédits Studio uniquement</span>
-        <Link to="/app/historique" className="inline-flex items-center gap-1 text-cyan-400/70 hover:text-cyan-300">Historique <ArrowRight size={10} /></Link>
+        <Link to="/app/historique" className="inline-flex items-center gap-1 text-brand-400/70 hover:text-brand-300">Historique <ArrowRight size={10} /></Link>
         {businessContinuityState && (
           <Link to="/app/business" state={businessContinuityState} className="inline-flex items-center gap-1 text-violet-300/70 hover:text-violet-200">
             Poursuivre dans SORAHNEX Grow <ArrowRight size={10} />

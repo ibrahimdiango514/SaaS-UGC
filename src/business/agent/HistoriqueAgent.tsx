@@ -111,7 +111,7 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
               {label}
             </Button>
           ))}
-          {annulables > 0 && <span className="self-center text-[10px] text-slate-400">{annulables} annulable(s)</span>}
+          {annulables > 0 && <span className="self-center text-[10px] text-gris-400">{annulables} annulable(s)</span>}
         </div>
       )}
 
@@ -130,13 +130,13 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-[12.5px] font-semibold text-white">{entree.resume || 'Action sans libellé'}</p>
-                  <p className="mt-0.5 text-[10.5px] text-slate-500">
+                  <p className="mt-0.5 text-[10.5px] text-gris-500">
                     {formatDate(entree.horodatage)} · {entree.decidePar === 'regle' ? `règle ${entree.regleId ?? ''}` : 'vous'}
                   </p>
                 </div>
                 <Badge tone={TON_STATUT[entree.statut]}>{LIBELLE_STATUT[entree.statut]}</Badge>
               </div>
-              {entree.resultat && <p className="mt-1 text-[10.5px] text-slate-400">{entree.resultat}</p>}
+              {entree.resultat && <p className="mt-1 text-[10.5px] text-gris-400">{entree.resultat}</p>}
               {peutAnnuler(entree) && (
                 <div className="mt-1.5">
                   <Button
@@ -156,7 +156,7 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
       )}
 
       {entrees.length > 0 && (
-        <p className={cn('mt-2 text-[10px] text-slate-500')}>
+        <p className={cn('mt-2 text-[10px] text-gris-500')}>
           L’annulation retire la donnée écrite mais conserve la ligne d’historique : vous pouvez toujours savoir ce qui a été fait, et quand.
         </p>
       )}

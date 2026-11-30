@@ -120,7 +120,7 @@ export function MoteurIaDiagnostic({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Moteur IA</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gris-500">Moteur IA</p>
           <div className="mt-1.5 flex items-start gap-2">
             <Icone
               size={16}
@@ -134,7 +134,7 @@ export function MoteurIaDiagnostic({
                   : (diagnostic?.message ?? 'État inconnu : la sonde n’a pas répondu.')}
               </p>
               {diagnostic && !diagnostic.pret ? (
-                <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400" data-testid="moteur-ia-action">
+                <p className="mt-1 text-[11.5px] leading-relaxed text-gris-400" data-testid="moteur-ia-action">
                   {diagnostic.action}
                 </p>
               ) : null}
@@ -154,7 +154,7 @@ export function MoteurIaDiagnostic({
               type="button"
               onClick={() => void relancer()}
               disabled={relance || chargement}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-medium text-slate-200 disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-medium text-gris-200 disabled:opacity-50"
             >
               <RefreshCw size={13} className={relance ? 'animate-spin' : undefined} aria-hidden />
               Relancer la sonde
@@ -165,10 +165,10 @@ export function MoteurIaDiagnostic({
 
       {/* Détail d'observation : ce que la sonde a RÉELLEMENT vu. */}
       {fournisseur ? (
-        <dl className="mt-3 grid gap-x-4 gap-y-1 text-[11px] text-slate-400 sm:grid-cols-2" data-testid="moteur-ia-details">
+        <dl className="mt-3 grid gap-x-4 gap-y-1 text-[11px] text-gris-400 sm:grid-cols-2" data-testid="moteur-ia-details">
           <div className="flex justify-between gap-2"><dt>Clé fournisseur</dt><dd className={fournisseur.configured ? 'text-emerald-300' : 'text-rose-300'}>{fournisseur.configured ? 'présente' : 'absente'}</dd></div>
           <div className="flex justify-between gap-2"><dt>Adresse de base</dt><dd className={fournisseur.base_url_configured ? 'text-emerald-300' : 'text-rose-300'}>{formeLisible(fournisseur.base_url_form)}</dd></div>
-          <div className="flex justify-between gap-2"><dt>Fournisseur activé</dt><dd className={fournisseur.enabled === false ? 'text-amber-300' : 'text-slate-200'}>{fournisseur.enabled === false ? 'non' : 'oui'}</dd></div>
+          <div className="flex justify-between gap-2"><dt>Fournisseur activé</dt><dd className={fournisseur.enabled === false ? 'text-amber-300' : 'text-gris-200'}>{fournisseur.enabled === false ? 'non' : 'oui'}</dd></div>
           <div className="flex justify-between gap-2"><dt>Modèles au catalogue</dt><dd>{fournisseur.catalog_models ?? '—'}</dd></div>
           <div className="flex justify-between gap-2"><dt>Modèles validés</dt><dd>{fournisseur.verified_models ?? '—'}</dd></div>
           <div className="flex justify-between gap-2"><dt>Dernier code</dt><dd className="font-mono text-[10.5px]">{fournisseur.error_code ?? '—'}</dd></div>
@@ -217,7 +217,7 @@ function FicheMiseEnService() {
 
   return (
     <div className="mt-4 rounded-lg border border-white/[0.07] bg-black/20 p-3" data-testid="moteur-ia-fiche">
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold text-gris-200">
         <ShieldAlert size={13} className="text-violet-200" aria-hidden />
         Rendre FreeLLMAPI joignable
       </p>
@@ -227,8 +227,8 @@ function FicheMiseEnService() {
             <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-violet-400/15 text-[9px] font-semibold text-violet-200">
               {index + 1}
             </span>
-            <span className="min-w-0 text-slate-400">
-              <span className="font-medium text-slate-200">{etape.titre}</span>
+            <span className="min-w-0 text-gris-400">
+              <span className="font-medium text-gris-200">{etape.titre}</span>
               {' — '}
               {etape.detail}
             </span>

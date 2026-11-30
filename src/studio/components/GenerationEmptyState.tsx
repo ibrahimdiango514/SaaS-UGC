@@ -59,7 +59,7 @@ export function GenerationEmptyState({ onExample, onStart, onSector, selectedSec
               key={card.sector}
               type="button"
               onClick={() => pick(card.sector)}
-              className="group relative h-[74px] w-1/4 max-w-[120px] overflow-hidden rounded-[14px] border border-white/12 bg-[#111] shadow-[0_16px_40px_rgba(0,0,0,0.6)] transition duration-300 hover:z-10 hover:-translate-y-1 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400 sm:h-[118px] sm:rounded-2xl"
+              className="group relative h-[74px] w-1/4 max-w-[120px] overflow-hidden rounded-[14px] border border-white/12 bg-[#111] shadow-[0_16px_40px_rgba(0,0,0,0.6)] transition duration-300 hover:z-10 hover:-translate-y-1 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 sm:h-[118px] sm:rounded-2xl"
               style={{ transform: `rotate(${(index - 1.5) * 3}deg)` }}
               aria-label={`Exemple ${card.label} (image de démonstration)`}
             >
@@ -82,10 +82,10 @@ export function GenerationEmptyState({ onExample, onStart, onSector, selectedSec
         <h1 className="text-[26px] font-black uppercase leading-[1.02] tracking-[-0.02em] text-white sm:text-[46px]">
           Créez votre vidéo
           <br />
-          <span className="text-cyan-300">avec SORAHNEX</span>
+          <span className="text-brand-300">avec SORAHNEX</span>
         </h1>
 
-        <p className="mx-auto mt-2.5 max-w-md text-[12.5px] leading-relaxed text-slate-400 sm:mt-4 sm:text-[14.5px]">
+        <p className="mx-auto mt-2.5 max-w-md text-[12.5px] leading-relaxed text-gris-400 sm:mt-4 sm:text-[14.5px]">
           Décrivez une scène, un produit, un ton — et générez votre publicité.
         </p>
 
@@ -97,8 +97,8 @@ export function GenerationEmptyState({ onExample, onStart, onSector, selectedSec
               onClick={() => pick(chip.sector)}
               className={`rounded-full border px-3.5 py-1.5 text-[11.5px] font-medium transition sm:text-[12.5px] ${
                 selectedSector === chip.sector
-                  ? 'border-cyan-400/55 bg-cyan-400/15 text-white'
-                  : 'border-white/[0.10] bg-white/[0.03] text-slate-300 hover:border-white/25 hover:text-white'
+                  ? 'border-brand-400/55 bg-brand-400/15 text-white'
+                  : 'border-white/[0.10] bg-white/[0.03] text-gris-300 hover:border-white/25 hover:text-white'
               }`}
               aria-pressed={selectedSector === chip.sector}
             >
@@ -108,7 +108,7 @@ export function GenerationEmptyState({ onExample, onStart, onSector, selectedSec
           <button
             type="button"
             onClick={onStart}
-            className="inline-flex items-center gap-1.5 rounded-full border border-transparent px-3 py-1.5 text-[11.5px] font-medium text-cyan-300 transition hover:text-cyan-200 sm:text-[12.5px]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-transparent px-3 py-1.5 text-[11.5px] font-medium text-brand-300 transition hover:text-brand-200 sm:text-[12.5px]"
           >
             <Sparkles size={12} /> Écrire
           </button>

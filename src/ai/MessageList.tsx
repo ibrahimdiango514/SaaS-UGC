@@ -78,7 +78,7 @@ function Avatar({ role }: { role: string }) {
         'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border',
         assistant
           ? 'border-brand-400/30 bg-brand-500/15 text-brand-200'
-          : 'border-line bg-white/[0.06] text-slate-300',
+          : 'border-line bg-white/[0.06] text-gris-300',
       )}
       aria-hidden="true"
     >
@@ -146,14 +146,14 @@ function Bubble({ message, testIdPrefix }: { message: AiMessage; testIdPrefix: s
             <div className="vy-prose" dangerouslySetInnerHTML={{ __html: html }} />
           </div>
         ) : (
-          <div className="vy-bubble-user whitespace-pre-wrap break-words text-[0.925rem] leading-relaxed text-slate-100">
+          <div className="vy-bubble-user whitespace-pre-wrap break-words text-[0.925rem] leading-relaxed text-gris-100">
             {message.content}
           </div>
         )}
 
         <div
           className={cn(
-            'mt-1.5 flex items-center gap-1 px-1 text-[0.7rem] text-slate-500',
+            'mt-1.5 flex items-center gap-1 px-1 text-[0.7rem] text-gris-500',
             !assistant && 'justify-end',
           )}
         >
@@ -181,7 +181,7 @@ function Bubble({ message, testIdPrefix }: { message: AiMessage; testIdPrefix: s
               <button
                 type="button"
                 onClick={() => void copier()}
-                className="ml-1 rounded p-1 text-slate-500 opacity-0 transition hover:bg-white/10 hover:text-white focus:opacity-100 group-hover:opacity-100"
+                className="ml-1 rounded p-1 text-gris-500 opacity-0 transition hover:bg-white/10 hover:text-white focus:opacity-100 group-hover:opacity-100"
                 aria-label={copie ? 'Copié' : 'Copier la réponse'}
                 title={copie ? 'Copié' : 'Copier'}
               >
@@ -191,7 +191,7 @@ function Bubble({ message, testIdPrefix }: { message: AiMessage; testIdPrefix: s
                 <button
                   type="button"
                   onClick={parler}
-                  className="rounded p-1 text-slate-500 opacity-0 transition hover:bg-white/10 hover:text-white focus:opacity-100 group-hover:opacity-100"
+                  className="rounded p-1 text-gris-500 opacity-0 transition hover:bg-white/10 hover:text-white focus:opacity-100 group-hover:opacity-100"
                   aria-label={lecture ? 'Arrêter la lecture' : 'Écouter la réponse'}
                   title={lecture ? 'Arrêter' : 'Écouter (voix du navigateur)'}
                 >
@@ -229,7 +229,7 @@ function statutLibelle(message: AiMessage): string | null {
 
 function statutTonalite(message: AiMessage): string {
   if (message.request_status === 'failed') return 'text-rose-300';
-  if (message.request_status === 'succeeded') return 'text-slate-500';
+  if (message.request_status === 'succeeded') return 'text-gris-500';
   return 'text-amber-300/90';
 }
 

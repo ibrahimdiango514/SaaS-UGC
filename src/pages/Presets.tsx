@@ -96,11 +96,11 @@ export default function Presets() {
                 <h3 className="mt-3 text-sm font-semibold text-white">{p.name}</h3>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                   {[['Durée', `${c.duration_seconds} s`], ['Format', c.aspect_ratio], ['Résolution', c.resolution], ['Style', c.style], ['Vitesse voix', String(c.voice_speed)]].map(([k, v]) => (
-                    <div key={k} className="rounded-lg bg-white/5 px-2.5 py-2"><p className="text-[10px] uppercase text-slate-500">{k}</p><p className="mt-0.5 truncate font-medium text-slate-200">{v}</p></div>
+                    <div key={k} className="rounded-lg bg-white/5 px-2.5 py-2"><p className="text-[10px] uppercase text-gris-500">{k}</p><p className="mt-0.5 truncate font-medium text-gris-200">{v}</p></div>
                   ))}
                 </div>
-                <div className="mt-3 flex items-center gap-2 text-xs text-slate-500"><Badge tone={c.captions ? 'success' : 'neutral'}>{c.captions ? 'Sous-titres activés' : 'Sans sous-titres'}</Badge></div>
-                <p className="mt-3 text-[11px] text-slate-600">{formatDate(p.created_at)}</p>
+                <div className="mt-3 flex items-center gap-2 text-xs text-gris-500"><Badge tone={c.captions ? 'success' : 'neutral'}>{c.captions ? 'Sous-titres activés' : 'Sans sous-titres'}</Badge></div>
+                <p className="mt-3 text-[11px] text-gris-600">{formatDate(p.created_at)}</p>
                 <div className="mt-auto flex gap-1.5 pt-4">
                   {!p.is_default && <Button size="sm" variant="outline" className="flex-1" icon={<Star size={13} />} onClick={() => void onSetDefault(p)}>Défaut</Button>}
                   <Button size="sm" variant="ghost" icon={<Pencil size={13} />} onClick={() => openEdit(p)} title="Modifier" />

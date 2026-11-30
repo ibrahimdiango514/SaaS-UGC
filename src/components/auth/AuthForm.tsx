@@ -58,7 +58,7 @@ export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(function A
             onClick={() => setRevealed((v) => !v)}
             aria-label={revealed ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
             aria-pressed={revealed}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:text-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-gris-500 transition hover:text-white"
           >
             {revealed ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -74,7 +74,7 @@ export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(function A
         <p
           id={messageId}
           role={error ? 'alert' : undefined}
-          className={cn('vy-field-msg', error ? 'text-rose-300' : 'text-slate-500')}
+          className={cn('vy-field-msg', error ? 'text-rose-300' : 'text-gris-500')}
         >
           {error || hint}
         </p>
@@ -87,7 +87,7 @@ export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(function A
 export function AuthNotice({ tone = 'error', children }: { tone?: 'error' | 'info' | 'success'; children: ReactNode }) {
   const tones = {
     error: 'border-rose-400/30 bg-rose-500/[0.09] text-rose-100',
-    info: 'border-cyan-300/25 bg-cyan-400/[0.07] text-cyan-100',
+    info: 'border-brand-300/25 bg-brand-400/[0.07] text-brand-100',
     success: 'border-emerald-400/30 bg-emerald-500/[0.09] text-emerald-100',
   } as const;
   const Icon = tone === 'error' ? AlertCircle : tone === 'success' ? Check : ShieldAlert;
@@ -148,10 +148,10 @@ export function AuthSteps({ labels, current }: { labels: readonly string[]; curr
         ))}
       </div>
       <div className="mt-2 flex items-baseline justify-between gap-3">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gris-400">
           Étape {Math.min(current + 1, labels.length)} sur {labels.length}
         </p>
-        <p className="truncate text-[11px] text-slate-500" aria-live="polite">{labels[current] ?? labels[labels.length - 1]}</p>
+        <p className="truncate text-[11px] text-gris-500" aria-live="polite">{labels[current] ?? labels[labels.length - 1]}</p>
       </div>
     </div>
   );
@@ -173,7 +173,7 @@ export function passwordStrength(value: string): { score: 0 | 1 | 2 | 3 | 4; lab
   const meta = [
     { label: 'Trop court', color: 'bg-rose-400' },
     { label: 'Faible', color: 'bg-amber-400' },
-    { label: 'Correct', color: 'bg-sky-400' },
+    { label: 'Correct', color: 'bg-rose-400' },
     { label: 'Solide', color: 'bg-emerald-400' },
     { label: 'Excellent', color: 'bg-emerald-300' },
   ][clamped];
@@ -191,9 +191,9 @@ export function PasswordMeter({ value, minimum = 8 }: { value: string; minimum?:
           style={{ width: `${Math.max(8, (strength.score / 4) * 100)}%` }}
         />
       </div>
-      <p className="mt-1.5 flex items-center justify-between text-[10.5px] text-slate-500">
+      <p className="mt-1.5 flex items-center justify-between text-[10.5px] text-gris-500">
         <span>{value.length < minimum ? `Encore ${minimum - value.length} caractère(s)` : 'Longueur minimale atteinte'}</span>
-        <span aria-live="polite" className="font-medium text-slate-400">{strength.label}</span>
+        <span aria-live="polite" className="font-medium text-gris-400">{strength.label}</span>
       </p>
     </div>
   );

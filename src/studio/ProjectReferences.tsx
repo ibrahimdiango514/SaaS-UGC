@@ -167,11 +167,11 @@ export function ProjectReferences({
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-medium text-white">Références du projet</h3>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-gris-500">
             Personnages, produits, décors, environnements et vidéos. Conservées avec le projet.
           </p>
         </div>
-        <span className="text-[11px] text-slate-500">
+        <span className="text-[11px] text-gris-500">
           {support.imageField
             ? `${support.imageLimit} image(s) max${support.videoField ? ' · 1 vidéo' : ''}`
             : 'Ce modèle n’accepte aucun média'}
@@ -194,11 +194,11 @@ export function ProjectReferences({
             event.target.value = '';
           }}
         />
-        <label className="flex items-center gap-2 text-[11px] text-slate-400">
+        <label className="flex items-center gap-2 text-[11px] text-gris-400">
           Type
           <select
             aria-label="Type de référence"
-            className="rounded-md border border-white/10 bg-ink px-2 py-1 text-[11px] text-slate-200"
+            className="rounded-md border border-white/10 bg-ink px-2 py-1 text-[11px] text-gris-200"
             value={roleChoisi}
             onChange={(event) => setRoleChoisi(event.target.value as ReferenceRole)}
           >
@@ -211,7 +211,7 @@ export function ProjectReferences({
       </div>
 
       {envoi && (
-        <div className="text-[11px] text-slate-400">
+        <div className="text-[11px] text-gris-400">
           <div className="flex items-center justify-between gap-2">
             <span className="truncate">{envoi.name}</span>
             <span className="tabular-nums">{envoi.percent} %</span>
@@ -236,11 +236,11 @@ export function ProjectReferences({
       )}
 
       {chargement ? (
-        <div className="flex items-center gap-2 text-[11px] text-slate-500">
+        <div className="flex items-center gap-2 text-[11px] text-gris-500">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> Chargement…
         </div>
       ) : fichiers.length === 0 ? (
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-gris-500">
           Aucune référence. Les fichiers ajoutés ici resteront attachés à ce projet.
         </p>
       ) : (
@@ -253,7 +253,7 @@ export function ProjectReferences({
                 key={fichier.id}
                 className={cn(
                   'group relative overflow-hidden rounded-lg border bg-black/30',
-                  statut.ok ? 'border-cyan-400/30' : 'border-white/10 opacity-70',
+                  statut.ok ? 'border-brand-400/30' : 'border-white/10 opacity-70',
                 )}
               >
                 {urls[fichier.id] && fichier.kind === 'image' ? (
@@ -266,12 +266,12 @@ export function ProjectReferences({
                   <video src={urls[fichier.id]} className="h-24 w-full object-cover" muted playsInline />
                 ) : (
                   <div className="flex h-24 w-full items-center justify-center">
-                    <Icone className="h-6 w-6 text-slate-600" aria-hidden />
+                    <Icone className="h-6 w-6 text-gris-600" aria-hidden />
                   </div>
                 )}
 
                 <div className="space-y-1 p-1.5">
-                  <p className="truncate text-[10px] text-slate-300" title={fichier.original_name}>
+                  <p className="truncate text-[10px] text-gris-300" title={fichier.original_name}>
                     {fichier.original_name}
                   </p>
                   <div className="flex items-center justify-between gap-1">
@@ -280,7 +280,7 @@ export function ProjectReferences({
                       <button
                         type="button"
                         aria-label={`Retirer ${fichier.original_name}`}
-                        className="rounded p-0.5 text-slate-500 hover:text-rose-300"
+                        className="rounded p-0.5 text-gris-500 hover:text-rose-300"
                         onClick={() => void retirer(fichier)}
                       >
                         <Trash2 className="h-3 w-3" aria-hidden />

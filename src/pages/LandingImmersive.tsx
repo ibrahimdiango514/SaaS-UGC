@@ -102,7 +102,7 @@ function Navigation() {
         <Link to="/" aria-label="SORAHNEX, accueil">
           <LogoHorizontal size={32} compact />
         </Link>
-        <nav aria-label="Sections de la page" className="ml-6 hidden items-center gap-6 text-[13px] text-slate-300 lg:flex">
+        <nav aria-label="Sections de la page" className="ml-6 hidden items-center gap-6 text-[13px] text-gris-300 lg:flex">
           <a href="#immersion" className="transition hover:text-white">Studio</a>
           <a href="#deux-espaces" className="transition hover:text-white">Les espaces</a>
           <a href="#fonctionnalites" className="transition hover:text-white">Fonctionnalités</a>
@@ -110,7 +110,7 @@ function Navigation() {
           <a href="#faq" className="transition hover:text-white">FAQ</a>
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <Link to="/connexion" className="hidden rounded-lg px-3 py-2 text-[13px] text-slate-300 transition hover:bg-white/[0.06] hover:text-white sm:inline-flex">
+          <Link to="/connexion" className="hidden rounded-lg px-3 py-2 text-[13px] text-gris-300 transition hover:bg-white/[0.06] hover:text-white sm:inline-flex">
             Connexion
           </Link>
           <Link
@@ -148,10 +148,10 @@ function SectionEspaces() {
               <span className="relative inline-grid h-10 w-10 place-items-center rounded-xl border border-white/10" style={{ background: `${teinte}22` }}>
                 <Icone size={18} style={{ color: teinte }} />
               </span>
-              <p className="relative mt-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{eyebrow}</p>
+              <p className="relative mt-4 text-[10px] font-semibold uppercase tracking-[0.16em] text-gris-500">{eyebrow}</p>
               <h3 className="relative mt-1 font-display text-lg font-bold text-white">{titre}</h3>
-              <p className="relative mt-2 text-[13.5px] leading-6 text-slate-400">{texte}</p>
-              <ul className="relative mt-4 space-y-1.5 text-[12.5px] text-slate-300">
+              <p className="relative mt-2 text-[13.5px] leading-6 text-gris-400">{texte}</p>
+              <ul className="relative mt-4 space-y-1.5 text-[12.5px] text-gris-300">
                 {points.map((point) => (
                   <li key={point} className="flex items-start gap-1.5">
                     <Check size={13} className="mt-0.5 shrink-0" style={{ color: teinte }} />
@@ -179,22 +179,22 @@ function SectionFonctionnalites() {
             <div key={titre} className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
               <Icone size={17} style={{ color: PALETTE.rose }} />
               <h3 className="mt-3 text-sm font-semibold text-white">{titre}</h3>
-              <p className="mt-1.5 text-[13px] leading-6 text-slate-400">{texte}</p>
+              <p className="mt-1.5 text-[13px] leading-6 text-gris-400">{texte}</p>
             </div>
           ))}
         </div>
 
         {/* « Bientôt » : aucune intégration non branchée n'est présentée comme acquise. */}
         <div data-testid="bientot-fonctionnalites" className="mt-8 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Bientôt disponible</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gris-400">Bientôt disponible</p>
           <ul className="mt-3 flex flex-wrap gap-2">
             {BIENTOT.map((nom) => (
-              <li key={nom} className="rounded-full border border-white/10 px-3 py-1 text-[11.5px] text-slate-400">
+              <li key={nom} className="rounded-full border border-white/10 px-3 py-1 text-[11.5px] text-gris-400">
                 {nom}
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[12px] text-slate-500">
+          <p className="mt-3 text-[12px] text-gris-500">
             Ces connexions sont préparées mais désactivées. Elles ne sont pas incluses aujourd’hui.
           </p>
         </div>
@@ -242,7 +242,7 @@ function SectionDefis() {
         <h2 className="mt-3 max-w-2xl font-display text-[1.9rem] font-bold leading-[1.12] text-white sm:text-[2.5rem]">
           Chaque jour, les mêmes obstacles
         </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
+        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gris-400">
           SORAHNEX est construit pour les résoudre — pas pour vous en donner une autre liste de fonctionnalités.
         </p>
 
@@ -253,12 +253,12 @@ function SectionDefis() {
                 {bloc.espace}
               </p>
               <h3 className="mt-2 text-base font-semibold leading-snug text-white">{bloc.titre}</h3>
-              <p className="mt-2 text-[13px] leading-6 text-slate-400">{bloc.intro}</p>
+              <p className="mt-2 text-[13px] leading-6 text-gris-400">{bloc.intro}</p>
               <ul className="mt-4 space-y-3">
                 {bloc.points.map(({ defi, reponse }) => (
                   <li key={defi}>
-                    <p className="text-[13px] font-medium text-slate-300">{defi}</p>
-                    <p className="mt-1 flex items-start gap-1.5 text-[13px] leading-6 text-slate-400">
+                    <p className="text-[13px] font-medium text-gris-300">{defi}</p>
+                    <p className="mt-1 flex items-start gap-1.5 text-[13px] leading-6 text-gris-400">
                       <Check size={13} className="mt-1 shrink-0" style={{ color: bloc.teinte }} />
                       {reponse}
                     </p>
@@ -285,7 +285,7 @@ function SectionWorkflow() {
             <li key={numero} className="relative rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5">
               <span className="font-display text-2xl font-bold" style={{ color: PALETTE.magenta }}>{numero}</span>
               <h3 className="mt-2 text-sm font-semibold text-white">{titre}</h3>
-              <p className="mt-1.5 text-[13px] leading-6 text-slate-400">{texte}</p>
+              <p className="mt-1.5 text-[13px] leading-6 text-gris-400">{texte}</p>
             </li>
           ))}
         </ol>
@@ -309,7 +309,7 @@ function SectionCompteurs() {
               <span data-compteur={valeur}>{valeur}</span>
               {suffixe}
             </p>
-            <p className="mt-1.5 text-[13px] text-slate-400">{label}</p>
+            <p className="mt-1.5 text-[13px] text-gris-400">{label}</p>
           </div>
         ))}
       </div>
@@ -341,7 +341,7 @@ function SectionFaq() {
                     +
                   </span>
                 </button>
-                {ouvertIci && <p className="px-5 pb-5 text-sm leading-relaxed text-slate-400">{item.r}</p>}
+                {ouvertIci && <p className="px-5 pb-5 text-sm leading-relaxed text-gris-400">{item.r}</p>}
               </div>
             );
           })}
@@ -360,7 +360,7 @@ function SectionCtaFinale() {
         <h2 className="mx-auto mt-4 max-w-2xl font-display text-[1.9rem] font-bold text-white sm:text-[2.4rem]">
           Prêt à créer votre première vidéo ?
         </h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm text-slate-300">
+        <p className="mx-auto mt-3 max-w-xl text-sm text-gris-300">
           Un compte, trois espaces. Le devis s’affiche avant chaque génération.
         </p>
         <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -376,7 +376,7 @@ function SectionCtaFinale() {
             J’ai déjà un compte
           </Link>
         </div>
-        <p className="mt-4 text-[12.5px] text-slate-400">{REASSURANCE}</p>
+        <p className="mt-4 text-[12.5px] text-gris-400">{REASSURANCE}</p>
       </div>
     </section>
   );
@@ -385,7 +385,7 @@ function SectionCtaFinale() {
 function PiedDePage() {
   return (
     <footer className="relative overflow-hidden border-t border-white/[0.06] pt-10">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:flex-row sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-xs text-gris-500 sm:flex-row sm:px-6">
         <LogoHorizontal size={30} />
         <div className="flex flex-wrap items-center justify-center gap-5">
           <Link to="/confidentialite" className="hover:text-white">Confidentialité</Link>
@@ -411,9 +411,9 @@ function PiedDePage() {
       >
         SORAHNEX
       </p>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pb-6 text-[10px] text-slate-600 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 pb-6 text-[10px] text-gris-600 sm:px-6">
         <span>© {new Date().getFullYear()} SORAHNEX — {SLOGAN}</span>
-        <Link to="/proprietaire" className="transition-colors hover:text-slate-400">Espace propriétaire</Link>
+        <Link to="/proprietaire" className="transition-colors hover:text-gris-400">Espace propriétaire</Link>
       </div>
     </footer>
   );

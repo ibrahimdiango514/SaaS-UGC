@@ -86,15 +86,15 @@ export function EcheancesWorkspace({ workspaceId }: { workspaceId: string | null
         action={<Badge tone={proches.length > 0 ? 'warning' : 'neutral'}>{proches.length} à traiter</Badge>}
       />
 
-      <p className="mb-3 flex items-start gap-1.5 rounded-lg border border-sky-500/25 bg-sky-500/[0.06] px-2.5 py-1.5 text-[10.5px] text-sky-100/90">
+      <p className="mb-3 flex items-start gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-2.5 py-1.5 text-[10.5px] text-rose-100/90">
         <ShieldAlert size={12} className="mt-0.5 shrink-0" />
         {AVERTISSEMENT_CONFORMITE}
       </p>
 
       <div className="mb-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
-        <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Ajouter une échéance</p>
+        <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-gris-400">Ajouter une échéance</p>
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="text-[10.5px] text-slate-400">
+          <label className="text-[10.5px] text-gris-400">
             Nom
             <input
               type="text"
@@ -103,7 +103,7 @@ export function EcheancesWorkspace({ workspaceId }: { workspaceId: string | null
               placeholder="Ex. : déclaration périodique"
               list="reperes-echeances"
               aria-label="Nom de l’échéance"
-              className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[12px] text-white placeholder:text-slate-600"
+              className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[12px] text-white placeholder:text-gris-600"
             />
             <datalist id="reperes-echeances">
               {REPERES_COURANTS.map((repere) => <option key={repere.label} value={repere.label} />)}
@@ -118,7 +118,7 @@ export function EcheancesWorkspace({ workspaceId }: { workspaceId: string | null
               <option key={categorie.value} value={categorie.value}>{categorie.label}</option>
             ))}
           </Select>
-          <label className="text-[10.5px] text-slate-400">
+          <label className="text-[10.5px] text-gris-400">
             Date
             <input
               type="date"
@@ -139,7 +139,7 @@ export function EcheancesWorkspace({ workspaceId }: { workspaceId: string | null
           </Select>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5 text-[10.5px] text-slate-400">
+          <label className="flex items-center gap-1.5 text-[10.5px] text-gris-400">
             <input
               type="checkbox"
               checked={brouillon.verifiee}
@@ -151,7 +151,7 @@ export function EcheancesWorkspace({ workspaceId }: { workspaceId: string | null
             Ajouter
           </Button>
         </div>
-        <p className="mt-1.5 text-[10px] text-slate-500">
+        <p className="mt-1.5 text-[10px] text-gris-500">
           Repères proposés, à confirmer : {REPERES_COURANTS.map((repere) => repere.label).join(' · ')}.
         </p>
       </div>
@@ -168,7 +168,7 @@ export function EcheancesWorkspace({ workspaceId }: { workspaceId: string | null
             <li key={vue.echeance.id} className="flex items-start justify-between gap-2 px-3 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12.5px] font-semibold text-white">{vue.echeance.label}</p>
-                <p className="mt-0.5 text-[10.5px] text-slate-500">
+                <p className="mt-0.5 text-[10.5px] text-gris-500">
                   {vue.prochaineDate} · {vue.echeance.recurrence === 'aucune' ? 'une seule fois' : vue.echeance.recurrence}
                   {vue.joursRestants >= 0 ? ` · dans ${vue.joursRestants} jour(s)` : ` · dépassée de ${Math.abs(vue.joursRestants)} jour(s)`}
                 </p>

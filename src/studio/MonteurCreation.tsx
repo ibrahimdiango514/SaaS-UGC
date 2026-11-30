@@ -344,7 +344,7 @@ function ModelSheet({ model, onClose }: { model: CatalogueModel; onClose: () => 
           </details>
         ) : null}
 
-        <div className="rounded-2xl border border-white/10 bg-[linear-gradient(120deg,rgba(240,56,158,.10),rgba(124,58,237,.06))] p-3.5">
+        <div className="rounded-2xl border border-white/10 bg-[linear-gradient(120deg,rgba(240,56,158,.10),rgba(139,43,255,.06))] p-3.5">
           <p className="flex items-center gap-2 text-[12px] font-semibold text-white">
             <Coins size={14} className="text-[#FF8A3D]" /> Crédits
           </p>
@@ -478,7 +478,7 @@ export default function MonteurCreation() {
 
   return (
     <div data-testid="monteur-creation" className="min-h-[calc(100dvh-4rem)] bg-[#050106] px-3 pb-16 pt-4 text-[#F7F2FA] sm:px-5 lg:px-7">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_15%_-10%,rgba(240,56,158,.22),transparent_60%),radial-gradient(ellipse_at_90%_0%,rgba(124,58,237,.18),transparent_58%)]" />
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(ellipse_at_15%_-10%,rgba(240,56,158,.22),transparent_60%),radial-gradient(ellipse_at_90%_0%,rgba(139,43,255,.18),transparent_58%)]" />
 
       <header className="mx-auto max-w-[1500px]">
         <div className="flex flex-wrap items-end justify-between gap-3">

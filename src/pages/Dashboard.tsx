@@ -88,23 +88,23 @@ export default function Dashboard() {
 
   return (
     <>
-      <section className="relative isolate mb-6 overflow-hidden rounded-[1.75rem] border border-cyan-200/[0.12] bg-[#080d15] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9" aria-label="Tableau de bord Studio">
+      <section className="relative isolate mb-6 overflow-hidden rounded-[1.75rem] border border-brand-200/[0.12] bg-[#080411] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9" aria-label="Tableau de bord Studio">
         <img src="/brand/studio-creator.jpg" alt="" aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-20 hidden h-full w-[58%] object-cover object-[50%_30%] opacity-30 lg:block [mask-image:linear-gradient(to_right,transparent,black_42%)]" />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#080d15] via-[#080d15]/90 to-[#080d15]/35" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 -z-10 h-64 w-64 rounded-full bg-cyan-400/10 blur-[90px]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#080411] via-[#080411]/90 to-[#080411]/35" />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 -z-10 h-64 w-64 rounded-full bg-brand-400/10 blur-[90px]" />
         <div className="relative max-w-2xl">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             <BrandLockup tagline />
             <span className="hidden h-8 w-px bg-white/10 sm:block" />
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200/20 bg-cyan-400/[0.07] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-cyan-100">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200/20 bg-brand-400/[0.07] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-brand-100">
               <Clapperboard size={11} /> Espace Studio
             </span>
           </div>
-          <p className="mt-7 text-sm font-medium text-cyan-100">{greeting}, {firstName}.</p>
+          <p className="mt-7 text-sm font-medium text-brand-100">{greeting}, {firstName}.</p>
           <h1 className="mt-2 max-w-2xl font-display text-3xl font-medium leading-[1.08] tracking-[-0.04em] text-white sm:text-4xl lg:text-[2.9rem]">
-            Créez avec intention.<br /><span className="text-slate-400">Produisez sans friction.</span>
+            Créez avec intention.<br /><span className="text-gris-400">Produisez sans friction.</span>
           </h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-slate-400 sm:text-base">
+          <p className="mt-4 max-w-xl text-sm leading-6 text-gris-400 sm:text-base">
             Scripts, avatars, images produits et vidéos UGC : retrouvez tous vos outils de création,
             votre bibliothèque et vos crédits Studio dans un seul espace.
           </p>
@@ -113,7 +113,7 @@ export default function Dashboard() {
             <Link to="/app/projets" className="btn btn-outline btn-md"><FolderKanban size={15} /> Mes projets</Link>
             <Button variant="ghost" size="md" onClick={() => void load()} icon={<RefreshCw size={14} />}>Actualiser</Button>
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-slate-500">
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[10px] text-gris-500">
             <span className="flex items-center gap-1.5"><CheckCircle2 size={11} className="text-emerald-400" /> Devis vérifié avant génération</span>
             <span className="flex items-center gap-1.5"><CheckCircle2 size={11} className="text-emerald-400" /> Espace isolé par compte</span>
             <span className="flex items-center gap-1.5"><CheckCircle2 size={11} className="text-emerald-400" /> Aucun résultat simulé</span>
@@ -145,12 +145,12 @@ export default function Dashboard() {
         <SectionHeader
           eyebrow="Catalogue de l’espace"
           title="Toutes vos fonctionnalités Studio"
-          action={<span className="hidden text-[10.5px] text-slate-500 sm:block">{STUDIO_CATEGORIES.reduce((total, category) => total + category.items.length, 0)} outils opérationnels</span>}
+          action={<span className="hidden text-[10.5px] text-gris-500 sm:block">{STUDIO_CATEGORIES.reduce((total, category) => total + category.items.length, 0)} outils opérationnels</span>}
         />
         <div className="grid gap-5 lg:grid-cols-3">
           {STUDIO_CATEGORIES.map((category) => (
             <div key={category.id}>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">{category.eyebrow}</p>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gris-500">{category.eyebrow}</p>
               <h3 className="mb-2.5 font-display text-[15px] font-medium tracking-[-0.02em] text-white">{category.title}</h3>
               <div className="grid gap-2">
                 {category.items.map((item, index) => (
@@ -176,7 +176,7 @@ export default function Dashboard() {
                   <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-300"><Clapperboard size={17} /></div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">{p.title}</p>
-                    <p className="mt-0.5 text-xs text-slate-500">{truncate(p.brief || p.target_audience || 'Aucun brief', 70)} · {formatDate(p.updated_at)}</p>
+                    <p className="mt-0.5 text-xs text-gris-500">{truncate(p.brief || p.target_audience || 'Aucun brief', 70)} · {formatDate(p.updated_at)}</p>
                   </div>
                   <Badge status={p.status}>{statusLabel(p.status)}</Badge>
                 </Link>
@@ -189,7 +189,7 @@ export default function Dashboard() {
           <CardHeader title="Votre formule" description={quota?.plan?.tagline ?? 'Limites mensuelles'} />
           <div className="space-y-5 p-5">
             <div className="flex items-center justify-between">
-              <div><p className="text-xs text-slate-500">Formule active</p><p className="mt-1 text-lg font-bold text-white">{quota?.plan?.display_name ?? '—'}</p></div>
+              <div><p className="text-xs text-gris-500">Formule active</p><p className="mt-1 text-lg font-bold text-white">{quota?.plan?.display_name ?? '—'}</p></div>
               <Badge tone={quota?.status === 'active' ? 'success' : 'danger'}>{statusLabel(quota?.status)}</Badge>
             </div>
             {[
@@ -199,7 +199,7 @@ export default function Dashboard() {
               { label: 'Projets', used: quota?.projects ?? 0, max: quota?.plan?.max_projects ?? 0, tone: 'amber' as const },
             ].map((x) => (
               <div key={x.label}>
-                <div className="mb-1.5 flex justify-between text-xs"><span className="text-slate-400">{x.label}</span><span className="font-semibold text-white">{x.used} / {x.max}</span></div>
+                <div className="mb-1.5 flex justify-between text-xs"><span className="text-gris-400">{x.label}</span><span className="font-semibold text-white">{x.used} / {x.max}</span></div>
                 <ProgressBar value={x.used} max={x.max} tone={x.tone} />
               </div>
             ))}
@@ -216,7 +216,7 @@ export default function Dashboard() {
               {jobs.slice(0, 5).map((j) => (
                 <div key={j.id} className="flex items-center gap-3 px-5 py-3">
                   {j.status === 'succeeded' ? <CheckCircle2 size={17} className="shrink-0 text-emerald-400" /> : j.status === 'failed' ? <AlertTriangle size={17} className="shrink-0 text-rose-400" /> : <RefreshCw size={17} className="shrink-0 text-brand-300" />}
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm text-white">Création vidéo</p><p className="text-[11px] text-slate-500">{relativeDate(j.created_at)}</p></div>
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm text-white">Création vidéo</p><p className="text-[11px] text-gris-500">{relativeDate(j.created_at)}</p></div>
                   <Badge status={j.status}>{statusLabel(j.status)}</Badge>
                 </div>
               ))}
@@ -236,13 +236,13 @@ export default function Dashboard() {
               <Link key={x.to} to={x.to} className="group rounded-xl border border-line bg-white/[0.025] p-4 hover:border-brand-400/30 hover:bg-brand-500/5">
                 <x.icon size={18} className="text-brand-300" />
                 <p className="mt-3 text-sm font-semibold text-white">{x.title}</p>
-                <p className="text-xs text-slate-500">{x.text}</p>
+                <p className="text-xs text-gris-500">{x.text}</p>
               </Link>
             ))}
           </div>
         </Card>
       </div>
-      <p className="mt-4 text-xs text-slate-600">Période d’usage : {quota?.period ?? '—'} · Renouvellement le {quota ? formatDate(quota.period_end) : '—'}.</p>
+      <p className="mt-4 text-xs text-gris-600">Période d’usage : {quota?.period ?? '—'} · Renouvellement le {quota ? formatDate(quota.period_end) : '—'}.</p>
     </>
   );
 }

@@ -145,14 +145,14 @@ export function ProductVariantsSection({
         aria-expanded={ouverts}
         disabled={!dépliable}
       >
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300">
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold text-gris-300">
           Variantes
-          <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] text-slate-400">
+          <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] text-gris-400">
             {actives} active{actives > 1 ? 's' : ''}
             {triées.length > actives ? ` · ${triées.length - actives} retirée${triées.length - actives > 1 ? 's' : ''}` : ''}
           </span>
         </span>
-        <span className="shrink-0 text-[10px] text-slate-500">
+        <span className="shrink-0 text-[10px] text-gris-500">
           {dépliable ? (ouverts ? 'Masquer' : 'Afficher') : ''}
         </span>
       </button>
@@ -162,7 +162,7 @@ export function ProductVariantsSection({
         <button
           type="button"
           onClick={() => { setOuverts(true); démarrerCréation(); }}
-          className="shrink-0 rounded border border-cyan-300/25 px-1.5 py-0.5 text-[9px] font-medium text-cyan-100 transition hover:border-cyan-300/45"
+          className="shrink-0 rounded border border-brand-300/25 px-1.5 py-0.5 text-[9px] font-medium text-brand-100 transition hover:border-brand-300/45"
           data-testid={`variant-add-${productId}`}
         >
           Ajouter
@@ -180,7 +180,7 @@ export function ProductVariantsSection({
           )}
 
           {triées.length === 0 ? (
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[10px] text-gris-500">
               Aucune variante. Ajoutez des tailles, couleurs ou pointures — elles resteront
               rattachées à « {productName} », sans créer de produit séparé.
             </p>
@@ -191,7 +191,7 @@ export function ProductVariantsSection({
             <div className="table-defile vy-scroll">
               <table className="w-full min-w-[420px] border-collapse text-[10px]" data-testid={`variants-table-${productId}`}>
                 <thead>
-                  <tr className="text-left text-[9px] uppercase tracking-wide text-slate-500">
+                  <tr className="text-left text-[9px] uppercase tracking-wide text-gris-500">
                     <th className="py-1 pr-2 font-medium">Option</th>
                     <th className="py-1 pr-2 font-medium">Réf.</th>
                     <th className="py-1 pr-2 font-medium">Prix</th>
@@ -208,18 +208,18 @@ export function ProductVariantsSection({
                         'border-t border-white/[0.05]',
                         // Une variante retirée est lisible mais atténuée : elle
                         // reste dans le tableau, elle n'est simplement plus vendue.
-                        variante.active ? 'text-slate-200' : 'text-slate-500',
+                        variante.active ? 'text-gris-200' : 'text-gris-500',
                       )}
                       data-testid={`variant-row-${variante.id}`}
                       data-active={variante.active ? 'true' : 'false'}
                     >
                       <td className="py-1.5 pr-2">
                         {variante.attribute_name && (
-                          <span className="mr-1 text-slate-500">{variante.attribute_name}</span>
+                          <span className="mr-1 text-gris-500">{variante.attribute_name}</span>
                         )}
                         <span className="font-medium">{variante.attribute_value}</span>
                       </td>
-                      <td className="py-1.5 pr-2 font-mono text-[9px] text-slate-400">{variante.sku ?? '—'}</td>
+                      <td className="py-1.5 pr-2 font-mono text-[9px] text-gris-400">{variante.sku ?? '—'}</td>
                       <td className="py-1.5 pr-2">
                         {variantPriceLabel(variante, productPrice, productCurrency, formatGrowthAmount)}
                       </td>
@@ -228,7 +228,7 @@ export function ProductVariantsSection({
                         {variante.active ? (
                           <span className="text-emerald-300">En vente</span>
                         ) : (
-                          <span className="text-slate-500">Retirée</span>
+                          <span className="text-gris-500">Retirée</span>
                         )}
                       </td>
                       <td className="py-1.5 text-right">
@@ -238,7 +238,7 @@ export function ProductVariantsSection({
                             disabled={readOnly || enCours === variante.id}
                             onClick={() => démarrerÉdition(variante)}
                             aria-label={`Modifier ${variante.attribute_value}`}
-                            className="rounded p-1 text-slate-400 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                            className="rounded p-1 text-gris-400 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Pencil size={11} />
                           </button>
@@ -247,7 +247,7 @@ export function ProductVariantsSection({
                             disabled={readOnly || enCours === variante.id}
                             onClick={() => void basculer(variante)}
                             aria-label={variante.active ? `Retirer ${variante.attribute_value}` : `Remettre ${variante.attribute_value}`}
-                            className="rounded p-1 text-slate-400 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                            className="rounded p-1 text-gris-400 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             {enCours === variante.id
                               ? <Loader2 size={11} className="animate-spin" />
@@ -276,76 +276,76 @@ export function ProductVariantsSection({
           )}
 
           {(création || édition) && (
-            <div className="mt-2 rounded-lg border border-cyan-300/20 bg-cyan-400/[0.04] p-2.5" data-testid="variant-form">
-              <p className="text-[10px] font-semibold text-cyan-100">
+            <div className="mt-2 rounded-lg border border-brand-300/20 bg-brand-400/[0.04] p-2.5" data-testid="variant-form">
+              <p className="text-[10px] font-semibold text-brand-100">
                 {édition ? `Modifier « ${édition.attribute_value} »` : 'Nouvelle variante'}
               </p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                <label className="text-[9px] text-slate-400">
+                <label className="text-[9px] text-gris-400">
                   Critère (facultatif)
                   <input
                     value={form.attributeName}
                     onChange={(e) => setForm({ ...form, attributeName: e.target.value })}
                     placeholder="Taille, Couleur…"
-                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-slate-200 focus:border-cyan-300/40 focus:outline-none"
+                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
                     data-testid="variant-attribute-name"
                   />
                 </label>
-                <label className="text-[9px] text-slate-400">
+                <label className="text-[9px] text-gris-400">
                   Option *
                   <input
                     value={form.attributeValue}
                     onChange={(e) => setForm({ ...form, attributeValue: e.target.value })}
                     placeholder="M, 43, Rouge…"
-                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-slate-200 focus:border-cyan-300/40 focus:outline-none"
+                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
                     data-testid="variant-attribute-value"
                   />
                 </label>
-                <label className="text-[9px] text-slate-400">
+                <label className="text-[9px] text-gris-400">
                   Référence (SKU)
                   <input
                     value={form.sku}
                     onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 font-mono text-[10px] text-slate-200 focus:border-cyan-300/40 focus:outline-none"
+                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 font-mono text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
                     data-testid="variant-sku"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="text-[9px] text-slate-400">
+                  <label className="text-[9px] text-gris-400">
                     Prix
                     <input
                       value={form.price}
                       onChange={(e) => setForm({ ...form, price: e.target.value })}
                       inputMode="decimal"
                       placeholder="vide = prix du produit"
-                      className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-slate-200 focus:border-cyan-300/40 focus:outline-none"
+                      className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
                       data-testid="variant-price"
                     />
                   </label>
-                  <label className="text-[9px] text-slate-400">
+                  <label className="text-[9px] text-gris-400">
                     Devise
                     <input
                       value={form.currency}
                       onChange={(e) => setForm({ ...form, currency: e.target.value })}
                       maxLength={3}
                       placeholder={productCurrency ?? 'XOF'}
-                      className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] uppercase text-slate-200 focus:border-cyan-300/40 focus:outline-none"
+                      className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] uppercase text-gris-200 focus:border-brand-300/40 focus:outline-none"
                       data-testid="variant-currency"
                     />
                   </label>
                 </div>
-                <label className="text-[9px] text-slate-400">
+                <label className="text-[9px] text-gris-400">
                   Stock
                   <input
                     value={form.stock}
                     onChange={(e) => setForm({ ...form, stock: e.target.value })}
                     inputMode="numeric"
-                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-slate-200 focus:border-cyan-300/40 focus:outline-none"
+                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
                     data-testid="variant-stock"
                   />
                 </label>
               </div>
-              <p className="mt-1.5 text-[9px] text-slate-500">
+              <p className="mt-1.5 text-[9px] text-gris-500">
                 Un prix laissé vide signifie « même prix que le produit », jamais « gratuit ».
               </p>
               <div className="mt-2 flex gap-2">

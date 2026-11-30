@@ -16,7 +16,7 @@ function Intro({ icon, title, children, to, linkLabel }: {
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-200">{icon}</span>
       <div className="min-w-0 flex-1">
         <h2 className="text-sm font-semibold text-white">{title}</h2>
-        <p className="mt-1 text-xs leading-relaxed text-slate-400">{children}</p>
+        <p className="mt-1 text-xs leading-relaxed text-gris-400">{children}</p>
       </div>
       <Link to={to} className="btn btn-outline btn-sm shrink-0">{linkLabel}</Link>
     </Card>

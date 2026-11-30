@@ -142,7 +142,7 @@ export function RevenueSection({ metrics, loading, months, onMonths }: {
   return (
     <div className="space-y-5" data-testid="admin-revenue">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-gris-500">
           Période analysée : {metrics.period_start} → {metrics.period_end} · {months} mois · généré le {formatDate(metrics.generated_at, true)}
         </p>
         <Select value={String(months)} onChange={(event) => onMonths(Number(event.target.value))} className="w-auto min-w-[140px]">
@@ -185,11 +185,11 @@ export function RevenueSection({ metrics, loading, months, onMonths }: {
         <Card>
           <CardHeader title="Comparaison" description="Mois courant vs mois précédent." />
           <div className="space-y-3 p-5 text-sm">
-            <div className="flex items-center justify-between"><span className="text-slate-400">Mois courant</span><span className="font-semibold text-white">{money(current * 100, currency)}</span></div>
-            <div className="flex items-center justify-between"><span className="text-slate-400">Mois précédent</span><span className="font-semibold text-white">{money(previous * 100, currency)}</span></div>
-            <div className="flex items-center justify-between"><span className="text-slate-400">Évolution</span><span className="font-semibold text-cyan-300">{deltaPercent(current, previous)}</span></div>
-            <div className="flex items-center justify-between"><span className="text-slate-400">Commandes payées</span><span className="font-semibold text-white">{metrics.revenue.collected_orders}</span></div>
-            <p className="pt-2 text-[11px] leading-relaxed text-slate-500">
+            <div className="flex items-center justify-between"><span className="text-gris-400">Mois courant</span><span className="font-semibold text-white">{money(current * 100, currency)}</span></div>
+            <div className="flex items-center justify-between"><span className="text-gris-400">Mois précédent</span><span className="font-semibold text-white">{money(previous * 100, currency)}</span></div>
+            <div className="flex items-center justify-between"><span className="text-gris-400">Évolution</span><span className="font-semibold text-brand-300">{deltaPercent(current, previous)}</span></div>
+            <div className="flex items-center justify-between"><span className="text-gris-400">Commandes payées</span><span className="font-semibold text-white">{metrics.revenue.collected_orders}</span></div>
+            <p className="pt-2 text-[11px] leading-relaxed text-gris-500">
               Un encaissement de crédits est un paiement ponctuel : il n’entre pas dans le MRR.
             </p>
           </div>
@@ -253,7 +253,7 @@ export function KpiSection({ metrics, loading }: { metrics: AdminMetrics | null;
               labels={monthLabels(mrrRows)}
               series={[
                 { label: 'MRR', color: '#34d399', values: mrrValues },
-                { label: 'Nouveau MRR', color: '#38bdf8', values: newValues },
+                { label: 'Nouveau MRR', color: '#ff5fa8', values: newValues },
                 { label: 'MRR perdu', color: '#f87171', values: lostValues },
               ]}
               label="Tendance du MRR"
@@ -305,17 +305,17 @@ export function KpiSection({ metrics, loading }: { metrics: AdminMetrics | null;
         <Card>
           <CardHeader title="Nouveaux clients" description="Comptes clients créés par mois." />
           <div className="p-5">
-            <BarChart labels={monthLabels(metrics.users.new_by_month)} values={newUsers} label="Nouveaux clients par mois" color="#a78bfa" height={140} />
-            <div className="mt-4 flex items-center gap-3 text-xs text-slate-500">
-              <Sparkline values={newUsers} color="#a78bfa" />
+            <BarChart labels={monthLabels(metrics.users.new_by_month)} values={newUsers} label="Nouveaux clients par mois" color="#b879ff" height={140} />
+            <div className="mt-4 flex items-center gap-3 text-xs text-gris-500">
+              <Sparkline values={newUsers} color="#b879ff" />
               <span>Tendance sur la période</span>
             </div>
           </div>
         </Card>
       </div>
 
-      <div className="rounded-2xl border border-line bg-white/[0.02] p-4 text-[11px] leading-relaxed text-slate-500">
-        <p className="font-semibold text-slate-400">Méthode MRR documentée</p>
+      <div className="rounded-2xl border border-line bg-white/[0.02] p-4 text-[11px] leading-relaxed text-gris-500">
+        <p className="font-semibold text-gris-400">Méthode MRR documentée</p>
         <p className="mt-1">
           Seuls les abonnements dont le statut est réellement <code>active</code> sont comptés, au prix mensuel de leur formule.
           Le MRR perdu utilise la date de dernière mise à jour d’un abonnement annulé (seule date de résiliation disponible).
@@ -370,7 +370,7 @@ export function ModelsSection() {
       <UniversalCatalogSync />
       <UniversalCatalogBrowser />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-gris-500">
           Sous-catalogue vidéo historique · {catalog ? `${catalog.catalog.detected_video} modèles vidéo détectés` : 'chargement'} ·
           récupéré le {catalog ? formatDate(catalog.catalog.fetched_at, true) : '—'}
         </p>
@@ -393,7 +393,7 @@ export function ModelsSection() {
           hint={catalog?.catalog.account.key_configured ? 'clé configurée côté serveur' : 'clé absente côté serveur'} />
       </div>
 
-      <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/[0.04] p-4 text-[11px] leading-relaxed text-cyan-100/80">
+      <div className="rounded-2xl border border-brand-400/20 bg-brand-400/[0.04] p-4 text-[11px] leading-relaxed text-brand-100/80">
         Prix d’origine en USD, tels que renvoyés par MuAPI. {USDT_PARITY_NOTE} Les modèles dont le tarif dépend des paramètres
         (durée, résolution) sont marqués « tarification dynamique » : le montant affiché est le tarif de base vérifié, le devis exact
         reste calculé côté serveur avant toute génération.
@@ -427,12 +427,12 @@ export function ModelsSection() {
                   const cost = parseModelCost(model.cost_usd);
                   return (
                     <tr key={model.model_id}>
-                      <td className="font-mono text-[11px] text-slate-400">{model.model_id}</td>
+                      <td className="font-mono text-[11px] text-gris-400">{model.model_id}</td>
                       <td className="font-medium text-white">{model.display_name}</td>
-                      <td className="text-xs text-slate-400">{model.category}</td>
+                      <td className="text-xs text-gris-400">{model.category}</td>
                       <td>{cost === null ? <span className="text-rose-300">tarif non communiqué</span> : formatUsdValue(cost)}</td>
                       <td>{cost === null ? '—' : formatUsdtValue(cost)}</td>
-                      <td className="text-xs text-slate-400">{model.dynamic_pricing ? 'dynamique (paramètres)' : 'fixe'}{model.cost_strategy ? ` · ${model.cost_strategy}` : ''}</td>
+                      <td className="text-xs text-gris-400">{model.dynamic_pricing ? 'dynamique (paramètres)' : 'fixe'}{model.cost_strategy ? ` · ${model.cost_strategy}` : ''}</td>
                       <td><Badge tone={badge.tone}>{badge.label}</Badge></td>
                     </tr>
                   );
@@ -533,13 +533,13 @@ export function ProviderHealthCronCard() {
                     <p className="font-medium text-white">{provider.provider_key === 'freellmapi' ? 'FreeLLMAPI' : provider.provider_key}</p>
                     <Badge tone={state.tone}>{state.label}</Badge>
                   </div>
-                  <dl className="mt-3 space-y-1 text-xs text-slate-400">
-                    <div className="flex justify-between gap-3"><dt>Dernier contrôle réussi</dt><dd className="text-slate-200">{provider.last_healthy_at ? formatDate(provider.last_healthy_at, true) : '—'}</dd></div>
-                    <div className="flex justify-between gap-3"><dt>Dernier envoi</dt><dd className="text-slate-200">{provider.last_dispatch_at ? formatDate(provider.last_dispatch_at, true) : '—'}</dd></div>
-                    <div className="flex justify-between gap-3"><dt>Latence</dt><dd className="text-slate-200">{provider.last_latency_ms === null ? '—' : `${provider.last_latency_ms} ms`}</dd></div>
-                    <div className="flex justify-between gap-3"><dt>Modèle vérifié</dt><dd className="text-slate-200">{provider.verified_model ?? '—'}</dd></div>
-                    <div className="flex justify-between gap-3"><dt>Échecs consécutifs</dt><dd className={provider.consecutive_failures > 0 ? 'text-amber-300' : 'text-slate-200'}>{provider.consecutive_failures}</dd></div>
-                    <div className="flex justify-between gap-3"><dt>Alerte ouverte</dt><dd className={provider.alert_open ? 'text-rose-300' : 'text-slate-200'}>{provider.alert_open ? 'oui' : 'non'}</dd></div>
+                  <dl className="mt-3 space-y-1 text-xs text-gris-400">
+                    <div className="flex justify-between gap-3"><dt>Dernier contrôle réussi</dt><dd className="text-gris-200">{provider.last_healthy_at ? formatDate(provider.last_healthy_at, true) : '—'}</dd></div>
+                    <div className="flex justify-between gap-3"><dt>Dernier envoi</dt><dd className="text-gris-200">{provider.last_dispatch_at ? formatDate(provider.last_dispatch_at, true) : '—'}</dd></div>
+                    <div className="flex justify-between gap-3"><dt>Latence</dt><dd className="text-gris-200">{provider.last_latency_ms === null ? '—' : `${provider.last_latency_ms} ms`}</dd></div>
+                    <div className="flex justify-between gap-3"><dt>Modèle vérifié</dt><dd className="text-gris-200">{provider.verified_model ?? '—'}</dd></div>
+                    <div className="flex justify-between gap-3"><dt>Échecs consécutifs</dt><dd className={provider.consecutive_failures > 0 ? 'text-amber-300' : 'text-gris-200'}>{provider.consecutive_failures}</dd></div>
+                    <div className="flex justify-between gap-3"><dt>Alerte ouverte</dt><dd className={provider.alert_open ? 'text-rose-300' : 'text-gris-200'}>{provider.alert_open ? 'oui' : 'non'}</dd></div>
                   </dl>
                 </div>
               );
@@ -556,8 +556,8 @@ export function ProviderHealthCronCard() {
                   <tr key={`${run.jobid}-${run.start_time}-${index}`}>
                     <td className="font-medium text-white">{run.jobname ?? `job ${run.jobid}`}</td>
                     <td><Badge tone={run.status === 'succeeded' ? 'success' : 'danger'}>{run.status}</Badge></td>
-                    <td className="text-xs text-slate-400">{formatDate(run.start_time, true)}</td>
-                    <td className="max-w-[22rem] truncate text-xs text-slate-400" title={run.return_message ?? ''}>{run.return_message ?? '—'}</td>
+                    <td className="text-xs text-gris-400">{formatDate(run.start_time, true)}</td>
+                    <td className="max-w-[22rem] truncate text-xs text-gris-400" title={run.return_message ?? ''}>{run.return_message ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -591,7 +591,7 @@ export function ProvidersSection({ metrics }: { metrics: AdminMetrics | null }) 
   return (
     <div className="space-y-5" data-testid="admin-providers">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">Sonde réelle du moteur IA central — fournisseur unique FreeLLMAPI (les clés ne quittent jamais le serveur).</p>
+        <p className="text-xs text-gris-500">Sonde réelle du moteur IA central — fournisseur unique FreeLLMAPI (les clés ne quittent jamais le serveur).</p>
         <Button variant="ghost" size="sm" onClick={() => void load()} loading={loading} icon={<RefreshCw size={14} />}>Vérifier</Button>
       </div>
 
@@ -652,7 +652,7 @@ export function ProvidersSection({ metrics }: { metrics: AdminMetrics | null }) 
                     <td className="font-medium text-white">{row.provider}</td>
                     <td>{Number(row.amount).toFixed(4)} {row.currency}</td>
                     <td>{row.events}</td>
-                    <td className="text-xs text-slate-400">{row.last_event_at ? formatDate(row.last_event_at, true) : '—'}</td>
+                    <td className="text-xs text-gris-400">{row.last_event_at ? formatDate(row.last_event_at, true) : '—'}</td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -687,9 +687,9 @@ export function StudioActivitySection({ metrics, loading }: { metrics: AdminMetr
         <Card><CardHeader title="Usage par type" description="Compteur de quotas réellement consommé." />
           <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">
             {Object.entries(metrics.studio.usage_by_kind).length === 0
-              ? <p className="col-span-full text-sm text-slate-500">Aucune consommation enregistrée.</p>
+              ? <p className="col-span-full text-sm text-gris-500">Aucune consommation enregistrée.</p>
               : Object.entries(metrics.studio.usage_by_kind).map(([kind, total]) => (
-                <div key={kind} className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">{kind}</p><p className="mt-1 text-xl font-bold text-white">{total}</p></div>
+                <div key={kind} className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">{kind}</p><p className="mt-1 text-xl font-bold text-white">{total}</p></div>
               ))}
           </div>
         </Card>
@@ -711,7 +711,7 @@ export function GrowthActivitySection({ metrics, loading }: { metrics: AdminMetr
         <StatCard label="Tokens consommés" value={metrics.business_growth.tokens_total} icon={<TrendingUp size={19} />} tone="amber" hint={`${metrics.business_growth.tool_executions} action(s) proposée(s)`} />
       </div>
       <Card><CardHeader title="Requêtes SORAHNEX Grow par mois" description="Requêtes réellement journalisées." />
-        <div className="p-5"><BarChart labels={monthLabels(rows)} values={rows.map((row) => row.requests)} label="Requêtes SORAHNEX Grow par mois" color="#22d3ee" /></div>
+        <div className="p-5"><BarChart labels={monthLabels(rows)} values={rows.map((row) => row.requests)} label="Requêtes SORAHNEX Grow par mois" color="#8b2bff" /></div>
       </Card>
     </div>
   );

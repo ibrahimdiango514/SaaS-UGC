@@ -21,7 +21,7 @@ function niceMax(values: number[]): number {
 }
 
 export function BarChart({
-  labels, values, color = '#38bdf8', height = 180, label, valueFormatter,
+  labels, values, color = '#ff5fa8', height = 180, label, valueFormatter,
 }: {
   labels: string[];
   values: number[];
@@ -45,9 +45,9 @@ export function BarChart({
         style={{ height }}
         preserveAspectRatio="none"
       >
-        <line x1={12} y1={height} x2={width - 8} y2={height} stroke="rgba(148,163,184,0.25)" strokeWidth="1" />
+        <line x1={12} y1={height} x2={width - 8} y2={height} stroke="rgba(199,184,214,0.25)" strokeWidth="1" />
         {total === 0 && (
-          <text x={width / 2} y={height / 2} textAnchor="middle" fill="#64748b" fontSize="12">
+          <text x={width / 2} y={height / 2} textAnchor="middle" fill="#8b7fa0" fontSize="12">
             Aucune donnée sur la période
           </text>
         )}
@@ -68,14 +68,14 @@ export function BarChart({
               >
                 <title>{`${labels[index]} : ${valueFormatter ? valueFormatter(value) : value}`}</title>
               </rect>
-              <text x={x + barWidth / 2} y={height + 16} textAnchor="middle" fill="#64748b" fontSize="10">
+              <text x={x + barWidth / 2} y={height + 16} textAnchor="middle" fill="#8b7fa0" fontSize="10">
                 {labels[index]?.slice(2) ?? ''}
               </text>
             </g>
           );
         })}
       </svg>
-      <figcaption className="mt-1 text-[11px] text-slate-500">
+      <figcaption className="mt-1 text-[11px] text-gris-500">
         {label} · total {valueFormatter ? valueFormatter(total) : total}
       </figcaption>
     </figure>
@@ -104,9 +104,9 @@ export function LineChart({
   return (
     <figure className="w-full">
       <svg role="img" aria-label={label} viewBox={`0 0 ${width} ${height + 20}`} className="w-full" style={{ height }} preserveAspectRatio="none">
-        <line x1={12} y1={y(0)} x2={width - 8} y2={y(0)} stroke="rgba(148,163,184,0.25)" strokeWidth="1" />
+        <line x1={12} y1={y(0)} x2={width - 8} y2={y(0)} stroke="rgba(199,184,214,0.25)" strokeWidth="1" />
         {isEmpty && (
-          <text x={width / 2} y={height / 2} textAnchor="middle" fill="#64748b" fontSize="12">
+          <text x={width / 2} y={height / 2} textAnchor="middle" fill="#8b7fa0" fontSize="12">
             Aucune donnée sur la période
           </text>
         )}
@@ -132,12 +132,12 @@ export function LineChart({
           );
         })}
         {labels.map((month, index) => (
-          <text key={month} x={12 + index * stepX} y={height + 14} textAnchor="middle" fill="#64748b" fontSize="10">
+          <text key={month} x={12 + index * stepX} y={height + 14} textAnchor="middle" fill="#8b7fa0" fontSize="10">
             {month.slice(2)}
           </text>
         ))}
       </svg>
-      <figcaption className="mt-2 flex flex-wrap gap-3 text-[11px] text-slate-400">
+      <figcaption className="mt-2 flex flex-wrap gap-3 text-[11px] text-gris-400">
         {series.map((item) => (
           <span key={item.label} className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ background: item.color }} />{item.label}

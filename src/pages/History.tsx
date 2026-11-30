@@ -56,24 +56,24 @@ function JobRow({ job, onCancel, onRefresh }: { job: GenerationJob; onCancel: (i
       <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
         <div className="min-w-[150px] flex-1">
           <p className="text-sm font-medium text-white">{quality}</p>
-          <p className="text-[11px] text-slate-500">{formatDate(job.created_at, true)}</p>
+          <p className="text-[11px] text-gris-500">{formatDate(job.created_at, true)}</p>
         </div>
         <Badge status={job.status}>{statusLabel(job.status)}</Badge>
-        <span className="hidden text-xs text-slate-500 sm:block">{job.credits_charged || job.credits_reserved} crédits</span>
+        <span className="hidden text-xs text-gris-500 sm:block">{job.credits_charged || job.credits_reserved} crédits</span>
         {['queued', 'reserved'].includes(job.status) && <Button size="sm" variant="ghost" icon={<Square size={13} />} onClick={() => onCancel(job.id)}>Annuler</Button>}
         <button onClick={() => void toggle()} className="btn btn-ghost btn-icon" title="Détails">{open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}</button>
       </div>
       {open && (
         <div className="grid gap-3 bg-white/[0.02] px-5 pb-4 pt-1 text-xs sm:grid-cols-2">
-          <div><p className="text-slate-500">Identifiant</p><p className="break-all font-mono text-slate-300">{job.id}</p></div>
-          <div><p className="text-slate-500">Type de création</p><p className="text-slate-300">Vidéo SORAHNEX</p></div>
-          <div><p className="text-slate-500">Coût / date</p><p className="text-slate-300">{job.credits_charged || job.credits_reserved} crédits · {formatDate(job.created_at, true)}</p></div>
-          <div><p className="text-slate-500">Mode / qualité</p><p className="text-slate-300">{mode} · {quality}</p></div>
-          <div><p className="text-slate-500">Projet</p><p className="truncate text-slate-300">{job.project_id ? <Link className="text-cyan-300 hover:underline" to={`/app/projets/${job.project_id}`}>Ouvrir le projet</Link> : '—'}</p></div>
-          <div className="sm:col-span-2"><p className="text-slate-500">Paramètres utilisés</p><p className="text-slate-300">{paramsSummary(usedParams(payload))}</p></div>
-          <div className="sm:col-span-2"><p className="text-slate-500">Description</p><p className="line-clamp-3 text-slate-300">{String(payload.visual_prompt ?? '—')}</p></div>
-          <div className="sm:col-span-2"><p className="text-slate-500">Résultat</p><p className="text-slate-300">{resultPath || job.status === 'succeeded' ? 'Vidéo enregistrée dans la bibliothèque.' : 'Aucun fichier vidéo disponible.'}</p></div>
-          {job.status === 'failed' && <div className="sm:col-span-2"><p className="text-slate-500">État</p><p className="text-slate-300">La génération a échoué. Les crédits réservés ont été restitués.</p></div>}
+          <div><p className="text-gris-500">Identifiant</p><p className="break-all font-mono text-gris-300">{job.id}</p></div>
+          <div><p className="text-gris-500">Type de création</p><p className="text-gris-300">Vidéo SORAHNEX</p></div>
+          <div><p className="text-gris-500">Coût / date</p><p className="text-gris-300">{job.credits_charged || job.credits_reserved} crédits · {formatDate(job.created_at, true)}</p></div>
+          <div><p className="text-gris-500">Mode / qualité</p><p className="text-gris-300">{mode} · {quality}</p></div>
+          <div><p className="text-gris-500">Projet</p><p className="truncate text-gris-300">{job.project_id ? <Link className="text-brand-300 hover:underline" to={`/app/projets/${job.project_id}`}>Ouvrir le projet</Link> : '—'}</p></div>
+          <div className="sm:col-span-2"><p className="text-gris-500">Paramètres utilisés</p><p className="text-gris-300">{paramsSummary(usedParams(payload))}</p></div>
+          <div className="sm:col-span-2"><p className="text-gris-500">Description</p><p className="line-clamp-3 text-gris-300">{String(payload.visual_prompt ?? '—')}</p></div>
+          <div className="sm:col-span-2"><p className="text-gris-500">Résultat</p><p className="text-gris-300">{resultPath || job.status === 'succeeded' ? 'Vidéo enregistrée dans la bibliothèque.' : 'Aucun fichier vidéo disponible.'}</p></div>
+          {job.status === 'failed' && <div className="sm:col-span-2"><p className="text-gris-500">État</p><p className="text-gris-300">La génération a échoué. Les crédits réservés ont été restitués.</p></div>}
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <Link to={`/app/studio?reuse=${job.id}`} className="btn btn-outline btn-sm"><RefreshCw size={13} /> Régénérer / variante</Link>
             <Link to={`/app/studio/montage?job=${job.id}`} className="btn btn-outline btn-sm"><Scissors size={13} /> Modifier le montage</Link>
@@ -84,15 +84,15 @@ function JobRow({ job, onCancel, onRefresh }: { job: GenerationJob; onCancel: (i
           </div>
           <div className="sm:col-span-2">
             <div className="mb-2 flex items-center justify-between gap-3">
-              <p className="font-semibold text-slate-400">Événements de production</p>
+              <p className="font-semibold text-gris-400">Événements de production</p>
               {eventError && <Button size="sm" variant="ghost" icon={<RefreshCw size={12} />} onClick={() => void loadEvents()}>Réessayer</Button>}
             </div>
             {loading ? <LoadingState /> : eventError ? (
               <p className="rounded-lg border border-rose-400/20 bg-rose-400/[0.05] p-3 text-xs text-rose-200" role="alert">{eventError}</p>
-            ) : events.length === 0 ? <p className="text-slate-600">Aucun événement enregistré.</p> : (
+            ) : events.length === 0 ? <p className="text-gris-600">Aucun événement enregistré.</p> : (
               <ol className="space-y-1.5 border-l border-line pl-3">{events.map((e) => (
                 <li key={e.id} className="relative"><span className="absolute -left-[17px] top-1.5 h-2 w-2 rounded-full bg-brand-400" />
-                  <span className="text-slate-300">{e.event_type}</span> <span className="text-slate-600">{e.from_status ?? '—'} → {e.to_status ?? '—'}</span> <span className="text-slate-600">· {formatDate(e.created_at, true)}</span>
+                  <span className="text-gris-300">{e.event_type}</span> <span className="text-gris-600">{e.from_status ?? '—'} → {e.to_status ?? '—'}</span> <span className="text-gris-600">· {formatDate(e.created_at, true)}</span>
                 </li>
               ))}</ol>
             )}
@@ -221,8 +221,8 @@ export default function History({ embedded = false }: { embedded?: boolean }) {
                 <td className="whitespace-nowrap text-xs">{formatDate(l.created_at, true)}</td>
                 <td><Badge tone={l.available_delta > 0 ? 'success' : 'neutral'}>{ledgerOperationLabel(l.operation_type)}</Badge></td>
                 <td className={l.available_delta > 0 ? 'text-emerald-300' : l.available_delta < 0 ? 'text-rose-300' : ''}>{l.available_delta > 0 ? '+' : ''}{l.available_delta}</td>
-                <td className="text-slate-400">{l.reserved_delta}</td>
-                <td className="text-xs text-slate-400">{l.description || '—'}</td>
+                <td className="text-gris-400">{l.reserved_delta}</td>
+                <td className="text-xs text-gris-400">{l.description || '—'}</td>
               </tr>)}</tbody></table></div>
           )}
           {!loading && hasMoreLedger && <div className="flex justify-center border-t border-line p-4"><Button variant="outline" loading={loadingMoreLedger} onClick={() => void loadMoreLedger()}>Charger plus de mouvements</Button></div>}

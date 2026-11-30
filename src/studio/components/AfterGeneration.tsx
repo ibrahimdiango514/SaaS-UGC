@@ -16,13 +16,13 @@ export function AfterGeneration({ result, job, onRegenerate, onEditScript, onVar
   const url = result?.preview_url ?? null;
   const credits = job?.credits_charged || job?.credits_reserved || 0;
   return (
-    <div className="studio-v2 animate-fadeUp rounded-2xl border border-cyan-400/20 bg-[#080e14] p-4 sm:p-5">
+    <div className="studio-v2 animate-fadeUp rounded-2xl border border-brand-400/20 bg-[#080e14] p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.18em] text-cyan-300">Résultat de génération</p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-brand-300">Résultat de génération</p>
           <h2 className="mt-1 text-lg font-semibold text-white">Votre vidéo UGC</h2>
         </div>
-        <span className="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[11px] text-slate-400">
+        <span className="rounded-lg border border-white/[0.08] px-2.5 py-1 text-[11px] text-gris-400">
           Studio UGC · {credits} crédits {job?.status === 'succeeded' ? 'utilisés' : 'réservés'}
         </span>
       </div>
@@ -34,9 +34,9 @@ export function AfterGeneration({ result, job, onRegenerate, onEditScript, onVar
           ) : (
             <div className="grid h-full place-items-center px-6 text-center">
               <div>
-                <Film size={28} className="mx-auto text-slate-600" />
-                <p className="mt-2 text-sm text-slate-300">Aucun fichier vidéo disponible</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                <Film size={28} className="mx-auto text-gris-600" />
+                <p className="mt-2 text-sm text-gris-300">Aucun fichier vidéo disponible</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-gris-500">
                   Le lecteur apparaît dès que votre vidéo est prête et enregistrée dans votre espace privé.
                 </p>
               </div>
@@ -44,7 +44,7 @@ export function AfterGeneration({ result, job, onRegenerate, onEditScript, onVar
           )}
         </div>
         <div className="space-y-2">
-          <p className="text-[11px] font-medium text-slate-400">Actions</p>
+          <p className="text-[11px] font-medium text-gris-400">Actions</p>
           <a href={url ?? undefined} download={url ? 'vyora-video.mp4' : undefined}
             className={`studio-action ${url ? '' : 'pointer-events-none opacity-40'}`} aria-disabled={!url}>
             <Download size={14} /> Télécharger

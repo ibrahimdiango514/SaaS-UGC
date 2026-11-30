@@ -354,7 +354,7 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
             'flex items-start gap-2 rounded-xl border px-3.5 py-3 text-sm',
             message.ton === 'succes' ? 'border-emerald-400/30 bg-emerald-400/[0.07] text-emerald-100'
               : message.ton === 'erreur' ? 'border-rose-400/30 bg-rose-400/[0.07] text-rose-100'
-              : 'border-sky-400/30 bg-sky-400/[0.07] text-sky-100',
+              : 'border-rose-400/30 bg-rose-400/[0.07] text-rose-100',
           ].join(' ')}
         >
           {message.ton === 'succes' ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
@@ -367,21 +367,21 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
         </div>
       )}
 
-      <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5 text-xs leading-relaxed text-slate-400">
+      <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-2.5 text-xs leading-relaxed text-gris-400">
         <ShieldCheck className="mr-1.5 inline h-3.5 w-3.5 text-emerald-300" />
         Vos jetons sont stockés côté serveur dans Vault et ne sont jamais renvoyés au navigateur.
         Les écritures ne sont pas activées : SORAHNEX n’exécute que les outils que vous autorisez expressément.
       </div>
 
       {chargement ? (
-        <div className="flex items-center gap-2 py-10 text-sm text-slate-400">
+        <div className="flex items-center gap-2 py-10 text-sm text-gris-400">
           <Spinner /> Chargement de vos serveurs…
         </div>
       ) : actifs.length === 0 && revoques.length === 0 ? (
         <Card className="p-6 text-center">
-          <Plug className="mx-auto mb-3 h-8 w-8 text-slate-500" />
+          <Plug className="mx-auto mb-3 h-8 w-8 text-gris-500" />
           <p className="text-sm font-medium text-white">Aucun serveur MCP connecté</p>
-          <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-400">
+          <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-gris-400">
             Ajoutez l’URL d’un serveur MCP compatible Streamable HTTP. SORAHNEX teste la connexion,
             découvre ses outils et vous laisse choisir lesquels autoriser.
           </p>
@@ -404,13 +404,13 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
                       <Badge tone={tonBadge(etat.ton)}>{etat.libelle}</Badge>
                       <Badge tone="slate">{LIBELLES_AUTH[serveur.authKind] ?? serveur.authKind}</Badge>
                       {serveur.aSecret && (
-                        <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                        <span className="inline-flex items-center gap-1 text-[11px] text-gris-400">
                           <Lock className="h-3 w-3" /> secret en Vault
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 truncate font-mono text-xs text-slate-400">{serveur.url}</p>
-                    <p className="mt-1 text-[11px] text-slate-500">
+                    <p className="mt-1 truncate font-mono text-xs text-gris-400">{serveur.url}</p>
+                    <p className="mt-1 text-[11px] text-gris-500">
                       Dernier test : {formaterDate(serveur.dernierTestAt)}
                       {serveur.serverName ? ` · ${serveur.serverName}` : ''}
                       {serveur.protocolVersion ? ` · ${serveur.protocolVersion}` : ''}
@@ -429,7 +429,7 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
                      * vaut ne rien proposer que proposer un bouton mort.
                      */}
                     {revoque ? (
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] text-gris-500">
                         Reconnectez ce serveur pour l’utiliser à nouveau.
                       </span>
                     ) : (
@@ -476,12 +476,12 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
                 {!revoque && (
                   <div className="mt-3 border-t border-white/[0.06] pt-3">
                     {serveur.outils.length === 0 ? (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-gris-500">
                         Aucun outil découvert. Lancez « Tester » pour interroger le serveur.
                       </p>
                     ) : (
                       <>
-                        <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                        <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-gris-500">
                           Outils découverts — {serveur.outils.length}
                         </p>
                         <ul className="space-y-1.5">
@@ -495,19 +495,19 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
                                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2"
                               >
                                 <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-medium text-slate-200">{outil.name}</p>
+                                  <p className="truncate text-xs font-medium text-gris-200">{outil.name}</p>
                                   {outil.description && (
-                                    <p className="truncate text-[11px] text-slate-500">{outil.description}</p>
+                                    <p className="truncate text-[11px] text-gris-500">{outil.description}</p>
                                   )}
                                 </div>
                                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                                   {/* Le classement vient du serveur, jamais du navigateur. */}
                                   {outil.lecture === false ? (
-                                    <span className="text-[11px] text-slate-500" title="Les écritures ne sont pas activées.">
+                                    <span className="text-[11px] text-gris-500" title="Les écritures ne sont pas activées.">
                                       écriture · désactivée
                                     </span>
                                   ) : outil.lecture === true ? (
-                                    <span className="text-[11px] text-slate-500">lecture</span>
+                                    <span className="text-[11px] text-gris-500">lecture</span>
                                   ) : null}
                                   {valeur === 'allowed' && (
                                     <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300">
@@ -520,7 +520,7 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
                                     </span>
                                   )}
                                   {valeur === 'pending' && (
-                                    <span className="text-[11px] text-slate-400">en attente</span>
+                                    <span className="text-[11px] text-gris-400">en attente</span>
                                   )}
                                   <Button
                                     variant="ghost"
@@ -558,7 +558,7 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
                             );
                           })}
                         </ul>
-                        <p className="mt-2 text-[11px] text-slate-500">
+                        <p className="mt-2 text-[11px] text-gris-500">
                           Seuls les outils autorisés peuvent être exécutés. SORAHNEX revérifie cette
                           autorisation en base à chaque appel, pas seulement ici.
                         </p>
@@ -600,7 +600,7 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
       >
         <div className="space-y-3">
           <div>
-            <label htmlFor="mcp-args" className="mb-1 block text-xs font-medium text-slate-300">
+            <label htmlFor="mcp-args" className="mb-1 block text-xs font-medium text-gris-300">
               Arguments (JSON)
             </label>
             <textarea
@@ -609,9 +609,9 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
               onChange={(evenement) => setArgsTexte(evenement.target.value)}
               spellCheck={false}
               rows={4}
-              className="w-full resize-y rounded-lg border border-white/10 bg-slate-950/60 px-3 py-2 font-mono text-xs text-slate-100 outline-none focus:border-sky-400/50"
+              className="w-full resize-y rounded-lg border border-white/10 bg-gris-950/60 px-3 py-2 font-mono text-xs text-gris-100 outline-none focus:border-rose-400/50"
             />
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-[11px] text-gris-500">
               Objet JSON transmis tel quel à l’outil. SORAHNEX n’y ajoute rien.
             </p>
           </div>
@@ -626,7 +626,7 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
           {resultat && (
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-medium text-slate-200">Résultat</span>
+                <span className="font-medium text-gris-200">Résultat</span>
                 {resultat.isError ? (
                   <Badge tone="rose">le serveur signale une erreur</Badge>
                 ) : (
@@ -635,7 +635,7 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
               </div>
               <pre
                 data-testid="resultat-execution"
-                className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-white/[0.08] bg-slate-950/70 p-3 text-[11px] leading-relaxed text-slate-200"
+                className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg border border-white/[0.08] bg-gris-950/70 p-3 text-[11px] leading-relaxed text-gris-200"
               >
                 {texteDuContenu(resultat.contenu)}
               </pre>
@@ -659,7 +659,7 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
           </div>
         )}
       >
-        <p className="text-sm text-slate-300">
+        <p className="text-sm text-gris-300">
           {aRevoquer?.nom} — cette action est irréversible. Pour réutiliser ce serveur, il faudra
           le reconnecter et fournir à nouveau un secret.
         </p>
@@ -764,7 +764,7 @@ function FormulaireCreation({
           <option value="oauth">OAuth</option>
         </Select>
         {authKind === 'oauth' && (
-          <p className="rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 text-xs text-sky-200/90">
+          <p className="rounded-lg border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-xs text-rose-200/90">
             Aucun jeton à coller : après la création, cliquez sur « Autoriser » pour ouvrir la page
             d’autorisation du fournisseur. SORAHNEX découvre ses points de terminaison, s’enregistre
             s’il le permet, et range le jeton dans Vault.

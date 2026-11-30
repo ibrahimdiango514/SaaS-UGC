@@ -63,7 +63,7 @@ function GrowDashboard() {
               height: `${height}%`,
               background: index % 3 === 0
                 ? 'linear-gradient(180deg, rgba(255,138,61,.55), rgba(255,138,61,.08))'
-                : 'linear-gradient(180deg, rgba(124,58,237,.55), rgba(124,58,237,.08))',
+                : 'linear-gradient(180deg, rgba(139,43,255,.55), rgba(139,43,255,.08))',
             }}
           />
         ))}
@@ -73,7 +73,7 @@ function GrowDashboard() {
           <span key={row} className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-[#FF8A3D]/70" />
             <span className="h-px flex-1 bg-white/12" />
-            <span className="h-px w-10 bg-[#7C3AED]/50" />
+            <span className="h-px w-10 bg-[#8b2bff]/50" />
           </span>
         ))}
       </div>
@@ -89,7 +89,7 @@ export default function Home() {
   return (
     <div className="relative isolate min-h-[calc(100dvh-5rem)] overflow-hidden bg-[#050106] px-4 py-8 text-white sm:px-8 lg:px-12 lg:py-12" data-testid="space-chooser">
       <div aria-hidden="true" className="pointer-events-none absolute -left-40 -top-48 -z-10 h-[32rem] w-[32rem] rounded-full bg-[#F0389E]/15 blur-[130px]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -bottom-56 -right-44 -z-10 h-[35rem] w-[35rem] rounded-full bg-[#7C3AED]/15 blur-[140px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-56 -right-44 -z-10 h-[35rem] w-[35rem] rounded-full bg-[#8b2bff]/15 blur-[140px]" />
 
       <header className="mx-auto max-w-5xl text-center">
         <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FF8A3D]">{firstName ? `Bienvenue, ${firstName}` : 'Bienvenue'}</p>
@@ -108,13 +108,13 @@ export default function Home() {
               className={`group relative flex min-h-[25rem] flex-col overflow-hidden rounded-[1.8rem] border p-5 transition duration-300 hover:-translate-y-1 sm:p-7 ${
                 studio
                   ? 'border-[#F0389E]/25 bg-[#0B0410] hover:border-[#F0389E]/60'
-                  : 'border-[#7C3AED]/25 bg-[#080611] hover:border-[#7C3AED]/60'
+                  : 'border-[#8b2bff]/25 bg-[#080611] hover:border-[#8b2bff]/60'
               }`}
             >
               {studio ? <StudioStage /> : <GrowDashboard />}
               <div className="relative flex h-full flex-col">
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`grid h-12 w-12 place-items-center rounded-2xl border ${studio ? 'border-[#F0389E]/35 bg-[#F0389E]/10 text-[#FFB3D6]' : 'border-[#7C3AED]/40 bg-[#7C3AED]/12 text-[#CDB6FF]'}`}>
+                  <span className={`grid h-12 w-12 place-items-center rounded-2xl border ${studio ? 'border-[#F0389E]/35 bg-[#F0389E]/10 text-[#FFB3D6]' : 'border-[#8b2bff]/40 bg-[#8b2bff]/12 text-[#CDB6FF]'}`}>
                     <Icon size={22} />
                   </span>
                   <span className={`rounded-full border px-3 py-1 text-[9.5px] font-semibold uppercase tracking-[0.18em] ${studio ? 'border-[#F0389E]/30 bg-[#F0389E]/[0.08] text-[#FFB3D6]' : 'border-white/15 bg-black/25 text-white/60'}`}>
@@ -137,7 +137,7 @@ export default function Home() {
                 <span className={`mt-auto inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition group-hover:brightness-110 ${
                   studio
                     ? 'bg-gradient-to-r from-[#F0389E] via-[#FB7185] to-[#FF8A3D] text-[#1A0510] shadow-[0_18px_50px_-24px_rgba(240,56,158,.9)]'
-                    : 'border border-[#7C3AED]/45 bg-[#7C3AED]/15 text-white'
+                    : 'border border-[#8b2bff]/45 bg-[#8b2bff]/15 text-white'
                 }`}>
                   {space.cta}
                   <ArrowRight size={16} />

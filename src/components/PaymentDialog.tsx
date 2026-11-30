@@ -279,7 +279,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
     <Modal open={open} onClose={onClose} title={title} description={price?.label ?? undefined} size="md">
       <div className="space-y-4 px-5 py-4" data-testid="payment-dialog" data-step={step}>
         {step === 'loading' && (
-          <p role="status" className="flex items-center gap-2 text-sm text-slate-400">
+          <p role="status" className="flex items-center gap-2 text-sm text-gris-400">
             <Loader2 size={15} className="animate-spin" /> Préparation du paiement…
           </p>
         )}
@@ -301,18 +301,18 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
           <form onSubmit={(e) => void submit(e)} className="space-y-4" noValidate>
             <dl className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-sm">
               <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-slate-400">{allInclusive ? 'Prix à payer' : 'Prix'}</dt>
+                <dt className="text-gris-400">{allInclusive ? 'Prix à payer' : 'Prix'}</dt>
                 <dd className="text-lg font-bold text-white" data-testid="payment-price">{formatAmount(amountDue, currency)}</dd>
               </div>
               {typeof price.credits === 'number' && (
                 <div className="mt-1 flex items-baseline justify-between gap-3 text-[12px]">
-                  <dt className="text-slate-500">Crédits Studio</dt>
-                  <dd className="font-semibold text-cyan-200">{price.credits}</dd>
+                  <dt className="text-gris-500">Crédits Studio</dt>
+                  <dd className="font-semibold text-brand-200">{price.credits}</dd>
                 </div>
               )}
               {typeof price.period_days === 'number' && (
                 <div className="mt-1 flex items-baseline justify-between gap-3 text-[12px]">
-                  <dt className="text-slate-500">Durée</dt>
+                  <dt className="text-gris-500">Durée</dt>
                   <dd className="font-semibold text-violet-200">{price.period_days} jours, sans renouvellement automatique</dd>
                 </div>
               )}
@@ -320,7 +320,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
 
             {softpayAllowed && checkoutAllowed && (
               <fieldset>
-                <legend className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Moyen de paiement</legend>
+                <legend className="text-[11px] font-semibold uppercase tracking-wide text-gris-500">Moyen de paiement</legend>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {([
                     ['softpay', 'Mobile Money', 'Validation sur votre téléphone', <Smartphone key="i" size={14} />],
@@ -330,12 +330,12 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
                       key={value}
                       className={cn(
                         'flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm',
-                        flow === value ? 'border-cyan-400/50 bg-cyan-400/[0.06] text-white' : 'border-white/[0.08] text-slate-300',
+                        flow === value ? 'border-brand-400/50 bg-brand-400/[0.06] text-white' : 'border-white/[0.08] text-gris-300',
                       )}
                     >
                       <input type="radio" name="payment-flow" className="sr-only" checked={flow === value} onChange={() => setFlow(value)} />
-                      <span className="mt-0.5 text-cyan-300">{icon}</span>
-                      <span><span className="block font-semibold">{label}</span><span className="block text-[11px] text-slate-500">{hint}</span></span>
+                      <span className="mt-0.5 text-brand-300">{icon}</span>
+                      <span><span className="block font-semibold">{label}</span><span className="block text-[11px] text-gris-500">{hint}</span></span>
                     </label>
                   ))}
                 </div>
@@ -345,7 +345,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
             {flow === 'softpay' && country && (
               <>
                 <fieldset>
-                  <legend className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Opérateur ({country.name})</legend>
+                  <legend className="text-[11px] font-semibold uppercase tracking-wide text-gris-500">Opérateur ({country.name})</legend>
                   <div className="mt-2 grid gap-2 sm:grid-cols-3">
                     {country.networks.map((n) => {
                       const usable = n.available && !n.otp_required;
@@ -356,28 +356,28 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
                             'rounded-xl border p-2.5 text-[12.5px]',
                             !usable && 'cursor-not-allowed opacity-50',
                             usable && 'cursor-pointer',
-                            network === n.code ? 'border-cyan-400/50 bg-cyan-400/[0.06] text-white' : 'border-white/[0.08] text-slate-300',
+                            network === n.code ? 'border-brand-400/50 bg-brand-400/[0.06] text-white' : 'border-white/[0.08] text-gris-300',
                           )}
                         >
                           <input type="radio" name="payment-network" className="sr-only" disabled={!usable} checked={network === n.code} onChange={() => setNetwork(n.code)} />
                           <span className="block font-semibold">{n.label}</span>
-                          {!n.available && <span className="block text-[10.5px] text-slate-500">Indisponible</span>}
-                          {n.available && n.otp_required && <span className="block text-[10.5px] text-slate-500">Via la page sécurisée</span>}
+                          {!n.available && <span className="block text-[10.5px] text-gris-500">Indisponible</span>}
+                          {n.available && n.otp_required && <span className="block text-[10.5px] text-gris-500">Via la page sécurisée</span>}
                         </label>
                       );
                     })}
                   </div>
                 </fieldset>
-                <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-gris-500">
                   Numéro Mobile Money
                   <span className="mt-2 flex items-center gap-2">
-                    {country.dial_code && <span className="rounded-lg border border-white/[0.08] px-2.5 py-2 text-sm font-normal text-slate-300">+{String(country.dial_code).replace(/\D/g, '')}</span>}
+                    {country.dial_code && <span className="rounded-lg border border-white/[0.08] px-2.5 py-2 text-sm font-normal text-gris-300">+{String(country.dial_code).replace(/\D/g, '')}</span>}
                     <input
                       type="tel" inputMode="tel" autoComplete="tel-national" value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       aria-invalid={phone.length > 0 && !phoneValid}
                       placeholder={country.national_number_length ? `${country.national_number_length} chiffres` : 'Numéro'}
-                      className="w-full rounded-lg border border-white/[0.1] bg-black/30 px-3 py-2 text-sm font-normal normal-case tracking-normal text-white outline-none focus:border-cyan-400/60"
+                      className="w-full rounded-lg border border-white/[0.1] bg-black/30 px-3 py-2 text-sm font-normal normal-case tracking-normal text-white outline-none focus:border-brand-400/60"
                     />
                   </span>
                   {phone.length > 0 && !phoneValid && (
@@ -389,7 +389,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
               </>
             )}
 
-            <p className="text-[11.5px] leading-relaxed text-slate-400" data-testid="payment-fee">
+            <p className="text-[11.5px] leading-relaxed text-gris-400" data-testid="payment-fee">
               {allInclusive || flow === 'softpay'
                 ? describeFee(fee, currency, allInclusive)
                 : 'Les frais éventuels sont affichés sur la page de paiement avant validation.'}
@@ -398,7 +398,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
             {error && <Banner tone="danger" title="Paiement non lancé">{error}</Banner>}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="flex items-center gap-1.5 text-[10.5px] text-slate-500">
+              <p className="flex items-center gap-1.5 text-[10.5px] text-gris-500">
                 <ShieldCheck size={12} className="text-emerald-400/70" /> Paiement traité par SasPay. SORAHNEX ne voit ni votre code ni votre solde.
               </p>
               <Button
@@ -415,7 +415,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
         )}
 
         {step === 'redirecting' && (
-          <p role="status" className="flex items-center gap-2 text-sm text-slate-300">
+          <p role="status" className="flex items-center gap-2 text-sm text-gris-300">
             <Loader2 size={15} className="animate-spin" /> Redirection vers la page de paiement sécurisée…
           </p>
         )}
@@ -425,7 +425,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
             <p className="flex items-center gap-2 text-sm font-semibold text-white">
               <Loader2 size={15} className={cn(!timedOut && 'animate-spin')} /> Paiement en attente de confirmation
             </p>
-            <p className="text-[12.5px] leading-relaxed text-slate-400">
+            <p className="text-[12.5px] leading-relaxed text-gris-400">
               Validez la demande de {formatAmount(order.quoted_total_amount ?? order.amount, order.currency)} sur votre téléphone
               {order.payer_msisdn_masked ? ` (${order.payer_msisdn_masked})` : ''}.
               Rien n’est crédité tant que SasPay n’a pas confirmé le paiement.
@@ -452,7 +452,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
             <Banner tone="warning" title="Ne payez pas une seconde fois">
               {notice || REVIEW_MESSAGE}
             </Banner>
-            <p className="text-[12.5px] leading-relaxed text-slate-400">
+            <p className="text-[12.5px] leading-relaxed text-gris-400">
               Demande de {formatAmount(order.quoted_total_amount ?? order.amount, order.currency)}
               {order.payer_msisdn_masked ? ` sur le ${order.payer_msisdn_masked}` : ''}.
               Ce paiement n’est ni confirmé ni refusé : rien n’est crédité tant que SasPay ne l’a pas confirmé, et aucun
@@ -460,12 +460,12 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
             </p>
             {order.retry_allowed
               ? (
-                <p className="text-[11.5px] leading-relaxed text-slate-500">
+                <p className="text-[11.5px] leading-relaxed text-gris-500">
                   « Relancer cette demande » renvoie exactement la même demande : si elle était déjà partie, vous ne serez pas débité deux fois.
                 </p>
               )
               : (
-                <p className="text-[11.5px] leading-relaxed text-slate-500">
+                <p className="text-[11.5px] leading-relaxed text-gris-500">
                   Notre équipe vérifie ce paiement auprès de SasPay. Vous serez prévenu de l’issue ; vous pouvez fermer cette fenêtre.
                 </p>
               )}
@@ -487,7 +487,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
             <Banner tone="warning" title="Ne payez pas une seconde fois">
               {notice || UNANSWERED_NOTICE} Vérifiez votre connexion, puis relancez cette demande.
             </Banner>
-            <p className="text-[12.5px] leading-relaxed text-slate-400">
+            <p className="text-[12.5px] leading-relaxed text-gris-400">
               « Relancer cette demande » renvoie exactement la même demande : si elle était déjà partie, vous ne serez pas
               débité deux fois. Rien n’est crédité tant que SasPay n’a pas confirmé le paiement.
             </p>
@@ -503,7 +503,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
             {order.state === 'confirmed' ? (
               <>
                 <p className="flex items-center gap-2 text-sm font-semibold text-emerald-200"><CheckCircle2 size={16} /> Paiement confirmé</p>
-                <p className="text-[12.5px] leading-relaxed text-slate-300">
+                <p className="text-[12.5px] leading-relaxed text-gris-300">
                   {order.product === 'studio'
                     ? `${order.credits ?? ''} crédits ont été ajoutés à votre solde Studio.`
                     : 'Votre abonnement SORAHNEX Grow est actif.'}
@@ -515,7 +515,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
                 <p className="flex items-center gap-2 text-sm font-semibold text-amber-100" data-testid="payment-unapplied">
                   <ShieldCheck size={16} /> Paiement reçu, non appliqué
                 </p>
-                <p className="text-[12.5px] leading-relaxed text-slate-300">
+                <p className="text-[12.5px] leading-relaxed text-gris-300">
                   {UNAPPLIED_MESSAGE} Ne payez pas une seconde fois. Référence : {order.internal_reference}.
                 </p>
               </>
@@ -524,7 +524,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
                 <p className="flex items-center gap-2 text-sm font-semibold text-rose-200">
                   <XCircle size={16} /> Paiement {PAYMENT_STATE_LABELS[order.state].toLowerCase()}
                 </p>
-                <p className="text-[12.5px] leading-relaxed text-slate-300">
+                <p className="text-[12.5px] leading-relaxed text-gris-300">
                   {order.state === 'cancelled'
                     ? 'Le paiement a été annulé ou a expiré.'
                     : 'Le paiement n’a pas abouti.'}

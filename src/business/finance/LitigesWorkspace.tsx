@@ -130,7 +130,7 @@ export function LitigesWorkspace({ workspaceId, onOpenFinance }: { workspaceId: 
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12.5px] font-semibold text-white">{dossier.dispute.reason || 'Motif non précisé'}</p>
-                      <p className="mt-0.5 text-[10.5px] text-slate-400">
+                      <p className="mt-0.5 text-[10.5px] text-gris-400">
                         {dossier.montant !== null && dossier.devise
                           ? `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(dossier.montant)} ${dossier.devise}`
                           : 'Montant non renseigné'}
@@ -176,11 +176,11 @@ export function LitigesWorkspace({ workspaceId, onOpenFinance }: { workspaceId: 
           <div className="space-y-3">
             <div className="rounded-lg border border-white/[0.07] p-2.5">
               <p className="text-[11px] font-semibold text-white">{detail.dispute.reason || 'Motif non précisé'}</p>
-              <p className="mt-1 text-[10.5px] text-slate-400">{detail.dispute.description || 'Aucune description.'}</p>
+              <p className="mt-1 text-[10.5px] text-gris-400">{detail.dispute.description || 'Aucune description.'}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <Badge tone={TON_ALERTE[alerteEcheance(detail).niveau]}>{alerteEcheance(detail).label}</Badge>
                 {detail.montant !== null && detail.devise && (
-                  <span className="text-[10.5px] text-slate-300">
+                  <span className="text-[10.5px] text-gris-300">
                     {new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(detail.montant)} {detail.devise}
                   </span>
                 )}
@@ -194,8 +194,8 @@ export function LitigesWorkspace({ workspaceId, onOpenFinance }: { workspaceId: 
                   <li key={preuve.type} className="flex items-start gap-2 text-[10.5px]">
                     {preuve.disponible ? <FileCheck2 size={12} className="mt-0.5 shrink-0 text-emerald-300" /> : <FileWarning size={12} className="mt-0.5 shrink-0 text-amber-300" />}
                     <span className="min-w-0">
-                      <span className={preuve.disponible ? 'text-slate-200' : 'text-slate-500'}>{preuve.label}</span>
-                      <span className="block text-[10px] text-slate-500">
+                      <span className={preuve.disponible ? 'text-gris-200' : 'text-gris-500'}>{preuve.label}</span>
+                      <span className="block text-[10px] text-gris-500">
                         {preuve.disponible ? preuve.detail : `Absente — à retrouver dans ${preuve.source}`}
                       </span>
                     </span>
@@ -206,7 +206,7 @@ export function LitigesWorkspace({ workspaceId, onOpenFinance }: { workspaceId: 
 
             <div className="rounded-lg border border-white/[0.07] p-2.5">
               <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white"><ShieldAlert size={12} /> Réponse préparée</p>
-              <p className="mt-1 whitespace-pre-wrap text-[10.5px] text-slate-300">{brouillonReponse(detail, inventorierPreuves(sourcesPour(detail))).corps}</p>
+              <p className="mt-1 whitespace-pre-wrap text-[10.5px] text-gris-300">{brouillonReponse(detail, inventorierPreuves(sourcesPour(detail))).corps}</p>
               <ul className="mt-1.5 list-inside list-disc text-[10px] text-amber-200">
                 {brouillonReponse(detail, inventorierPreuves(sourcesPour(detail))).avertissements.map((a) => <li key={a}>{a}</li>)}
               </ul>

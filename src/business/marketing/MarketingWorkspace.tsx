@@ -151,7 +151,7 @@ export default function MarketingWorkspace({ workspaceId, onOpenContact }: { wor
           ['Segments CRM', String(segments.length)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
-            <p className="text-[9.5px] uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-[9.5px] uppercase tracking-wide text-gris-500">{label}</p>
             <p className="mt-1 font-display text-[17px] font-semibold text-white">{value}</p>
           </div>
         ))}
@@ -159,7 +159,7 @@ export default function MarketingWorkspace({ workspaceId, onOpenContact }: { wor
 
       <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white"><Send size={13} /> Préparation, pas d’envoi simulé</p>
-        <p className="mt-1 text-[10.5px] text-slate-400">Les messages sont personnalisés par contact. WhatsApp et l’e-mail s’ouvrent dans votre application ; aucun fournisseur d’envoi n’est configuré par défaut.</p>
+        <p className="mt-1 text-[10.5px] text-gris-400">Les messages sont personnalisés par contact. WhatsApp et l’e-mail s’ouvrent dans votre application ; aucun fournisseur d’envoi n’est configuré par défaut.</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -180,11 +180,11 @@ export default function MarketingWorkspace({ workspaceId, onOpenContact }: { wor
               <div key={campaign.id} className="grid gap-1 border-b border-white/[0.04] px-3 py-2.5 text-[11.5px] last:border-0 hover:bg-white/[0.02] md:grid-cols-[1.4fr_0.8fr_0.8fr_0.8fr_auto] md:items-center">
                 <div className="min-w-0">
                   <button type="button" className="truncate text-left font-medium text-white hover:text-violet-200" onClick={() => setDetail(campaign)}>{campaign.name}</button>
-                  <p className="truncate text-[10px] text-slate-500">{campaign.objective || 'Sans objectif'} · {segments.find((segment) => segment.id === campaign.segmentId)?.name ?? 'Tous les contacts'}</p>
+                  <p className="truncate text-[10px] text-gris-500">{campaign.objective || 'Sans objectif'} · {segments.find((segment) => segment.id === campaign.segmentId)?.name ?? 'Tous les contacts'}</p>
                 </div>
-                <span className="text-slate-400">{CAMPAIGN_CHANNELS.find((entry) => entry.value === campaign.channel)?.label}</span>
+                <span className="text-gris-400">{CAMPAIGN_CHANNELS.find((entry) => entry.value === campaign.channel)?.label}</span>
                 <span><Badge tone={campaign.status === 'terminee' ? 'success' : campaign.status === 'planifiee' ? 'info' : campaign.status === 'annulee' ? 'neutral' : 'warning'}>{CAMPAIGN_STATUSES.find((entry) => entry.value === campaign.status)?.label}</Badge></span>
-                <span className="text-slate-400">{recipients.length} destinataire(s){campaign.plannedAt ? ` · ${campaign.plannedAt}` : ''}</span>
+                <span className="text-gris-400">{recipients.length} destinataire(s){campaign.plannedAt ? ` · ${campaign.plannedAt}` : ''}</span>
                 <div className="flex gap-1">
                   <Button size="sm" variant="outline" onClick={() => setDetail(campaign)}>Préparer</Button>
                   {campaign.status === 'brouillon' && <Button size="sm" variant="ghost" onClick={() => void setStatus(campaign, 'prete')} disabled={busy === campaign.id}>Prête</Button>}
@@ -198,10 +198,10 @@ export default function MarketingWorkspace({ workspaceId, onOpenContact }: { wor
 
       <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white"><Users size={13} /> Clients inactifs ({inactive.length})</p>
-        <p className="mt-1 text-[10.5px] text-slate-500">Aucun contact depuis 60 jours ou plus. Utilisez ce vivier pour une campagne de réactivation.</p>
+        <p className="mt-1 text-[10.5px] text-gris-500">Aucun contact depuis 60 jours ou plus. Utilisez ce vivier pour une campagne de réactivation.</p>
         {inactive.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {inactive.slice(0, 8).map((contact) => <button key={contact.id} type="button" onClick={() => onOpenContact(contact.id)} className="rounded-full border border-white/10 px-2 py-1 text-[10px] text-slate-300 hover:border-violet-300/30 hover:text-white">{contactDisplayName(contact)}</button>)}
+            {inactive.slice(0, 8).map((contact) => <button key={contact.id} type="button" onClick={() => onOpenContact(contact.id)} className="rounded-full border border-white/10 px-2 py-1 text-[10px] text-gris-300 hover:border-violet-300/30 hover:text-white">{contactDisplayName(contact)}</button>)}
           </div>
         )}
       </div>
@@ -215,24 +215,24 @@ export default function MarketingWorkspace({ workspaceId, onOpenContact }: { wor
           const recipients = recipientsFor(detail);
           return (
             <div className="space-y-3">
-              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-[11px] text-slate-300">
+              <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-[11px] text-gris-300">
                 <p className="font-medium text-white">Message</p>
                 <p className="mt-1 whitespace-pre-wrap">{detail.message}</p>
               </div>
-              <div className="flex flex-wrap gap-3 text-[10.5px] text-slate-400">
+              <div className="flex flex-wrap gap-3 text-[10.5px] text-gris-400">
                 <span className="inline-flex items-center gap-1"><CalendarClock size={11} /> {detail.plannedAt || 'Non planifiée'}</span>
                 <span className="inline-flex items-center gap-1"><Users size={11} /> {recipients.length} destinataire(s) avec coordonnées</span>
               </div>
-              {recipients.length === 0 ? <p className="text-[11px] text-slate-500">Aucun destinataire : vérifiez le segment et les coordonnées du canal.</p> : (
+              {recipients.length === 0 ? <p className="text-[11px] text-gris-500">Aucun destinataire : vérifiez le segment et les coordonnées du canal.</p> : (
                 <div className="max-h-72 space-y-1 overflow-auto">
                   {recipients.slice(0, 30).map((recipient) => (
                     <div key={recipient.contactId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.05] px-2 py-1.5 text-[10.5px]">
-                      <span className="min-w-0 flex-1 truncate text-slate-300" title={recipient.message}>{recipient.name}</span>
+                      <span className="min-w-0 flex-1 truncate text-gris-300" title={recipient.message}>{recipient.name}</span>
                       <span className="flex gap-1">
                         <Button size="sm" variant="ghost" icon={<Copy size={11} />} onClick={() => { void navigator.clipboard?.writeText(recipient.message); toast.success('Message copié.'); }}>Copier</Button>
                         {detail.channel === 'whatsapp' && recipient.phone && <a className="btn btn-outline btn-sm" href={whatsappLink(recipient.phone, recipient.message)} target="_blank" rel="noreferrer"><MessageCircle size={11} /> WhatsApp</a>}
                         {detail.channel === 'email' && recipient.email && <a className="btn btn-outline btn-sm" href={mailtoLink(recipient.email, detail, recipient.message)}><Mail size={11} /> E-mail</a>}
-                        {detail.channel === 'sms' && recipient.phone && <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-slate-400"><Smartphone size={11} /> {recipient.phone}</span>}
+                        {detail.channel === 'sms' && recipient.phone && <span className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-gris-400"><Smartphone size={11} /> {recipient.phone}</span>}
                       </span>
                     </div>
                   ))}

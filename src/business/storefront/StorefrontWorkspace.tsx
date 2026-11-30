@@ -123,7 +123,7 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
           ['Valeur potentielle', money(summary.potentialValue)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
-            <p className="text-[9.5px] uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-[9.5px] uppercase tracking-wide text-gris-500">{label}</p>
             <p className="mt-1 font-display text-[16px] font-semibold text-white">{value}</p>
           </div>
         ))}
@@ -137,7 +137,7 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">
           {(['vitrine', 'demandes'] as const).map((entry) => (
-            <button key={entry} type="button" onClick={() => setTab(entry)} className={cn('rounded-lg px-3 py-1.5 text-[11px] font-medium', tab === entry ? 'bg-violet-400/15 text-white' : 'text-slate-400 hover:text-white')}>
+            <button key={entry} type="button" onClick={() => setTab(entry)} className={cn('rounded-lg px-3 py-1.5 text-[11px] font-medium', tab === entry ? 'bg-violet-400/15 text-white' : 'text-gris-400 hover:text-white')}>
               {entry === 'vitrine' ? 'Catalogue' : `Demandes (${summary.newRequests})`}
             </button>
           ))}
@@ -158,7 +158,7 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="font-display text-lg font-semibold text-white">{draft.headline}</p>
-                <p className="mt-1 max-w-lg text-[11px] text-slate-400">{draft.description}</p>
+                <p className="mt-1 max-w-lg text-[11px] text-gris-400">{draft.description}</p>
               </div>
               <Badge tone={draft.published ? 'success' : 'neutral'}>{draft.published ? 'Configurée' : 'Brouillon'}</Badge>
             </div>
@@ -172,16 +172,16 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
                       <span className="text-[11.5px] font-medium text-white">{product.name}</span>
                       {shown && <Check size={13} className="shrink-0 text-violet-200" />}
                     </div>
-                    <p className="mt-1 text-[10px] text-slate-500">{product.category || 'Sans catégorie'} · {money(product.price)}{product.kind === 'service' ? ' · service' : ''}</p>
+                    <p className="mt-1 text-[10px] text-gris-500">{product.category || 'Sans catégorie'} · {money(product.price)}{product.kind === 'service' ? ' · service' : ''}</p>
                   </button>
                 );
               })}
             </div>
-            {products.length === 0 && <p className="mt-4 text-[11px] text-slate-500">Créez d’abord des produits dans le module Produits et stock.</p>}
+            {products.length === 0 && <p className="mt-4 text-[11px] text-gris-500">Créez d’abord des produits dans le module Produits et stock.</p>}
           </div>
 
           <div className="rounded-2xl border border-white/[0.07] bg-[#faf8f5] p-4 text-[#161616]">
-            <p className="text-[10px] uppercase tracking-widest text-[#7c3aed]">Aperçu client</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#8b2bff]">Aperçu client</p>
             <h2 className="mt-1 font-display text-xl font-semibold">{draft.headline}</h2>
             <p className="mt-1 text-[11px] text-[#555]">{draft.description}</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -189,7 +189,7 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
                 <div key={product.id} className="rounded-xl border border-[#e8e2d8] bg-white p-2.5">
                   <p className="text-[11px] font-semibold">{product.name}</p>
                   <p className="mt-0.5 line-clamp-2 text-[9.5px] text-[#777]">{product.description || '—'}</p>
-                  <p className="mt-1 text-[10px] font-bold text-[#7c3aed]">{money(product.price)}</p>
+                  <p className="mt-1 text-[10px] font-bold text-[#8b2bff]">{money(product.price)}</p>
                 </div>
               ))}
               {visible.length === 0 && <p className="col-span-2 text-[11px] text-[#777]">Aucun produit visible.</p>}
@@ -205,10 +205,10 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
             <div key={request.id} className="grid gap-2 border-b border-white/[0.04] px-3 py-3 text-[11.5px] last:border-0 md:grid-cols-[1.2fr_1fr_0.8fr_0.8fr_auto] md:items-center">
               <div className="min-w-0">
                 <p className="truncate font-medium text-white">{request.customerName}</p>
-                <p className="truncate text-[10px] text-slate-500">{[request.phone, request.email].filter(Boolean).join(' · ') || 'Sans coordonnées'}</p>
+                <p className="truncate text-[10px] text-gris-500">{[request.phone, request.email].filter(Boolean).join(' · ') || 'Sans coordonnées'}</p>
               </div>
-              <span className="truncate text-slate-300">{request.lines.map((line) => `${line.quantity} × ${line.name}`).join(', ') || 'Demande générale'}</span>
-              <span className="text-slate-400">{request.requestedAt}</span>
+              <span className="truncate text-gris-300">{request.lines.map((line) => `${line.quantity} × ${line.name}`).join(', ') || 'Demande générale'}</span>
+              <span className="text-gris-400">{request.requestedAt}</span>
               <Badge tone={request.status === 'converti' ? 'success' : request.status === 'nouveau' ? 'warning' : 'neutral'}>{STOREFRONT_REQUEST_STATUSES.find((entry) => entry.value === request.status)?.label}</Badge>
               <div className="flex flex-wrap gap-1">
                 {!request.contactId && <Button size="sm" variant="outline" icon={<UserPlus size={12} />} loading={busy === request.id} onClick={() => void convertRequest(request)}>Prospect</Button>}
@@ -263,7 +263,7 @@ function SettingsForm({ open, initial, fallback, onClose, onSubmit }: {
           <Input label="E-mail public" type="email" value={form.contactEmail} onChange={(event) => set({ contactEmail: event.target.value })} />
         </div>
         <Textarea label="Description" value={form.description} onChange={(event) => set({ description: event.target.value })} />
-        <label className="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" checked={form.published} onChange={(event) => set({ published: event.target.checked })} /> Catalogue configuré et prêt à être partagé</label>
+        <label className="flex items-center gap-2 text-[11px] text-gris-300"><input type="checkbox" checked={form.published} onChange={(event) => set({ published: event.target.checked })} /> Catalogue configuré et prêt à être partagé</label>
       </div>
     </Modal>
   );

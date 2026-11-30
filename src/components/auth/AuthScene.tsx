@@ -28,8 +28,8 @@ function AuroraCore() {
     <mesh ref={mesh}>
       <icosahedronGeometry args={[1.25, 32]} />
       <MeshDistortMaterial
-        color="#0e7490"
-        emissive="#22d3ee"
+        color="#5c18ab"
+        emissive="#8b2bff"
         emissiveIntensity={0.28}
         roughness={0.22}
         metalness={0.62}
@@ -85,8 +85,8 @@ function VisibilityGovernor() {
 }
 
 export default function AuthScene({ variant = 'create' }: { variant?: 'create' | 'enter' }) {
-  const accent = variant === 'enter' ? '#a78bfa' : '#22d3ee';
-  const secondary = variant === 'enter' ? '#22d3ee' : '#a78bfa';
+  const accent = variant === 'enter' ? '#b879ff' : '#8b2bff';
+  const secondary = variant === 'enter' ? '#8b2bff' : '#b879ff';
 
   return (
     <Canvas
@@ -106,7 +106,7 @@ export default function AuthScene({ variant = 'create' }: { variant?: 'create' |
           <OrbitRing radius={1.85} tilt={[1.15, 0.2, 0]} speed={0.18} color={accent} />
           <OrbitRing radius={2.15} tilt={[-0.85, 0.5, 0.4]} speed={-0.13} color={secondary} />
         </Float>
-        <Sparkles count={70} scale={[6.2, 4.2, 4]} size={1.9} speed={0.28} opacity={0.45} color="#a5b4fc" />
+        <Sparkles count={70} scale={[6.2, 4.2, 4]} size={1.9} speed={0.28} opacity={0.45} color="#b57dff" />
       </PointerRig>
     </Canvas>
   );

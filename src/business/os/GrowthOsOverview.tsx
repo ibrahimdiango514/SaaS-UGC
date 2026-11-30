@@ -112,8 +112,8 @@ function ModuleIntro({ module, workspaceId }: { module: string; workspaceId: str
 function EmptyHint({ title, text }: { title: string; text: string }) {
   return (
     <div className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-center">
-      <p className="text-[11.5px] font-medium text-slate-300">{title}</p>
-      <p className="mt-1 text-[10.5px] leading-relaxed text-slate-500">{text}</p>
+      <p className="text-[11.5px] font-medium text-gris-300">{title}</p>
+      <p className="mt-1 text-[10.5px] leading-relaxed text-gris-500">{text}</p>
     </div>
   );
 }
@@ -121,7 +121,7 @@ function EmptyHint({ title, text }: { title: string; text: string }) {
 const SEVERITY_TONE: Record<ActionItem['severity'], string> = {
   urgente: 'border-rose-400/25 bg-rose-400/[0.06] text-rose-100',
   elevee: 'border-amber-400/25 bg-amber-400/[0.06] text-amber-100',
-  normale: 'border-white/[0.08] bg-white/[0.02] text-slate-300',
+  normale: 'border-white/[0.08] bg-white/[0.02] text-gris-300',
 };
 
 export function GrowthOsOverview({
@@ -171,16 +171,16 @@ export function GrowthOsOverview({
         {[
           { label: 'Pipeline pondéré', value: money(crm.weightedPipeline), hint: `${crm.openOpportunities} opportunité(s) ouverte(s)`, icon: Target, tone: 'text-violet-200' },
           { label: 'Encaissé ce mois', value: money(finance.monthCollected), hint: finance.recoveryRate === null ? 'Taux indisponible' : `${finance.recoveryRate} % de recouvrement`, icon: Wallet, tone: 'text-emerald-200' },
-          { label: 'Solde restant', value: money(finance.balanceTotal), hint: `${finance.openCount} créance(s) ouverte(s)`, icon: HandCoins, tone: 'text-cyan-200' },
+          { label: 'Solde restant', value: money(finance.balanceTotal), hint: `${finance.openCount} créance(s) ouverte(s)`, icon: HandCoins, tone: 'text-brand-200' },
           { label: 'Montant en retard', value: money(finance.overdueTotal), hint: `${finance.overdueCount} créance(s) en retard`, icon: BellRing, tone: 'text-rose-200' },
         ].map((card) => (
           <div key={card.label} className="vyora-card p-3.5">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-[10px] uppercase tracking-wide text-slate-500">{card.label}</p>
+              <p className="text-[10px] uppercase tracking-wide text-gris-500">{card.label}</p>
               <card.icon size={14} className={card.tone} />
             </div>
             <p className="mt-1.5 truncate text-[17px] font-semibold text-white">{loading ? '…' : card.value}</p>
-            <p className="mt-0.5 truncate text-[10px] text-slate-500">{card.hint}</p>
+            <p className="mt-0.5 truncate text-[10px] text-gris-500">{card.hint}</p>
           </div>
         ))}
       </section>
@@ -195,7 +195,7 @@ export function GrowthOsOverview({
           ['Prospects chauds', String(crm.hotProspects)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-            <p className="text-[9.5px] uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-[9.5px] uppercase tracking-wide text-gris-500">{label}</p>
             <p className="mt-1 text-[15px] font-semibold text-white">{loading ? '…' : value}</p>
           </div>
         ))}
@@ -206,7 +206,7 @@ export function GrowthOsOverview({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white"><Flame size={14} className="text-amber-200" /> À traiter maintenant</h2>
-              <p className="mt-0.5 text-[10.5px] text-slate-500">Actions calculées depuis vos contacts, tâches, créances et promesses réels.</p>
+              <p className="mt-0.5 text-[10.5px] text-gris-500">Actions calculées depuis vos contacts, tâches, créances et promesses réels.</p>
             </div>
             <Link to="/app/business/crm" className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-200 hover:text-violet-100">
               Centre d’action CRM <ArrowUpRight size={12} />
@@ -216,7 +216,7 @@ export function GrowthOsOverview({
             {!loading && actions.length === 0 && (
               <EmptyHint title="Rien d’urgent pour l’instant" text="Ajoutez des contacts, des tâches ou des créances : les priorités apparaîtront ici automatiquement." />
             )}
-            {loading && <p className="text-[11px] text-slate-500">Chargement des priorités…</p>}
+            {loading && <p className="text-[11px] text-gris-500">Chargement des priorités…</p>}
             {actions.slice(0, 7).map((action) => (
               <button
                 key={action.id}
@@ -237,14 +237,14 @@ export function GrowthOsOverview({
         <div className="space-y-4">
           <section className="vyora-card p-4">
             <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white"><TrendingUp size={14} className="text-emerald-200" /> Encaissements — 6 mois</h2>
-            <p className="mt-0.5 text-[10.5px] text-slate-500">Paiements validés uniquement, hors annulations.</p>
+            <p className="mt-0.5 text-[10.5px] text-gris-500">Paiements validés uniquement, hors annulations.</p>
             <div className="mt-3 flex h-28 items-end gap-2">
               {collections.map((entry) => (
                 <div key={entry.month} className="flex h-full flex-1 flex-col items-center gap-1">
                   <div className="flex w-full flex-1 items-end" title={money(entry.amount)}>
                     <div className="w-full rounded-t bg-emerald-400/70" style={{ height: `${Math.max(3, Math.round((entry.amount / maxCollection) * 100))}%` }} />
                   </div>
-                  <span className="text-[9px] text-slate-500">{entry.month.slice(5)}</span>
+                  <span className="text-[9px] text-gris-500">{entry.month.slice(5)}</span>
                 </div>
               ))}
             </div>
@@ -256,14 +256,14 @@ export function GrowthOsOverview({
               <button type="button" onClick={() => onNavigate('recouvrement')} className="text-[11px] text-violet-200 hover:text-violet-100">Recouvrement</button>
             </div>
             <div className="mt-2 space-y-1.5">
-              {!loading && priorityViews.length === 0 && <p className="text-[11px] text-slate-500">Aucune créance ouverte.</p>}
+              {!loading && priorityViews.length === 0 && <p className="text-[11px] text-gris-500">Aucune créance ouverte.</p>}
               {priorityViews.map((view) => (
                 <div key={view.receivable.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-2.5 py-1.5">
                   <span className="min-w-0">
-                    <span className="block truncate text-[11px] text-slate-200">{nameOf(view.receivable.contactId)}</span>
-                    <span className="block text-[9.5px] text-slate-500">{view.receivable.reference || 'Sans référence'} · échéance {view.receivable.dueDate || '—'}</span>
+                    <span className="block truncate text-[11px] text-gris-200">{nameOf(view.receivable.contactId)}</span>
+                    <span className="block text-[9.5px] text-gris-500">{view.receivable.reference || 'Sans référence'} · échéance {view.receivable.dueDate || '—'}</span>
                   </span>
-                  <span className={cn('shrink-0 text-[11px] font-semibold', view.daysOverdue > 0 ? 'text-rose-200' : 'text-slate-300')}>{money(view.balance)}</span>
+                  <span className={cn('shrink-0 text-[11px] font-semibold', view.daysOverdue > 0 ? 'text-rose-200' : 'text-gris-300')}>{money(view.balance)}</span>
                 </div>
               ))}
             </div>
@@ -281,32 +281,32 @@ export function GrowthOsOverview({
             {stageRows.map((row) => (
               <div key={row.label}>
                 <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-slate-400">{row.label}</span>
-                  <span className="text-slate-300">{row.count}</span>
+                  <span className="text-gris-400">{row.label}</span>
+                  <span className="text-gris-300">{row.count}</span>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-white/[0.06]">
-                  <div className="h-full rounded-full bg-gradient-to-r from-violet-400/80 to-cyan-300/70" style={{ width: `${Math.round((row.count / maxStage) * 100)}%` }} />
+                  <div className="h-full rounded-full bg-gradient-to-r from-violet-400/80 to-brand-300/70" style={{ width: `${Math.round((row.count / maxStage) * 100)}%` }} />
                 </div>
               </div>
             ))}
-            {!loading && opportunities.length === 0 && <p className="text-[11px] text-slate-500">Aucune opportunité enregistrée.</p>}
+            {!loading && opportunities.length === 0 && <p className="text-[11px] text-gris-500">Aucune opportunité enregistrée.</p>}
           </div>
         </section>
 
         <section className="vyora-card p-4">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white"><Users size={14} className="text-cyan-200" /> Opportunités à suivre</h2>
+            <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white"><Users size={14} className="text-brand-200" /> Opportunités à suivre</h2>
             <button type="button" onClick={() => onNavigate('tasks')} className="text-[11px] text-violet-200 hover:text-violet-100">Tâches</button>
           </div>
           <div className="mt-2 space-y-1.5">
-            {!loading && warm.length === 0 && <p className="text-[11px] text-slate-500">Aucun contact avec une opportunité ouverte.</p>}
+            {!loading && warm.length === 0 && <p className="text-[11px] text-gris-500">Aucun contact avec une opportunité ouverte.</p>}
             {warm.map(({ contact, open }) => (
               <button key={contact.id} type="button" onClick={() => onNavigate('crm')} className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-2.5 py-1.5 text-left hover:bg-white/[0.03]">
                 <span className="min-w-0">
-                  <span className="block truncate text-[11px] font-medium text-slate-200">{contactDisplayName(contact)}</span>
-                  <span className="block truncate text-[9.5px] text-slate-500">{open.length} opportunité(s) · {contact.company || 'Entreprise non renseignée'}</span>
+                  <span className="block truncate text-[11px] font-medium text-gris-200">{contactDisplayName(contact)}</span>
+                  <span className="block truncate text-[9.5px] text-gris-500">{open.length} opportunité(s) · {contact.company || 'Entreprise non renseignée'}</span>
                 </span>
-                <span className="shrink-0 text-[10px] text-cyan-200">{money(open.reduce((sum, op) => sum + (op.amount ?? 0), 0))}</span>
+                <span className="shrink-0 text-[10px] text-brand-200">{money(open.reduce((sum, op) => sum + (op.amount ?? 0), 0))}</span>
               </button>
             ))}
           </div>
@@ -320,15 +320,15 @@ export function GrowthOsOverview({
           { label: 'Relancer un client', to: '/app/business/relances', icon: BellRing },
           { label: 'Demander à l’IA', to: '/app/business/assistant', icon: BarChart3 },
         ].map((item) => (
-          <Link key={item.label} to={item.to} className="group flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-[11.5px] font-medium text-slate-300 transition hover:border-violet-300/25 hover:text-white">
+          <Link key={item.label} to={item.to} className="group flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-[11.5px] font-medium text-gris-300 transition hover:border-violet-300/25 hover:text-white">
             <item.icon size={14} className="text-violet-200" />
             <span className="min-w-0 flex-1 truncate">{item.label}</span>
-            <ArrowRight size={12} className="text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-violet-200" />
+            <ArrowRight size={12} className="text-gris-600 transition group-hover:translate-x-0.5 group-hover:text-violet-200" />
           </Link>
         ))}
       </section>
 
-      <p className="flex items-center gap-1.5 px-1 text-[10px] text-slate-600">
+      <p className="flex items-center gap-1.5 px-1 text-[10px] text-gris-600">
         <CheckCircle2 size={11} className="text-emerald-300/70" /> Tous les chiffres sont calculés depuis les enregistrements de cet espace. {tasks.filter((task) => task.status === 'a_faire').length} tâche(s) active(s), {promises.length} promesse(s) suivie(s).
       </p>
     </div>
@@ -370,9 +370,9 @@ export function GrowthOsReports({ workspaceId }: { workspaceId: string | null })
           ['Taux de recouvrement', finance.recoveryRate === null ? '—' : `${finance.recoveryRate} %`, `${money(finance.paidTotal)} encaissé(s)`],
         ].map(([label, value, hint]) => (
           <div key={label} className="vyora-card p-3.5">
-            <p className="text-[10px] uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-[10px] uppercase tracking-wide text-gris-500">{label}</p>
             <p className="mt-1.5 text-[17px] font-semibold text-white">{loading ? '…' : value}</p>
-            <p className="mt-0.5 text-[10px] leading-relaxed text-slate-500">{hint}</p>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-gris-500">{hint}</p>
           </div>
         ))}
       </section>
@@ -380,15 +380,15 @@ export function GrowthOsReports({ workspaceId }: { workspaceId: string | null })
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="vyora-card p-4">
           <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white"><TrendingUp size={14} className="text-emerald-200" /> Recouvrement mensuel</h2>
-          <p className="mt-0.5 text-[10.5px] text-slate-500">Paiements validés sur les six derniers mois.</p>
+          <p className="mt-0.5 text-[10.5px] text-gris-500">Paiements validés sur les six derniers mois.</p>
           <div className="mt-3 flex h-36 items-end gap-2">
             {collections.map((entry) => (
               <div key={entry.month} className="flex h-full flex-1 flex-col items-center gap-1">
-                <span className="text-[9px] text-slate-400">{entry.amount ? money(entry.amount) : ''}</span>
+                <span className="text-[9px] text-gris-400">{entry.amount ? money(entry.amount) : ''}</span>
                 <div className="flex w-full flex-1 items-end">
                   <div className="w-full rounded-t bg-emerald-400/70" style={{ height: `${Math.max(3, Math.round((entry.amount / maxCollection) * 100))}%` }} title={money(entry.amount)} />
                 </div>
-                <span className="text-[9px] text-slate-500">{entry.month.slice(5)}</span>
+                <span className="text-[9px] text-gris-500">{entry.month.slice(5)}</span>
               </div>
             ))}
           </div>
@@ -406,8 +406,8 @@ export function GrowthOsReports({ workspaceId }: { workspaceId: string | null })
             ] as const).map(([label, value, tone]) => (
               <div key={label}>
                 <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-slate-400">{label}</span>
-                  <span className="text-slate-300">{money(value)}</span>
+                  <span className="text-gris-400">{label}</span>
+                  <span className="text-gris-300">{money(value)}</span>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-white/[0.06]">
                   <div className={cn('h-full rounded-full', tone)} style={{ width: `${Math.round((value / Math.max(1, ...Object.values(aging))) * 100)}%` }} />
@@ -415,7 +415,7 @@ export function GrowthOsReports({ workspaceId }: { workspaceId: string | null })
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[10px] text-slate-500">{finance.overdueCount} créance(s) en retard · {brokenPromises} promesse(s) non tenue(s).</p>
+          <p className="mt-3 text-[10px] text-gris-500">{finance.overdueCount} créance(s) en retard · {brokenPromises} promesse(s) non tenue(s).</p>
         </section>
       </div>
 
@@ -426,20 +426,20 @@ export function GrowthOsReports({ workspaceId }: { workspaceId: string | null })
             {!loading && crm.topSources.length === 0 && <EmptyHint title="Aucune source renseignée" text="Renseignez la source d’un contact pour alimenter cette analyse." />}
             {crm.topSources.slice(0, 8).map((source) => (
               <div key={source.source} className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-2.5 py-1.5 text-[11px]">
-                <span className="truncate text-slate-300">{source.source}</span>
-                <span className="shrink-0 text-slate-500">{source.count} contact(s) · {source.won} gagnée(s)</span>
+                <span className="truncate text-gris-300">{source.source}</span>
+                <span className="shrink-0 text-gris-500">{source.count} contact(s) · {source.won} gagnée(s)</span>
               </div>
             ))}
           </div>
         </section>
 
         <section className="vyora-card p-4">
-          <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white"><Users size={14} className="text-cyan-200" /> Principaux débiteurs</h2>
+          <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white"><Users size={14} className="text-brand-200" /> Principaux débiteurs</h2>
           <div className="mt-2 space-y-1.5">
             {!loading && debtors.length === 0 && <EmptyHint title="Aucun solde restant" text="Toutes les créances actives sont soldées ou aucune créance n’existe." />}
             {debtors.map((debtor) => (
               <div key={debtor.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-2.5 py-1.5 text-[11px]">
-                <span className="truncate text-slate-300">{nameOf(debtor.id)}</span>
+                <span className="truncate text-gris-300">{nameOf(debtor.id)}</span>
                 <span className="shrink-0 font-semibold text-rose-200">{money(debtor.balance)}</span>
               </div>
             ))}
@@ -451,7 +451,7 @@ export function GrowthOsReports({ workspaceId }: { workspaceId: string | null })
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white"><Download size={14} className="text-emerald-200" /> Exports réels</h2>
-            <p className="mt-0.5 text-[10.5px] text-slate-500">Fichiers CSV générés depuis les enregistrements de cet espace uniquement.</p>
+            <p className="mt-0.5 text-[10.5px] text-gris-500">Fichiers CSV générés depuis les enregistrements de cet espace uniquement.</p>
           </div>
           <div className="flex flex-wrap gap-1.5">
             <Button size="sm" variant="ghost" onClick={() => downloadCsv('contacts-crm.csv', contactsToCsv(contacts))}>Contacts</Button>
@@ -462,7 +462,7 @@ export function GrowthOsReports({ workspaceId }: { workspaceId: string | null })
             <Button size="sm" variant="ghost" onClick={() => downloadCsv('taches-crm.csv', tasksToCsv(tasks))}>Tâches</Button>
           </div>
         </div>
-        <p className="mt-3 flex items-center gap-1.5 text-[10px] text-slate-500">
+        <p className="mt-3 flex items-center gap-1.5 text-[10px] text-gris-500">
           <CalendarClock size={11} className="text-violet-200" /> Les exports n’incluent ni mot de passe, ni jeton, ni donnée d’un autre espace.
         </p>
       </section>

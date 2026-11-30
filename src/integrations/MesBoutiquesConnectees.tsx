@@ -100,8 +100,8 @@ const CONNECTEURS_CONNECTABLES = ['prestashop', 'chariow', 'shopify', 'woocommer
 
 const TONS: Record<ConnectionState, { tone: string; icon: typeof CheckCircle2; label: string }> = {
   connected: { tone: 'text-emerald-300', icon: CheckCircle2, label: 'Connectée' },
-  pending: { tone: 'text-sky-300', icon: Clock, label: 'En attente' },
-  'not-configured': { tone: 'text-slate-400', icon: Plug, label: 'Non configurée' },
+  pending: { tone: 'text-rose-300', icon: Clock, label: 'En attente' },
+  'not-configured': { tone: 'text-gris-400', icon: Plug, label: 'Non configurée' },
   'auth-error': { tone: 'text-rose-300', icon: XCircle, label: 'Identifiants refusés' },
   'insufficient-scope': { tone: 'text-amber-300', icon: ShieldAlert, label: 'Droits insuffisants' },
   expired: { tone: 'text-amber-300', icon: Clock, label: 'Connexion expirée' },
@@ -175,7 +175,7 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
   if (!workspaceId) {
     return (
       <div className="rounded-xl border border-line bg-panel/60 p-4" data-testid="mes-boutiques">
-        <p className="text-sm text-slate-400">Sélectionnez une entreprise pour voir ses boutiques connectées.</p>
+        <p className="text-sm text-gris-400">Sélectionnez une entreprise pour voir ses boutiques connectées.</p>
       </div>
     );
   }
@@ -215,7 +215,7 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
         <h3 className="flex items-center gap-1.5 font-display text-sm font-semibold text-white">
           <Link2 size={14} className="text-brand-300" /> Mes boutiques connectées
         </h3>
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-gris-400">
           {access.message
             ? <AlertTriangle size={12} className="shrink-0 text-amber-300" />
             : <Loader2 size={12} className="animate-spin" />}
@@ -232,7 +232,7 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
           <h3 className="flex items-center gap-1.5 font-display text-sm font-semibold text-white">
             <Link2 size={14} className="text-brand-300" /> Mes boutiques connectées
           </h3>
-          <p className="mt-0.5 text-[0.7rem] text-slate-500">
+          <p className="mt-0.5 text-[0.7rem] text-gris-500">
             {etats === null
               ? 'Lecture en cours…'
               : `${resume.connectees} connectée${resume.connectees > 1 ? 's' : ''} · ${resume.aAction} à corriger · ${resume.libres} non configurée${resume.libres > 1 ? 's' : ''}`}
@@ -257,7 +257,7 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
       )}
 
       {etats === null && chargement ? (
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-gris-500">
           <Loader2 size={12} className="animate-spin" /> Lecture des connexions…
         </p>
       ) : lignes.length === 0 ? (
@@ -303,7 +303,7 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
                   )}
                 </div>
 
-                <dl className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.66rem] text-slate-400">
+                <dl className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.66rem] text-gris-400">
                   {ligne.detail?.shopName && <Ligne terme="Boutique" valeur={ligne.detail.shopName} />}
                   {(ligne.detail?.storeUrl || ligne.detail?.endpoint) && (
                     <Ligne terme="Adresse" valeur={ligne.detail.storeUrl ?? ligne.detail.endpoint ?? '—'} />
@@ -354,7 +354,7 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
        * bouton : l'utilisateur doit savoir qu'elles existent et pourquoi elles
        * ne sont pas configurables. Un bouton grisé serait un mensonge de plus.
        */}
-      <p className="mt-3 text-[0.66rem] leading-relaxed text-slate-500">
+      <p className="mt-3 text-[0.66rem] leading-relaxed text-gris-500">
         {CONNECTEURS_CONNECTABLES.filter((cle) => hasConnectFlow(cle)).length} connecteurs sont configurables
         aujourd’hui. Les autres plateformes du catalogue s’importent par fichier (CSV, XLSX, XML), en attendant
         un parcours de connexion vérifié.
@@ -366,8 +366,8 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
 function Ligne({ terme, valeur }: { terme: string; valeur: string }) {
   return (
     <div className="flex gap-1">
-      <dt className="text-slate-500">{terme}</dt>
-      <dd className="max-w-[22rem] truncate text-slate-300">{valeur}</dd>
+      <dt className="text-gris-500">{terme}</dt>
+      <dd className="max-w-[22rem] truncate text-gris-300">{valeur}</dd>
     </div>
   );
 }

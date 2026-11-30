@@ -139,10 +139,10 @@ export function RecouvrementWorkspace({ workspaceId, onOpenFinance }: {
 
       {/* Réglage des seuils : ce sont des repères commerciaux, pas des règles de droit. */}
       <div className="mb-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
-        <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Vos repères (jours de retard)</p>
+        <p className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-gris-400">Vos repères (jours de retard)</p>
         <div className="flex flex-wrap gap-2">
           {SEQUENCE_PAR_DEFAUT.filter((definition) => Number.isFinite(definition.aPartirDe)).map((definition) => (
-            <label key={definition.etape} className="flex items-center gap-1.5 text-[10.5px] text-slate-400">
+            <label key={definition.etape} className="flex items-center gap-1.5 text-[10.5px] text-gris-400">
               {definition.label}
               <input
                 type="number"
@@ -162,14 +162,14 @@ export function RecouvrementWorkspace({ workspaceId, onOpenFinance }: {
       </div>
 
       <label className="mb-3 block">
-        <span className="text-[10.5px] text-slate-400">Nom affiché dans le message</span>
+        <span className="text-[10.5px] text-gris-400">Nom affiché dans le message</span>
         <input
           type="text"
           value={entreprise}
           onChange={(event) => setEntreprise(event.target.value)}
           placeholder="Votre entreprise"
           aria-label="Nom de votre entreprise"
-          className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[12px] text-white placeholder:text-slate-600"
+          className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[12px] text-white placeholder:text-gris-600"
         />
       </label>
 
@@ -201,10 +201,10 @@ export function RecouvrementWorkspace({ workspaceId, onOpenFinance }: {
                     <p className="truncate text-[12.5px] font-semibold text-white">
                       {due.receivable.reference || 'Sans référence'} · {nom}
                     </p>
-                    <p className="mt-0.5 text-[10.5px] text-slate-500">
+                    <p className="mt-0.5 text-[10.5px] text-gris-500">
                       {due.joursDeRetard} jour(s) de retard · échéance {due.receivable.dueDate || '—'} · {LANGUES.find((l) => l.value === langue)?.label ?? langue}
                     </p>
-                    <p className="mt-0.5 text-[10.5px] text-slate-400">
+                    <p className="mt-0.5 text-[10.5px] text-gris-400">
                       {due.montantDu === null
                         ? 'Montant dû inconnu — à confirmer avant relance'
                         : `Reste dû : ${new Intl.NumberFormat('fr-FR').format(due.montantDu)}`}
@@ -212,11 +212,11 @@ export function RecouvrementWorkspace({ workspaceId, onOpenFinance }: {
                   </button>
                   <div className="flex flex-col items-end gap-1">
                     <Badge tone={TON_ETAPE[due.etape]}>{due.etapeLabel}</Badge>
-                    {due.dejaFaite && <span className="text-[10px] text-slate-500">déjà relancée à cette étape</span>}
+                    {due.dejaFaite && <span className="text-[10px] text-gris-500">déjà relancée à cette étape</span>}
                   </div>
                 </div>
 
-                <p className="mt-1 text-[10.5px] text-slate-500">{due.prochaine}</p>
+                <p className="mt-1 text-[10.5px] text-gris-500">{due.prochaine}</p>
 
                 {due.decisionRequise && (
                   <p className="mt-1.5 flex items-start gap-1.5 rounded-lg border border-rose-500/25 bg-rose-500/[0.06] px-2 py-1.5 text-[10.5px] text-rose-200/90">
@@ -227,7 +227,7 @@ export function RecouvrementWorkspace({ workspaceId, onOpenFinance }: {
 
                 {selected && (
                   <div className="mt-2 space-y-2">
-                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-black/30 p-2 text-[11px] leading-relaxed text-slate-200">
+                    <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-black/30 p-2 text-[11px] leading-relaxed text-gris-200">
                       {due.message}
                     </pre>
                     <div className="flex flex-wrap gap-1.5">
@@ -262,7 +262,7 @@ export function RecouvrementWorkspace({ workspaceId, onOpenFinance }: {
                         Voir la créance
                       </Button>
                     </div>
-                    <p className="text-[10px] text-slate-500">
+                    <p className="text-[10px] text-gris-500">
                       Aucun envoi n’est effectué par l’application : pas de connecteur de messagerie. Le lien ouvre votre logiciel de courrier avec le texte déjà rempli.
                     </p>
                   </div>
@@ -274,7 +274,7 @@ export function RecouvrementWorkspace({ workspaceId, onOpenFinance }: {
       )}
 
       {dues.length > 0 && (
-        <p className="mt-2 text-[10px] text-slate-500">
+        <p className="mt-2 text-[10px] text-gris-500">
           {total === null
             ? 'Total non calculable : au moins une créance a un montant inconnu.'
             : `Total des montants restant dus : ${new Intl.NumberFormat('fr-FR').format(total)} (devise de vos factures).`}

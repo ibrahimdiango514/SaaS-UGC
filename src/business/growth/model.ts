@@ -107,9 +107,9 @@ export const EMPTY_COMPANY_PROFILE: CompanyProfile = {
 };
 
 export const PROSPECT_STAGES: { id: ProspectStage; label: string; tone: string }[] = [
-  { id: 'prospect', label: 'Prospect', tone: 'text-slate-300' },
-  { id: 'contacte', label: 'Contacté', tone: 'text-cyan-200' },
-  { id: 'qualifie', label: 'Qualifié', tone: 'text-sky-200' },
+  { id: 'prospect', label: 'Prospect', tone: 'text-gris-300' },
+  { id: 'contacte', label: 'Contacté', tone: 'text-brand-200' },
+  { id: 'qualifie', label: 'Qualifié', tone: 'text-rose-200' },
   { id: 'proposition', label: 'Proposition', tone: 'text-violet-200' },
   { id: 'gagne', label: 'Gagné', tone: 'text-emerald-300' },
   { id: 'perdu', label: 'Perdu', tone: 'text-rose-300' },

@@ -273,13 +273,13 @@ export default function Admin() {
           </div>
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
             <Card><CardHeader title="Tâches par statut" />
-              <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">{Object.entries(overview.jobs_by_status ?? {}).length === 0 ? <p className="col-span-full text-sm text-slate-500">Aucune tâche.</p> : Object.entries(overview.jobs_by_status).map(([k, v]) => (
+              <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">{Object.entries(overview.jobs_by_status ?? {}).length === 0 ? <p className="col-span-full text-sm text-gris-500">Aucune tâche.</p> : Object.entries(overview.jobs_by_status).map(([k, v]) => (
                 <div key={k} className="rounded-xl border border-line bg-white/[0.03] p-3"><Badge status={k}>{statusLabel(k)}</Badge><p className="mt-2 text-xl font-bold text-white">{v}</p></div>
               ))}</div>
             </Card>
             <Card><CardHeader title="Usage du mois" description={`${overview.pending_recharges} recharge(s) en attente · ${overview.assets} fichier(s) stocké(s)`} />
-              <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">{Object.entries(overview.usage_this_month ?? {}).length === 0 ? <p className="col-span-full text-sm text-slate-500">Aucune consommation ce mois.</p> : Object.entries(overview.usage_this_month).map(([k, v]) => (
-                <div key={k} className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">{k}</p><p className="mt-1 text-xl font-bold text-white">{v}</p></div>
+              <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">{Object.entries(overview.usage_this_month ?? {}).length === 0 ? <p className="col-span-full text-sm text-gris-500">Aucune consommation ce mois.</p> : Object.entries(overview.usage_this_month).map(([k, v]) => (
+                <div key={k} className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">{k}</p><p className="mt-1 text-xl font-bold text-white">{v}</p></div>
               ))}</div>
             </Card>
           </div>
@@ -315,7 +315,7 @@ export default function Admin() {
             <div className="table-wrap"><table className="table"><thead><tr><th>Utilisateur</th><th>Formule</th><th>Statut</th><th>Crédits</th><th>Rôle</th><th>Actions</th></tr></thead>
               <tbody>{filteredUsers.map((u) => (
                 <tr key={u.id}>
-                  <td><p className="font-medium text-white">{u.display_name || u.email.split('@')[0]}</p><p className="text-xs text-slate-500">{u.email}</p><p className="text-[10px] text-slate-600">{formatDate(u.created_at)} · {u.projects} projets · {u.videos} vidéos</p></td>
+                  <td><p className="font-medium text-white">{u.display_name || u.email.split('@')[0]}</p><p className="text-xs text-gris-500">{u.email}</p><p className="text-[10px] text-gris-600">{formatDate(u.created_at)} · {u.projects} projets · {u.videos} vidéos</p></td>
                   <td><Select value={u.plan_key ?? 'free'} onChange={(e) => void run(`plan-${u.id}`, () => adminSetPlan(u.id, e.target.value), 'Formule modifiée.')} className="w-auto min-w-[110px]">{plans.map((p) => <option key={p.plan_key} value={p.plan_key}>{p.display_name}</option>)}</Select></td>
                   <td><Badge status={u.subscription_status ?? 'active'}>{statusLabel(u.subscription_status)}</Badge></td>
                   <td className="font-semibold text-amber-300">{u.credits}</td>
@@ -341,10 +341,10 @@ export default function Admin() {
               {recharges.length === 0 ? <EmptyState icon={<CreditCard size={22} />} title="Aucune commande" /> : (
                 <div className="divide-y divide-white/[0.06]">{recharges.map((r) => (
                   <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                    <div><p className="text-sm font-semibold text-white">{formatMoney(r.amount_minor, r.currency)} → {r.credits_to_grant} crédits</p><p className="text-[11px] text-slate-500">{formatDate(r.created_at, true)} · {r.country_code} · {r.provider}</p></div>
+                    <div><p className="text-sm font-semibold text-white">{formatMoney(r.amount_minor, r.currency)} → {r.credits_to_grant} crédits</p><p className="text-[11px] text-gris-500">{formatDate(r.created_at, true)} · {r.country_code} · {r.provider}</p></div>
                     <div className="flex items-center gap-2"><Badge status={r.status}>{statusLabel(r.status)}</Badge>
                       {/* Une commande SasPay n'est jamais validée à la main : seule une vérification SasPay la règle. */}
-                      {r.provider === 'saspay' && ['pending', 'processing'].includes(r.status) && <span className="text-[11px] text-slate-500">Vérification SasPay</span>}
+                      {r.provider === 'saspay' && ['pending', 'processing'].includes(r.status) && <span className="text-[11px] text-gris-500">Vérification SasPay</span>}
                       {r.provider !== 'saspay' && ['pending', 'processing'].includes(r.status) && <Button size="sm" variant="outline" loading={busy === `confirm-${r.id}`} onClick={() => void run(`confirm-${r.id}`, () => adminConfirmRecharge(r.id, `Manuel ${new Date().toISOString()}`), 'Recharge confirmée.')}>Confirmer</Button>}
                     </div>
                   </div>
@@ -367,7 +367,7 @@ export default function Admin() {
       {tab === 'services' && (
         <Card><CardHeader title="Catalogue des services" description="Coût en crédits et disponibilité de chaque opération." />
           <div className="table-wrap"><table className="table"><thead><tr><th>Service</th><th>Coût</th><th>Statut</th><th>Action</th></tr></thead>
-            <tbody>{services.map((s) => <tr key={s.service_key}><td><p className="font-medium text-white">{s.display_name}</p><p className="text-[11px] text-slate-500">{s.service_key} · {truncate(s.description, 80)}</p></td><td>{s.credits_cost} crédits</td><td><Badge tone={s.active ? 'success' : 'danger'}>{s.active ? 'Actif' : 'Inactif'}</Badge></td><td><Button size="sm" variant="outline" onClick={() => { setEditingService(s); setServiceCost(s.credits_cost); setServiceActive(s.active); }}>Modifier</Button></td></tr>)}</tbody></table></div>
+            <tbody>{services.map((s) => <tr key={s.service_key}><td><p className="font-medium text-white">{s.display_name}</p><p className="text-[11px] text-gris-500">{s.service_key} · {truncate(s.description, 80)}</p></td><td>{s.credits_cost} crédits</td><td><Badge tone={s.active ? 'success' : 'danger'}>{s.active ? 'Actif' : 'Inactif'}</Badge></td><td><Button size="sm" variant="outline" onClick={() => { setEditingService(s); setServiceCost(s.credits_cost); setServiceActive(s.active); }}>Modifier</Button></td></tr>)}</tbody></table></div>
         </Card>
       )}
 
@@ -387,10 +387,10 @@ export default function Admin() {
                   value={videoPricing.additionalCostUsd} onChange={(e) => setVideoPricing((v) => ({ ...v, additionalCostUsd: e.target.value }))} />
               </div>
               <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm">
-                <input type="checkbox" className="mt-1 accent-cyan-400" checked={videoPricing.enabled}
+                <input type="checkbox" className="mt-1 accent-brand-400" checked={videoPricing.enabled}
                   onChange={(e) => setVideoPricing((v) => ({ ...v, enabled: e.target.checked }))} />
                 <span><span className="font-semibold text-white">Publier les tarifs et autoriser les nouvelles générations</span>
-                  <span className="mt-1 block text-xs text-slate-400">Désactivé par défaut. L’activation exige une vérification récente du catalogue réel.</span></span>
+                  <span className="mt-1 block text-xs text-gris-400">Désactivé par défaut. L’activation exige une vérification récente du catalogue réel.</span></span>
               </label>
               {!videoPricing.enabled && <Banner tone="warning" title="Tarification non publiée">Les devis et réservations vidéo restent bloqués tant que la configuration n’est pas validée et activée ici.</Banner>}
               <Button type="submit" loading={busy === 'video-pricing'} icon={<Coins size={15} />}>Enregistrer la tarification</Button>
@@ -405,18 +405,18 @@ export default function Admin() {
             {videoCatalog && (
               <>
                 <div className="grid gap-3 px-5 pb-4 sm:grid-cols-3">
-                  <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">Accès validé</p><p className="mt-1 font-semibold text-white">{videoCatalog.catalog.account.key_valid ? 'Oui' : 'Non'}</p></div>
-                  <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">Modèles observés</p><p className="mt-1 font-semibold text-white">{videoCatalog.catalog.detected_video}</p></div>
-                  <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">Dernière vérification</p><p className="mt-1 font-semibold text-white">{formatDate(videoCatalog.catalog.fetched_at, true)}</p></div>
+                  <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">Accès validé</p><p className="mt-1 font-semibold text-white">{videoCatalog.catalog.account.key_valid ? 'Oui' : 'Non'}</p></div>
+                  <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">Modèles observés</p><p className="mt-1 font-semibold text-white">{videoCatalog.catalog.detected_video}</p></div>
+                  <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">Dernière vérification</p><p className="mt-1 font-semibold text-white">{formatDate(videoCatalog.catalog.fetched_at, true)}</p></div>
                 </div>
                 {videoCatalog.catalog.error && <div className="px-5 pb-4"><Banner tone="warning" title="Catalogue partiellement vérifié">{videoCatalog.catalog.error}</Banner></div>}
                 <div className="table-wrap"><table className="table"><thead><tr><th>Modèle interne</th><th>Identifiant</th><th>Coût réel communiqué</th><th>Statut</th><th>Synchronisé</th></tr></thead>
                   <tbody>{videoCatalog.models.map((model) => <tr key={model.model_id}>
-                    <td><p className="font-medium text-white">{model.display_name}</p><p className="text-[11px] text-slate-500">{model.category}</p></td>
+                    <td><p className="font-medium text-white">{model.display_name}</p><p className="text-[11px] text-gris-500">{model.category}</p></td>
                     <td className="font-mono text-[11px]">{model.model_id}</td>
                     <td>{model.cost_usd === null || model.cost_usd === undefined ? 'Non communiqué' : `${model.cost_usd} ${model.cost_currency ?? 'USD'}`}</td>
                     <td><Badge tone={model.reelora_status === 'active' ? 'success' : 'warning'}>{model.reelora_status ?? 'non vérifié'}</Badge></td>
-                    <td className="text-xs text-slate-500">{model.synced_at ? formatDate(model.synced_at, true) : 'Jamais'}</td>
+                    <td className="text-xs text-gris-500">{model.synced_at ? formatDate(model.synced_at, true) : 'Jamais'}</td>
                   </tr>)}</tbody></table></div>
               </>
             )}
@@ -429,8 +429,8 @@ export default function Admin() {
               : <div className="divide-y divide-white/[0.06]">{logs.filter((log) => log.action === 'set_video_pricing').map((log) => (
                 <div key={log.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3">
                   <div><p className="text-sm font-medium text-white">{log.details.enabled === true ? 'Tarification activée' : 'Configuration modifiée'}</p>
-                    <p className="mt-1 font-mono text-[11px] text-slate-500">{JSON.stringify(log.details)}</p></div>
-                  <p className="text-xs text-slate-500">{formatDate(log.created_at, true)}</p>
+                    <p className="mt-1 font-mono text-[11px] text-gris-500">{JSON.stringify(log.details)}</p></div>
+                  <p className="text-xs text-gris-500">{formatDate(log.created_at, true)}</p>
                 </div>
               ))}</div>}
           </Card>
@@ -469,7 +469,7 @@ export default function Admin() {
               {genericSettings.length === 0 ? <EmptyState icon={<Settings2 size={22} />} title="Aucun paramètre" /> : (
                 <div className="divide-y divide-white/[0.06]">{genericSettings.map((s) => (
                   <div key={s.setting_key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                    <div className="min-w-0 flex-1"><p className="text-sm font-medium text-white">{s.setting_key}</p><p className="truncate font-mono text-[11px] text-slate-500">{JSON.stringify(s.setting_value)}</p></div>
+                    <div className="min-w-0 flex-1"><p className="text-sm font-medium text-white">{s.setting_key}</p><p className="truncate font-mono text-[11px] text-gris-500">{JSON.stringify(s.setting_value)}</p></div>
                     <Button size="sm" variant="outline" onClick={() => { setEditingSetting(s); setSettingValue(JSON.stringify(s.setting_value, null, 2)); }}>Modifier</Button>
                   </div>
                 ))}</div>
@@ -482,7 +482,7 @@ export default function Admin() {
         <Card><CardHeader title="Journal d’audit" description="100 dernières actions administratives et remboursements de quota." />
           {logs.length === 0 ? <EmptyState icon={<FileClock size={22} />} title="Aucune entrée" /> : (
             <div className="table-wrap"><table className="table"><thead><tr><th>Date</th><th>Action</th><th>Cible</th><th>Détails</th></tr></thead>
-              <tbody>{logs.map((l) => <tr key={l.id}><td className="whitespace-nowrap text-xs">{formatDate(l.created_at, true)}</td><td><Badge tone="info">{l.action}</Badge></td><td className="text-xs">{l.target_type ?? '—'} {l.target_id ? truncate(l.target_id, 12) : ''}</td><td className="max-w-xs truncate font-mono text-[11px] text-slate-500">{JSON.stringify(l.details)}</td></tr>)}</tbody></table></div>
+              <tbody>{logs.map((l) => <tr key={l.id}><td className="whitespace-nowrap text-xs">{formatDate(l.created_at, true)}</td><td><Badge tone="info">{l.action}</Badge></td><td className="text-xs">{l.target_type ?? '—'} {l.target_id ? truncate(l.target_id, 12) : ''}</td><td className="max-w-xs truncate font-mono text-[11px] text-gris-500">{JSON.stringify(l.details)}</td></tr>)}</tbody></table></div>
           )}
         </Card>
       )}

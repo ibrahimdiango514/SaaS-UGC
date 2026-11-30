@@ -41,12 +41,12 @@ function TitreSection({
 }) {
   return (
     <div id={id} className="scroll-mt-24 border-t border-white/[0.08] pt-6 first:border-0 first:pt-0">
-      <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
+      <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-gris-500">
         {icone}
         {eyebrow}
       </p>
       <h2 className="mt-1.5 text-lg font-semibold text-white">{titre}</h2>
-      <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-400">{description}</p>
+      <p className="mt-1 max-w-3xl text-sm leading-relaxed text-gris-400">{description}</p>
     </div>
   );
 }

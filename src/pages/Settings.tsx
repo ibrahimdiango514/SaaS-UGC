@@ -223,14 +223,14 @@ export default function Settings() {
           <form onSubmit={(e) => void onSaveProfile(e)} className="space-y-4 p-5">
             <Input label="Nom affiché" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Votre nom" />
             <div className="flex items-center justify-between rounded-xl border border-line bg-white/[0.03] px-4 py-3">
-              <span className="text-sm text-slate-400">Rôle du compte</span>
+              <span className="text-sm text-gris-400">Rôle du compte</span>
               <Badge tone={isAdmin ? 'success' : 'neutral'}>{isAdmin ? 'Administrateur' : 'Utilisateur'}</Badge>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Select label="Pays" value={country} onChange={(e) => setCountry(e.target.value)}><option value="ML">Mali</option><option value="FR">France</option><option value="SN">Sénégal</option><option value="CI">Côte d’Ivoire</option></Select>
               <Select label="Langue" value={language} onChange={(e) => setLanguage(e.target.value)}><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option></Select>
             </div>
-            <div className="rounded-xl border border-line bg-white/[0.03] px-4 py-3 text-xs text-slate-500">Compte créé le {formatDate(user?.created_at)} · Identifiant <span className="font-mono text-slate-400">{user?.id}</span></div>
+            <div className="rounded-xl border border-line bg-white/[0.03] px-4 py-3 text-xs text-gris-500">Compte créé le {formatDate(user?.created_at)} · Identifiant <span className="font-mono text-gris-400">{user?.id}</span></div>
             <Button type="submit" loading={busy === 'profile'}>Enregistrer le profil</Button>
           </form>
         </Card>
@@ -249,7 +249,7 @@ export default function Settings() {
           <Card><CardHeader title="Membres" description="Rôles effectifs dans cet espace de travail." />
             {members.length === 0 ? <EmptyState icon={<Users size={22} />} title="Aucun membre" /> : (
               <div className="divide-y divide-white/[0.06]">{members.map((m) => (
-                <div key={m.id} className="flex items-center justify-between px-5 py-3"><div><p className="font-mono text-xs text-slate-300">{m.user_id.slice(0, 8)}…</p><p className="text-[11px] text-slate-500">Depuis {formatDate(m.created_at)}</p></div><Badge tone={m.member_role === 'owner' ? 'success' : 'info'}>{m.member_role}</Badge></div>
+                <div key={m.id} className="flex items-center justify-between px-5 py-3"><div><p className="font-mono text-xs text-gris-300">{m.user_id.slice(0, 8)}…</p><p className="text-[11px] text-gris-500">Depuis {formatDate(m.created_at)}</p></div><Badge tone={m.member_role === 'owner' ? 'success' : 'info'}>{m.member_role}</Badge></div>
               ))}</div>
             )}
             <div className="border-t border-line p-4"><Banner tone="info" title="Invitations">L’ajout de collaborateurs est réservé à l’administration de la plateforme via les politiques RLS. Aucune invitation fictive n’est proposée.</Banner></div>
@@ -287,7 +287,7 @@ export default function Settings() {
               <div className="divide-y divide-white/[0.06]">{brands.map((b) => (
                 <div key={b.id} className="px-5 py-3">
                   <div className="flex items-center justify-between gap-3">
-                    <div><p className="text-sm text-white">{b.name}</p><p className="text-[11px] text-slate-500">{b.industry || 'Secteur non renseigné'}</p></div>
+                    <div><p className="text-sm text-white">{b.name}</p><p className="text-[11px] text-gris-500">{b.industry || 'Secteur non renseigné'}</p></div>
                     <div className="flex items-center">
                       <Button size="sm" variant="ghost" icon={<Pencil size={13} />} aria-label={`Modifier ${b.name}`} onClick={() => beginBrandEdit(b)} />
                       <Button size="sm" variant="ghost" icon={<Trash2 size={13} />} aria-label={`Supprimer ${b.name}`} onClick={() => setToDelete({ id: b.id, kind: 'brand', name: b.name })} />
@@ -317,7 +317,7 @@ export default function Settings() {
               <div className="divide-y divide-white/[0.06]">{products.map((p) => (
                 <div key={p.id} className="px-5 py-3">
                   <div className="flex items-center justify-between gap-3">
-                    <div><p className="text-sm text-white">{p.name}</p><p className="text-[11px] text-slate-500">{p.description || 'Description à compléter'}</p></div>
+                    <div><p className="text-sm text-white">{p.name}</p><p className="text-[11px] text-gris-500">{p.description || 'Description à compléter'}</p></div>
                     <div className="flex items-center">
                       <Button size="sm" variant="ghost" icon={<Pencil size={13} />} aria-label={`Modifier ${p.name}`} onClick={() => beginProductEdit(p)} />
                       <Button size="sm" variant="ghost" icon={<Trash2 size={13} />} aria-label={`Supprimer ${p.name}`} onClick={() => setToDelete({ id: p.id, kind: 'product', name: p.name })} />
@@ -357,7 +357,7 @@ export default function Settings() {
                 ['Espace de travail', health.supabase, 'Données et contenus sécurisés'],
               ].map(([label, ok, description]) => (
                 <div key={String(label)} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-white/[0.03] px-4 py-3">
-                  <div><p className="text-sm font-medium text-white">{label}</p><p className="text-[11px] text-slate-500">{description}</p></div>
+                  <div><p className="text-sm font-medium text-white">{label}</p><p className="text-[11px] text-gris-500">{description}</p></div>
                   <Badge tone={ok ? 'success' : 'warning'}>{ok ? 'Disponible' : 'Indisponible'}</Badge>
                 </div>
               ))}
@@ -392,17 +392,17 @@ export default function Settings() {
                 <Link
                   key={entry.to}
                   to={entry.to}
-                  className="group flex min-h-11 items-start gap-3 rounded-xl border border-line bg-white/[0.03] p-4 transition hover:border-cyan-300/30 hover:bg-cyan-400/[0.05]"
+                  className="group flex min-h-11 items-start gap-3 rounded-xl border border-line bg-white/[0.03] p-4 transition hover:border-brand-300/30 hover:bg-brand-400/[0.05]"
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-cyan-200">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-brand-200">
                     <entry.icon size={16} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 text-sm font-semibold text-white">
                       {entry.title}
-                      <ArrowUpRight size={13} className="text-slate-500 transition group-hover:text-cyan-200" />
+                      <ArrowUpRight size={13} className="text-gris-500 transition group-hover:text-brand-200" />
                     </span>
-                    <span className="mt-1 block text-xs leading-relaxed text-slate-400">{entry.detail}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-gris-400">{entry.detail}</span>
                   </span>
                 </Link>
               ))}
@@ -425,14 +425,14 @@ export default function Settings() {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold text-white">{integration.name}</p>
-                      <p className="mt-1 text-[11px] text-slate-500">
+                      <p className="mt-1 text-[11px] text-gris-500">
                         {integration.kind === 'social' ? 'Réseau social' : 'Commerce'} · {integration.authorization === 'oauth2' ? 'OAuth 2.0' : 'Installation sécurisée'}
                       </p>
                     </div>
                     <Badge tone="neutral">Non connecté</Badge>
                   </div>
-                  <p className="mt-3 text-xs leading-relaxed text-slate-400">{integration.note}</p>
-                  <p className="mt-2 text-[10px] leading-relaxed text-slate-600">
+                  <p className="mt-3 text-xs leading-relaxed text-gris-400">{integration.note}</p>
+                  <p className="mt-2 text-[10px] leading-relaxed text-gris-600">
                     Capacités envisagées : {integration.proposedCapabilities.join(', ')}. Aucune action distante n’est activée.
                   </p>
                 </article>

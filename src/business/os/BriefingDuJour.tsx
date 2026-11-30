@@ -177,16 +177,16 @@ export function BriefingDuJour({
               return (
                 <li key={priorite.cle} className="px-3 py-2.5">
                   <div className="flex items-start gap-2">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[10px] font-semibold text-slate-300">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-[10px] font-semibold text-gris-300">
                       {index + 1}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[12.5px] font-semibold text-white">{priorite.titre}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-400">{priorite.justification}</p>
+                      <p className="mt-0.5 text-[11px] text-gris-400">{priorite.justification}</p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         <Badge tone={TON_PAR_GRAVITE[priorite.gravite]}>{priorite.gravite}</Badge>
                         {priorite.montantEnJeu !== null && (
-                          <span className="text-[10.5px] text-slate-400">{money(priorite.montantEnJeu, priorite.devise)}</span>
+                          <span className="text-[10.5px] text-gris-400">{money(priorite.montantEnJeu, priorite.devise)}</span>
                         )}
                       </div>
                     </div>
@@ -218,7 +218,7 @@ export function BriefingDuJour({
             })}
           </ul>
           {enJeu.montant > 0 && enJeu.devise && (
-            <p className="text-[10.5px] text-slate-400">
+            <p className="text-[10.5px] text-gris-400">
               Total réellement suivi dans ces priorités : <span className="text-white">{money(enJeu.montant, enJeu.devise)}</span>
               {' '}(les montants de devises différentes ne sont pas additionnés).
             </p>
@@ -226,14 +226,14 @@ export function BriefingDuJour({
           <button
             type="button"
             onClick={() => onNavigate('finance')}
-            className="inline-flex items-center gap-1 text-[10.5px] text-slate-400 hover:text-white"
+            className="inline-flex items-center gap-1 text-[10.5px] text-gris-400 hover:text-white"
           >
             <ListChecks size={11} /> Voir toutes les priorités dans Finance
           </button>
         </div>
       )}
       {briefing.length === 0 && donnees.litiges.length > 0 && (
-        <p className={cn('mt-2 flex items-center gap-1.5 text-[10.5px] text-slate-400')}>
+        <p className={cn('mt-2 flex items-center gap-1.5 text-[10.5px] text-gris-400')}>
           <TriangleAlert size={11} /> {donnees.litiges.length} dossier(s) de litige suivis, aucune échéance proche.
         </p>
       )}

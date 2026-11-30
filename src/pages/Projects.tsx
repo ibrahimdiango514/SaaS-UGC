@@ -119,12 +119,12 @@ export default function Projects({ embedded = false }: { embedded?: boolean }) {
 
       <Card className="mb-5 flex flex-wrap items-center gap-3 p-4">
         <div className="relative min-w-[220px] flex-1">
-          <Search size={15} className="absolute left-3 top-3 text-slate-500" />
+          <Search size={15} className="absolute left-3 top-3 text-gris-500" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un projet…"
             className="input pl-9" aria-label="Rechercher un projet" />
         </div>
         <div className="flex items-center gap-2">
-          <SlidersHorizontal size={15} className="text-slate-500" />
+          <SlidersHorizontal size={15} className="text-gris-500" />
           <Select value={status} onChange={(e) => setStatus(e.target.value)} className="w-auto min-w-[150px]" aria-label="Filtrer par statut">
             <option value="all">Tous les statuts</option>
             <option value="draft">Brouillon</option>
@@ -155,13 +155,13 @@ export default function Projects({ embedded = false }: { embedded?: boolean }) {
                 <Badge status={p.status}>{statusLabel(p.status)}</Badge>
               </div>
               <h3 className="mt-4 truncate text-base font-semibold text-white">{p.title}</h3>
-              <p className="mt-1 line-clamp-2 min-h-[40px] text-xs leading-relaxed text-slate-400">{truncate(p.brief || p.campaign_objective || 'Aucun brief renseigné', 130)}</p>
-              <div className="mt-4 flex flex-wrap gap-1.5 text-[11px] text-slate-500">
+              <p className="mt-1 line-clamp-2 min-h-[40px] text-xs leading-relaxed text-gris-400">{truncate(p.brief || p.campaign_objective || 'Aucun brief renseigné', 130)}</p>
+              <div className="mt-4 flex flex-wrap gap-1.5 text-[11px] text-gris-500">
                 <span className="rounded-md bg-white/5 px-2 py-1">{p.platform ?? 'Multi-plateforme'}</span>
                 <span className="rounded-md bg-white/5 px-2 py-1">{p.aspect_ratio}</span>
                 <span className="rounded-md bg-white/5 px-2 py-1">{p.language.toUpperCase()}</span>
               </div>
-              <p className="mt-4 text-[11px] text-slate-600">Mis à jour {formatDate(p.updated_at, true)}</p>
+              <p className="mt-4 text-[11px] text-gris-600">Mis à jour {formatDate(p.updated_at, true)}</p>
               <div className="mt-auto flex gap-2 pt-4">
                 <Link to={`/app/projets/${p.id}`} className="btn btn-secondary btn-sm flex-1">Ouvrir</Link>
                 <Link to={`/app/studio?projet=${p.id}`} className="btn btn-outline btn-sm" title="Ouvrir dans le Studio"><Wand2 size={14} /></Link>

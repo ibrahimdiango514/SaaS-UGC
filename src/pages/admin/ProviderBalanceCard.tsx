@@ -36,9 +36,9 @@ function Money({
   const color = tone === 'good' ? 'text-emerald-200' : tone === 'warn' ? 'text-amber-200' : 'text-white';
   return (
     <div className="rounded-xl border border-line bg-white/[0.03] p-3">
-      <p className="text-xs text-slate-500">{label}</p>
+      <p className="text-xs text-gris-500">{label}</p>
       <p className={`mt-1 text-lg font-semibold ${color}`}>{value}</p>
-      {hint && <p className="mt-1 text-[11px] leading-snug text-slate-500">{hint}</p>}
+      {hint && <p className="mt-1 text-[11px] leading-snug text-gris-500">{hint}</p>}
     </div>
   );
 }
@@ -74,7 +74,7 @@ export default function ProviderBalanceCard({ balance, summary, loading, error, 
         {balance?.status === 'ok' && <Badge tone="success">Connecté</Badge>}
         {balance?.status === 'error' && <Badge tone="warning">Erreur de lecture</Badge>}
         {(!balance || balance.status === 'unknown') && <Badge tone="neutral">Non synchronisé</Badge>}
-        {balance?.account_email && <span className="text-xs text-slate-500">Compte {balance.account_email}</span>}
+        {balance?.account_email && <span className="text-xs text-gris-500">Compte {balance.account_email}</span>}
       </div>
 
       <div className="grid gap-3 px-5 pb-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -129,7 +129,7 @@ export default function ProviderBalanceCard({ balance, summary, loading, error, 
             État des alertes : {summary.alert_state}. Le plafond reste appliqué côté serveur avant chaque appel payant.
           </Banner>
         )}
-        <p className="text-[11px] leading-relaxed text-slate-500">
+        <p className="text-[11px] leading-relaxed text-gris-500">
           La clé MuAPI reste strictement côté serveur et n'est jamais transmise au navigateur.
           La synchronisation est manuelle ici et automatique avant chaque génération payante.
           {summary?.tests_count ? ` ${summary.tests_count} test(s) enregistré(s), ${summary.blocked_count} tentative(s) bloquée(s).` : ''}

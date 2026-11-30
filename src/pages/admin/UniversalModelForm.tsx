@@ -39,7 +39,7 @@ export function UniversalModelForm({ modelId, schema, evidence, onSubmit, upload
       const id = `universal-field-${key}`;
       const value = values[key] ?? (d.default === undefined || d.default===null ? '' : typeof d.default === 'string' ? d.default : JSON.stringify(d.default));
       const label = `${typeof d.title === 'string' ? d.title : key}${required ? ' *' : ''}`;
-      return <div key={key}><label htmlFor={id} className="block text-slate-200">{label}</label>
+      return <div key={key}><label htmlFor={id} className="block text-gris-200">{label}</label>
         {(d.type==='object'||d.type==='array'&&!(d as any).field||Array.isArray(d.enum)&&(d.enum.some(v=>typeof v==='object')||(d as any).typing===true)) ? <SchemaValueInput id={id} upload={upload} definition={d} value={value?(['string','text'].includes(String(d.type))?value:(()=>{try{return JSON.parse(value);}catch{return undefined;}})()):undefined} onChange={v=>set(key,v===undefined?'':typeof v==='string'?v:JSON.stringify(v))}/>
           : d.type === 'boolean' ? <select id={id} className="studio-input w-full" value={value} onChange={e=>set(key,e.target.value)}><option value="">Non renseigné</option><option value="true">Oui</option><option value="false">Non</option></select>
           : Array.isArray(d.enum) ? <select id={id} className="studio-input w-full" value={value} onChange={e=>set(key,e.target.value)}><option value="">Non renseigné</option>{d.enum.map((v,i)=><option key={i} value={typeof v==='string'?v:JSON.stringify(v)}>{String(v)}</option>)}</select>
@@ -51,7 +51,7 @@ export function UniversalModelForm({ modelId, schema, evidence, onSubmit, upload
             catch {setMessage('Import impossible : format, taille ou permissions invalides.');}finally{setBusy(false);e.target.value='';}
           }} />
         </label>}
-        <p className="text-slate-400">{String(d.type)}{d.field ? ` · média : ${String(d.field)}` : ''}{typeof d.description === 'string' ? ` — ${d.description}` : ''}</p>
+        <p className="text-gris-400">{String(d.type)}{d.field ? ` · média : ${String(d.field)}` : ''}{typeof d.description === 'string' ? ` — ${d.description}` : ''}</p>
       </div>;
     })}
     <Button type="submit" size="sm" variant="outline" disabled={busy}>{busy ? 'Traitement…' : onSubmit ? 'Obtenir le prix en crédits' : 'Valider les paramètres côté serveur'}</Button>

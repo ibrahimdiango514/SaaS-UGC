@@ -220,12 +220,12 @@ export default function StudioPricing() {
       <header className="reveal">
         <p className="vyora-eyebrow"><Coins size={11} /> Crédits Studio</p>
         <h1 className="vyora-display mt-3 text-3xl text-white sm:text-4xl">Achetez des crédits, pas un abonnement.</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gris-400">
           Un seul solde pour toutes les fonctions du Studio. Aucun prélèvement automatique :
           chaque achat crée une commande que vous validez, et le prix est toujours affiché avant.
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-          <span className="vyora-badge-soft"><Coins size={11} className="text-cyan-300" /> Solde actuel : {quota?.credits ?? 0} crédits</span>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-gris-500">
+          <span className="vyora-badge-soft"><Coins size={11} className="text-brand-300" /> Solde actuel : {quota?.credits ?? 0} crédits</span>
           {grid?.credit_value_xof ? (
             <span className="vyora-badge-soft">1 crédit ≈ {formatXof(grid.credit_value_xof)}</span>
           ) : null}
@@ -248,22 +248,22 @@ export default function StudioPricing() {
               className={cn(
                 'relative flex flex-col rounded-2xl border p-4',
                 pack.recommended
-                  ? 'border-cyan-400/45 bg-cyan-400/[0.06]'
+                  ? 'border-brand-400/45 bg-brand-400/[0.06]'
                   : 'border-white/[0.08] bg-white/[0.02]',
               )}
             >
               {pack.recommended && (
-                <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-cyan-400 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#03131a]">
+                <span className="absolute -top-2.5 left-4 inline-flex items-center gap-1 rounded-full bg-brand-400 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#0a0412]">
                   <Star size={9} /> Recommandé
                 </span>
               )}
               <h2 className="text-sm font-semibold text-white">{pack.label}</h2>
               <p className="mt-2 text-2xl font-bold tracking-tight text-white" data-testid={`pack-price-${pack.pack_key}`}>
-                {pack.fromPrice && <span className="mr-1 text-xs font-medium text-slate-400">à partir de</span>}
+                {pack.fromPrice && <span className="mr-1 text-xs font-medium text-gris-400">à partir de</span>}
                 {pack.shownPrice}
               </p>
-              <p className="mt-1 text-sm font-semibold text-cyan-200">{pack.credits} crédits</p>
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1 text-sm font-semibold text-brand-200">{pack.credits} crédits</p>
+              <p className="mt-1 text-[11px] text-gris-500">
                 {formatXof(pack.unit)} par crédit
                 {pack.saving > 0 && <span className="ml-1 text-emerald-300">· {pack.saving} % de moins</span>}
               </p>
@@ -279,7 +279,7 @@ export default function StudioPricing() {
             </article>
           ))}
         </div>
-        <p className="mt-2 text-[10.5px] text-slate-600">
+        <p className="mt-2 text-[10.5px] text-gris-600">
           {online
             ? 'Paiement Mobile Money via SasPay. Les crédits sont ajoutés dès que le paiement est confirmé par SasPay.'
             : 'Crédits accordés après confirmation du paiement par un administrateur.'}
@@ -293,13 +293,13 @@ export default function StudioPricing() {
       {grid?.custom_recharge && (
         <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4" aria-label="Recharge personnalisée">
           <h2 className="text-sm font-semibold text-white">Recharge personnalisée</h2>
-          <p className="mt-1 text-[11.5px] text-slate-500">
+          <p className="mt-1 text-[11.5px] text-gris-500">
             {allInclusive ? 'Choisissez librement la valeur de votre recharge, entre ' : 'Choisissez librement votre montant entre '}
             {formatXof(grid.custom_recharge.min_xof)} et{' '}
             {formatXof(grid.custom_recharge.max_xof)}.
           </p>
           <form onSubmit={(e) => void onCustomRecharge(e)} className="mt-3 flex flex-wrap items-end gap-3">
-            <label className="flex-1 min-w-[200px] text-[11px] text-slate-400">
+            <label className="flex-1 min-w-[200px] text-[11px] text-gris-400">
               {allInclusive ? 'Valeur de la recharge (FCFA)' : 'Montant (FCFA)'}
               <input
                 type="number"
@@ -313,16 +313,16 @@ export default function StudioPricing() {
               />
             </label>
             {!online && (
-              <div className="text-[11px] text-slate-400">
-                <p className="text-slate-500">Crédits estimés</p>
-                <p className="text-base font-bold text-cyan-200">{creditsForCustom ?? '—'}</p>
+              <div className="text-[11px] text-gris-400">
+                <p className="text-gris-500">Crédits estimés</p>
+                <p className="text-base font-bold text-brand-200">{creditsForCustom ?? '—'}</p>
               </div>
             )}
             <Button type="submit" loading={busy === 'custom'} icon={<CreditCard size={14} />}>
               {online ? 'Voir le prix et payer' : 'Créer la commande'}
             </Button>
           </form>
-          <p className="mt-2 text-[10.5px] text-slate-600">
+          <p className="mt-2 text-[10.5px] text-gris-600">
             {online
               ? allInclusive
                 ? 'Le nombre exact de crédits et le prix final à payer, frais de paiement inclus, sont calculés par le serveur et affichés avant tout paiement.'
@@ -339,7 +339,7 @@ export default function StudioPricing() {
           <div className="mt-2 grid gap-2 sm:grid-cols-3">
             {grid.examples.map((example) => (
               <div key={example.label} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
-                <p className="text-[11.5px] text-slate-400">{example.label}</p>
+                <p className="text-[11.5px] text-gris-400">{example.label}</p>
                 <p className="mt-1 text-sm font-semibold text-white">
                   {typeof example.approx_credits === 'number'
                     ? `≈ ${example.approx_credits} crédits`
@@ -348,7 +348,7 @@ export default function StudioPricing() {
               </div>
             ))}
           </div>
-          <p className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-slate-600">
+          <p className="mt-2 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-gris-600">
             <AlertCircle size={11} className="mt-0.5 shrink-0" />
             Ordres de grandeur observés. Le montant exact dépend du modèle, de la durée, de la résolution
             et du coût fournisseur du moment : il est toujours affiché avant de lancer la génération.
@@ -359,18 +359,18 @@ export default function StudioPricing() {
       {/* Paiements en ligne */}
       {payments.length > 0 && (
         <section aria-label="Paiements en ligne">
-          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-white"><CreditCard size={13} className="text-cyan-300" /> Paiements en ligne</h2>
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-white"><CreditCard size={13} className="text-brand-300" /> Paiements en ligne</h2>
           <ul className="mt-2 divide-y divide-white/[0.05] rounded-2xl border border-white/[0.08] bg-white/[0.02] px-3">
             {payments.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[11.5px]">
-                <span className="min-w-0 flex-1 truncate text-slate-300">{row.label ?? 'Achat de crédits'}</span>
-                <span className="text-slate-500">{formatDate(row.created_at, true)}</span>
-                <span className="text-slate-300">{formatAmount(row.amount, row.currency)}</span>
+                <span className="min-w-0 flex-1 truncate text-gris-300">{row.label ?? 'Achat de crédits'}</span>
+                <span className="text-gris-500">{formatDate(row.created_at, true)}</span>
+                <span className="text-gris-300">{formatAmount(row.amount, row.currency)}</span>
                 {refundBadge(row)
                   ? <Badge tone={refundBadge(row)?.tone}>{refundBadge(row)?.label}{row.refund_amount ? ` · ${formatAmount(row.refund_amount, row.currency)}` : ''}</Badge>
                   : <Badge tone={PAYMENT_STATE_TONES[row.state]}>{PAYMENT_STATE_LABELS[row.state]}</Badge>}
                 {(row.state === 'pending' || row.state === 'todo' || row.state === 'review') && (
-                  <Link to={`/app/paiement/retour?produit=studio&commande=${row.id}`} className="text-cyan-300 hover:text-white">Suivre</Link>
+                  <Link to={`/app/paiement/retour?produit=studio&commande=${row.id}`} className="text-brand-300 hover:text-white">Suivre</Link>
                 )}
                 {row.state === 'review' && (
                   <p className="w-full text-[11px] text-amber-200" data-testid="studio-review">
@@ -385,35 +385,35 @@ export default function StudioPricing() {
 
       {/* Historique */}
       <section aria-label="Historique des recharges et consommations">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-white"><History size={13} className="text-cyan-300" /> Historique</h2>
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-white"><History size={13} className="text-brand-300" /> Historique</h2>
         <div className="mt-2 grid gap-3 lg:grid-cols-2">
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3">
-            <p className="text-[11px] font-semibold text-slate-300">Recharges</p>
+            <p className="text-[11px] font-semibold text-gris-300">Recharges</p>
             {purchases.length === 0 ? (
-              <p className="mt-2 text-[11.5px] text-slate-500">Aucun achat de crédits pour le moment.</p>
+              <p className="mt-2 text-[11.5px] text-gris-500">Aucun achat de crédits pour le moment.</p>
             ) : (
               <ul className="mt-2 divide-y divide-white/[0.05]">
                 {purchases.map((row) => (
                   <li key={row.id} className="flex items-center justify-between gap-2 py-1.5 text-[11.5px]">
-                    <span className="text-slate-300">{row.label}</span>
-                    <span className="text-slate-500">{formatDate(row.created_at, true)}</span>
-                    <span className="font-semibold text-cyan-200">+{row.credits_granted}</span>
-                    <span className="text-slate-400">{formatXof(Number(row.price_xof))}</span>
+                    <span className="text-gris-300">{row.label}</span>
+                    <span className="text-gris-500">{formatDate(row.created_at, true)}</span>
+                    <span className="font-semibold text-brand-200">+{row.credits_granted}</span>
+                    <span className="text-gris-400">{formatXof(Number(row.price_xof))}</span>
                   </li>
                 ))}
               </ul>
             )}
           </div>
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-3">
-            <p className="text-[11px] font-semibold text-slate-300">Consommations & mouvements</p>
+            <p className="text-[11px] font-semibold text-gris-300">Consommations & mouvements</p>
             {ledger.length === 0 ? (
-              <p className="mt-2 text-[11.5px] text-slate-500">Aucun mouvement de crédits.</p>
+              <p className="mt-2 text-[11.5px] text-gris-500">Aucun mouvement de crédits.</p>
             ) : (
               <ul className="mt-2 divide-y divide-white/[0.05]">
                 {ledger.map((row) => (
                   <li key={row.id} className="flex items-center justify-between gap-2 py-1.5 text-[11.5px]">
-                    <span className="truncate text-slate-300">{row.reason || 'Mouvement'}</span>
-                    <span className="text-slate-500">{formatDate(row.created_at, true)}</span>
+                    <span className="truncate text-gris-300">{row.reason || 'Mouvement'}</span>
+                    <span className="text-gris-500">{formatDate(row.created_at, true)}</span>
                     <span className={cn('font-semibold', Number(row.delta) < 0 ? 'text-rose-300' : 'text-emerald-300')}>
                       {Number(row.delta) > 0 ? '+' : ''}{row.delta}
                     </span>
@@ -439,7 +439,7 @@ export default function StudioPricing() {
         </Link>
       </section>
 
-      <p className="flex items-center gap-1.5 text-[10px] text-slate-600">
+      <p className="flex items-center gap-1.5 text-[10px] text-gris-600">
         <Loader2 size={10} className="opacity-0" />
         Grille administrable{grid?.updated_at ? ` · mise à jour le ${formatDate(grid.updated_at, true)}` : ''}.
         <Check size={10} className="text-emerald-400/60" /> Aucun paiement n’est simulé.

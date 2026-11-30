@@ -332,7 +332,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
       <div className="mb-5 flex gap-2 overflow-x-auto pb-1">
         {STEPS.map((s) => (
           <button key={s.n} type="button" onClick={() => setStep(s.n)}
-            className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${step === s.n ? 'border-brand-400/40 bg-brand-500/15 text-brand-100' : step > s.n ? 'border-emerald-400/25 bg-emerald-400/[0.06] text-emerald-200' : 'border-line bg-white/[0.03] text-slate-500'}`}>
+            className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${step === s.n ? 'border-brand-400/40 bg-brand-500/15 text-brand-100' : step > s.n ? 'border-emerald-400/25 bg-emerald-400/[0.06] text-emerald-200' : 'border-line bg-white/[0.03] text-gris-500'}`}>
             <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${step === s.n ? 'bg-brand-500 text-white' : step > s.n ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/10'}`}>{step > s.n ? '✓' : s.n}</span>
             {s.label}
           </button>
@@ -405,7 +405,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
                   <div key={i} className="rounded-xl border border-line bg-white/[0.03] p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-brand-200">Plan {i + 1} · {s.scene_type}</span>
-                      <button type="button" className="text-xs text-slate-500 hover:text-rose-300" onClick={() => setScenes((all) => all.filter((_, k) => k !== i))}>Supprimer</button>
+                      <button type="button" className="text-xs text-gris-500 hover:text-rose-300" onClick={() => setScenes((all) => all.filter((_, k) => k !== i))}>Supprimer</button>
                     </div>
                     <Textarea label="Prompt visuel" value={s.visual_prompt} onChange={(e) => setScenes((all) => all.map((x, k) => k === i ? { ...x, visual_prompt: e.target.value } : x))}
                       className="min-h-[70px]" placeholder="Ex. gros plan smartphone, main qui dévisse le flacon, lumière naturelle…" />
@@ -431,7 +431,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
                     className={`rounded-xl border p-3 text-left transition ${modelId === m.model_id ? 'border-brand-400/60 bg-brand-500/[0.12]' : 'border-line bg-white/[0.02] hover:border-white/20'}`}>
                     <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-white">Modèle vidéo {index + 1}</span>
                       {modelId === m.model_id && <CheckCircle2 size={15} className="text-brand-300" />}</div>
-                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-400">Paramètres et formats de création disponibles.</p>
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-gris-400">Paramètres et formats de création disponibles.</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <Badge tone="info">Vidéo SORAHNEX</Badge>
                       {m.required_fields.includes('image_url') && <Badge tone="warning">image requise</Badge>}
@@ -441,7 +441,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
               </div>
 
               {selectedModel && <>
-                <div className="rounded-xl border border-line bg-white/[0.03] p-3 text-[11px] text-slate-400">
+                <div className="rounded-xl border border-line bg-white/[0.03] p-3 text-[11px] text-gris-400">
                   <p>Les paramètres ci-dessous reflètent les options disponibles pour ce modèle.</p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -456,7 +456,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
                         onChange={(e) => setParamValues((v) => ({ ...v, [key]: Number(e.target.value) }))} />}
                       {def.type === 'boolean' && <label className="field">
                         <span className="field-label">{def.label ?? key}</span>
-                        <label className="flex items-center gap-2 text-xs text-slate-300">
+                        <label className="flex items-center gap-2 text-xs text-gris-300">
                           <input type="checkbox" className="h-4 w-4 accent-brand-500" checked={Boolean(paramValues[key] ?? def.default)}
                             onChange={(e) => setParamValues((v) => ({ ...v, [key]: e.target.checked }))} /> Activer
                         </label>
@@ -493,12 +493,12 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
                   ['Coût de cette vidéo', creditsLabel, 'text-amber-300'],
                 ].map(([label, value, tone]) => (
                   <div key={label} className="rounded-xl border border-line bg-white/[0.03] px-4 py-3">
-                    <p className="text-[11px] text-slate-500">{label}</p>
+                    <p className="text-[11px] text-gris-500">{label}</p>
                     <p className={`text-lg font-bold ${tone}`}>{value}</p>
                   </div>
                 ))}
               </div>
-              <div className="rounded-xl border border-brand-400/20 bg-brand-500/[0.06] px-4 py-3 text-xs leading-relaxed text-slate-300">
+              <div className="rounded-xl border border-brand-400/20 bg-brand-500/[0.06] px-4 py-3 text-xs leading-relaxed text-gris-300">
                 Modèle vidéo SORAHNEX · Réservation de <span className="text-white">{creditsLabel}</span> avant soumission.
                 Débit définitif uniquement si la génération réussit ; restitution automatique en cas d’échec, d’expiration ou d’annulation autorisée.
                 Aucune génération ne sera facturée deux fois grâce à un identifiant d’idempotence propre à cette opération.
@@ -523,7 +523,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
             <div className="space-y-2 p-5">
               {resumable.map((j) => (
                 <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-xs">
-                  <span className="text-slate-300">Tâche {j.id.slice(0, 8)}… <Badge status={j.status}>{j.status}</Badge></span>
+                  <span className="text-gris-300">Tâche {j.id.slice(0, 8)}… <Badge status={j.status}>{j.status}</Badge></span>
                   <Button size="sm" variant="outline" onClick={() => { setJobId(j.id); setStep(5); startPolling(j.id); }}>Reprendre le suivi</Button>
                 </div>
               ))}
@@ -539,14 +539,14 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
                   {status === 'succeeded' ? <CheckCircle2 className="text-emerald-400" size={22} /> : status === 'failed' || status === 'cancelled' ? <XCircle className="text-rose-400" size={22} /> : <Loader2 className="animate-spin text-brand-300" size={22} />}
                   <div>
                     <p className="text-sm font-semibold text-white">{status === 'succeeded' ? 'Vidéo disponible' : status === 'failed' ? 'Génération échouée' : status === 'cancelled' ? 'Génération annulée' : 'Génération en cours'}</p>
-                    <p className="text-xs text-slate-500">Création {jobId.slice(0, 8)}…</p>
+                    <p className="text-xs text-gris-500">Création {jobId.slice(0, 8)}…</p>
                   </div>
                 </div>
                 <ProgressBar value={progress} max={100} tone={status === 'succeeded' ? 'emerald' : status === 'failed' ? 'amber' : 'brand'} />
                 <div className="flex flex-wrap gap-2">
                   <Badge status={status}>{status || 'en attente'}</Badge>
                 </div>
-                {!terminal && <p className="rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-slate-400">
+                {!terminal && <p className="rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-gris-400">
                   Progression {progress} %. Le suivi continue automatiquement : vous pouvez fermer cette page, la vidéo sera enregistrée dans votre bibliothèque.
                 </p>}
                 {runError && <Banner tone="danger" title="Erreur de génération"><AlertTriangle size={12} className="inline" /> {runError}</Banner>}
@@ -556,7 +556,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
                 </div>}
                 {status === 'succeeded' && <Link to="/app/bibliotheque" className="btn btn-outline btn-sm w-full"><Film size={14} /> Voir dans la bibliothèque</Link>}
                 <Link to="/app/historique" className="btn btn-ghost btn-sm w-full">Consulter l’historique & le ledger</Link>
-                <p className="text-[11px] leading-relaxed text-slate-600">Votre bibliothèque affiche uniquement les vidéos réellement disponibles.</p>
+                <p className="text-[11px] leading-relaxed text-gris-600">Votre bibliothèque affiche uniquement les vidéos réellement disponibles.</p>
               </div>
             )}
           </Card>
@@ -566,7 +566,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
               {checklist.map(([label, ok]) => (
                 <div key={label} className="flex items-center gap-2">
                   <span className={ok ? 'text-emerald-400' : 'text-amber-400'}>{ok ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}</span>
-                  <span className={ok ? 'text-slate-300' : 'text-amber-200'}>{label}</span>
+                  <span className={ok ? 'text-gris-300' : 'text-amber-200'}>{label}</span>
                 </div>
               ))}
             </div>
@@ -577,8 +577,8 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
               <div className="space-y-2 p-5">
                 {assets.slice(0, 4).map((a) => (
                   <div key={a.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-xs">
-                    <span className="truncate text-slate-300"><Film size={12} className="mr-1 inline" /> Vidéo enregistrée</span>
-                    <span className="shrink-0 text-slate-500">{new Date(a.created_at).toLocaleDateString('fr-FR')}</span>
+                    <span className="truncate text-gris-300"><Film size={12} className="mr-1 inline" /> Vidéo enregistrée</span>
+                    <span className="shrink-0 text-gris-500">{new Date(a.created_at).toLocaleDateString('fr-FR')}</span>
                   </div>
                 ))}
                 <Link to="/app/bibliotheque" className="btn btn-ghost btn-sm w-full">Ouvrir la bibliothèque</Link>
@@ -588,7 +588,7 @@ export default function Studio({ embedded = false }: { embedded?: boolean }) {
 
           <Card><CardHeader title="Crédits" />
             <div className="flex items-center justify-between gap-3 p-5">
-              <div><p className="text-[11px] text-slate-500">Solde disponible</p><p className="text-xl font-bold text-white">{quota?.credits ?? 0}</p></div>
+              <div><p className="text-[11px] text-gris-500">Solde disponible</p><p className="text-xl font-bold text-white">{quota?.credits ?? 0}</p></div>
               <Coins size={22} className="text-amber-300" />
             </div>
           </Card>

@@ -115,7 +115,7 @@ export function Sidebar({
               <span className="block font-display text-sm font-semibold tracking-tight text-white">
                 SORAHNEX<span className="text-brand-300"> AI</span>
               </span>
-              <span className="block text-[0.62rem] uppercase tracking-[0.18em] text-slate-500">
+              <span className="block text-[0.62rem] uppercase tracking-[0.18em] text-gris-500">
                 {embedded ? 'business' : 'assistant'}
               </span>
             </span>
@@ -128,7 +128,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onToggle}
-            className="hidden rounded-lg p-1.5 text-slate-500 transition hover:bg-white/10 hover:text-white lg:block"
+            className="hidden rounded-lg p-1.5 text-gris-500 transition hover:bg-white/10 hover:text-white lg:block"
             aria-label="Réduire la barre latérale"
             title="Réduire"
           >
@@ -139,7 +139,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-white/10 hover:text-white lg:hidden"
+            className="rounded-lg p-1.5 text-gris-500 hover:bg-white/10 hover:text-white lg:hidden"
             aria-label="Fermer le menu"
           >
             <X size={17} />
@@ -151,7 +151,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={onToggle}
-          className="mx-auto mb-1 hidden rounded-lg p-1.5 text-slate-500 hover:bg-white/10 hover:text-white lg:block"
+          className="mx-auto mb-1 hidden rounded-lg p-1.5 text-gris-500 hover:bg-white/10 hover:text-white lg:block"
           aria-label="Agrandir la barre latérale"
           title="Agrandir"
         >
@@ -214,14 +214,14 @@ export function Sidebar({
         <>
           <div className="mt-3 px-2.5">
             <div className="relative">
-              <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-gris-500" />
               <input
                 type="search"
                 value={query}
                 onChange={(event) => onQuery(event.target.value)}
                 placeholder="Rechercher…"
                 aria-label="Rechercher dans les conversations"
-                className="w-full rounded-lg border border-line bg-white/[0.04] py-1.5 pl-8 pr-2 text-xs text-white placeholder:text-slate-500 outline-none transition focus:border-brand-400/50 focus:bg-white/[0.06]"
+                className="w-full rounded-lg border border-line bg-white/[0.04] py-1.5 pl-8 pr-2 text-xs text-white placeholder:text-gris-500 outline-none transition focus:border-brand-400/50 focus:bg-white/[0.06]"
               />
             </div>
           </div>
@@ -240,16 +240,16 @@ export function Sidebar({
               // l'espace assistant autonome, qui a ses propres tests.
               embedded ? (
                 <div className="rounded-xl border border-dashed border-white/[0.10] px-3 py-6 text-center">
-                  <MessageSquarePlus size={18} className="mx-auto text-slate-600" />
-                  <p className="mt-2 text-xs font-medium text-slate-400">
+                  <MessageSquarePlus size={18} className="mx-auto text-gris-600" />
+                  <p className="mt-2 text-xs font-medium text-gris-400">
                     {query ? 'Aucune conversation ne correspond' : 'Aucune conversation enregistrée'}
                   </p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-slate-600">
+                  <p className="mt-1 text-[10px] leading-relaxed text-gris-600">
                     {query ? 'Essayez un autre mot-clé.' : 'Créez une conversation pour commencer.'}
                   </p>
                 </div>
               ) : (
-                <p className="px-2 py-3 text-xs leading-relaxed text-slate-500">
+                <p className="px-2 py-3 text-xs leading-relaxed text-gris-500">
                   {query
                     ? 'Aucune conversation ne correspond.'
                     : 'Aucune conversation pour l’instant. Commencez par écrire un message.'}
@@ -259,7 +259,7 @@ export function Sidebar({
 
             {groups.map((groupe) => (
               <div key={groupe.label} className="mb-2">
-                <p className="px-2 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-slate-600">
+                <p className="px-2 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.14em] text-gris-600">
                   {groupe.label}
                 </p>
                 <ul className="space-y-0.5">
@@ -294,7 +294,7 @@ export function Sidebar({
                             type="button"
                             onClick={() => setRenommageId(null)}
                             aria-label="Annuler le renommage"
-                            className="rounded p-0.5 text-slate-400 hover:bg-white/10"
+                            className="rounded p-0.5 text-gris-400 hover:bg-white/10"
                           >
                             <X size={12} />
                           </button>
@@ -327,7 +327,7 @@ export function Sidebar({
                               setRenommageId(conversation.id);
                               setTitreDraft(conversation.title ?? '');
                             }}
-                            className="rounded p-0.5 text-slate-400 hover:text-violet-300"
+                            className="rounded p-0.5 text-gris-400 hover:text-violet-300"
                             aria-label="Renommer la conversation"
                             title="Renommer"
                           >
@@ -337,7 +337,7 @@ export function Sidebar({
                         <button
                           type="button"
                           onClick={() => setSuppressionId(conversation.id)}
-                          className="rounded p-0.5 text-slate-400 hover:text-rose-300"
+                          className="rounded p-0.5 text-gris-400 hover:text-rose-300"
                           aria-label="Supprimer la conversation"
                           title="Supprimer"
                         >
@@ -346,7 +346,7 @@ export function Sidebar({
                         <button
                           type="button"
                           onClick={() => setMenuOuvert(menuOuvert === conversation.id ? null : conversation.id)}
-                          className="rounded p-0.5 text-slate-400 hover:text-white"
+                          className="rounded p-0.5 text-gris-400 hover:text-white"
                           aria-label="Actions de la conversation"
                           title="Actions"
                         >
@@ -374,7 +374,7 @@ export function Sidebar({
                               type="button"
                               aria-label="Annuler la suppression"
                               onClick={() => setSuppressionId(null)}
-                              className="rounded px-1.5 py-0.5 text-slate-400 hover:bg-white/10"
+                              className="rounded px-1.5 py-0.5 text-gris-400 hover:bg-white/10"
                             >
                               Non
                             </button>
@@ -392,7 +392,7 @@ export function Sidebar({
                                 setTitreDraft(conversation.title ?? '');
                                 setMenuOuvert(null);
                               }}
-                              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs text-slate-200 hover:bg-white/10"
+                              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-xs text-gris-200 hover:bg-white/10"
                             >
                               <Pencil size={12} />
                               Renommer la conversation
@@ -444,13 +444,13 @@ export function Sidebar({
           </span>
           {!collapsed && (
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-xs font-medium text-slate-200">{nom}</span>
-              <span className="block truncate text-[0.62rem] text-slate-500">
+              <span className="block truncate text-xs font-medium text-gris-200">{nom}</span>
+              <span className="block truncate text-[0.62rem] text-gris-500">
                 {user?.email ?? 'connecté'}
               </span>
             </span>
           )}
-          {!collapsed && <User size={13} className="text-slate-600" />}
+          {!collapsed && <User size={13} className="text-gris-600" />}
         </div>
       </div>
     </aside>
@@ -475,7 +475,7 @@ function RailLink({
     >
       {icon}
       {!collapsed && <span>{label}</span>}
-      {!collapsed && <ChevronRight size={13} className="ml-auto text-slate-600" />}
+      {!collapsed && <ChevronRight size={13} className="ml-auto text-gris-600" />}
       {collapsed && <ChevronLeft size={0} aria-hidden="true" />}
     </Link>
   );
@@ -512,7 +512,7 @@ function SectionLink({
     >
       {icon}
       {!collapsed && <span>{label}</span>}
-      {!collapsed && <ChevronRight size={13} className="ml-auto text-slate-600" />}
+      {!collapsed && <ChevronRight size={13} className="ml-auto text-gris-600" />}
     </button>
   );
 }

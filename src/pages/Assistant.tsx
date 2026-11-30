@@ -116,7 +116,7 @@ export default function Assistant() {
             <h1 className="truncate font-display text-sm font-semibold text-white">
               {filActif?.title || 'Nouvelle conversation'}
             </h1>
-            <p className="truncate text-[0.68rem] text-slate-500">
+            <p className="truncate text-[0.68rem] text-gris-500">
               {user?.email ? `Connecté · ${user.email}` : 'Assistant SORAHNEX'}
             </p>
           </div>
@@ -202,7 +202,7 @@ function Accueil({ nom, onChoisir }: { nom: string; onChoisir: (texte: string) =
           </span>
         </h2>
 
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400">
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-gris-400">
           Décrivez votre besoin en langage naturel. Vos conversations sont
           enregistrées et rattachées à votre compte.
         </p>
@@ -212,8 +212,8 @@ function Accueil({ nom, onChoisir }: { nom: string; onChoisir: (texte: string) =
             <button key={s.titre} type="button" onClick={() => onChoisir(s.texte)} className="vy-suggestion">
               <span className="mt-0.5 text-brand-300">{s.icon}</span>
               <span className="min-w-0">
-                <span className="block font-medium text-slate-200">{s.titre}</span>
-                <span className="mt-0.5 block text-xs leading-snug text-slate-500">{s.texte}</span>
+                <span className="block font-medium text-gris-200">{s.titre}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-gris-500">{s.texte}</span>
               </span>
             </button>
           ))}

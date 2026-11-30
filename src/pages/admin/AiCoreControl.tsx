@@ -186,7 +186,7 @@ export default function AiCoreControl() {
         {settingsError && <div className="px-5 pb-3"><Banner tone="warning" title="Réglages IA indisponibles">{settingsError}</Banner></div>}
         <div className="grid gap-3 px-5 pb-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-line bg-white/[0.03] p-3">
-            <p className="text-xs text-slate-500">Dépense IA du mois</p>
+            <p className="text-xs text-gris-500">Dépense IA du mois</p>
             <p className="mt-1 text-lg font-semibold text-white">{formatUsd(spend)}</p>
             {budgetPct !== null && (
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
@@ -196,10 +196,10 @@ export default function AiCoreControl() {
                 />
               </div>
             )}
-            {budgetPct !== null && <p className="mt-1 text-[11px] text-slate-500">{budgetPct} % du budget mensuel</p>}
+            {budgetPct !== null && <p className="mt-1 text-[11px] text-gris-500">{budgetPct} % du budget mensuel</p>}
           </div>
           <label className="block">
-            <span className="text-xs text-slate-500">Budget mensuel (USD)</span>
+            <span className="text-xs text-gris-500">Budget mensuel (USD)</span>
             <Input
               value={monthlyDraft}
               onChange={(e) => setMonthlyDraft(e.target.value)}
@@ -208,7 +208,7 @@ export default function AiCoreControl() {
             />
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500">Plafond journalier (USD)</span>
+            <span className="text-xs text-gris-500">Plafond journalier (USD)</span>
             <Input
               value={dailyDraft}
               onChange={(e) => setDailyDraft(e.target.value)}
@@ -217,7 +217,7 @@ export default function AiCoreControl() {
             />
           </label>
           <label className="block">
-            <span className="text-xs text-slate-500">Seuil d’alerte (%)</span>
+            <span className="text-xs text-gris-500">Seuil d’alerte (%)</span>
             <Input
               value={thresholdDraft}
               onChange={(e) => setThresholdDraft(e.target.value)}
@@ -226,7 +226,7 @@ export default function AiCoreControl() {
           </label>
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-gris-500">
             {settings?.updated_at ? `Dernier changement : ${formatDate(settings.updated_at)}` : 'Aucun changement enregistré.'}
           </p>
           <Button size="sm" loading={busy} onClick={() => { void saveSettings(); }}>Enregistrer</Button>
@@ -261,14 +261,14 @@ export default function AiCoreControl() {
                 className="rounded-xl border border-line bg-white/[0.02] p-4"
                 aria-label="Déclarer un fournisseur"
               >
-                <p className="text-xs leading-relaxed text-slate-400">
-                  Seul le <strong className="text-slate-200">descripteur</strong> est enregistré ici. La clé API reste un
+                <p className="text-xs leading-relaxed text-gris-400">
+                  Seul le <strong className="text-gris-200">descripteur</strong> est enregistré ici. La clé API reste un
                   secret Edge (Supabase Secrets) : indiquez uniquement le <em>nom</em> de la variable qui la porte.
                   Le fournisseur est créé désactivé et non vérifié — il ne sera servi qu’après une sonde réelle réussie.
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className="text-xs text-slate-500">Identifiant (minuscules)</span>
+                    <span className="text-xs text-gris-500">Identifiant (minuscules)</span>
                     <Input
                       value={providerDraft.provider_key}
                       onChange={(e) => setProviderDraft((d) => ({ ...d, provider_key: e.target.value }))}
@@ -277,7 +277,7 @@ export default function AiCoreControl() {
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs text-slate-500">Nom affiché</span>
+                    <span className="text-xs text-gris-500">Nom affiché</span>
                     <Input
                       value={providerDraft.display_name}
                       onChange={(e) => setProviderDraft((d) => ({ ...d, display_name: e.target.value }))}
@@ -286,12 +286,12 @@ export default function AiCoreControl() {
                     />
                   </label>
                   <label className="block">
-                    <span className="text-xs text-slate-500">Gabarit de protocole</span>
+                    <span className="text-xs text-gris-500">Gabarit de protocole</span>
                     <select
                       aria-label="Gabarit de protocole"
                       value={providerDraft.adapter_kind}
                       onChange={(e) => setProviderDraft((d) => ({ ...d, adapter_kind: e.target.value as typeof d.adapter_kind }))}
-                      className="mt-1 w-full rounded-lg border border-line bg-[#0c111b] px-3 py-2 text-sm text-white"
+                      className="mt-1 w-full rounded-lg border border-line bg-[#0b0612] px-3 py-2 text-sm text-white"
                     >
                       <option value="openai">openai — /chat/completions</option>
                       <option value="none">none — protocole non supporté (jamais appelé)</option>
@@ -299,7 +299,7 @@ export default function AiCoreControl() {
                     </select>
                   </label>
                   <label className="block">
-                    <span className="text-xs text-slate-500">URL de base (https)</span>
+                    <span className="text-xs text-gris-500">URL de base (https)</span>
                     <Input
                       value={providerDraft.base_url}
                       onChange={(e) => setProviderDraft((d) => ({ ...d, base_url: e.target.value }))}
@@ -308,7 +308,7 @@ export default function AiCoreControl() {
                     />
                   </label>
                   <label className="block sm:col-span-2">
-                    <span className="text-xs text-slate-500">Variable du secret (nom uniquement)</span>
+                    <span className="text-xs text-gris-500">Variable du secret (nom uniquement)</span>
                     <Input
                       value={providerDraft.api_key_env}
                       onChange={(e) => setProviderDraft((d) => ({ ...d, api_key_env: e.target.value }))}
@@ -334,21 +334,21 @@ export default function AiCoreControl() {
                 <Bot size={18} className="text-brand-300" />
                 <div>
                   <p className="text-lg font-semibold text-white">{registry.providers.length}</p>
-                  <p className="text-[11px] text-slate-500">fournisseur(s) actif(s)</p>
+                  <p className="text-[11px] text-gris-500">fournisseur(s) actif(s)</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 rounded-xl border border-line bg-white/[0.03] p-3">
-                <Cpu size={18} className="text-cyan-300" />
+                <Cpu size={18} className="text-brand-300" />
                 <div>
                   <p className="text-lg font-semibold text-white">{registry.models.length}</p>
-                  <p className="text-[11px] text-slate-500">modèle(s) au catalogue</p>
+                  <p className="text-[11px] text-gris-500">modèle(s) au catalogue</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 rounded-xl border border-line bg-white/[0.03] p-3">
                 <Gauge size={18} className="text-emerald-300" />
                 <div>
                   <p className="text-lg font-semibold text-white">{verifiedCount}</p>
-                  <p className="text-[11px] text-slate-500">modèle(s) vérifié(s)</p>
+                  <p className="text-[11px] text-gris-500">modèle(s) vérifié(s)</p>
                 </div>
               </div>
             </div>
@@ -368,22 +368,22 @@ export default function AiCoreControl() {
                         <tr key={provider.key}>
                           <td>
                             <p className="font-medium text-white">{provider.name}</p>
-                            <p className="text-[11px] text-slate-500">{provider.key}</p>
+                            <p className="text-[11px] text-gris-500">{provider.key}</p>
                           </td>
                           <td><Badge tone={provider.status === 'active' ? 'success' : 'neutral'}>{provider.status}</Badge></td>
                           <td>
-                            <span className="text-xs text-slate-300">
+                            <span className="text-xs text-gris-300">
                               {provider.adapter_kind ?? 'openai'}
                               {provider.aggregator ? ' · agrégateur' : ''}
                             </span>
-                            <p className="max-w-[220px] truncate text-[11px] text-slate-500" title={provider.base_url ?? ''}>
+                            <p className="max-w-[220px] truncate text-[11px] text-gris-500" title={provider.base_url ?? ''}>
                               {provider.base_url ?? 'URL non déclarée'}
                             </p>
-                            <p className="text-[11px] text-slate-500">
+                            <p className="text-[11px] text-gris-500">
                               {provider.api_key_env ? `secret : ${provider.api_key_env}` : 'secret non déclaré'}
                             </p>
                           </td>
-                          <td><span className="text-xs text-slate-300">{providerVerified} / {providerModels.length}</span></td>
+                          <td><span className="text-xs text-gris-300">{providerVerified} / {providerModels.length}</span></td>
                           <td className="text-right">
                             <Button
                               size="sm"
@@ -425,20 +425,20 @@ export default function AiCoreControl() {
               <tbody>
                 {calls.map((call) => (
                   <tr key={call.id}>
-                    <td className="whitespace-nowrap text-xs text-slate-400">{formatDate(call.created_at)}</td>
-                    <td className="text-xs text-slate-300">{SPACE_LABELS[call.space] ?? call.space}</td>
-                    <td className="text-xs text-slate-300">{call.provider}</td>
-                    <td className="max-w-[220px] truncate text-xs text-slate-400" title={call.provider_model ?? call.model ?? ''}>{call.provider_model ?? call.model ?? '—'}</td>
+                    <td className="whitespace-nowrap text-xs text-gris-400">{formatDate(call.created_at)}</td>
+                    <td className="text-xs text-gris-300">{SPACE_LABELS[call.space] ?? call.space}</td>
+                    <td className="text-xs text-gris-300">{call.provider}</td>
+                    <td className="max-w-[220px] truncate text-xs text-gris-400" title={call.provider_model ?? call.model ?? ''}>{call.provider_model ?? call.model ?? '—'}</td>
                     <td>
                       <Badge tone={STATUS_TONE[call.status] ?? 'neutral'}>
                         {call.status === 'success' ? 'Réussi' : call.status === 'error' ? 'Erreur' : call.status === 'timeout' ? 'Délai' : 'Bloqué'}
                       </Badge>
                     </td>
-                    <td className="text-xs text-slate-400">
+                    <td className="text-xs text-gris-400">
                       {call.input_tokens !== null && call.output_tokens !== null ? `${call.input_tokens} → ${call.output_tokens}` : '—'}
                     </td>
-                    <td className="text-xs text-slate-300">{call.cost_usd > 0 ? formatUsd(call.cost_usd) : '—'}</td>
-                    <td className="text-xs text-slate-400">{call.latency_ms !== null ? `${call.latency_ms} ms` : '—'}</td>
+                    <td className="text-xs text-gris-300">{call.cost_usd > 0 ? formatUsd(call.cost_usd) : '—'}</td>
+                    <td className="text-xs text-gris-400">{call.latency_ms !== null ? `${call.latency_ms} ms` : '—'}</td>
                   </tr>
                 ))}
               </tbody>

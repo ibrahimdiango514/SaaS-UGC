@@ -102,15 +102,15 @@ export default function CreditManager({ user, onClose, onApplied }: {
       <div className="space-y-5" data-testid="credit-manager">
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-line bg-white/[0.03] p-3">
-            <p className="text-[11px] uppercase tracking-wider text-slate-500">Solde actuel</p>
+            <p className="text-[11px] uppercase tracking-wider text-gris-500">Solde actuel</p>
             <p className="mt-1 text-xl font-bold text-white">{balance}</p>
           </div>
           <div className="rounded-xl border border-line bg-white/[0.03] p-3">
-            <p className="text-[11px] uppercase tracking-wider text-slate-500">Réservé</p>
+            <p className="text-[11px] uppercase tracking-wider text-gris-500">Réservé</p>
             <p className="mt-1 text-xl font-bold text-white">{history?.reserved ?? 0}</p>
           </div>
           <div className={`rounded-xl border p-3 ${insufficient ? 'border-rose-400/40 bg-rose-400/[0.06]' : 'border-line bg-white/[0.03]'}`}>
-            <p className="text-[11px] uppercase tracking-wider text-slate-500">Solde après opération</p>
+            <p className="text-[11px] uppercase tracking-wider text-gris-500">Solde après opération</p>
             <p className={`mt-1 text-xl font-bold ${insufficient ? 'text-rose-300' : 'text-emerald-300'}`}>{changed ? projected : balance}</p>
           </div>
         </div>
@@ -163,7 +163,7 @@ export default function CreditManager({ user, onClose, onApplied }: {
         <div>
           <p className="flex items-center gap-2 text-sm font-semibold text-white"><History size={15} /> Historique des mouvements</p>
           {loading && !history ? <LoadingState label="Chargement de l’historique…" /> : !history || history.entries.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-500">Aucun mouvement de crédits pour ce client.</p>
+            <p className="mt-2 text-xs text-gris-500">Aucun mouvement de crédits pour ce client.</p>
           ) : (
             <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-line">
               <table className="table" data-testid="credit-history">
@@ -171,11 +171,11 @@ export default function CreditManager({ user, onClose, onApplied }: {
                 <tbody>
                   {history.entries.map((entry) => (
                     <tr key={entry.id}>
-                      <td className="whitespace-nowrap text-xs text-slate-400">{formatDate(entry.created_at, true)}</td>
-                      <td className={`font-semibold ${entry.delta > 0 ? 'text-emerald-300' : entry.delta < 0 ? 'text-rose-300' : 'text-slate-300'}`}>
+                      <td className="whitespace-nowrap text-xs text-gris-400">{formatDate(entry.created_at, true)}</td>
+                      <td className={`font-semibold ${entry.delta > 0 ? 'text-emerald-300' : entry.delta < 0 ? 'text-rose-300' : 'text-gris-300'}`}>
                         {entry.delta > 0 ? '+' : ''}{entry.delta}
                       </td>
-                      <td className="text-xs text-slate-300">{entry.description ?? '—'}</td>
+                      <td className="text-xs text-gris-300">{entry.description ?? '—'}</td>
                       <td><Badge tone="neutral">{entry.operation}</Badge></td>
                     </tr>
                   ))}

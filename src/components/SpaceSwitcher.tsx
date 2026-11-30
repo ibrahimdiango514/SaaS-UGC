@@ -62,9 +62,9 @@ export function SpaceSwitcher({ scope, compact = false }: { scope: SpaceScope; c
               'inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold transition',
               active
                 ? space.id === 'business'
-                  ? 'bg-violet-400/[0.16] text-violet-100 shadow-[inset_0_0_0_1px_rgba(196,181,253,0.28)]'
-                  : 'bg-cyan-400/[0.14] text-cyan-100 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.25)]'
-                : 'text-slate-400 hover:bg-white/[0.05] hover:text-white',
+                  ? 'bg-violet-400/[0.16] text-violet-100 shadow-[inset_0_0_0_1px_rgba(211,174,255,0.28)]'
+                  : 'bg-brand-400/[0.14] text-brand-100 shadow-[inset_0_0_0_1px_rgba(139,43,255,0.25)]'
+                : 'text-gris-400 hover:bg-white/[0.05] hover:text-white',
             )}
           >
             <Icon size={13} />
@@ -76,7 +76,7 @@ export function SpaceSwitcher({ scope, compact = false }: { scope: SpaceScope; c
         to="/app"
         title="Tous les espaces"
         aria-label="Tous les espaces"
-        className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-white/[0.05] hover:text-white"
+        className="grid h-9 w-9 place-items-center rounded-lg text-gris-500 transition hover:bg-white/[0.05] hover:text-white"
       >
         <LayoutGrid size={13} />
       </Link>

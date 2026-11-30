@@ -276,14 +276,14 @@ export function BusinessAssistant({
           <button
             type="button"
             onClick={() => setTiroirMobile(true)}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white lg:hidden"
+            className="rounded-lg p-1.5 text-gris-400 transition hover:bg-white/10 hover:text-white lg:hidden"
             aria-label="Ouvrir les conversations"
           >
             <Menu size={18} />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium text-slate-200">{titreActif}</p>
-            <p className="text-[0.62rem] text-slate-500">
+            <p className="truncate text-xs font-medium text-gris-200">{titreActif}</p>
+            <p className="text-[0.62rem] text-gris-500">
               {workspaceId ? 'Entreprise active · AI Director SORAHNEX' : 'Conversation personnelle'}
               {' · '}
               {backendLoading
@@ -293,7 +293,7 @@ export function BusinessAssistant({
                   : 'services IA vérifiés côté serveur'}
             </p>
           </div>
-          <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[0.62rem] text-slate-400 sm:flex">
+          <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[0.62rem] text-gris-400 sm:flex">
             <Sparkles size={11} className="text-brand-300" />
             {mode === 'analyse' ? 'Mode analyse' : 'Standard'}
           </span>
@@ -355,7 +355,7 @@ export function BusinessAssistant({
               <h2 className="mt-5 font-display text-xl font-semibold tracking-tight text-white sm:text-2xl">
                 Que fait-on pour votre entreprise&nbsp;?
               </h2>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-400">
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-gris-400">
                 {workspaceId
                   ? 'Vos conversations, la mémoire consentie et le contexte de l’entreprise active sont utilisés par l’AI Director.'
                   : 'Sélectionnez une entreprise pour que l’assistant dispose du contexte métier.'}
@@ -369,7 +369,7 @@ export function BusinessAssistant({
                     className="vy-suggestion flex flex-col items-start gap-1.5 p-3 text-left"
                   >
                     <Icon size={15} className="text-brand-300" />
-                    <span className="text-xs font-medium text-slate-200">{label}</span>
+                    <span className="text-xs font-medium text-gris-200">{label}</span>
                   </button>
                 ))}
               </div>

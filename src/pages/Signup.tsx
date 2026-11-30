@@ -61,7 +61,7 @@ export default function Signup() {
       <AuthShell variant="create" eyebrow="Confirmation" title="Vérifiez votre e-mail" subtitle="Votre compte sera activé dès que vous aurez confirmé votre adresse.">
         <div className="vy-auth-card p-6 text-center sm:p-8">
           <span className="vy-in-scale mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.09] text-emerald-300"><CheckCircle2 size={30} /></span>
-          <p className="mt-5 text-sm leading-relaxed text-slate-400">Un lien de confirmation a été envoyé à <strong className="text-white">{email}</strong>.</p>
+          <p className="mt-5 text-sm leading-relaxed text-gris-400">Un lien de confirmation a été envoyé à <strong className="text-white">{email}</strong>.</p>
           <Link to="/connexion" className="vy-btn vy-btn-accent mt-6 min-h-12 w-full px-5 text-[14px]">Aller à la connexion <ArrowRight size={16} /></Link>
         </div>
       </AuthShell>
@@ -82,14 +82,14 @@ export default function Signup() {
           <AuthField label="Adresse e-mail" type="email" autoComplete="email" required inputMode="email" spellCheck={false} value={email} onChange={(event) => { setEmail(event.target.value); setError(''); }} placeholder="vous@exemple.com" icon={<Mail size={15} />} valid={emailValid} />
           <div><AuthField label="Mot de passe" autoComplete="new-password" required revealable value={password} onChange={(event) => { setPassword(event.target.value); setError(''); }} placeholder="8 caractères minimum" icon={<LockKeyhole size={15} />} /><PasswordMeter value={password} /></div>
           <AuthField label="Confirmer le mot de passe" autoComplete="new-password" required revealable value={confirm} onChange={(event) => { setConfirm(event.target.value); setError(''); }} placeholder="••••••••" icon={<LockKeyhole size={15} />} valid={confirm.length > 0 && password === confirm} error={confirm.length > 0 && password !== confirm ? 'Les deux mots de passe ne correspondent pas.' : undefined} />
-          <label className="flex items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-[11.5px] leading-relaxed text-slate-400">
+          <label className="flex items-start gap-2.5 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-[11.5px] leading-relaxed text-gris-400">
             <input type="checkbox" checked={accept} onChange={(event) => { setAccept(event.target.checked); setError(''); }} className="mt-0.5 h-4 w-4 shrink-0 accent-[#E0248F]" />
             <span>J’accepte les <Link to="/conditions" className="font-medium text-[#FF5FA8] hover:text-white">conditions d’utilisation</Link> et la <Link to="/confidentialite" className="font-medium text-[#FF5FA8] hover:text-white">politique de confidentialité</Link>.</span>
           </label>
           {error && <AuthNotice>{error}</AuthNotice>}
           <AuthSubmit state={state} disabled={submitting} loadingLabel="Création du compte…" successLabel="Compte créé — bienvenue !" icon={<UserPlus size={16} />}>Créer mon compte</AuthSubmit>
         </form>
-        <p className="mt-5 border-t border-white/[0.07] pt-4 text-center text-[10.5px] text-slate-500">Vos données sont protégées et accessibles uniquement par vous.</p>
+        <p className="mt-5 border-t border-white/[0.07] pt-4 text-center text-[10.5px] text-gris-500">Vos données sont protégées et accessibles uniquement par vous.</p>
       </div>
     </AuthShell>
   );

@@ -61,7 +61,7 @@ function LineEditor({ lines, onChange, products }: {
   const totals = computeTotals(lines);
   return (
     <div className="space-y-2">
-      <div className="hidden gap-2 text-[10px] uppercase tracking-wide text-slate-500 sm:grid sm:grid-cols-[minmax(0,2.2fr)_70px_100px_70px_60px_32px]">
+      <div className="hidden gap-2 text-[10px] uppercase tracking-wide text-gris-500 sm:grid sm:grid-cols-[minmax(0,2.2fr)_70px_100px_70px_60px_32px]">
         <span>Désignation</span><span>Qté</span><span>Prix unitaire</span><span>Remise %</span><span>TVA %</span><span />
       </div>
       {lines.map((line) => (
@@ -86,17 +86,17 @@ function LineEditor({ lines, onChange, products }: {
           <Input aria-label="Prix unitaire" type="number" min={0} step="1" value={line.unitPrice} onChange={(event) => update(line.id, { unitPrice: Number(event.target.value) })} />
           <Input aria-label="Remise en pourcentage" type="number" min={0} max={100} value={line.discountPct} onChange={(event) => update(line.id, { discountPct: Number(event.target.value) })} />
           <Input aria-label="TVA en pourcentage" type="number" min={0} max={100} value={line.taxPct} onChange={(event) => update(line.id, { taxPct: Number(event.target.value) })} />
-          <button type="button" aria-label="Supprimer la ligne" className="rounded-lg p-2 text-slate-500 hover:bg-rose-500/10 hover:text-rose-200" onClick={() => onChange(lines.filter((entry) => entry.id !== line.id))}>
+          <button type="button" aria-label="Supprimer la ligne" className="rounded-lg p-2 text-gris-500 hover:bg-rose-500/10 hover:text-rose-200" onClick={() => onChange(lines.filter((entry) => entry.id !== line.id))}>
             <Trash2 size={14} />
           </button>
         </div>
       ))}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Button size="sm" variant="outline" icon={<Plus size={13} />} onClick={() => onChange([...lines, newLine()])}>Ajouter une ligne</Button>
-        <div className="flex flex-wrap gap-3 text-[11px] text-slate-400">
-          <span>Sous-total <strong className="text-slate-200">{money(totals.subtotal)}</strong></span>
-          <span>Remise <strong className="text-slate-200">{money(totals.discount)}</strong></span>
-          <span>Taxes <strong className="text-slate-200">{money(totals.tax)}</strong></span>
+        <div className="flex flex-wrap gap-3 text-[11px] text-gris-400">
+          <span>Sous-total <strong className="text-gris-200">{money(totals.subtotal)}</strong></span>
+          <span>Remise <strong className="text-gris-200">{money(totals.discount)}</strong></span>
+          <span>Taxes <strong className="text-gris-200">{money(totals.tax)}</strong></span>
           <span>Total <strong className="text-white">{money(totals.total)}</strong></span>
         </div>
       </div>
@@ -465,9 +465,9 @@ export default function SalesWorkspace({
       <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
         {kpis.map((kpi) => (
           <div key={kpi.label} className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
-            <p className="text-[9.5px] uppercase tracking-wide text-slate-500">{kpi.label}</p>
+            <p className="text-[9.5px] uppercase tracking-wide text-gris-500">{kpi.label}</p>
             <p className="mt-1 font-display text-[17px] font-semibold text-white">{kpi.value}</p>
-            <p className="truncate text-[10px] text-slate-500">{kpi.sub}</p>
+            <p className="truncate text-[10px] text-gris-500">{kpi.sub}</p>
           </div>
         ))}
       </div>
@@ -478,13 +478,13 @@ export default function SalesWorkspace({
             {TABS.map((entry) => {
               const Icon = entry.icon;
               return (
-                <button key={entry.id} type="button" onClick={() => setTab(entry.id)} className={cn('flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-medium', tab === entry.id ? 'bg-violet-400/15 text-white' : 'text-slate-400 hover:text-white')}>
+                <button key={entry.id} type="button" onClick={() => setTab(entry.id)} className={cn('flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11.5px] font-medium', tab === entry.id ? 'bg-violet-400/15 text-white' : 'text-gris-400 hover:text-white')}>
                   <Icon size={13} />{entry.label}
                 </button>
               );
             })}
           </div>
-        ) : <span className="text-[11px] text-slate-500">{TABS.find((entry) => entry.id === tab)?.label}</span>}
+        ) : <span className="text-[11px] text-gris-500">{TABS.find((entry) => entry.id === tab)?.label}</span>}
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={<Download size={13} />} onClick={() => {
             if (tab === 'devis') downloadFile('devis.csv', quotesToCsv(quotes, contactName), 'text/csv');
@@ -503,7 +503,7 @@ export default function SalesWorkspace({
         />
       ) : (
         <div className="overflow-hidden rounded-xl border border-white/[0.07]">
-          <div className="hidden grid-cols-[1.1fr_1.4fr_1fr_1fr_1fr_auto] gap-2 border-b border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[9.5px] uppercase tracking-wide text-slate-500 md:grid">
+          <div className="hidden grid-cols-[1.1fr_1.4fr_1fr_1fr_1fr_auto] gap-2 border-b border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[9.5px] uppercase tracking-wide text-gris-500 md:grid">
             <span>Numéro</span><span>Client</span><span>Date</span><span>Statut</span><span>Montant</span><span />
           </div>
           {rows.map((row) => {
@@ -514,10 +514,10 @@ export default function SalesWorkspace({
             return (
               <div key={document.id} className="grid gap-1 border-b border-white/[0.04] px-3 py-2.5 text-[11.5px] last:border-0 hover:bg-white/[0.02] md:grid-cols-[1.1fr_1.4fr_1fr_1fr_1fr_auto] md:items-center">
                 <button type="button" className="text-left font-medium text-white hover:text-violet-200" onClick={() => setDetail({ kind: tab, id: document.id })}>{document.number}</button>
-                <button type="button" className="truncate text-left text-slate-300 hover:text-violet-200" onClick={() => document.contactId && onOpenContact(document.contactId)}>{document.contactId ? contactName(document.contactId) : 'Sans client'}</button>
-                <span className="text-slate-400">{tab === 'devis' ? (document as Quote).issuedAt : tab === 'commandes' ? (document as SalesOrder).orderedAt : (document as Invoice).issuedAt}</span>
+                <button type="button" className="truncate text-left text-gris-300 hover:text-violet-200" onClick={() => document.contactId && onOpenContact(document.contactId)}>{document.contactId ? contactName(document.contactId) : 'Sans client'}</button>
+                <span className="text-gris-400">{tab === 'devis' ? (document as Quote).issuedAt : tab === 'commandes' ? (document as SalesOrder).orderedAt : (document as Invoice).issuedAt}</span>
                 <span><Badge tone={statusTone(tab === 'devis' ? 'devis' : tab === 'commandes' ? 'commande' : 'facture', status)}>{statusLabel(tab === 'devis' ? 'devis' : tab === 'commandes' ? 'commande' : 'facture', status)}</Badge></span>
-                <span className="text-slate-200">{money(total, document.currency)}{view && view.balance > 0 ? <em className="ml-1 text-[10px] not-italic text-amber-200">reste {money(view.balance)}</em> : null}</span>
+                <span className="text-gris-200">{money(total, document.currency)}{view && view.balance > 0 ? <em className="ml-1 text-[10px] not-italic text-amber-200">reste {money(view.balance)}</em> : null}</span>
                 <div className="flex flex-wrap gap-1">
                   {tab === 'devis' && (
                     <>
@@ -595,7 +595,7 @@ export default function SalesWorkspace({
                       <span className="min-w-0 flex-1 text-[12.5px] font-medium text-white">{line.description}</span>
                       <span className="shrink-0 text-[12.5px] font-semibold text-white">{totalLigne}</span>
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-slate-400">
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[10.5px] text-gris-400">
                       <span>{line.quantity} × {money(line.unitPrice, detailRecord.currency)}</span>
                       {line.discountPct > 0 && <span>Remise {line.discountPct}%</span>}
                       <span>TVA {line.taxPct}%</span>
@@ -606,7 +606,7 @@ export default function SalesWorkspace({
             </ul>}
             {grandEcran && <div className="table-defile rounded-xl border border-white/[0.06]">
               <table className="w-full text-left text-[11.5px]">
-                <thead className="bg-white/[0.03] text-[9.5px] uppercase tracking-wide text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th>Qté</th><th>Prix</th><th>Remise</th><th>TVA</th><th>Total</th></tr></thead>
+                <thead className="bg-white/[0.03] text-[9.5px] uppercase tracking-wide text-gris-500"><tr><th className="px-3 py-2">Désignation</th><th>Qté</th><th>Prix</th><th>Remise</th><th>TVA</th><th>Total</th></tr></thead>
                 <tbody>
                   {detailRecord.lines.map((line) => (
                     <tr key={line.id} className="border-t border-white/[0.04]"><td className="px-3 py-2">{line.description}</td><td>{line.quantity}</td><td>{line.unitPrice}</td><td>{line.discountPct}%</td><td>{line.taxPct}%</td><td>{money(line.quantity * line.unitPrice * (1 - line.discountPct / 100) * (1 + line.taxPct / 100), detailRecord.currency)}</td></tr>
@@ -620,9 +620,9 @@ export default function SalesWorkspace({
             </div>
             {detail?.kind === 'factures' && (() => {
               const view = invoiceViews.find((entry) => entry.invoice.id === detailRecord.id);
-              return view ? <p className="text-slate-400">Encaissé {money(view.paid)} · Solde {money(view.balance)}{view.daysOverdue > 0 ? ` · ${view.daysOverdue} jour(s) de retard` : ''}</p> : null;
+              return view ? <p className="text-gris-400">Encaissé {money(view.paid)} · Solde {money(view.balance)}{view.daysOverdue > 0 ? ` · ${view.daysOverdue} jour(s) de retard` : ''}</p> : null;
             })()}
-            {detailRecord.notes && <p className="whitespace-pre-wrap text-slate-400">{detailRecord.notes}</p>}
+            {detailRecord.notes && <p className="whitespace-pre-wrap text-gris-400">{detailRecord.notes}</p>}
           </div>
         )}
       </Modal>

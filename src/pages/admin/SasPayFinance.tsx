@@ -36,7 +36,7 @@ const centsInput = (cents: number) => (cents % 100 === 0 ? String(cents / 100) :
 function Row({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: 'bad' | 'good' }) {
   return (
     <div className="flex items-baseline justify-between gap-3 py-1 text-[12.5px]">
-      <dt className="text-slate-400">{label}</dt>
+      <dt className="text-gris-400">{label}</dt>
       <dd className={[
         strong ? 'text-base font-bold' : 'font-semibold',
         tone === 'bad' ? 'text-rose-300' : tone === 'good' ? 'text-emerald-300' : 'text-white',
@@ -107,11 +107,11 @@ function PolicyCard({ overview, onSaved }: { overview: PricingOverview; onSaved:
             {(Object.keys(STRATEGY_LABELS) as PricingStrategy[]).map((key) => <option key={key} value={key}>{STRATEGY_LABELS[key]}</option>)}
           </Select>
         </div>
-        <p className="text-[11.5px] leading-relaxed text-slate-400">
+        <p className="text-[11.5px] leading-relaxed text-gris-400">
           {strategy === 'cover_fees'
             ? 'Si les frais confirmés au barème dépassent la provision, le prix est relevé juste assez pour que SORAHNEX reçoive au moins le prix de base.'
             : 'Le prix final est toujours « prix de base + provision ». Si les frais dépassent la provision, la vente est déficitaire et une alerte est émise.'}
-          {' '}Mode de frais demandé à SasPay : <strong className="text-slate-200">déduits</strong> (le client paie exactement le prix affiché).
+          {' '}Mode de frais demandé à SasPay : <strong className="text-gris-200">déduits</strong> (le client paie exactement le prix affiché).
         </p>
         {error && <Banner tone="danger" title="Enregistrement impossible">{error}</Banner>}
         <div className="flex justify-end">
@@ -243,7 +243,7 @@ function CloseTariffDialog({ tariff, onClose, onDone }: { tariff: Tariff; onClos
   return (
     <Modal open onClose={onClose} title="Clore cette ligne de barème" description={describeTariff(tariff)}>
       <form onSubmit={(e) => void submit(e)} className="space-y-4 px-5 py-4" noValidate>
-        <p className="text-[12.5px] text-slate-300">
+        <p className="text-[12.5px] text-gris-300">
           La ligne cesse de s’appliquer dès maintenant et reste consultable. Sans autre ligne pour ce pays et cet opérateur,
           les frais redeviennent « non confirmés ».
         </p>
@@ -294,7 +294,7 @@ function TariffCard({ overview, onChanged }: { overview: PricingOverview; onChan
         )}
       />
       <div className="space-y-3 p-5">
-        <p className="text-[11.5px] text-slate-400">
+        <p className="text-[11.5px] text-gris-400">
           L’import lit les tarifs propres à votre compte chez SasPay (lecture seule, aucun paiement) avec la clé installée côté serveur.
         </p>
         {error && <Banner tone="danger" title="Import impossible">{error}</Banner>}
@@ -314,7 +314,7 @@ function TariffCard({ overview, onChanged }: { overview: PricingOverview; onChan
           </Banner>
         )}
         {active.length === 0 ? (
-          <p className="text-[12.5px] text-slate-400" data-testid="tariffs-empty">Le barème est vide : aucun tarif SasPay n’est confirmé pour l’instant.</p>
+          <p className="text-[12.5px] text-gris-400" data-testid="tariffs-empty">Le barème est vide : aucun tarif SasPay n’est confirmé pour l’instant.</p>
         ) : (
           <div className="divide-y divide-white/[0.06]">
             {active.map((t) => (
@@ -323,7 +323,7 @@ function TariffCard({ overview, onChanged }: { overview: PricingOverview; onChan
                   <p className="text-sm font-semibold text-white">
                     {t.transaction_type === 'payin' ? 'Encaissement' : 'Décaissement'} · {t.country_code ?? 'Tous pays'} · {t.network_code ?? 'Tous opérateurs'} · {describeTariff(t)}
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-gris-500">
                     De {formatCents(t.min_amount_cents, t.currency)}{t.max_amount_cents !== null ? ` à ${formatCents(t.max_amount_cents, t.currency)}` : ' et plus'}
                     {' · '}{TARIFF_SOURCE_LABELS[t.source] ?? t.source}{t.source_note ? ` — ${t.source_note}` : ''}
                     {' · '}depuis le {formatDate(t.valid_from, true)}
@@ -337,11 +337,11 @@ function TariffCard({ overview, onChanged }: { overview: PricingOverview; onChan
         )}
         {closed.length > 0 && (
           <div>
-            <button type="button" className="text-[11.5px] text-slate-400 underline" onClick={() => setShowClosed((v) => !v)}>
+            <button type="button" className="text-[11.5px] text-gris-400 underline" onClick={() => setShowClosed((v) => !v)}>
               {showClosed ? 'Masquer' : 'Afficher'} les {closed.length} ligne(s) close(s) ou à venir
             </button>
             {showClosed && (
-              <ul className="mt-2 space-y-1 text-[11px] text-slate-500">
+              <ul className="mt-2 space-y-1 text-[11px] text-gris-500">
                 {closed.map((t) => (
                   <li key={t.id}>
                     {t.transaction_type === 'payin' ? 'Encaissement' : 'Décaissement'} · {t.country_code ?? 'Tous pays'} · {t.network_code ?? 'Tous opérateurs'} · {describeTariff(t)}
@@ -414,7 +414,7 @@ function SimulatorCard() {
               tone={price.expected_margin_cents === null ? undefined : price.expected_margin_cents < 0 ? 'bad' : 'good'} />
             {!price.policy_enabled && <p className="mt-2 text-[11.5px] text-amber-200">Provision désactivée : le prix final est le prix de base.</p>}
             {price.tariff_status === 'confirmed' && price.surcharge_cents > price.provision_cents && (
-              <p className="mt-2 text-[11.5px] text-slate-400">
+              <p className="mt-2 text-[11.5px] text-gris-400">
                 Les frais dépassent la provision : le prix a été relevé de {formatCents(price.surcharge_cents - price.provision_cents, price.currency)} supplémentaires
                 pour que le net ne passe pas sous le prix de base.
               </p>
@@ -427,7 +427,7 @@ function SimulatorCard() {
             <Row label="Provision" value="Aucune (la provision ne s’applique qu’aux encaissements)" />
             <Row label="Frais de décaissement estimés"
               value={payout.tariff_status === 'confirmed' ? formatCents(payout.estimated_fee_cents) : 'Non confirmés (aucun tarif de décaissement au barème)'} />
-            <p className="mt-2 text-[11.5px] text-slate-400">Estimation seulement : SORAHNEX n’exécute aucun décaissement.</p>
+            <p className="mt-2 text-[11.5px] text-gris-400">Estimation seulement : SORAHNEX n’exécute aucun décaissement.</p>
           </dl>
         )}
       </div>
@@ -439,7 +439,7 @@ function SimulatorCard() {
 
 function StatsGrid({ stats }: { stats: FinanceStats }) {
   const currency = stats.currency ?? 'XOF';
-  if (stats.transactions === 0) return <p className="text-[12.5px] text-slate-400" data-testid="finance-empty">Aucun paiement confirmé sur ce périmètre.</p>;
+  if (stats.transactions === 0) return <p className="text-[12.5px] text-gris-400" data-testid="finance-empty">Aucun paiement confirmé sur ce périmètre.</p>;
   if (stats.currencies > 1) {
     return (
       <Banner tone="warning" title="Plusieurs devises">
@@ -479,13 +479,13 @@ function Breakdown<T extends FinanceStats>({ title, rows, label }: { title: stri
   if (rows.length === 0) return null;
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{title}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-gris-500">{title}</p>
       <div className="mt-1 overflow-x-auto">
         <table className="w-full text-left text-[12px]">
-          <thead className="text-[10.5px] uppercase tracking-wide text-slate-500">
+          <thead className="text-[10.5px] uppercase tracking-wide text-gris-500">
             <tr><th className="py-1 pr-3">Périmètre</th><th className="pr-3">Paiements</th><th className="pr-3">Brut</th><th className="pr-3">Frais réels</th><th className="pr-3">Net reçu</th><th>Marge</th></tr>
           </thead>
-          <tbody className="divide-y divide-white/[0.05] text-slate-200">
+          <tbody className="divide-y divide-white/[0.05] text-gris-200">
             {rows.map((row) => {
               const currency = row.currency ?? 'XOF';
               const known = row.fee_known > 0 && row.currencies <= 1;
@@ -517,7 +517,7 @@ function Lines({ lines, testId }: { lines: FinanceLine[]; testId: string }) {
             {' · '}frais {formatCents(l.actual_fee_cents, l.currency)} · net {formatCents(l.actual_net_cents, l.currency)}
             {' · '}marge <span className={l.margin_cents !== null && l.margin_cents < 0 ? 'text-rose-300' : 'text-emerald-300'}>{formatCents(l.margin_cents, l.currency)}</span>
           </p>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-gris-500">
             {formatDate(l.paid_at, true)} · {l.country_code ?? '—'} · {l.network} · <span className="font-mono">{l.internal_reference}</span>
             {' · '}base {formatCents(l.base_cents, l.currency)} + provision {formatCents(l.provision_cents, l.currency)}
             {' · '}frais estimés {formatCents(l.estimated_fee_cents, l.currency)}
@@ -604,7 +604,7 @@ function ReportCard({ missing, onBackfilled }: { missing: number; onBackfilled: 
         {busy && !report && <LoadingState label="Lecture du rapprochement…" />}
         {report && (
           <>
-            {report.totals ? <StatsGrid stats={report.totals} /> : <p className="text-[12.5px] text-slate-400" data-testid="finance-empty">Aucun paiement confirmé sur ce périmètre.</p>}
+            {report.totals ? <StatsGrid stats={report.totals} /> : <p className="text-[12.5px] text-gris-400" data-testid="finance-empty">Aucun paiement confirmé sur ce périmètre.</p>}
             <Breakdown title="Par pays" rows={report.by_country} label={(r) => r.country_code ?? 'Pays inconnu'} />
             <Breakdown title="Par opérateur" rows={report.by_network}
               label={(r) => (r.network === 'checkout' ? 'Page de paiement hébergée' : r.network === 'inconnu' ? 'Opérateur inconnu' : r.network)} />
@@ -619,7 +619,7 @@ function ReportCard({ missing, onBackfilled }: { missing: number; onBackfilled: 
             )}
             {report.recent.length > 0 && (
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Derniers paiements rapprochés</p>
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gris-500">Derniers paiements rapprochés</p>
                 <Lines lines={report.recent} testId="finance-line" />
               </div>
             )}
@@ -659,8 +659,8 @@ export default function SasPayFinance() {
 
   return (
     <div className="space-y-5" data-testid="saspay-finance">
-      <p className="flex items-center gap-2 text-[12px] text-slate-400">
-        <TrendingUp size={14} className="text-slate-500" />
+      <p className="flex items-center gap-2 text-[12px] text-gris-400">
+        <TrendingUp size={14} className="text-gris-500" />
         Prix final payé par le client = prix de base + provision, relevé si les frais confirmés l’exigent. Le client ne voit que le prix final.
       </p>
       {notice && <Banner tone="success" title="Enregistré">{notice}</Banner>}

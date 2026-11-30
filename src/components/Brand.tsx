@@ -10,7 +10,7 @@ export function BrandSymbol({ className, size = 36 }: { className?: string; size
   return (
     <span
       className={cn(
-        'relative grid shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15 bg-[#111b27] text-cyan-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]',
+        'relative grid shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15 bg-[#111b27] text-brand-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]',
         className,
       )}
       style={{ width: size, height: size }}
@@ -28,8 +28,8 @@ export function BrandSymbol({ className, size = 36 }: { className?: string; size
         <defs>
           <linearGradient id={gradientId} x1="10" y1="10" x2="30" y2="30" gradientUnits="userSpaceOnUse">
             <stop stopColor="#A5F3FC" />
-            <stop offset=".58" stopColor="#22D3EE" />
-            <stop offset="1" stopColor="#A78BFA" />
+            <stop offset=".58" stopColor="#8b2bff" />
+            <stop offset="1" stopColor="#b879ff" />
           </linearGradient>
         </defs>
       </svg>
@@ -59,7 +59,7 @@ export function BrandLockup({
       <BrandSymbol size={symbolSize} />
       <span className="flex flex-col leading-none">
         <BrandName className="text-[15px]" />
-        {tagline && <span className="mt-1.5 whitespace-nowrap text-[9px] font-medium tracking-[0.14em] text-slate-400">CREATE. EVOLVE. GROW.</span>}
+        {tagline && <span className="mt-1.5 whitespace-nowrap text-[9px] font-medium tracking-[0.14em] text-gris-400">CREATE. EVOLVE. GROW.</span>}
       </span>
     </span>
   );

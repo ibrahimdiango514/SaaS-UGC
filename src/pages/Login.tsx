@@ -96,7 +96,7 @@ export default function Login() {
           <div ref={errorRef} tabIndex={-1} className="outline-none">{error && <AuthNotice>{error}</AuthNotice>}</div>
           <AuthSubmit state={state} disabled={submitting} loadingLabel="Connexion…" successLabel="Connecté — ouverture de vos espaces" icon={<ArrowRight size={16} />}>Se connecter</AuthSubmit>
         </form>
-        <p className="mt-5 border-t border-white/[0.07] pt-4 text-center text-[10.5px] text-slate-500">Vos données sont protégées et accessibles uniquement par vous.</p>
+        <p className="mt-5 border-t border-white/[0.07] pt-4 text-center text-[10.5px] text-gris-500">Vos données sont protégées et accessibles uniquement par vous.</p>
       </div>
     </AuthShell>
   );

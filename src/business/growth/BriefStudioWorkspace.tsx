@@ -73,36 +73,36 @@ export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
                 </option>
               ))}
             </Select>
-            <label className="text-[10.5px] text-slate-400">
+            <label className="text-[10.5px] text-gris-400">
               Cible
               <input
                 type="text"
                 value={cible}
                 onChange={(event) => setCible(event.target.value)}
                 placeholder="Ex. : clientes 25-40 ans, ville"
-                className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[12px] text-white placeholder:text-slate-600"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[12px] text-white placeholder:text-gris-600"
               />
             </label>
-            <label className="text-[10.5px] text-slate-400">
+            <label className="text-[10.5px] text-gris-400">
               Angle (laissez vide pour une proposition)
               <input
                 type="text"
                 value={angle}
                 onChange={(event) => setAngle(event.target.value)}
                 placeholder="Ex. : montrer l’usage au quotidien"
-                className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[12px] text-white placeholder:text-slate-600"
+                className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[12px] text-white placeholder:text-gris-600"
               />
             </label>
           </div>
 
           <div className="mb-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
-            <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Chiffres réellement utilisés</p>
+            <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-gris-400">Chiffres réellement utilisés</p>
             {brief.sources.length > 0 ? (
               <ul className="space-y-0.5">
-                {brief.sources.map((source) => <li key={source} className="text-[11.5px] text-slate-300">· {source}</li>)}
+                {brief.sources.map((source) => <li key={source} className="text-[11.5px] text-gris-300">· {source}</li>)}
               </ul>
             ) : (
-              <p className="text-[11.5px] text-slate-400">Aucun chiffre vérifiable pour ce produit.</p>
+              <p className="text-[11.5px] text-gris-400">Aucun chiffre vérifiable pour ce produit.</p>
             )}
             {brief.manques.length > 0 && (
               <ul className="mt-1.5 space-y-0.5 border-t border-white/[0.06] pt-1.5">
@@ -113,7 +113,7 @@ export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
             )}
           </div>
 
-          <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-black/30 p-2.5 text-[11.5px] leading-relaxed text-slate-200">
+          <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-lg border border-white/[0.06] bg-black/30 p-2.5 text-[11.5px] leading-relaxed text-gris-200">
             {brief.texte}
           </pre>
 
@@ -128,7 +128,7 @@ export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
               Ouvrir dans Studio UGC (sans débit) <ExternalLink size={12} className="ml-1 inline" />
             </Link>
           </div>
-          <p className="mt-2 text-[10px] text-slate-500">
+          <p className="mt-2 text-[10px] text-gris-500">
             Le brief ne consomme aucun crédit. La génération vidéo se fait dans Studio, où le coût est affiché avant validation.
           </p>
         </>

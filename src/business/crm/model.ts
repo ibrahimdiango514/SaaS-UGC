@@ -45,9 +45,9 @@ export const CONTACT_SOURCES: readonly { value: string; label: string }[] = [
 export const OPPORTUNITY_STAGES: readonly {
   value: OpportunityStage; label: string; tone: string; probability: number; open: boolean;
 }[] = [
-  { value: 'nouveau', label: 'Nouveau prospect', tone: 'text-slate-300', probability: 10, open: true },
-  { value: 'contacte', label: 'Contacté', tone: 'text-cyan-200', probability: 20, open: true },
-  { value: 'qualifie', label: 'Qualifié', tone: 'text-sky-200', probability: 35, open: true },
+  { value: 'nouveau', label: 'Nouveau prospect', tone: 'text-gris-300', probability: 10, open: true },
+  { value: 'contacte', label: 'Contacté', tone: 'text-brand-200', probability: 20, open: true },
+  { value: 'qualifie', label: 'Qualifié', tone: 'text-rose-200', probability: 35, open: true },
   { value: 'besoin', label: 'Besoin identifié', tone: 'text-violet-200', probability: 50, open: true },
   { value: 'proposition', label: 'Proposition envoyée', tone: 'text-amber-200', probability: 65, open: true },
   { value: 'negociation', label: 'Négociation', tone: 'text-orange-200', probability: 80, open: true },

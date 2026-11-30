@@ -18,7 +18,7 @@ export function ProviderQuotePanel({ quote, busy, error, onRefresh, compact = fa
     : quote?.error_code === 'PROMPT_REQUIRED' ? 'Ajoutez une instruction pour obtenir un devis.'
     : 'Le coût en crédits est temporairement indisponible.';
   return (
-    <div data-testid={`provider-quote-${state}`} className={compact ? 'text-xs text-slate-300' : 'rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs text-slate-300'}>
+    <div data-testid={`provider-quote-${state}`} className={compact ? 'text-xs text-gris-300' : 'rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs text-gris-300'}>
       <p className="flex items-center gap-1.5">
         {state === 'available' ? <CheckCircle2 size={12} /> : state === 'loading' ? <Clock3 size={12} /> : <AlertCircle size={12} />}
         {message}

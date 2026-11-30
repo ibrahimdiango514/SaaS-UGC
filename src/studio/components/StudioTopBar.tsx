@@ -75,7 +75,7 @@ export function StudioTopBar() {
             const active = c.to && (pathname === c.to || (c.to !== '/app/studio' && pathname.startsWith(`${c.to}/`)));
             const content = (
               <>
-                <c.icon size={14} className={active ? 'text-cyan-300' : 'text-slate-300'} />
+                <c.icon size={14} className={active ? 'text-brand-300' : 'text-gris-300'} />
                 <span className="whitespace-nowrap">{c.label}</span>
               </>
             );
@@ -108,7 +108,7 @@ export function StudioTopBar() {
           >
             <Coins size={13} />
             <span className="tabular-nums">{balance}</span>
-            <span className="hidden text-[10px] font-medium text-cyan-200/70 sm:inline">crédits</span>
+            <span className="hidden text-[10px] font-medium text-brand-200/70 sm:inline">crédits</span>
           </Link>
           <Link to="/app/parametres" className="studio-account-pill" title={displayName} aria-label={`Compte ${displayName}`}>
             <UserRound size={13} />
@@ -118,8 +118,8 @@ export function StudioTopBar() {
       </div>
 
       {/* Bandeau discret : le Studio est réel, aucune maquette. */}
-      <p className="flex items-center gap-1.5 truncate px-3 pb-1.5 text-[9px] uppercase tracking-[0.14em] text-slate-600 sm:px-4">
-        <Sparkles size={9} className="text-cyan-400/50" />
+      <p className="flex items-center gap-1.5 truncate px-3 pb-1.5 text-[9px] uppercase tracking-[0.14em] text-gris-600 sm:px-4">
+        <Sparkles size={9} className="text-brand-400/50" />
         Devis vérifié avant génération · espace isolé par compte
         <span className="hidden sm:inline">· aucun résultat simulé</span>
       </p>

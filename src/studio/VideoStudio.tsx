@@ -435,14 +435,14 @@ export default function VideoStudio() {
                     <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-emerald-400" />
                     <div className="min-w-0 flex-1">
                       <h3 className="text-sm font-semibold text-white">Vidéo réelle disponible</h3>
-                      <p className="mt-1 text-xs leading-relaxed text-slate-400">Votre vidéo est conservée dans votre bibliothèque privée. L’URL de lecture est temporaire, mais le fichier reste disponible dans votre espace.</p>
+                      <p className="mt-1 text-xs leading-relaxed text-gris-400">Votre vidéo est conservée dans votre bibliothèque privée. L’URL de lecture est temporaire, mais le fichier reste disponible dans votre espace.</p>
                       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                        <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-[11px]"><span className="text-slate-500">Type : </span><span className="text-slate-200">{selectedModel ? MODE_LABELS[modelModes(selectedModel)[0]] ?? 'Vidéo SORAHNEX' : 'Vidéo SORAHNEX'}</span></div>
-                        <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-[11px]"><span className="text-slate-500">Coût : </span><span className="text-amber-300">{resultCredits} crédits</span></div>
-                        <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-[11px]"><span className="text-slate-500">Date : </span><span className="text-slate-200">{finishedJob ? formatDate(finishedJob.created_at, true) : '—'}</span></div>
-                        <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-[11px]"><span className="text-slate-500">Projet : </span><span className="text-slate-200">{currentProject?.title ?? 'Bibliothèque'}</span></div>
+                        <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-[11px]"><span className="text-gris-500">Type : </span><span className="text-gris-200">{selectedModel ? MODE_LABELS[modelModes(selectedModel)[0]] ?? 'Vidéo SORAHNEX' : 'Vidéo SORAHNEX'}</span></div>
+                        <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-[11px]"><span className="text-gris-500">Coût : </span><span className="text-amber-300">{resultCredits} crédits</span></div>
+                        <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-[11px]"><span className="text-gris-500">Date : </span><span className="text-gris-200">{finishedJob ? formatDate(finishedJob.created_at, true) : '—'}</span></div>
+                        <div className="rounded-lg bg-white/[0.03] px-3 py-2 text-[11px]"><span className="text-gris-500">Projet : </span><span className="text-gris-200">{currentProject?.title ?? 'Bibliothèque'}</span></div>
                       </div>
-                      <p className="mt-2 text-[11px] text-slate-500">Paramètres : {paramsSummary(paramValues)}</p>
+                      <p className="mt-2 text-[11px] text-gris-500">Paramètres : {paramsSummary(paramValues)}</p>
                       <div className="mt-4 flex flex-wrap gap-2">
                         {previewUrl && <a href={previewUrl} download={`vyora-${jobId.slice(0, 8)}.mp4`} className="btn btn-primary btn-sm"><Download size={13} /> Télécharger</a>}
                         <Link to="/app/bibliotheque" className="btn btn-outline btn-sm"><Film size={13} /> Mes créations enregistrées</Link>
@@ -466,11 +466,11 @@ export default function VideoStudio() {
           {resumable.length > 0 && !jobId && (
             <Card className="p-4">
               <h3 className="text-sm font-semibold text-white">Suivis serveur en cours</h3>
-              <p className="mt-1 text-[11px] text-slate-500">Ces tâches continuent via webhook / worker, même si vous fermez la page.</p>
+              <p className="mt-1 text-[11px] text-gris-500">Ces tâches continuent via webhook / worker, même si vous fermez la page.</p>
               <div className="mt-3 space-y-2">
                 {resumable.map((j) => (
                   <div key={j.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[11px]">
-                    <span className="text-slate-300">Tâche {j.id.slice(0, 8)}… <Badge status={j.status}>{j.status}</Badge></span>
+                    <span className="text-gris-300">Tâche {j.id.slice(0, 8)}… <Badge status={j.status}>{j.status}</Badge></span>
                     <Link to={`/app/studio?job=${j.id}`} className="btn btn-ghost btn-sm">Reprendre le suivi</Link>
                   </div>
                 ))}
@@ -486,7 +486,7 @@ export default function VideoStudio() {
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500/15 text-brand-200"><Clapperboard size={15} /></span>
               <div>
                 <h3 className="text-sm font-semibold text-white">Mode de création</h3>
-                <p className="mt-0.5 text-[11px] text-slate-500">Seuls les modes couverts par un modèle vérifié sont activables.</p>
+                <p className="mt-0.5 text-[11px] text-gris-500">Seuls les modes couverts par un modèle vérifié sont activables.</p>
               </div>
             </div>
             <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
@@ -495,7 +495,7 @@ export default function VideoStudio() {
                 return (
                   <button key={m} type="button" onClick={() => onModeChange(m)}
                     className={cn('flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-[12px] font-medium transition-all',
-                      mode === m ? 'border-brand-400/50 bg-brand-500/20 text-white' : 'border-white/[0.07] bg-white/[0.02] text-slate-400 hover:text-white')}>
+                      mode === m ? 'border-brand-400/50 bg-brand-500/20 text-white' : 'border-white/[0.07] bg-white/[0.02] text-gris-400 hover:text-white')}>
                     {m === 'text-to-video' ? <Sparkles size={13} /> : m === 'image-to-video' ? <ImageIcon size={13} /> : <Film size={13} />}
                     {MODE_LABELS[m]}
                     {!available && <span className="text-[9px] text-amber-300">0 modèle</span>}
@@ -503,9 +503,9 @@ export default function VideoStudio() {
                 );
               })}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{MODE_DESCRIPTIONS[mode]}</p>
+            <p className="mt-2 text-[11px] leading-relaxed text-gris-500">{MODE_DESCRIPTIONS[mode]}</p>
             {mode === 'video-to-video' && (
-              <div className="mt-3 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] p-3 text-[11px] leading-relaxed text-cyan-100">
+              <div className="mt-3 rounded-xl border border-brand-400/25 bg-brand-400/[0.06] p-3 text-[11px] leading-relaxed text-brand-100">
                 <Film size={12} className="mr-1 inline" /> La transformation vidéo → vidéo nécessite l’import d’une vidéo source.
                 <Link to="/app/studio?mode=video-source" className="ml-1 font-semibold underline underline-offset-2">
                   Ouvrir dans le Studio (import vidéo)
@@ -529,7 +529,7 @@ export default function VideoStudio() {
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-400/10 text-emerald-200"><FolderKanban size={15} /></span>
                   <div>
                     <h3 className="text-sm font-semibold text-white">Projet & service</h3>
-                    <p className="mt-0.5 text-[11px] text-slate-500">Le résultat est rattaché à ce projet ; le coût en crédits Studio provient du catalogue de services.</p>
+                    <p className="mt-0.5 text-[11px] text-gris-500">Le résultat est rattaché à ce projet ; le coût en crédits Studio provient du catalogue de services.</p>
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -542,7 +542,7 @@ export default function VideoStudio() {
                   </Select>
                 </div>
                 <Button variant="ghost" size="sm" className="mt-3" icon={<Plus size={13} />} onClick={() => setProjectModal(true)}>Créer un projet rapide</Button>
-                <p className="mt-2 text-[10px] leading-relaxed text-slate-600">Vous pourrez aussi rattacher ou déplacer un fichier depuis « Mes créations enregistrées ».</p>
+                <p className="mt-2 text-[10px] leading-relaxed text-gris-600">Vous pourrez aussi rattacher ou déplacer un fichier depuis « Mes créations enregistrées ».</p>
               </Card>
 
               <CostSummary model={selectedModel} estimate={estimate} balance={balance} params={paramValues} />
@@ -558,18 +558,18 @@ export default function VideoStudio() {
           )}
 
           {mode !== 'video-to-video' && !selectedModel && (
-            <Card className="p-6 text-center text-sm text-slate-400">Aucun modèle vérifié n’est disponible pour ce mode. Actualisez le catalogue ou choisissez un autre mode.</Card>
+            <Card className="p-6 text-center text-sm text-gris-400">Aucun modèle vérifié n’est disponible pour ce mode. Actualisez le catalogue ou choisissez un autre mode.</Card>
           )}
 
           <Card className="p-4">
             <h3 className="text-sm font-semibold text-white">Bibliothèque récente</h3>
-            <p className="mt-1 text-[11px] text-slate-500">Fichiers réellement produits et conservés côté serveur.</p>
-            {assets.length === 0 ? <p className="mt-3 text-xs text-slate-600">Aucune vidéo enregistrée pour le moment.</p> : (
+            <p className="mt-1 text-[11px] text-gris-500">Fichiers réellement produits et conservés côté serveur.</p>
+            {assets.length === 0 ? <p className="mt-3 text-xs text-gris-600">Aucune vidéo enregistrée pour le moment.</p> : (
               <div className="mt-3 space-y-1.5">
                 {assets.slice(0, 4).map((a) => (
                   <div key={a.id} className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.02] px-2.5 py-2 text-[11px]">
-                    <span className="truncate text-slate-300"><Film size={11} className="mr-1 inline" /> {a.storage_path.split('/').pop()}</span>
-                    <span className="shrink-0 text-slate-600">{formatDate(a.created_at)}</span>
+                    <span className="truncate text-gris-300"><Film size={11} className="mr-1 inline" /> {a.storage_path.split('/').pop()}</span>
+                    <span className="shrink-0 text-gris-600">{formatDate(a.created_at)}</span>
                   </div>
                 ))}
               </div>
@@ -582,7 +582,7 @@ export default function VideoStudio() {
       {mode !== 'video-to-video' && selectedModel && !jobId && (
         <div className="sticky bottom-[76px] z-20 mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-400/25 bg-[#10131f]/95 p-3 shadow-[0_18px_50px_-25px_rgba(0,0,0,0.9)] backdrop-blur-xl lg:bottom-4">
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-white">Modèle vidéo SORAHNEX <span className="font-normal text-slate-500">· {MODE_LABELS[modelModes(selectedModel)[0]] ?? 'Vidéo'}</span></p>
+            <p className="truncate text-xs font-semibold text-white">Modèle vidéo SORAHNEX <span className="font-normal text-gris-500">· {MODE_LABELS[modelModes(selectedModel)[0]] ?? 'Vidéo'}</span></p>
             <CostSummary compact model={selectedModel} estimate={estimate} balance={balance} params={paramValues} />
           </div>
           <Button size="lg" icon={<Play size={16} />} disabled={Boolean(blockedReason)} onClick={() => setConfirmOpen(true)}>
@@ -603,7 +603,7 @@ export default function VideoStudio() {
         <Input label="Nom du projet" value={newProjectTitle} onChange={(e) => setNewProjectTitle(e.target.value)} placeholder="Ex. Campagne Sérum Éclat — Novembre" />
       </Modal>
 
-      <div className="mt-5 flex flex-wrap gap-2 text-[11px] text-slate-600">
+      <div className="mt-5 flex flex-wrap gap-2 text-[11px] text-gris-600">
         <span className="rounded-lg border border-white/[0.06] px-2.5 py-1"><Layers3 size={11} className="mr-1 inline" /> Catalogue dynamique</span>
         <span className="rounded-lg border border-white/[0.06] px-2.5 py-1"><Coins size={11} className="mr-1 inline" /> Réservation idempotente</span>
         <span className="rounded-lg border border-white/[0.06] px-2.5 py-1"><Clock3 size={11} className="mr-1 inline" /> Webhook + worker + cron</span>

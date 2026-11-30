@@ -142,7 +142,7 @@ export default function Prompts() {
           <option value="all">Toutes les catégories</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
         </Select>
-        <span className="text-xs text-slate-500">{filtered.length} prompt(s) chargé(s){hasMore ? ' · d’autres résultats sont disponibles' : ''}</span>
+        <span className="text-xs text-gris-500">{filtered.length} prompt(s) chargé(s){hasMore ? ' · d’autres résultats sont disponibles' : ''}</span>
         <Button variant="ghost" size="sm" className="ml-auto" onClick={() => void load()}>Actualiser</Button>
       </Card>
 
@@ -154,14 +154,14 @@ export default function Prompts() {
             <Card key={p.id} className="flex flex-col p-5">
               <div className="flex items-start justify-between gap-2">
                 <Badge tone={p.is_system ? 'info' : 'neutral'}>{p.is_system ? 'Modèle système' : CATEGORY_LABELS[p.category]}</Badge>
-                <button onClick={() => void onToggleFavorite(p)} className="text-slate-500 hover:text-amber-300" title={p.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}>
+                <button onClick={() => void onToggleFavorite(p)} className="text-gris-500 hover:text-amber-300" title={p.is_favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}>
                   <Star size={16} fill={p.is_favorite ? 'currentColor' : 'none'} className={p.is_favorite ? 'text-amber-300' : ''} />
                 </button>
               </div>
               <h3 className="mt-3 text-sm font-semibold text-white">{p.title}</h3>
-              <p className="mt-2 line-clamp-4 min-h-[70px] whitespace-pre-wrap text-xs leading-relaxed text-slate-400">{truncate(p.content, 260)}</p>
+              <p className="mt-2 line-clamp-4 min-h-[70px] whitespace-pre-wrap text-xs leading-relaxed text-gris-400">{truncate(p.content, 260)}</p>
               {p.variables?.length > 0 && <div className="mt-3 flex flex-wrap gap-1">{p.variables.map((v) => <span key={v} className="rounded bg-brand-500/10 px-1.5 py-0.5 text-[10px] text-brand-200">{`{{${v}}}`}</span>)}</div>}
-              <p className="mt-3 text-[11px] text-slate-600">{formatDate(p.created_at)} · {p.usage_count} utilisation(s)</p>
+              <p className="mt-3 text-[11px] text-gris-600">{formatDate(p.created_at)} · {p.usage_count} utilisation(s)</p>
               <div className="mt-auto flex gap-1.5 pt-4">
                 <Button size="sm" variant="outline" className="flex-1" icon={<Copy size={13} />} onClick={() => void onCopy(p.content)}>Copier</Button>
                 {!p.is_system && <Button size="sm" variant="ghost" icon={<Pencil size={13} />} onClick={() => openEdit(p)} title="Modifier" />}
@@ -199,17 +199,17 @@ export default function Prompts() {
           <Textarea label="Contenu du prompt" required value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="min-h-[180px] font-mono text-xs"
             placeholder="Écris un script UGC de {{duree}} secondes pour {{produit}} destiné à {{audience}}…" />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">{variables.length > 0 ? variables.map((v) => <span key={v} className="inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-1 text-[11px] text-brand-200"><Variable size={11} /> {v}</span>) : <span className="text-xs text-slate-500">Aucune variable détectée</span>}</div>
+            <div className="flex flex-wrap items-center gap-1.5">{variables.length > 0 ? variables.map((v) => <span key={v} className="inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-1 text-[11px] text-brand-200"><Variable size={11} /> {v}</span>) : <span className="text-xs text-gris-500">Aucune variable détectée</span>}</div>
             <Button type="button" size="sm" variant="outline" icon={<Sparkles size={13} />} loading={improving} onClick={() => void onImprove()}>Améliorer avec l’IA</Button>
           </div>
           {variables.length > 0 && (
             <div className="rounded-xl border border-line bg-white/[0.025] p-4">
-              <p className="mb-3 text-xs font-semibold text-slate-400">Aperçu avec variables</p>
+              <p className="mb-3 text-xs font-semibold text-gris-400">Aperçu avec variables</p>
               <div className="mb-3 grid gap-2 sm:grid-cols-2">{variables.map((v) => <Input key={v} label={v} value={testValues[v] ?? ''} onChange={(e) => setTestValues({ ...testValues, [v]: e.target.value })} placeholder={`Valeur de ${v}`} />)}</div>
-              <p className="whitespace-pre-wrap rounded-lg bg-black/30 p-3 text-xs leading-relaxed text-slate-300">{interpolate(form.content, testValues)}</p>
+              <p className="whitespace-pre-wrap rounded-lg bg-black/30 p-3 text-xs leading-relaxed text-gris-300">{interpolate(form.content, testValues)}</p>
             </div>
           )}
-          <label className="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={form.is_favorite} onChange={(e) => setForm({ ...form, is_favorite: e.target.checked })} className="h-4 w-4 accent-brand-500" /> Ajouter aux favoris</label>
+          <label className="flex items-center gap-2 text-xs text-gris-400"><input type="checkbox" checked={form.is_favorite} onChange={(e) => setForm({ ...form, is_favorite: e.target.checked })} className="h-4 w-4 accent-brand-500" /> Ajouter aux favoris</label>
         </form>
       </Modal>
 

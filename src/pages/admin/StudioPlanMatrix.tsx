@@ -97,14 +97,14 @@ export function StudioPlanMatrix(){
  };
  const ladder=summary?.status??null;
  return <Card><CardHeader title="Quotas, offres et disponibilité Studio" description="Une famille sans quota approuvé reste bloquée ; aucune limite n'est inventée à la place du produit." />
-  <div className="space-y-4 p-5 pt-0 text-xs text-slate-300">
+  <div className="space-y-4 p-5 pt-0 text-xs text-gris-300">
    {ladder&&<div className="space-y-1">
-    <p className="text-slate-400">Échelle des statuts (même mesure que le runtime) :</p>
+    <p className="text-gris-400">Échelle des statuts (même mesure que le runtime) :</p>
     <div className="flex flex-wrap gap-2">
      {[['Catalogues',ladder.catalogued],['Préparés',ladder.prepared],['Configurables',ladder.configurable],
        ['Runtime configuré',ladder.runtime_configured],['Test technique',ladder.technical_test_passed],
        ['Opérationnels',ladder.operational],['Activés',ladder.enabled],['Disponibles Studio',ladder.studio_available]]
-      .map(([label,value])=><div key={String(label)} className="rounded-lg border border-white/10 px-3 py-2"><p className="text-slate-500">{label}</p><p className="text-lg font-semibold text-white">{String(value)}</p></div>)}
+      .map(([label,value])=><div key={String(label)} className="rounded-lg border border-white/10 px-3 py-2"><p className="text-gris-500">{label}</p><p className="text-lg font-semibold text-white">{String(value)}</p></div>)}
     </div>
    </div>}
    {summary&&<div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -113,7 +113,7 @@ export function StudioPlanMatrix(){
       ['Configurables, offre en attente',summary.configurable_plan_pending],['Plans à arbitrer',summary.plan_policy_pending],
       ['Prix manquants',summary.pricing_missing],['Tests réels manquants',summary.real_tests_missing],
       ['Gratuits déclarés',summary.free_billing],
-    ].map(([label,value])=><div key={String(label)} className="rounded-lg border border-white/10 px-3 py-2"><p className="text-slate-500">{label}</p><p className="text-lg font-semibold text-white">{String(value??'—')}</p></div>)}
+    ].map(([label,value])=><div key={String(label)} className="rounded-lg border border-white/10 px-3 py-2"><p className="text-gris-500">{label}</p><p className="text-lg font-semibold text-white">{String(value??'—')}</p></div>)}
    </div>}
    <p className="text-amber-200">Un modèle « configurable » n'est ni validé ni activé : il lui manque au minimum une attestation de test réel et une activation explicite. Les compteurs séparent les blocages techniques des arbitrages produit.</p>
    {error&&<p role="alert">Erreur : {error}</p>}{message&&<p role="status">{message}</p>}
@@ -127,11 +127,11 @@ export function StudioPlanMatrix(){
     {!proposals.length&&<p role="status">Aucune règle de dérivation enregistrée.</p>}
     {proposals.map(p=><div key={p.family} className="space-y-2 rounded-lg border border-white/10 p-3">
      <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <p className="text-sm text-white">{p.display_name} <code className="text-slate-400">{p.family}</code></p>
-      <span className="text-slate-400">{p.multiplier} × {p.anchor_family} · minimum {p.minimum} · {p.models_prepared} modèle(s) préparé(s)</span>
+      <p className="text-sm text-white">{p.display_name} <code className="text-gris-400">{p.family}</code></p>
+      <span className="text-gris-400">{p.multiplier} × {p.anchor_family} · minimum {p.minimum} · {p.models_prepared} modèle(s) préparé(s)</span>
      </div>
-     <p className="text-slate-400">{p.rationale}</p>
-     <div className="flex flex-wrap gap-1.5">{(p.plans??[]).map(plan=><span key={plan.plan_key} className={`rounded border px-2 py-1 ${plan.quota_approved?'border-emerald-400/40 text-emerald-200':'border-white/10 text-slate-300'}`}>
+     <p className="text-gris-400">{p.rationale}</p>
+     <div className="flex flex-wrap gap-1.5">{(p.plans??[]).map(plan=><span key={plan.plan_key} className={`rounded border px-2 py-1 ${plan.quota_approved?'border-emerald-400/40 text-emerald-200':'border-white/10 text-gris-300'}`}>
       {plan.plan_key} : {plan.proposed_limit??0}{plan.quota_approved?' (approuvé)':''}{plan.entitlement_allowed?' · offre':''}
      </span>)}</div>
      <div className="flex flex-wrap items-center gap-2">
@@ -145,8 +145,8 @@ export function StudioPlanMatrix(){
 
    {!plans.length&&!error&&<p role="status">Chargement de la matrice…</p>}
    {plans.map((plan,index)=><section key={plan.plan_key??`plan-${index}`} className="space-y-2 rounded-xl border border-white/10 p-3">
-    <h4 className="text-sm font-semibold text-white">{plan.display_name} <code className="text-xs text-slate-400">{plan.plan_key}</code></h4>
-    <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="text-slate-400"><th className="p-2">Famille</th><th className="p-2">Incluse</th><th className="p-2">Droit approuvé</th><th className="p-2">Limite / mois</th><th className="p-2">Quota actif</th><th className="p-2">Quota approuvé</th><th className="p-2">Source</th><th className="p-2" /></tr></thead><tbody>
+    <h4 className="text-sm font-semibold text-white">{plan.display_name} <code className="text-xs text-gris-400">{plan.plan_key}</code></h4>
+    <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="text-gris-400"><th className="p-2">Famille</th><th className="p-2">Incluse</th><th className="p-2">Droit approuvé</th><th className="p-2">Limite / mois</th><th className="p-2">Quota actif</th><th className="p-2">Quota approuvé</th><th className="p-2">Source</th><th className="p-2" /></tr></thead><tbody>
      {(plan.families??[]).map(f=>{const d=drafts[key(plan.plan_key,f.family)];if(!d)return null;return <tr key={f.family} className="border-t border-white/10">
       <td className="p-2">{f.display_name} <code>{f.family}</code></td>
       <td className="p-2"><input type="checkbox" aria-label={`${plan.plan_key} ${f.family} incluse`} checked={d.allowed} onChange={e=>update(key(plan.plan_key,f.family),{allowed:e.target.checked})}/></td>
@@ -154,7 +154,7 @@ export function StudioPlanMatrix(){
       <td className="p-2"><input className="studio-input w-24" type="number" min="0" max="1000000" aria-label={`${plan.plan_key} ${f.family} limite`} value={d.limit} onChange={e=>update(key(plan.plan_key,f.family),{limit:e.target.value})}/></td>
       <td className="p-2"><input type="checkbox" aria-label={`${plan.plan_key} ${f.family} quota actif`} checked={d.quotaEnabled} onChange={e=>update(key(plan.plan_key,f.family),{quotaEnabled:e.target.checked})}/></td>
       <td className="p-2"><input type="checkbox" aria-label={`${plan.plan_key} ${f.family} quota approuvé`} checked={d.quotaApproved} onChange={e=>update(key(plan.plan_key,f.family),{quotaApproved:e.target.checked})}/></td>
-      <td className="p-2 text-slate-500">{f.source_note??'—'}</td>
+      <td className="p-2 text-gris-500">{f.source_note??'—'}</td>
       <td className="p-2"><Button size="sm" variant="outline" disabled={busy} onClick={()=>void save(plan.plan_key,f.family)}>Enregistrer</Button></td>
      </tr>;})}
     </tbody></table></div>

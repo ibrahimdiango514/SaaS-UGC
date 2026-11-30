@@ -25,9 +25,9 @@ function AvatarThumb({ avatar }: { avatar: Avatar }) {
   }, [avatar.preview_url, avatar.preview_storage_path]);
 
   return (
-    <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-line bg-gradient-to-br from-brand-900/40 to-cyan-900/20">
+    <div className="relative aspect-[4/5] overflow-hidden rounded-xl border border-line bg-gradient-to-br from-brand-900/40 to-brand-900/20">
       {url ? <img src={url} alt={`Aperçu de ${avatar.name}`} className="h-full w-full object-cover" onError={() => setUrl(null)} /> : (
-        <div className="grid h-full place-items-center"><div className="text-center"><Users size={28} className="mx-auto text-brand-300/70" /><p className="mt-2 text-[11px] text-slate-500">Aucune image</p></div></div>
+        <div className="grid h-full place-items-center"><div className="text-center"><Users size={28} className="mx-auto text-brand-300/70" /><p className="mt-2 text-[11px] text-gris-500">Aucune image</p></div></div>
       )}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2">
         <p className="truncate text-xs font-semibold text-white">{avatar.name}</p>
@@ -120,8 +120,8 @@ export default function Avatars() {
                 {a.status !== 'active' && <Badge tone="danger">{a.status}</Badge>}
               </div>
               <h3 className="mt-2 truncate text-sm font-semibold text-white">{a.name}</h3>
-              <p className="mt-1 line-clamp-2 min-h-[32px] text-xs text-slate-500">{truncate(a.description, 90) || 'Aucune description'}</p>
-              <p className="text-[11px] text-slate-600">{formatDate(a.created_at)}</p>
+              <p className="mt-1 line-clamp-2 min-h-[32px] text-xs text-gris-500">{truncate(a.description, 90) || 'Aucune description'}</p>
+              <p className="text-[11px] text-gris-600">{formatDate(a.created_at)}</p>
               <div className="mt-3 flex gap-1.5">
                 {!a.is_default && <Button size="sm" variant="outline" className="flex-1" icon={<Star size={13} />} onClick={() => void onSetDefault(a)}>Défaut</Button>}
                 <Button size="sm" variant="ghost" icon={<Pencil size={13} />} onClick={() => openEdit(a)} title="Modifier" />
@@ -147,13 +147,13 @@ export default function Avatars() {
             <span className="field-label">Image de référence</span>
             <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-line bg-white/[0.03] px-4 py-3 hover:border-brand-400/40">
               <Upload size={17} className="text-brand-300" />
-              <span className="text-sm text-slate-300">{file ? file.name : form.preview_storage_path ? 'Image déjà enregistrée — remplacer' : 'Choisir une image (JPG/PNG)'}</span>
+              <span className="text-sm text-gris-300">{file ? file.name : form.preview_storage_path ? 'Image déjà enregistrée — remplacer' : 'Choisir une image (JPG/PNG)'}</span>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </label>
             <span className="field-hint"><ImageIcon size={11} className="inline" /> Stockage privé ugc-assets · 500 Mo maximum par fichier</span>
           </label>
           <Select label="Statut" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Avatar['status'] })}><option value="active">Actif</option><option value="archived">Archivé</option></Select>
-          <label className="flex items-center gap-2 text-xs text-slate-400"><input type="checkbox" checked={form.is_default} onChange={(e) => setForm({ ...form, is_default: e.target.checked })} className="h-4 w-4 accent-brand-500" /> Définir comme avatar par défaut</label>
+          <label className="flex items-center gap-2 text-xs text-gris-400"><input type="checkbox" checked={form.is_default} onChange={(e) => setForm({ ...form, is_default: e.target.checked })} className="h-4 w-4 accent-brand-500" /> Définir comme avatar par défaut</label>
         </form>
       </Modal>
 

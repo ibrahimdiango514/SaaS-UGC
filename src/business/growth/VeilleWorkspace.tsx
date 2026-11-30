@@ -65,7 +65,7 @@ export function VeilleWorkspace({
       />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <label className="cursor-pointer rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-slate-300">
+        <label className="cursor-pointer rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-gris-300">
           <Upload size={12} className="mr-1 inline" />
           Importer des concurrents (CSV)
           <input
@@ -75,7 +75,7 @@ export function VeilleWorkspace({
             onChange={(event) => { importer(event.target.files?.[0] ?? null); event.target.value = ''; }}
           />
         </label>
-        <span className="text-[10px] text-slate-500">Colonnes : nom, url, positionnement, forces, faiblesses, prix, devise, releve_le</span>
+        <span className="text-[10px] text-gris-500">Colonnes : nom, url, positionnement, forces, faiblesses, prix, devise, releve_le</span>
         {onOpenAssistant && (
           <Button
             size="sm"
@@ -97,10 +97,10 @@ export function VeilleWorkspace({
         <div className="space-y-2">
           {synthese.constats.length > 0 && (
             <div className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5">
-              <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Constaté dans vos données</p>
+              <p className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-gris-400">Constaté dans vos données</p>
               <ul className="space-y-1">
                 {synthese.constats.map((constat) => (
-                  <li key={constat} className="text-[11.5px] text-slate-300">· {constat}</li>
+                  <li key={constat} className="text-[11.5px] text-gris-300">· {constat}</li>
                 ))}
               </ul>
             </div>
@@ -123,7 +123,7 @@ export function VeilleWorkspace({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[12.5px] font-semibold text-white">{fiche.nom}</p>
-                    <p className="mt-0.5 text-[10.5px] text-slate-500">
+                    <p className="mt-0.5 text-[10.5px] text-gris-500">
                       {fiche.positionnement || 'Positionnement non décrit'}
                     </p>
                   </div>
@@ -134,7 +134,7 @@ export function VeilleWorkspace({
                       <Badge tone="warning">Prix non relevé</Badge>
                     )}
                     <p className={cn('mt-0.5 text-[10px]',
-                      fiche.ecartPourcent === null ? 'text-slate-500' : fiche.ecartPourcent < 0 ? 'text-rose-300' : 'text-emerald-300')}>
+                      fiche.ecartPourcent === null ? 'text-gris-500' : fiche.ecartPourcent < 0 ? 'text-rose-300' : 'text-emerald-300')}>
                       {fiche.ecartPourcent === null ? '—' : `${fiche.ecartPourcent > 0 ? '+' : ''}${fiche.ecartPourcent} % vs votre prix`}
                     </p>
                   </div>

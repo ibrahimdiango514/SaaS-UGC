@@ -57,7 +57,7 @@ export default function App() {
       <BrowserRouter>
         <ToastProvider>
           <AuthProvider>
-            <Suspense fallback={<div role="status" className="p-6 text-sm text-slate-400">Chargement de l’espace…</div>}>
+            <Suspense fallback={<div role="status" className="p-6 text-sm text-gris-400">Chargement de l’espace…</div>}>
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/connexion" element={<Login />} />

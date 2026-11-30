@@ -180,13 +180,13 @@ export function AssistPanel({
   };
 
   return (
-    <section className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4" aria-label="Assistant intelligent de montage">
+    <section className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4" aria-label="Assistant intelligent de montage">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-            <Sparkles size={13} className="text-cyan-300" /> Assistant intelligent de montage
+            <Sparkles size={13} className="text-brand-300" /> Assistant intelligent de montage
           </p>
-          <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+          <p className="mt-1 text-[10px] leading-relaxed text-gris-400">
             <span className="rounded border border-emerald-400/25 bg-emerald-400/10 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-200">
               Local · déterministe
             </span>{' '}
@@ -194,7 +194,7 @@ export function AssistPanel({
           </p>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="rounded-lg border border-white/[0.08] px-2 py-1 text-[10px] text-slate-400">
+          <span className="rounded-lg border border-white/[0.08] px-2 py-1 text-[10px] text-gris-400">
             {visible.length} active(s)
           </span>
           {decisionValues.length > 0 && (
@@ -213,7 +213,7 @@ export function AssistPanel({
 
       {/* UGC Rhythm Target Preset */}
       <div className="mt-3 grid gap-2 rounded-xl border border-white/[0.07] bg-black/25 p-2.5 sm:grid-cols-[minmax(0,1fr)_110px]">
-        <label className="text-[10px] text-slate-400">Rythme UGC cible
+        <label className="text-[10px] text-gris-400">Rythme UGC cible
           <select
             disabled={disabled}
             value={presetId}
@@ -234,7 +234,7 @@ export function AssistPanel({
             ))}
           </select>
         </label>
-        <label className="text-[10px] text-slate-400">Cible (s)
+        <label className="text-[10px] text-gris-400">Cible (s)
           <input
             type="number"
             disabled={disabled}
@@ -249,14 +249,14 @@ export function AssistPanel({
             className="studio-number mt-1"
           />
         </label>
-        <p className="text-[10px] text-slate-500 sm:col-span-2">{preset.description}</p>
+        <p className="text-[10px] text-gris-500 sm:col-span-2">{preset.description}</p>
       </div>
 
       {decisionValues.length > 0 && (
-        <p className="mt-2 text-[10px] text-slate-400">
+        <p className="mt-2 text-[10px] text-gris-400">
           Décisions mémorisées : <span className="text-emerald-300">{acceptedCount} acceptée(s)</span> ·{' '}
-          <span className="text-cyan-300">{modifiedCount} modifiée(s)</span> ·{' '}
-          <span className="text-slate-400">{rejectedCount} refusée(s)</span>
+          <span className="text-brand-300">{modifiedCount} modifiée(s)</span> ·{' '}
+          <span className="text-gris-400">{rejectedCount} refusée(s)</span>
         </p>
       )}
 
@@ -284,15 +284,15 @@ export function AssistPanel({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold text-white">{s.title}</p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-slate-400">{s.detail}</p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-gris-400">{s.detail}</p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="rounded border border-white/[0.08] px-1.5 py-0.5 text-[9px] uppercase text-slate-500">{s.kind}</span>
+                  <span className="rounded border border-white/[0.08] px-1.5 py-0.5 text-[9px] uppercase text-gris-500">{s.kind}</span>
                   {s.targetSceneId && onSelectScene && (
                     <button
                       type="button"
                       onClick={() => onSelectScene(s.targetSceneId!)}
-                      className="text-[9px] text-cyan-300 hover:underline"
+                      className="text-[9px] text-brand-300 hover:underline"
                     >
                       Voir le plan
                     </button>
@@ -302,7 +302,7 @@ export function AssistPanel({
 
               {editing === s.id && spec && (
                 <div className="mt-2 space-y-1.5 rounded-lg border border-white/[0.08] bg-black/30 p-2.5">
-                  <label className="block text-[10px] text-slate-300">{spec.label}
+                  <label className="block text-[10px] text-gris-300">{spec.label}
                     {spec.inputType === 'select' && spec.options ? (
                       <select
                         value={value}
@@ -327,7 +327,7 @@ export function AssistPanel({
                       />
                     )}
                   </label>
-                  <p className="text-[9px] text-slate-500">{spec.hint}</p>
+                  <p className="text-[9px] text-gris-500">{spec.hint}</p>
                   <div className="flex gap-1.5">
                     <Button size="sm" onClick={() => accept(s, value)}>Appliquer ma version</Button>
                     <Button size="sm" variant="ghost" onClick={() => { setEditing(null); setValue(''); }}>Annuler</Button>
@@ -352,7 +352,7 @@ export function AssistPanel({
                       <Pencil size={11} /> Modifier
                     </button>
                   )}
-                  <button type="button" disabled={disabled} onClick={() => reject(s)} className="studio-chip text-slate-400">
+                  <button type="button" disabled={disabled} onClick={() => reject(s)} className="studio-chip text-gris-400">
                     <X size={11} /> Refuser
                   </button>
                 </div>
@@ -367,11 +367,11 @@ export function AssistPanel({
         <div className="mt-3 rounded-xl border border-white/[0.08] bg-black/25 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
-              <Bot size={13} className="text-cyan-300" /> Suggestion IA
+              <Bot size={13} className="text-brand-300" /> Suggestion IA
             </span>
             <span className={cn(
               'rounded px-1.5 py-0.5 text-[9px] font-semibold',
-              aiConfigured === true ? 'bg-cyan-400/15 text-cyan-200' : 'bg-amber-400/10 text-amber-200',
+              aiConfigured === true ? 'bg-brand-400/15 text-brand-200' : 'bg-amber-400/10 text-amber-200',
             )}>
               {aiConfigured === true ? 'Disponible' : 'Indisponible'}
             </span>
@@ -387,9 +387,9 @@ export function AssistPanel({
               </Button>
               {aiError && <p className="mt-1.5 text-[10px] text-rose-300">{aiError}</p>}
               {aiProposal && (
-                <div className="mt-2 rounded-lg border border-cyan-400/25 bg-cyan-400/[0.05] p-2.5 text-[10px]">
-                  <p className="font-semibold text-cyan-200">Proposition IA validée ({aiProposal.scenes.length} scènes)</p>
-                  <p className="mt-1 text-slate-300">
+                <div className="mt-2 rounded-lg border border-brand-400/25 bg-brand-400/[0.05] p-2.5 text-[10px]">
+                  <p className="font-semibold text-brand-200">Proposition IA validée ({aiProposal.scenes.length} scènes)</p>
+                  <p className="mt-1 text-gris-300">
                     {aiProposal.scenes.map((sc, i) => `${i + 1}. ${sc.label} (${sc.durationSeconds}s)`).join(' · ')}
                   </p>
                   <div className="mt-2 flex gap-1.5">
@@ -400,7 +400,7 @@ export function AssistPanel({
                     >
                       <Check size={11} /> Appliquer au montage
                     </button>
-                    <button type="button" onClick={() => setAiProposal(null)} className="studio-chip text-slate-400">
+                    <button type="button" onClick={() => setAiProposal(null)} className="studio-chip text-gris-400">
                       <X size={11} /> Rejeter
                     </button>
                   </div>
@@ -411,7 +411,7 @@ export function AssistPanel({
         </div>
       )}
 
-      <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-slate-600">
+      <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-gris-600">
         <Lightbulb size={11} className="mt-0.5 shrink-0" />
         Couverture locale : {COVERAGE}. Aucune donnée n’est envoyée à un fournisseur sans action explicite.
       </p>

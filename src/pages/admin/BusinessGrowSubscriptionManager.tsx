@@ -161,7 +161,7 @@ export default function BusinessGrowSubscriptionManager({ user, onClose, onAppli
       {plansError && <p className="mt-3 text-xs text-rose-300">{plansError}</p>}
 
       <form onSubmit={(e) => void submit(e)} className="mt-4 space-y-3" data-testid="bg-admin-subscription-form">
-        <label className="block text-xs text-slate-400">
+        <label className="block text-xs text-gris-400">
           Formule
           <Select value={planKey} onChange={(e) => setPlanKey(e.target.value)} className="mt-1 w-full" disabled={plans.length === 0}>
             {plans.length === 0 && <option value="">Aucune formule active</option>}
@@ -170,7 +170,7 @@ export default function BusinessGrowSubscriptionManager({ user, onClose, onAppli
         </label>
 
         <div>
-          <label className="block text-xs text-slate-400">
+          <label className="block text-xs text-gris-400">
             Fin d’accès (incluse, heure locale)
             <Input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} className="mt-1 w-full" />
           </label>
@@ -186,7 +186,7 @@ export default function BusinessGrowSubscriptionManager({ user, onClose, onAppli
           )}
         </div>
 
-        <label className="block text-xs text-slate-400">
+        <label className="block text-xs text-gris-400">
           Motif (journalisé, facultatif)
           <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Ex. : compte pilote, période d’essai encadrée…" className="mt-1 w-full" />
         </label>
@@ -221,18 +221,18 @@ export default function BusinessGrowSubscriptionManager({ user, onClose, onAppli
             <ShieldCheck size={14} className="text-emerald-300" />
             <p className="font-medium text-white">Résultat vérifié par le serveur</p>
           </div>
-          <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-slate-300">
-            <dt className="text-slate-500">Statut</dt>
+          <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-gris-300">
+            <dt className="text-gris-500">Statut</dt>
             <dd><Badge tone={result.status === 'active' ? 'success' : 'neutral'}>{result.status}</Badge></dd>
-            {result.plan_key && (<><dt className="text-slate-500">Formule</dt><dd>{result.plan_key}</dd></>)}
+            {result.plan_key && (<><dt className="text-gris-500">Formule</dt><dd>{result.plan_key}</dd></>)}
             {result.current_period_end && (
-              <><dt className="text-slate-500">Fin d’accès</dt><dd>{new Date(result.current_period_end).toLocaleString('fr-FR')}</dd></>
+              <><dt className="text-gris-500">Fin d’accès</dt><dd>{new Date(result.current_period_end).toLocaleString('fr-FR')}</dd></>
             )}
-            {result.reference && (<><dt className="text-slate-500">Référence</dt><dd className="truncate">{result.reference}</dd></>)}
-            <dt className="text-slate-500">Accès Import &amp; Connect</dt>
+            {result.reference && (<><dt className="text-gris-500">Référence</dt><dd className="truncate">{result.reference}</dd></>)}
+            <dt className="text-gris-500">Accès Import &amp; Connect</dt>
             <dd>
               <Badge tone={result.access.allowed ? 'success' : 'warning'}>{result.access.allowed ? 'ouvert' : 'fermé'}</Badge>
-              <span className="ml-1.5 text-slate-400">{result.access.message}</span>
+              <span className="ml-1.5 text-gris-400">{result.access.message}</span>
             </dd>
           </dl>
         </div>

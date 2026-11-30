@@ -65,7 +65,7 @@ export default function Files() {
         <CardHeader
           title="Fichiers et médias"
           description={`Images, vidéos, documents, tableurs et fichiers professionnels. ${limite}, formats contrôlés à l’envoi, accès limité à votre entreprise.`}
-          action={<HardDrive className="h-4 w-4 text-slate-500" aria-hidden />}
+          action={<HardDrive className="h-4 w-4 text-gris-500" aria-hidden />}
         />
         <div className="p-5">
           {chargement ? (
@@ -86,7 +86,7 @@ export default function Files() {
           <CardHeader
             title="Filtrer par projet"
             description="Un fichier rattaché à un projet devient une référence réutilisable dans le Studio."
-            action={<FolderOpen className="h-4 w-4 text-slate-500" aria-hidden />}
+            action={<FolderOpen className="h-4 w-4 text-gris-500" aria-hidden />}
           />
           <div className="p-5">
             <Select

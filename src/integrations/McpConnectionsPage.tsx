@@ -231,7 +231,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
       {!sansEnTete && (
       <header>
         <h1 className="font-display text-xl font-semibold text-white">MCP et connexions IA</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-gris-400">
           Connectez Claude, Cursor, VS Code ou tout autre client compatible MCP à votre compte
           SORAHNEX. Vos outils n’accèdent qu’à VOS données : le serveur déduit l’identité du jeton,
           jamais d’un identifiant transmis par le client.
@@ -254,7 +254,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
 
       {/* ------------------------------ URL officielle ------------------------------ */}
       <section className="rounded-xl border border-line bg-white/[0.03] p-4" data-testid="mcp-url">
-        <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+        <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-gris-400">
           <ShieldCheck size={13} /> URL officielle du serveur
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -271,7 +271,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
             Copier
           </Button>
         </div>
-        <p className="mt-2 text-[0.7rem] leading-relaxed text-slate-500">
+        <p className="mt-2 text-[0.7rem] leading-relaxed text-gris-500">
           Transport Streamable HTTP, réponse JSON directe (<code>POST</code>). Aucun flux SSE
           n’est maintenu ouvert. L’authentification se fait par l’en-tête
           <code> Authorization: Bearer vyora_mcp_… </code>.
@@ -321,7 +321,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
       {/* ------------------------------ Création ------------------------------ */}
       <section className="rounded-xl border border-line bg-white/[0.03] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-gris-400">
             Jetons ({actifs.length} actif{actifs.length > 1 ? 's' : ''})
           </h2>
           <div className="flex gap-2">
@@ -350,7 +350,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
               data-testid="mcp-label"
             />
             <div>
-              <p className="mb-1 text-[0.7rem] font-medium text-slate-300">Client IA</p>
+              <p className="mb-1 text-[0.7rem] font-medium text-gris-300">Client IA</p>
               <div className="flex flex-wrap gap-1.5">
                 {CLIENTS.map((client) => (
                   <button
@@ -360,7 +360,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
                     className={`rounded-lg border px-2.5 py-1.5 text-[0.7rem] transition ${
                       typeClient === client.valeur
                         ? 'border-brand-400/50 bg-brand-500/15 text-brand-100'
-                        : 'border-line bg-white/[0.03] text-slate-400 hover:text-slate-200'
+                        : 'border-line bg-white/[0.03] text-gris-400 hover:text-gris-200'
                     }`}
                     data-testid={`mcp-client-${client.valeur}`}
                   >
@@ -368,10 +368,10 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-[0.68rem] leading-relaxed text-slate-500">{aideClient}</p>
+              <p className="mt-1.5 text-[0.68rem] leading-relaxed text-gris-500">{aideClient}</p>
             </div>
 
-            <label className="flex items-start gap-2 text-[0.7rem] leading-relaxed text-slate-400">
+            <label className="flex items-start gap-2 text-[0.7rem] leading-relaxed text-gris-400">
               <input
                 type="checkbox"
                 checked={ecriture}
@@ -380,7 +380,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
                 data-testid="mcp-write"
               />
               <span>
-                Autoriser les outils d’<strong className="text-slate-200">écriture</strong> (création
+                Autoriser les outils d’<strong className="text-gris-200">écriture</strong> (création
                 de produits et de projets). Décochez pour un jeton strictement en lecture.
               </span>
             </label>
@@ -422,7 +422,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-slate-200">
+                    <p className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-gris-200">
                       {jeton.label}
                       {jeton.actif ? (
                         <Badge tone="success"><CheckCircle2 size={10} className="mr-1" />Actif</Badge>
@@ -431,8 +431,8 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
                       )}
                       {jeton.scopes.includes('write') && <Badge tone="warning">Écriture</Badge>}
                     </p>
-                    <p className="mt-0.5 font-mono text-[0.68rem] text-slate-500">{jeton.tokenPrefix}…</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.68rem] text-slate-400">
+                    <p className="mt-0.5 font-mono text-[0.68rem] text-gris-500">{jeton.tokenPrefix}…</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.68rem] text-gris-400">
                       <span className="inline-flex items-center gap-1">
                         <Clock size={10} /> Créé le {formaterDate(jeton.createdAt)}
                       </span>
@@ -463,7 +463,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
 
                 {ouvert === jeton.tokenId && (
                   <div className="mt-2.5 rounded-lg border border-line bg-black/30 p-2.5" data-testid={`mcp-perm-list-${jeton.tokenId}`}>
-                    <p className="mb-1.5 text-[0.68rem] leading-relaxed text-slate-500">
+                    <p className="mb-1.5 text-[0.68rem] leading-relaxed text-gris-500">
                       Par défaut, tout outil autorisé par la portée du jeton est accessible.
                       Décocher un outil le refuse immédiatement pour ce jeton.
                     </p>
@@ -473,8 +473,8 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
                         const autorise = perm ? perm.allowed : true;
                         return (
                           <li key={outil.nom} className="flex items-center justify-between gap-2">
-                            <span className="min-w-0 truncate text-[0.7rem] text-slate-300">
-                              <code className="text-slate-500">{outil.nom}</code> — {outil.libelle}
+                            <span className="min-w-0 truncate text-[0.7rem] text-gris-300">
+                              <code className="text-gris-500">{outil.nom}</code> — {outil.libelle}
                             </span>
                             <button
                               type="button"
@@ -500,21 +500,21 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
 
       {/* ------------------------------ Outils exposés ------------------------------ */}
       <section className="rounded-xl border border-line bg-white/[0.03] p-4" data-testid="mcp-tools">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-gris-400">
           Outils exposés ({OUTILS_LECTURE_AFFICHES.length} en lecture)
         </h2>
         <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
           {OUTILS_AFFICHES.map((outil) => (
-            <li key={outil.nom} className="flex items-center gap-1.5 text-[0.7rem] text-slate-400">
+            <li key={outil.nom} className="flex items-center gap-1.5 text-[0.7rem] text-gris-400">
               {outil.ecriture
                 ? <ShieldCheck size={11} className="shrink-0 text-amber-300" />
                 : <Check size={11} className="shrink-0 text-brand-300" />}
-              <code className="text-slate-500">{outil.nom}</code>
+              <code className="text-gris-500">{outil.nom}</code>
               <span className="truncate">— {outil.libelle}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-[0.68rem] leading-relaxed text-slate-500">
+        <p className="mt-2 text-[0.68rem] leading-relaxed text-gris-500">
           Les outils d’écriture ne sont proposés qu’aux jetons qui en ont la portée, et seulement
           si l’exploitant a activé l’écriture sur le déploiement. Une création de produit reste
           dans SORAHNEX : aucune écriture n’est faite chez une plateforme e-commerce.
@@ -523,24 +523,24 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
 
       {/* ------------------------------ Journal ------------------------------ */}
       <section className="rounded-xl border border-line bg-white/[0.03] p-4" data-testid="mcp-activity">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-gris-400">
           Derniers appels reçus
         </h2>
         {activite.length === 0 ? (
-          <p className="mt-2 text-[0.7rem] text-slate-500">
+          <p className="mt-2 text-[0.7rem] text-gris-500">
             Aucun appel enregistré. Le journal se remplit dès qu’un client utilise un jeton.
           </p>
         ) : (
           <ul className="mt-2 space-y-1">
             {activite.map((e, index) => (
-              <li key={index} className="flex flex-wrap items-center gap-x-2 text-[0.68rem] text-slate-400">
+              <li key={index} className="flex flex-wrap items-center gap-x-2 text-[0.68rem] text-gris-400">
                 <span className={e.outcome === 'ok' ? 'text-emerald-300' : 'text-rose-300'}>
                   {e.outcome === 'ok' ? <CheckCircle2 size={10} className="inline" /> : <XCircle size={10} className="inline" />}
                 </span>
-                <code className="text-slate-500">{e.toolName ?? e.method}</code>
+                <code className="text-gris-500">{e.toolName ?? e.method}</code>
                 {e.errorCode && <span className="text-amber-300">({e.errorCode})</span>}
                 {e.durationMs !== null && <span>{e.durationMs} ms</span>}
-                <span className="text-slate-600">{formaterDate(e.createdAt)}</span>
+                <span className="text-gris-600">{formaterDate(e.createdAt)}</span>
               </li>
             ))}
           </ul>
@@ -549,13 +549,13 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
 
       {/* ------------------------------ Aide client ------------------------------ */}
       <section className="rounded-xl border border-line bg-white/[0.03] p-4">
-        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-gris-400">
           Configurer mon client
         </h2>
-        <ol className="mt-2 space-y-1.5 text-[0.7rem] leading-relaxed text-slate-400">
+        <ol className="mt-2 space-y-1.5 text-[0.7rem] leading-relaxed text-gris-400">
           <li>1. Créez un jeton ci-dessus et copiez-le immédiatement.</li>
           <li>2. Dans votre client MCP, ajoutez un serveur distant avec l’URL officielle.</li>
-          <li>3. Ajoutez l’en-tête <code className="text-slate-300">Authorization: Bearer &lt;votre jeton&gt;</code>.</li>
+          <li>3. Ajoutez l’en-tête <code className="text-gris-300">Authorization: Bearer &lt;votre jeton&gt;</code>.</li>
           <li>4. Lancez l’initialisation : le client doit recevoir la liste des outils.</li>
           <li>5. Revenez ici : « Dernier appel » et le journal confirmeront que la connexion fonctionne.</li>
         </ol>
@@ -574,7 +574,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
           en bout : considérez la compatibilité comme <strong>attendue</strong>, pas certifiée.
           Le journal ci-dessus est la preuve de ce qui se passe réellement.
         </p>
-        <p className="mt-2 flex items-start gap-1.5 text-[0.68rem] leading-relaxed text-slate-500">
+        <p className="mt-2 flex items-start gap-1.5 text-[0.68rem] leading-relaxed text-gris-500">
           <Loader2 size={11} className="mt-0.5 shrink-0" />
           Si votre client reste « non connecté » alors que le journal montre des appels, c’est
           l’initialisation qui échoue : vérifiez que l’URL se termine bien par

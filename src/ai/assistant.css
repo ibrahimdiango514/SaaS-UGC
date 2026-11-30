@@ -31,7 +31,7 @@
   height: 38rem;
   top: -16rem;
   left: -10rem;
-  background: radial-gradient(circle, rgba(34, 211, 238, 0.22), transparent 68%);
+  background: radial-gradient(circle, rgba(139,43,255, 0.22), transparent 68%);
   animation: aurora 18s ease-in-out infinite;
 }
 
@@ -40,7 +40,7 @@
   height: 32rem;
   bottom: -14rem;
   right: -8rem;
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.18), transparent 70%);
+  background: radial-gradient(circle, rgba(184,121,255, 0.18), transparent 70%);
   animation: aurora 22s ease-in-out infinite reverse;
 }
 
@@ -73,8 +73,8 @@
 }
 
 .vy-composer:focus-within {
-  border-color: rgba(34, 211, 238, 0.45);
-  box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.18), 0 18px 48px -24px rgba(6, 182, 212, 0.55);
+  border-color: rgba(139,43,255, 0.45);
+  box-shadow: 0 0 0 1px rgba(139,43,255, 0.18), 0 18px 48px -24px rgba(224,36,143, 0.55);
 }
 
 .vy-composer textarea {
@@ -83,13 +83,13 @@
 }
 
 .vy-composer textarea::placeholder {
-  @apply text-slate-500;
+  @apply text-gris-500;
 }
 
 /* ------------------------------- Suggestions ----------------------------- */
 
 .vy-suggestion {
-  @apply flex w-full items-start gap-3 rounded-xl border border-line bg-white/[0.03] px-3.5 py-3 text-left text-sm text-slate-300;
+  @apply flex w-full items-start gap-3 rounded-xl border border-line bg-white/[0.03] px-3.5 py-3 text-left text-sm text-gris-300;
   transition: border-color 180ms ease, background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -105,21 +105,21 @@
 /* ---------------------------------- Items -------------------------------- */
 
 .vy-conversation {
-  @apply flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[0.83rem] text-slate-400;
+  @apply flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[0.83rem] text-gris-400;
   transition: background-color 160ms ease, color 160ms ease;
 }
 
 .vy-conversation:hover {
-  @apply bg-white/[0.06] text-slate-100;
+  @apply bg-white/[0.06] text-gris-100;
 }
 
 .vy-conversation[data-active='true'] {
   @apply bg-brand-500/[0.14] text-white;
-  box-shadow: inset 2px 0 0 rgba(34, 211, 238, 0.75);
+  box-shadow: inset 2px 0 0 rgba(139,43,255, 0.75);
 }
 
 .vy-nav-item {
-  @apply flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-slate-300;
+  @apply flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-gris-300;
   transition: background-color 160ms ease, color 160ms ease;
 }
 
@@ -152,7 +152,7 @@
 
 /* Rendu maison (pas de dépendance) : titres, listes, code, emphases. */
 .vy-prose {
-  @apply text-[0.925rem] leading-relaxed text-slate-200;
+  @apply text-[0.925rem] leading-relaxed text-gris-200;
 }
 
 .vy-prose > * + * {
@@ -181,11 +181,11 @@
 }
 
 .vy-prose pre code {
-  @apply bg-transparent p-0 text-[0.83rem] text-slate-200;
+  @apply bg-transparent p-0 text-[0.83rem] text-gris-200;
 }
 
 .vy-prose blockquote {
-  @apply border-l-2 border-brand-400/50 pl-3 text-slate-400;
+  @apply border-l-2 border-brand-400/50 pl-3 text-gris-400;
 }
 
 .vy-prose a {
@@ -198,7 +198,7 @@
 
 .vy-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+  scrollbar-color: rgba(199,184,214, 0.28) transparent;
 }
 
 /* --------------------------- Accessibilité ------------------------------- */

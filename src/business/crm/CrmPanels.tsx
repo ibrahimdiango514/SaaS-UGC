@@ -58,7 +58,7 @@ export function PipelinePanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-display text-lg font-semibold text-white">Pipeline commercial</h2>
-          <p className="text-xs text-slate-400">Glissez une opportunité entre les étapes. Une opportunité gagnée ne crée jamais de créance automatiquement.</p>
+          <p className="text-xs text-gris-400">Glissez une opportunité entre les étapes. Une opportunité gagnée ne crée jamais de créance automatiquement.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button size="sm" variant="ghost" onClick={() => setHiddenClosed((value) => !value)}>
@@ -87,22 +87,22 @@ export function PipelinePanel({
               data-testid={`crm-stage-${stage.value}`}>
               <div className="flex items-center justify-between gap-2 px-1">
                 <p className={cn('text-[11px] font-semibold', stage.tone)}>{stage.label}</p>
-                <span className="text-[10px] text-slate-500">{items.length}</span>
+                <span className="text-[10px] text-gris-500">{items.length}</span>
               </div>
-              <p className="px-1 pb-2 text-[10px] text-slate-500">{total === null ? 'Montant incomplet' : money(total)}</p>
+              <p className="px-1 pb-2 text-[10px] text-gris-500">{total === null ? 'Montant incomplet' : money(total)}</p>
               <div className="space-y-2">
                 {items.map((opportunity) => {
                   const contact = contactById.get(opportunity.contactId);
                   return (
                     <article key={opportunity.id} draggable
                       onDragStart={(event) => { setDragging(opportunity.id); event.dataTransfer.setData('text/plain', opportunity.id); }}
-                      className="cursor-grab rounded-lg border border-white/[0.08] bg-[#0b1220] p-2.5 active:cursor-grabbing">
+                      className="cursor-grab rounded-lg border border-white/[0.08] bg-[#0c0718] p-2.5 active:cursor-grabbing">
                       <p className="truncate text-xs font-semibold text-white">{opportunity.title || 'Opportunité sans titre'}</p>
-                      <p className="truncate text-[10px] text-slate-500">{contact ? contactOptionLabel(contact) : 'Contact non relié'}</p>
-                      <p className="mt-1 text-[11px] font-semibold text-cyan-100">{money(opportunity.amount, opportunity.currency)}</p>
+                      <p className="truncate text-[10px] text-gris-500">{contact ? contactOptionLabel(contact) : 'Contact non relié'}</p>
+                      <p className="mt-1 text-[11px] font-semibold text-brand-100">{money(opportunity.amount, opportunity.currency)}</p>
                       <div className="mt-1 flex items-center justify-between gap-1">
-                        <span className="text-[9px] text-slate-500">{opportunity.probability ?? 0} % · {opportunity.expectedCloseAt || 'sans date'}</span>
-                        <button type="button" aria-label="Modifier l’opportunité" onClick={() => onEdit(opportunity)} className="text-slate-500 hover:text-white"><Pencil size={11} /></button>
+                        <span className="text-[9px] text-gris-500">{opportunity.probability ?? 0} % · {opportunity.expectedCloseAt || 'sans date'}</span>
+                        <button type="button" aria-label="Modifier l’opportunité" onClick={() => onEdit(opportunity)} className="text-gris-500 hover:text-white"><Pencil size={11} /></button>
                       </div>
                       <Select aria-label={`Étape de ${opportunity.title}`} value={opportunity.stage}
                         onChange={(event) => onStageChange(opportunity, event.target.value as OpportunityStage)}
@@ -112,7 +112,7 @@ export function PipelinePanel({
                     </article>
                   );
                 })}
-                {!items.length && <p className="px-1 py-4 text-center text-[10px] text-slate-600">Aucune opportunité</p>}
+                {!items.length && <p className="px-1 py-4 text-center text-[10px] text-gris-600">Aucune opportunité</p>}
               </div>
             </div>
           );
@@ -161,7 +161,7 @@ export function ActionCenterPanel({
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="font-display text-lg font-semibold text-white">Centre d’action commercial</h2>
-          <p className="text-xs text-slate-400">Chaque action est calculée depuis vos contacts, tâches et opportunités réelles.</p>
+          <p className="text-xs text-gris-400">Chaque action est calculée depuis vos contacts, tâches et opportunités réelles.</p>
         </div>
         <div className="flex gap-2">
           <Select aria-label="Filtrer par type" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)} className="py-1.5 text-xs">
@@ -188,16 +188,16 @@ export function ActionCenterPanel({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={cn('rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide',
                       action.severity === 'urgente' ? 'bg-rose-400/15 text-rose-200'
-                        : action.severity === 'elevee' ? 'bg-amber-400/15 text-amber-200' : 'bg-white/10 text-slate-300')}>
+                        : action.severity === 'elevee' ? 'bg-amber-400/15 text-amber-200' : 'bg-white/10 text-gris-300')}>
                       {action.severity === 'urgente' ? 'Urgent' : action.severity === 'elevee' ? 'Élevé' : 'Normal'}
                     </span>
-                    <span className="text-[9px] uppercase tracking-wide text-slate-500">{ACTION_LABELS[action.kind]}</span>
+                    <span className="text-[9px] uppercase tracking-wide text-gris-500">{ACTION_LABELS[action.kind]}</span>
                   </div>
                   <p className="mt-1 truncate text-sm font-semibold text-white">{action.title}</p>
-                  <p className="text-[11px] text-slate-400">{action.detail}{contact ? ` · ${contactOptionLabel(contact)}` : ''}</p>
+                  <p className="text-[11px] text-gris-400">{action.detail}{contact ? ` · ${contactOptionLabel(contact)}` : ''}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {action.amount !== null && action.amount !== undefined && <span className="text-[11px] font-semibold text-cyan-100">{money(action.amount)}</span>}
+                  {action.amount !== null && action.amount !== undefined && <span className="text-[11px] font-semibold text-brand-100">{money(action.amount)}</span>}
                   <Button size="sm" variant="ghost" onClick={() => onOpenContact(action.contactId)}>Fiche</Button>
                   {action.kind === 'creance_en_retard' || action.kind === 'promesse_non_respectee'
                     ? <Button size="sm" variant="outline" onClick={onOpenFinance}>Recouvrement</Button>
@@ -251,7 +251,7 @@ export function TasksPanel({
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="font-display text-lg font-semibold text-white">Tâches et suivi commercial</h2>
-          <p className="text-xs text-slate-400">Appels, WhatsApp, e-mails, rendez-vous et relances reliés aux contacts réels.</p>
+          <p className="text-xs text-gris-400">Appels, WhatsApp, e-mails, rendez-vous et relances reliés aux contacts réels.</p>
         </div>
         <Button size="sm" variant="primary" icon={<Plus size={13} />} onClick={onCreate}>Nouvelle tâche</Button>
       </div>
@@ -261,7 +261,7 @@ export function TasksPanel({
           ['terminees', 'Terminées'], ['toutes', 'Toutes'],
         ] as const).map(([id, label]) => (
           <button key={id} type="button" onClick={() => setView(id)}
-            className={cn('studio-chip', view === id && 'border-cyan-400/45 bg-cyan-400/10 text-cyan-100')}>
+            className={cn('studio-chip', view === id && 'border-brand-400/45 bg-brand-400/10 text-brand-100')}>
             {label}
             <span className="text-[9px] opacity-70">{tasks.filter((task) => {
               if (id === 'terminees') return task.status === 'termine';
@@ -274,9 +274,9 @@ export function TasksPanel({
           </button>
         ))}
         <div className="ml-auto flex min-w-[180px] items-center gap-1.5 rounded-lg border border-white/10 px-2">
-          <Search size={12} className="text-slate-500" />
+          <Search size={12} className="text-gris-500" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher…" aria-label="Rechercher une tâche"
-            className="w-full bg-transparent py-1.5 text-xs text-white outline-none placeholder:text-slate-600" />
+            className="w-full bg-transparent py-1.5 text-xs text-white outline-none placeholder:text-gris-600" />
         </div>
       </div>
       {visible.length === 0 ? (
@@ -294,15 +294,15 @@ export function TasksPanel({
                       <Badge status={task.type} tone={task.status === 'termine' ? 'success' : overdue ? 'danger' : 'neutral'}>
                         {TASK_TYPES.find((entry) => entry.value === task.type)?.label ?? task.type}
                       </Badge>
-                      <span className="text-[10px] text-slate-500">{task.dueDate || 'sans date'}{task.dueTime ? ` · ${task.dueTime}` : ''}</span>
+                      <span className="text-[10px] text-gris-500">{task.dueDate || 'sans date'}{task.dueTime ? ` · ${task.dueTime}` : ''}</span>
                       <span className={cn('text-[10px] font-semibold',
-                        task.priority === 'urgente' ? 'text-rose-300' : task.priority === 'elevee' ? 'text-amber-300' : 'text-slate-500')}>
+                        task.priority === 'urgente' ? 'text-rose-300' : task.priority === 'elevee' ? 'text-amber-300' : 'text-gris-500')}>
                         {PRIORITY_LABELS[task.priority]}
                       </span>
                     </div>
-                    <p className={cn('mt-1 text-sm font-semibold', task.status === 'termine' ? 'text-slate-400 line-through' : 'text-white')}>{task.title}</p>
-                    <p className="text-[11px] text-slate-400">{contact ? contactOptionLabel(contact) : 'Sans contact'}{task.owner ? ` · ${task.owner}` : ''}</p>
-                    {task.notes && <p className="mt-1 text-[11px] text-slate-500">{task.notes}</p>}
+                    <p className={cn('mt-1 text-sm font-semibold', task.status === 'termine' ? 'text-gris-400 line-through' : 'text-white')}>{task.title}</p>
+                    <p className="text-[11px] text-gris-400">{contact ? contactOptionLabel(contact) : 'Sans contact'}{task.owner ? ` · ${task.owner}` : ''}</p>
+                    {task.notes && <p className="mt-1 text-[11px] text-gris-500">{task.notes}</p>}
                     {task.outcome && <p className="mt-1 rounded bg-emerald-400/[0.06] px-2 py-1 text-[11px] text-emerald-100">Résultat : {task.outcome}</p>}
                   </div>
                   <div className="flex items-center gap-1">
@@ -363,7 +363,7 @@ export function RemindersPanel({ contacts }: { contacts: Contact[] }) {
     <section className="space-y-3" data-testid="crm-reminders">
       <div>
         <h2 className="font-display text-lg font-semibold text-white">Relances préparées</h2>
-        <p className="text-xs text-slate-400">Les messages sont générés et copiés. Aucun envoi automatique : vous validez et ouvrez votre application.</p>
+        <p className="text-xs text-gris-400">Les messages sont générés et copiés. Aucun envoi automatique : vous validez et ouvrez votre application.</p>
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="space-y-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
@@ -405,7 +405,7 @@ export function RemindersPanel({ contacts }: { contacts: Contact[] }) {
               <a className="btn btn-ghost btn-sm" href={`tel:${contact.phone.replace(/\s/g, '')}`}><Phone size={12} /> Appeler</a>
             ) : null}
           </div>
-          <p className="text-[10px] text-slate-500">Les variables non renseignées restent visibles entre crochets : complétez-les avant l’envoi.</p>
+          <p className="text-[10px] text-gris-500">Les variables non renseignées restent visibles entre crochets : complétez-les avant l’envoi.</p>
         </div>
       </div>
     </section>
@@ -433,10 +433,10 @@ export function SegmentBar({
     <div className="space-y-2 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3" data-testid="crm-segments">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex min-w-[180px] flex-1 items-center gap-1.5 rounded-lg border border-white/10 px-2">
-          <Search size={12} className="text-slate-500" />
+          <Search size={12} className="text-gris-500" />
           <input value={filters.query} onChange={(event) => onChange({ ...filters, query: event.target.value })}
             placeholder="Rechercher un contact, une entreprise, une ville…" aria-label="Rechercher un contact"
-            className="w-full bg-transparent py-1.5 text-xs text-white outline-none placeholder:text-slate-600" />
+            className="w-full bg-transparent py-1.5 text-xs text-white outline-none placeholder:text-gris-600" />
         </div>
         <Select aria-label="Type de contact" value={filters.type} onChange={(event) => onChange({ ...filters, type: event.target.value as SegmentFilters['type'] })} className="w-auto py-1.5 text-xs">
           <option value="tous">Tous types</option>
@@ -454,7 +454,7 @@ export function SegmentBar({
         <Button size="sm" variant="ghost" icon={<Filter size={12} />} onClick={() => setOpen((value) => !value)}>
           Filtres avancés
         </Button>
-        <span className="text-[10px] text-slate-500">{resultCount} contact(s)</span>
+        <span className="text-[10px] text-gris-500">{resultCount} contact(s)</span>
       </div>
       {open && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -466,15 +466,15 @@ export function SegmentBar({
           <Input label="Score minimum" type="number" min={0} max={100} value={filters.minScore ?? ''} onChange={(event) => onChange({ ...filters, minScore: event.target.value === '' ? null : Number(event.target.value) })} />
           <Input label="Valeur ouverte min." type="number" min={0} value={filters.minOpenValue ?? ''} onChange={(event) => onChange({ ...filters, minOpenValue: event.target.value === '' ? null : Number(event.target.value) })} />
           <div className="flex flex-col gap-1.5 pt-1">
-            <label className="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" checked={filters.hasOpenOpportunity} onChange={(event) => onChange({ ...filters, hasOpenOpportunity: event.target.checked })} /> Opportunité ouverte</label>
-            <label className="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" checked={filters.hasOverdueTask} onChange={(event) => onChange({ ...filters, hasOverdueTask: event.target.checked })} /> Tâche en retard</label>
-            <label className="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" checked={filters.atRisk} onChange={(event) => onChange({ ...filters, atRisk: event.target.checked })} /> Client à risque</label>
+            <label className="flex items-center gap-2 text-[11px] text-gris-300"><input type="checkbox" checked={filters.hasOpenOpportunity} onChange={(event) => onChange({ ...filters, hasOpenOpportunity: event.target.checked })} /> Opportunité ouverte</label>
+            <label className="flex items-center gap-2 text-[11px] text-gris-300"><input type="checkbox" checked={filters.hasOverdueTask} onChange={(event) => onChange({ ...filters, hasOverdueTask: event.target.checked })} /> Tâche en retard</label>
+            <label className="flex items-center gap-2 text-[11px] text-gris-300"><input type="checkbox" checked={filters.atRisk} onChange={(event) => onChange({ ...filters, atRisk: event.target.checked })} /> Client à risque</label>
           </div>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-2">
         <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nom du segment à sauvegarder"
-          aria-label="Nom du segment" className="min-w-[160px] flex-1 rounded-lg border border-white/10 bg-transparent px-2 py-1.5 text-xs text-white outline-none placeholder:text-slate-600" />
+          aria-label="Nom du segment" className="min-w-[160px] flex-1 rounded-lg border border-white/10 bg-transparent px-2 py-1.5 text-xs text-white outline-none placeholder:text-gris-600" />
         <Button size="sm" variant="outline" icon={<Layers size={12} />} disabled={!name.trim()}
           onClick={() => { const value = name.trim(); if (!value) return; void onSave(value).then(() => setName('')).catch((error) => { throw error; }); }}>
           Sauvegarder
@@ -482,9 +482,9 @@ export function SegmentBar({
         {segments.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
             {segments.map((segment) => (
-              <span key={segment.id} className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] text-slate-300">
+              <span key={segment.id} className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-1 text-[10px] text-gris-300">
                 <button type="button" onClick={() => onApply(segment)} className="hover:text-white">{segment.name}</button>
-                <button type="button" aria-label={`Supprimer ${segment.name}`} onClick={() => onDelete(segment)} className="text-slate-500 hover:text-rose-300"><Trash2 size={10} /></button>
+                <button type="button" aria-label={`Supprimer ${segment.name}`} onClick={() => onDelete(segment)} className="text-gris-500 hover:text-rose-300"><Trash2 size={10} /></button>
               </span>
             ))}
           </div>
@@ -575,7 +575,7 @@ export function ImportPanel({
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="font-display text-lg font-semibold text-white">Import et export</h2>
-          <p className="text-xs text-slate-400">CSV analysé dans votre navigateur. Aucune donnée n’est envoyée à un tiers. L’import partiel conserve les lignes valides.</p>
+          <p className="text-xs text-gris-400">CSV analysé dans votre navigateur. Aucune donnée n’est envoyée à un tiers. L’import partiel conserve les lignes valides.</p>
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="ghost" icon={<Download size={12} />} onClick={onExport}>Exporter les contacts</Button>
@@ -605,22 +605,22 @@ export function ImportPanel({
             <Button size="sm" variant="primary" icon={<Upload size={12} />} onClick={() => void runImport()} disabled={!preview || busy} loading={busy}>Importer</Button>
           </div>
           {report && (
-            <div className="rounded-lg border border-white/10 bg-black/20 p-2 text-[11px] text-slate-300">
-              Créés : <strong className="text-emerald-200">{report.created}</strong> · Mis à jour : <strong className="text-cyan-200">{report.updated}</strong> ·
+            <div className="rounded-lg border border-white/10 bg-black/20 p-2 text-[11px] text-gris-300">
+              Créés : <strong className="text-emerald-200">{report.created}</strong> · Mis à jour : <strong className="text-brand-200">{report.updated}</strong> ·
               Ignorés : <strong>{report.skipped}</strong> · En échec : <strong className="text-rose-200">{report.failed}</strong>
             </div>
           )}
         </div>
         <div className="space-y-2 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
           <p className="text-xs font-semibold text-white">Correspondance des colonnes</p>
-          {!headers.length ? <p className="text-[11px] text-slate-500">Choisissez un fichier pour détecter les colonnes.</p> : (
+          {!headers.length ? <p className="text-[11px] text-gris-500">Choisissez un fichier pour détecter les colonnes.</p> : (
             <div className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
               {headers.map((header, index) => (
                 <div key={`${header}-${index}`} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[11px] text-slate-400">{header || `Colonne ${index + 1}`}</span>
+                  <span className="min-w-0 flex-1 truncate text-[11px] text-gris-400">{header || `Colonne ${index + 1}`}</span>
                   <select aria-label={`Colonne ${header || index + 1}`} value={mapping[index] ?? 'ignore'}
                     onChange={(event) => setMapping({ ...mapping, [index]: event.target.value })}
-                    className="rounded-lg border border-white/10 bg-[#0b1220] px-2 py-1 text-[10px] text-white">
+                    className="rounded-lg border border-white/10 bg-[#0c0718] px-2 py-1 text-[10px] text-white">
                     <option value="ignore">Ignorer</option>
                     <option value="firstName">Prénom</option><option value="lastName">Nom</option>
                     <option value="company">Entreprise</option><option value="jobTitle">Fonction</option>
@@ -642,10 +642,10 @@ export function ImportPanel({
           <p className="mb-2 text-xs font-semibold text-white">Aperçu ({preview.filter((row) => row.data).length} ligne(s) valide(s), {preview.filter((row) => row.errors.length).length} en erreur)</p>
           <div className="max-h-56 overflow-y-auto">
             <table className="w-full text-left text-[11px]">
-              <thead className="text-slate-500"><tr><th className="py-1">Ligne</th><th>Contact</th><th>Entreprise</th><th>E-mail</th><th>Statut</th></tr></thead>
+              <thead className="text-gris-500"><tr><th className="py-1">Ligne</th><th>Contact</th><th>Entreprise</th><th>E-mail</th><th>Statut</th></tr></thead>
               <tbody>
                 {preview.slice(0, 20).map((row) => (
-                  <tr key={row.row} className="border-t border-white/[0.05] text-slate-300">
+                  <tr key={row.row} className="border-t border-white/[0.05] text-gris-300">
                     <td className="py-1">{row.row}</td>
                     <td>{[row.data?.firstName, row.data?.lastName].filter(Boolean).join(' ') || '—'}</td>
                     <td>{String(row.data?.company ?? '—')}</td>
@@ -683,7 +683,7 @@ export function DuplicatesPanel({ contacts, onMerge }: {
     <section className="space-y-3" data-testid="crm-duplicates">
       <div>
         <h2 className="font-display text-lg font-semibold text-white">Doublons potentiels</h2>
-        <p className="text-xs text-slate-400">Aucune fusion automatique. Chaque rapprochement indique pourquoi il est proposé, et vous choisissez les données conservées.</p>
+        <p className="text-xs text-gris-400">Aucune fusion automatique. Chaque rapprochement indique pourquoi il est proposé, et vous choisissez les données conservées.</p>
       </div>
       {candidates.length === 0 ? (
         <EmptyState icon={<Users size={22} />} title="Aucun doublon détecté" description="La détection compare les e-mails, les téléphones normalisés, les noms et les entreprises." />
@@ -693,11 +693,11 @@ export function DuplicatesPanel({ contacts, onMerge }: {
             <article key={`${candidate.left.id}-${candidate.right.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-white">{contactDisplayName(candidate.left)} <ArrowRight size={11} className="inline" /> {contactDisplayName(candidate.right)}</p>
-                <p className="text-[11px] text-slate-400">{candidate.reasons.join(' · ')}</p>
+                <p className="text-[11px] text-gris-400">{candidate.reasons.join(' · ')}</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold',
-                  candidate.confidence >= 80 ? 'bg-rose-400/15 text-rose-200' : candidate.confidence >= 60 ? 'bg-amber-400/15 text-amber-200' : 'bg-white/10 text-slate-300')}>
+                  candidate.confidence >= 80 ? 'bg-rose-400/15 text-rose-200' : candidate.confidence >= 60 ? 'bg-amber-400/15 text-amber-200' : 'bg-white/10 text-gris-300')}>
                   Confiance {candidate.confidence} %
                 </span>
                 <Button size="sm" variant="outline" onClick={() => { setOpen([candidate.left, candidate.right]); setChoices({}); }}>Comparer et fusionner</Button>
@@ -727,13 +727,13 @@ export function DuplicatesPanel({ contacts, onMerge }: {
               if (!left && !right) return null;
               return (
                 <div key={field.key} className="grid grid-cols-[90px_1fr_1fr] items-center gap-2 text-[11px]">
-                  <span className="text-slate-500">{field.label}</span>
+                  <span className="text-gris-500">{field.label}</span>
                   <button type="button" onClick={() => setChoices({ ...choices, [field.key]: 'left' })}
-                    className={cn('rounded border px-2 py-1 text-left', (choices[field.key] ?? (left ? 'left' : 'right')) === 'left' ? 'border-cyan-400/40 bg-cyan-400/10 text-white' : 'border-white/10 text-slate-400')}>
+                    className={cn('rounded border px-2 py-1 text-left', (choices[field.key] ?? (left ? 'left' : 'right')) === 'left' ? 'border-brand-400/40 bg-brand-400/10 text-white' : 'border-white/10 text-gris-400')}>
                     {left || '—'}
                   </button>
                   <button type="button" onClick={() => setChoices({ ...choices, [field.key]: 'right' })}
-                    className={cn('rounded border px-2 py-1 text-left', choices[field.key] === 'right' ? 'border-cyan-400/40 bg-cyan-400/10 text-white' : 'border-white/10 text-slate-400')}>
+                    className={cn('rounded border px-2 py-1 text-left', choices[field.key] === 'right' ? 'border-brand-400/40 bg-brand-400/10 text-white' : 'border-white/10 text-gris-400')}>
                     {right || '—'}
                   </button>
                 </div>
@@ -766,7 +766,7 @@ export function ScoreChip({ score, priority }: { score: number; priority: Priori
     <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold',
       priority === 'urgente' ? 'bg-rose-400/15 text-rose-200'
         : priority === 'elevee' ? 'bg-amber-400/15 text-amber-200'
-          : priority === 'normale' ? 'bg-cyan-400/15 text-cyan-200' : 'bg-white/10 text-slate-300')}>
+          : priority === 'normale' ? 'bg-brand-400/15 text-brand-200' : 'bg-white/10 text-gris-300')}>
       <Target size={10} /> {score} · {PRIORITY_LABELS[priority]}
     </span>
   );

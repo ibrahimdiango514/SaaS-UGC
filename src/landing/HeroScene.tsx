@@ -153,7 +153,7 @@ export function HeroScene() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.24em]" style={{ color: PALETTE.rose }}>
               {SLOGAN}
             </p>
-            <p className="max-w-xl text-[13px] leading-6 text-slate-300 sm:text-sm">
+            <p className="max-w-xl text-[13px] leading-6 text-gris-300 sm:text-sm">
               Créez des vidéos UGC en quelques minutes et pilotez votre croissance avec une IA qui
               connaît votre entreprise.
             </p>
@@ -174,7 +174,7 @@ export function HeroScene() {
                 Voir comment ça marche
               </a>
             </div>
-            <p className="text-[11px] text-slate-400">{REASSURANCE}</p>
+            <p className="text-[11px] text-gris-400">{REASSURANCE}</p>
           </div>
         </div>
 
@@ -256,7 +256,7 @@ function EcranTelephone({ progres, anime, fige }: { progres: number; anime: bool
           <p className="mt-1.5 text-[10px] font-semibold text-white">
             {position > 0.75 ? 'Vidéo prête' : 'Génération en cours'}
           </p>
-          <p className="text-[9px] text-slate-500">Devis vérifié avant lancement</p>
+          <p className="text-[9px] text-gris-500">Devis vérifié avant lancement</p>
         </div>
       </div>
     </div>
@@ -286,10 +286,10 @@ function Bloc({
         opacity: actif ? 1 : 0.45,
       }}
     >
-      <p className="text-[9px] font-semibold uppercase tracking-[0.16em]" style={{ color: actif ? teinte : '#64748b' }}>
+      <p className="text-[9px] font-semibold uppercase tracking-[0.16em]" style={{ color: actif ? teinte : '#8b7fa0' }}>
         {titre}
       </p>
-      <div className="mt-1 text-[10px] leading-4 text-slate-300">{children}</div>
+      <div className="mt-1 text-[10px] leading-4 text-gris-300">{children}</div>
     </div>
   );
 }

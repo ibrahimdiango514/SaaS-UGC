@@ -70,12 +70,12 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
   };
 
   return (
-    <section id="catalog-muapi" data-testid="catalog-muapi" className="studio-v2 mt-5 rounded-[24px] border border-cyan-400/20 bg-[#05090e] p-3 sm:p-5">
+    <section id="catalog-muapi" data-testid="catalog-muapi" className="studio-v2 mt-5 rounded-[24px] border border-brand-400/20 bg-[#05090e] p-3 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] uppercase tracking-[0.2em] text-cyan-300">Création vidéo SORAHNEX</p>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-brand-300">Création vidéo SORAHNEX</p>
           <h2 className="mt-1 text-lg font-bold text-white sm:text-xl">Explorer les capacités vidéo</h2>
-          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-gris-500">
             Parcourez les modes, formats, durées et résolutions disponibles. Les options non compatibles ne peuvent pas être sélectionnées.
           </p>
         </div>
@@ -100,7 +100,7 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
             ['Indisponibles', catalog.unavailable, 'text-amber-300'],
           ].map(([label, value, tone]) => (
             <div key={String(label)} className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5">
-              <p className="text-[10px] leading-tight text-slate-500">{label}</p>
+              <p className="text-[10px] leading-tight text-gris-500">{label}</p>
               <p className={cn('mt-1 text-lg font-bold', String(tone))}>{value}</p>
             </div>
           ))}
@@ -111,7 +111,7 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
         <div className="min-w-0">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <label htmlFor="catalog-search" className="relative block min-w-0 flex-1">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gris-500" />
               <input id="catalog-search" data-testid="catalog-search" aria-label="Capacité, format ou durée…"
                 value={filters.query} onChange={(e) => patchFilters({ query: e.target.value })}
                 placeholder="Capacité, format ou durée…"
@@ -133,40 +133,40 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
             {CATALOG_CATEGORIES.map((c) => (
               <button key={c.id} type="button" data-testid={`catalog-category-${c.id}`}
                 onClick={() => patchFilters({ category: c.id })}
-                className={cn('studio-chip shrink-0', filters.category === c.id && 'border-cyan-400/45 bg-cyan-400/10 text-cyan-100')}
+                className={cn('studio-chip shrink-0', filters.category === c.id && 'border-brand-400/45 bg-brand-400/10 text-brand-100')}
                 aria-pressed={filters.category === c.id}>
                 {c.label} <span className="text-[9px] opacity-70">{result.counts[c.id] ?? 0}</span>
               </button>
             ))}
           </div>
 
-          <p data-testid="catalog-results-count" className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-            <span><b className="text-slate-300">{result.total}</b> résultat{result.total > 1 ? 's' : ''} · {shown.length} affiché{shown.length > 1 ? 's' : ''} sur {models.length} modèles disponibles</span>
-            {filters.sort !== 'relevance' && <span className="rounded-md bg-white/[0.04] px-1.5 py-0.5 text-[9px] text-cyan-200">{CATALOG_SORTS.find((s) => s.id === filters.sort)?.label}</span>}
-            {quoteBusy && <span className="text-cyan-200">Calcul des crédits en cours…</span>}
+          <p data-testid="catalog-results-count" className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-gris-500">
+            <span><b className="text-gris-300">{result.total}</b> résultat{result.total > 1 ? 's' : ''} · {shown.length} affiché{shown.length > 1 ? 's' : ''} sur {models.length} modèles disponibles</span>
+            {filters.sort !== 'relevance' && <span className="rounded-md bg-white/[0.04] px-1.5 py-0.5 text-[9px] text-brand-200">{CATALOG_SORTS.find((s) => s.id === filters.sort)?.label}</span>}
+            {quoteBusy && <span className="text-brand-200">Calcul des crédits en cours…</span>}
           </p>
 
           {loading && (
             <div data-testid="catalog-loading" className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3" aria-live="polite">
               {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-36 animate-pulse rounded-2xl border border-white/[0.06] bg-white/[0.03]" />)}
-              <p className="text-[11px] text-slate-500 sm:col-span-2 xl:col-span-3">Chargement des modèles vidéo…</p>
+              <p className="text-[11px] text-gris-500 sm:col-span-2 xl:col-span-3">Chargement des modèles vidéo…</p>
             </div>
           )}
 
           {!loading && models.length === 0 && (
             <div data-testid="catalog-empty" className="mt-5 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-6 text-center">
-              <Database size={20} className="mx-auto mb-2 text-slate-600" />
+              <Database size={20} className="mx-auto mb-2 text-gris-600" />
               <p className="text-sm font-semibold text-white">Aucun modèle disponible</p>
-              <p className="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-slate-500">Aucun modèle vidéo n’est actuellement disponible. Réessayez ultérieurement.</p>
+              <p className="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-gris-500">Aucun modèle vidéo n’est actuellement disponible. Réessayez ultérieurement.</p>
               {onRefresh && <Button size="sm" variant="outline" icon={<RefreshCw size={13} />} className="mt-3" onClick={onRefresh}>Réessayer</Button>}
             </div>
           )}
 
           {!loading && models.length > 0 && result.total === 0 && (
             <div data-testid="catalog-no-results" className="mt-5 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-6 text-center">
-              <Search size={20} className="mx-auto mb-2 text-slate-600" />
+              <Search size={20} className="mx-auto mb-2 text-gris-600" />
               <p className="text-sm font-semibold text-white">Aucun modèle ne correspond aux filtres</p>
-              <p className="mt-1 text-[11px] text-slate-500">Modifiez la recherche, la catégorie, la capacité ou le statut. Les {models.length} modèles du catalogue restent disponibles.</p>
+              <p className="mt-1 text-[11px] text-gris-500">Modifiez la recherche, la catégorie, la capacité ou le statut. Les {models.length} modèles du catalogue restent disponibles.</p>
               <Button size="sm" variant="ghost" icon={<RotateCcw size={13} />} className="mt-3" onClick={() => { setFilters(DEFAULT_CATALOG_FILTERS); setVisible(36); }}>Effacer les filtres</Button>
             </div>
           )}
@@ -183,33 +183,33 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
                     disabled={!selectable} onClick={() => selectable && onSelect(m.model_id)}
                     className={cn('group relative min-w-0 overflow-hidden rounded-2xl border p-3 text-left transition duration-300',
                       active
-                        ? 'border-cyan-400/55 bg-cyan-400/[0.10] shadow-[0_0_0_1px_rgba(34,211,238,0.14),0_18px_40px_-30px_rgba(34,211,238,0.7)]'
-                        : 'border-white/[0.07] bg-gradient-to-b from-white/[0.035] to-white/[0.012] hover:-translate-y-0.5 hover:border-cyan-400/30',
+                        ? 'border-brand-400/55 bg-brand-400/[0.10] shadow-[0_0_0_1px_rgba(139,43,255,0.14),0_18px_40px_-30px_rgba(139,43,255,0.7)]'
+                        : 'border-white/[0.07] bg-gradient-to-b from-white/[0.035] to-white/[0.012] hover:-translate-y-0.5 hover:border-brand-400/30',
                       !selectable && 'cursor-not-allowed opacity-60 hover:translate-y-0')}>
-                    {active && <span aria-hidden="true" className="absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300 to-transparent" />}
+                    {active && <span aria-hidden="true" className="absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-brand-300 to-transparent" />}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-start gap-2.5">
                         <span className={cn(
                           'grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition',
                           selectable
-                            ? 'border-cyan-300/25 bg-cyan-400/10 text-cyan-200 group-hover:bg-cyan-400/15'
-                            : 'border-white/10 bg-white/[0.04] text-slate-500',
+                            ? 'border-brand-300/25 bg-brand-400/10 text-brand-200 group-hover:bg-brand-400/15'
+                            : 'border-white/10 bg-white/[0.04] text-gris-500',
                         )}>
                           <Film size={14} />
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-[12px] font-semibold text-white">Modèle vidéo {index + 1}</p>
-                          <p className="mt-0.5 truncate text-[10px] text-cyan-200/80">{MODE_LABELS[modelModes(m)[0]] ?? 'Vidéo'}</p>
+                          <p className="mt-0.5 truncate text-[10px] text-brand-200/80">{MODE_LABELS[modelModes(m)[0]] ?? 'Vidéo'}</p>
                         </div>
                       </div>
-                      {active ? <CheckCircle2 size={16} className="shrink-0 text-cyan-300" />
+                      {active ? <CheckCircle2 size={16} className="shrink-0 text-brand-300" />
                         : selectable ? <Badge tone="success">Actif</Badge>
                           : <Badge tone="warning">Indisponible</Badge>}
                     </div>
-                    <p className="mt-2 line-clamp-2 text-[10px] leading-relaxed text-slate-500">Options de création et paramètres pris en charge.</p>
+                    <p className="mt-2 line-clamp-2 text-[10px] leading-relaxed text-gris-500">Options de création et paramètres pris en charge.</p>
                     <div className="mt-2 flex flex-wrap gap-1 text-[9px]">
                       <span className={cn('rounded-md px-1.5 py-0.5', selectable ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-200')}>{selectable ? 'Disponible' : 'Indisponible'}</span>
-                      {capabilities.tags.slice(0, 3).map((tag) => <span key={tag} data-testid="catalog-card-tag" className="rounded-md bg-cyan-400/[0.07] px-1.5 py-0.5 text-cyan-200/80">{tag}</span>)}
+                      {capabilities.tags.slice(0, 3).map((tag) => <span key={tag} data-testid="catalog-card-tag" className="rounded-md bg-brand-400/[0.07] px-1.5 py-0.5 text-brand-200/80">{tag}</span>)}
                     </div>
                     {!selectable && <p className="mt-1.5 flex items-start gap-1 text-[9px] leading-snug text-amber-200/80"><Lock size={9} className="mt-0.5 shrink-0" /> Ce modèle n’est pas disponible pour le moment.</p>}
                   </button>
@@ -226,10 +226,10 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
         </div>
 
         <aside className="space-y-3" id="modele-selectionne">
-          <div className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-[0.18em] text-cyan-300">Modèle sélectionné</p>
+                <p className="text-[10px] uppercase tracking-[0.18em] text-brand-300">Modèle sélectionné</p>
                 <h3 className="mt-1 truncate text-sm font-bold text-white">{selected ? `Modèle vidéo ${models.findIndex((item) => item.model_id === selected.model_id) + 1}` : 'Aucun modèle'}</h3>
               </div>
               {selected && <Button size="sm" variant="ghost" onClick={onClearSelection}>Mode simplifié</Button>}
@@ -241,16 +241,16 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
                 {selectedStatus.status === 'active' ? 'Disponible' : 'Indisponible pour le moment'}
               </div>
             )}
-            {detailLoading && <p data-testid="catalog-detail-loading" className="mt-2 text-[11px] text-cyan-200">Chargement des paramètres disponibles…</p>}
+            {detailLoading && <p data-testid="catalog-detail-loading" className="mt-2 text-[11px] text-brand-200">Chargement des paramètres disponibles…</p>}
             {selectedCapabilities && (
               <div className="mt-3" data-testid="catalog-capabilities">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500">Capacités disponibles</p>
+                <p className="text-[10px] uppercase tracking-wide text-gris-500">Capacités disponibles</p>
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {selectedCapabilities.tags.length
-                    ? selectedCapabilities.tags.map((tag) => <span key={tag} className="rounded-md bg-cyan-400/[0.07] px-1.5 py-0.5 text-[9px] text-cyan-200">{tag}</span>)
-                    : <span className="text-[10px] text-slate-500">Prompt uniquement.</span>}
+                    ? selectedCapabilities.tags.map((tag) => <span key={tag} className="rounded-md bg-brand-400/[0.07] px-1.5 py-0.5 text-[9px] text-brand-200">{tag}</span>)
+                    : <span className="text-[10px] text-gris-500">Prompt uniquement.</span>}
                 </div>
-                <p className="mt-1.5 text-[9px] leading-relaxed text-slate-600">Formats, durées et résolutions proviennent des capacités vérifiées du modèle.</p>
+                <p className="mt-1.5 text-[9px] leading-relaxed text-gris-600">Formats, durées et résolutions proviennent des capacités vérifiées du modèle.</p>
               </div>
             )}
             {selected && (
@@ -261,7 +261,7 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
                   ['Durées', modelDurations(selected).join(' · ') || '—'],
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-2 border-b border-white/[0.04] pb-1">
-                    <dt className="shrink-0 text-slate-600">{k}</dt><dd className="truncate text-right text-slate-300" title={String(v)}>{v}</dd>
+                    <dt className="shrink-0 text-gris-600">{k}</dt><dd className="truncate text-right text-gris-300" title={String(v)}>{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -269,11 +269,11 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
 
             {selectedId && (estimate || estimateError || quoteBusy) && (
               <div data-testid="catalog-quote" className={cn('mt-3 rounded-xl border p-3 text-[11px]',
-                summary.quoteToConfirm || estimateError ? 'border-amber-400/25 bg-amber-400/[0.05] text-amber-100' : 'border-cyan-400/20 bg-cyan-400/[0.05] text-cyan-100')}>
+                summary.quoteToConfirm || estimateError ? 'border-amber-400/25 bg-amber-400/[0.05] text-amber-100' : 'border-brand-400/20 bg-brand-400/[0.05] text-brand-100')}>
                 <p className="flex items-center gap-1.5 font-semibold"><Coins size={12} />
                   {quoteBusy ? 'Estimation des crédits en cours…' : estimate ? `Coût SORAHNEX : ${estimate.credits_cost} crédits Studio` : 'Coût en crédits indisponible'}
                 </p>
-                {estimate && <p className="mt-1 text-slate-300">Solde {balance} · après réservation {summary.remaining ?? '—'}</p>}
+                {estimate && <p className="mt-1 text-gris-300">Solde {balance} · après réservation {summary.remaining ?? '—'}</p>}
                 {estimateError && <p data-testid="catalog-quote-error" className="mt-1 text-amber-200">Impossible de confirmer le coût en crédits. Réessayez.</p>}
                 {summary.quoteToConfirm && !quoteBusy && <p className="mt-1 font-semibold text-amber-200">Génération bloquée : le coût en crédits doit être confirmé.</p>}
               </div>
@@ -285,24 +285,24 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
               <DynamicParams model={selected} values={params} onChange={onParamsChange} />
             </div>
           ) : (
-            <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center text-[11px] leading-relaxed text-slate-500">
-              <SlidersHorizontal size={16} className="mx-auto mb-2 text-slate-600" />
+            <div className="rounded-2xl border border-dashed border-white/10 p-5 text-center text-[11px] leading-relaxed text-gris-500">
+              <SlidersHorizontal size={16} className="mx-auto mb-2 text-gris-600" />
               Sélectionnez un modèle disponible pour afficher ses paramètres et estimer le coût en crédits.
             </div>
           )}
 
           {selected && (selected.input_fields.includes('image_url') || selected.input_fields.includes('last_image')) && (
-            <div className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4" data-testid="catalog-references">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4" data-testid="catalog-references">
               <p className="flex items-center gap-1.5 text-[11px] font-semibold text-white"><ImagePlus size={13} /> Images de référence</p>
-              <p className="mt-1 text-[10px] leading-relaxed text-slate-500">Votre image est stockée de manière privée et utilisée pour la génération.</p>
+              <p className="mt-1 text-[10px] leading-relaxed text-gris-500">Votre image est stockée de manière privée et utilisée pour la génération.</p>
               <div className="mt-3 space-y-2">
                 {selected.input_fields.includes('image_url') && (
                   <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] text-slate-300">Image initiale{selected.required_fields.includes('image_url') ? ' *' : ''}</span>
-                      {referenceFile && <button type="button" onClick={() => onReferenceChange(null)} className="inline-flex items-center gap-1 text-[9px] text-slate-500 hover:text-rose-300"><X size={9} /> Retirer</button>}
+                      <span className="text-[10px] text-gris-300">Image initiale{selected.required_fields.includes('image_url') ? ' *' : ''}</span>
+                      {referenceFile && <button type="button" onClick={() => onReferenceChange(null)} className="inline-flex items-center gap-1 text-[9px] text-gris-500 hover:text-rose-300"><X size={9} /> Retirer</button>}
                     </div>
-                    <label htmlFor="catalog-first-image" className="mt-1.5 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-white/15 px-2 py-2 text-[10px] text-slate-400 hover:border-cyan-400/40 hover:text-cyan-200">
+                    <label htmlFor="catalog-first-image" className="mt-1.5 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-white/15 px-2 py-2 text-[10px] text-gris-400 hover:border-brand-400/40 hover:text-brand-200">
                       <Upload size={12} /> <span className="truncate">{referenceFile?.name ?? 'Choisir une image PNG, JPEG ou WebP'}</span>
                       <input id="catalog-first-image" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
                         onChange={(e) => onReferenceChange(e.target.files?.[0] ?? null)} />
@@ -312,10 +312,10 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
                 {selected.input_fields.includes('last_image') && (
                   <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] text-slate-300">Image finale (optionnelle)</span>
-                      {lastReferenceFile && <button type="button" onClick={() => onLastReferenceChange(null)} className="inline-flex items-center gap-1 text-[9px] text-slate-500 hover:text-rose-300"><X size={9} /> Retirer</button>}
+                      <span className="text-[10px] text-gris-300">Image finale (optionnelle)</span>
+                      {lastReferenceFile && <button type="button" onClick={() => onLastReferenceChange(null)} className="inline-flex items-center gap-1 text-[9px] text-gris-500 hover:text-rose-300"><X size={9} /> Retirer</button>}
                     </div>
-                    <label htmlFor="catalog-last-image" className="mt-1.5 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-white/15 px-2 py-2 text-[10px] text-slate-400 hover:border-cyan-400/40 hover:text-cyan-200">
+                    <label htmlFor="catalog-last-image" className="mt-1.5 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-white/15 px-2 py-2 text-[10px] text-gris-400 hover:border-brand-400/40 hover:text-brand-200">
                       <Upload size={12} /> <span className="truncate">{lastReferenceFile?.name ?? 'Choisir une image finale'}</span>
                       <input id="catalog-last-image" type="file" accept="image/png,image/jpeg,image/webp" className="sr-only"
                         onChange={(e) => onLastReferenceChange(e.target.files?.[0] ?? null)} />
@@ -326,7 +326,7 @@ export function CatalogBrowser({ models, catalog, selectedId, onSelect, onClose,
             </div>
           )}
 
-          <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-slate-600">
+          <p className="flex items-start gap-1.5 text-[10px] leading-relaxed text-gris-600">
             <Info size={11} className="mt-0.5 shrink-0" /> Les modèles, paramètres et disponibilités sont vérifiés en temps réel. Seul le coût en crédits SORAHNEX est présenté.
           </p>
         </aside>

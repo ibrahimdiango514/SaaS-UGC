@@ -273,7 +273,7 @@ export function CustomApiConnectForm({ workspaceId, onChanged, onSaved }: Custom
         <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
           <Plug size={13} className="text-brand-300" /> API personnalisée
         </p>
-        <p className="mt-0.5 text-[0.68rem] leading-relaxed text-slate-400">
+        <p className="mt-0.5 text-[0.68rem] leading-relaxed text-gris-400">
           Pour une boutique dont l’API expose vos produits en JSON. SORAHNEX ne contacte que l’adresse
           que vous indiquez, en lecture seule.
         </p>
@@ -388,7 +388,7 @@ export function CustomApiConnectForm({ workspaceId, onChanged, onSaved }: Custom
         </div>
 
         {erreursCible.length > 0 && (
-          <p className="text-[0.68rem] leading-relaxed text-slate-500" data-testid="custom-api-hints">
+          <p className="text-[0.68rem] leading-relaxed text-gris-500" data-testid="custom-api-hints">
             À corriger : {erreursCible[0]}
           </p>
         )}
@@ -424,7 +424,7 @@ export function CustomApiConnectForm({ workspaceId, onChanged, onSaved }: Custom
               <span>{sonde.message}</span>
             </p>
             {sonde.ok && typeof sonde.count === 'number' && (
-              <p className="mt-1 flex items-center gap-1.5 text-slate-300">
+              <p className="mt-1 flex items-center gap-1.5 text-gris-300">
                 <ShieldCheck size={11} /> {sonde.count} produit{sonde.count > 1 ? 's' : ''} lu
                 {sonde.count > 1 ? 's' : ''} · chemin « {sonde.arrayPath || '(racine)'} »
               </p>
@@ -444,20 +444,20 @@ export function CustomApiConnectForm({ workspaceId, onChanged, onSaved }: Custom
           >
             <ChevronDown size={13} className={`transition ${mappingOuvert ? '' : '-rotate-90'}`} />
             Correspondance des champs
-            <span className="ml-auto text-[0.66rem] font-normal text-slate-500">
+            <span className="ml-auto text-[0.66rem] font-normal text-gris-500">
               {Object.values(mapping).filter((v) => v.trim()).length} champ(s)
             </span>
           </button>
 
           {mappingOuvert && (
             <div className="mt-2.5 space-y-2">
-              <p className="text-[0.66rem] leading-relaxed text-slate-500">
+              <p className="text-[0.66rem] leading-relaxed text-gris-500">
                 SORAHNEX a trouvé ces champs dans votre API. Vérifiez la correspondance : un prix mal
                 associé fausse tout le catalogue.
               </p>
               {CHAMPS_MAPPABLES.map((champ) => (
                 <div key={champ.cle} className="grid gap-1 sm:grid-cols-[9rem_1fr] sm:items-center">
-                  <label className="text-[0.68rem] text-slate-400" htmlFor={`map-${champ.cle}`}>
+                  <label className="text-[0.68rem] text-gris-400" htmlFor={`map-${champ.cle}`}>
                     {champ.label}
                     {champ.obligatoire && <span className="text-rose-300"> *</span>}
                   </label>
@@ -509,7 +509,7 @@ export function CustomApiConnectForm({ workspaceId, onChanged, onSaved }: Custom
             </Button>
           )}
           {!sonde?.ok && (
-            <span className="text-[0.66rem] text-slate-500">
+            <span className="text-[0.66rem] text-gris-500">
               Un test réussi est requis avant l’enregistrement.
             </span>
           )}
@@ -519,7 +519,7 @@ export function CustomApiConnectForm({ workspaceId, onChanged, onSaved }: Custom
             </span>
           )}
         </div>
-        <p className="mt-2 text-[0.62rem] leading-relaxed text-slate-500">
+        <p className="mt-2 text-[0.62rem] leading-relaxed text-gris-500">
           Lecture seule : SORAHNEX ne modifie jamais votre boutique. Aucune écriture n’est possible,
           et la base refuse une configuration sans test réussi.
         </p>

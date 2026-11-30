@@ -131,7 +131,7 @@ export default function OwnerBootstrap() {
           <span className="vy-in-scale mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.09] text-emerald-300">
             <CheckCircle2 size={30} />
           </span>
-          <p className="mt-5 text-sm leading-relaxed text-slate-300">La création d’un administrateur supplémentaire depuis cette page est fermée.</p>
+          <p className="mt-5 text-sm leading-relaxed text-gris-300">La création d’un administrateur supplémentaire depuis cette page est fermée.</p>
           <Link to="/proprietaire/connexion" className="vy-btn vy-btn-accent mt-6 flex min-h-12 w-full text-[14px]">Connexion administrateur</Link>
         </div>
       </AuthShell>
@@ -154,8 +154,8 @@ export default function OwnerBootstrap() {
       <AuthShell variant="secure" eyebrow="Accès propriétaire" title="Création du compte administrateur" subtitle="Le serveur vérifiera l’identité propriétaire et la confirmation de l’adresse avant toute attribution de rôle.">
         <div className="vy-auth-card p-5 sm:p-6">
           <div className="mb-5 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
-            <ShieldCheck className="shrink-0 text-cyan-300" size={20} />
-            <p className="text-[12.5px] text-slate-300">Session ouverte pour <strong className="text-white">{user.email}</strong></p>
+            <ShieldCheck className="shrink-0 text-brand-300" size={20} />
+            <p className="text-[12.5px] text-gris-300">Session ouverte pour <strong className="text-white">{user.email}</strong></p>
           </div>
           <form onSubmit={(event) => { event.preventDefault(); void finishExistingSession(); }}>
             {error && <div className="mb-4"><AuthNotice>{error}</AuthNotice></div>}
@@ -170,7 +170,7 @@ export default function OwnerBootstrap() {
               Finaliser le compte propriétaire
             </AuthSubmit>
           </form>
-          <p className="mt-4 text-center text-[10.5px] leading-relaxed text-slate-500">Un compte ordinaire ne peut pas s’attribuer le rôle administrateur.</p>
+          <p className="mt-4 text-center text-[10.5px] leading-relaxed text-gris-500">Un compte ordinaire ne peut pas s’attribuer le rôle administrateur.</p>
         </div>
       </AuthShell>
     );
@@ -183,10 +183,10 @@ export default function OwnerBootstrap() {
           <span className="vy-in-scale mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.09] text-emerald-300">
             <CheckCircle2 size={30} />
           </span>
-          <p className="mt-5 text-sm leading-relaxed text-slate-300">
+          <p className="mt-5 text-sm leading-relaxed text-gris-300">
             Un lien de confirmation a été envoyé à <strong className="text-white">{email}</strong>. Ouvrez-le pour terminer l’initialisation sécurisée.
           </p>
-          <Link to="/" className="mt-6 inline-block text-[12.5px] text-cyan-300 hover:text-cyan-200">Retour à l’accueil</Link>
+          <Link to="/" className="mt-6 inline-block text-[12.5px] text-brand-300 hover:text-brand-200">Retour à l’accueil</Link>
         </div>
       </AuthShell>
     );
@@ -244,12 +244,12 @@ export default function OwnerBootstrap() {
             Créer mon compte administrateur
           </AuthSubmit>
         </form>
-        <p className="mt-4 text-center text-[10.5px] leading-relaxed text-slate-500">
+        <p className="mt-4 text-center text-[10.5px] leading-relaxed text-gris-500">
           L’attribution du rôle est vérifiée côté serveur et n’est jamais effectuée par ce formulaire.
         </p>
       </div>
       <div className="mt-4 text-center">
-        <Link to="/connexion" className="text-[11.5px] text-slate-400 transition hover:text-white">Je possède déjà un compte</Link>
+        <Link to="/connexion" className="text-[11.5px] text-gris-400 transition hover:text-white">Je possède déjà un compte</Link>
       </div>
     </AuthShell>
   );

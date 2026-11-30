@@ -67,8 +67,8 @@ export interface ConnectorConnectFormProps {
 const cleConnecteur = (key: string): StoreConnectorKey => key as StoreConnectorKey;
 
 const TONS: Record<ConnectionState, string> = {
-  'not-configured': 'border-white/10 bg-white/[0.02] text-slate-300',
-  pending: 'border-sky-400/25 bg-sky-500/[0.06] text-sky-200',
+  'not-configured': 'border-white/10 bg-white/[0.02] text-gris-300',
+  pending: 'border-rose-400/25 bg-rose-500/[0.06] text-rose-200',
   connected: 'border-emerald-400/25 bg-emerald-500/[0.06] text-emerald-200',
   'auth-error': 'border-rose-400/25 bg-rose-500/[0.06] text-rose-200',
   'insufficient-scope': 'border-amber-400/25 bg-amber-500/[0.06] text-amber-200',
@@ -293,13 +293,13 @@ export function ConnectorConnectForm({
         <p className="flex items-center gap-1.5 text-xs font-semibold">
           <Check size={13} /> Boutique {requirement.label} connectée
         </p>
-        <p className="mt-1 text-[0.7rem] leading-relaxed text-slate-400">
+        <p className="mt-1 text-[0.7rem] leading-relaxed text-gris-400">
           Le secret est rangé dans le coffre côté serveur. Il n’est plus nécessaire dans
           le navigateur : l’aperçu d’import le retrouve côté serveur.
         </p>
 
         <dl
-          className="mt-2 space-y-0.5 text-[0.68rem] text-slate-400"
+          className="mt-2 space-y-0.5 text-[0.68rem] text-gris-400"
           data-testid={`${connectorKey}-connection-state`}
         >
           <Ligne terme="Boutique" valeur={etat?.shopName ?? preuve?.shopName ?? '—'} />
@@ -346,7 +346,7 @@ export function ConnectorConnectForm({
             href={requirement.docsUrl}
             target="_blank"
             rel="noreferrer"
-            className="ml-auto inline-flex items-center gap-1 text-[0.68rem] text-slate-500 hover:text-slate-300"
+            className="ml-auto inline-flex items-center gap-1 text-[0.68rem] text-gris-500 hover:text-gris-300"
           >
             Documentation <ExternalLink size={10} />
           </a>
@@ -365,16 +365,16 @@ export function ConnectorConnectForm({
           <p className="text-xs font-semibold">
             {estConnecte ? `Reconfigurer la connexion ${requirement.label}` : `Connecter ${requirement.label}`}
           </p>
-          <p className="mt-0.5 text-[0.68rem] text-slate-400">
+          <p className="mt-0.5 text-[0.68rem] text-gris-400">
             {CONNECTION_STATE_LABELS[etatAffiche]}
             {etat?.lastError && etatAffiche !== 'connected' ? ` — ${etat.lastError}` : ''}
           </p>
         </div>
-        {lectureEnCours && <Loader2 size={12} className="mt-1 animate-spin text-slate-500" />}
+        {lectureEnCours && <Loader2 size={12} className="mt-1 animate-spin text-gris-500" />}
       </div>
 
       {/* Ce qu'il faut faire, avant les champs : la démarche, puis la saisie. */}
-      <p className="mt-2 rounded border border-white/10 bg-black/20 px-2 py-1.5 text-[0.66rem] leading-relaxed text-slate-400">
+      <p className="mt-2 rounded border border-white/10 bg-black/20 px-2 py-1.5 text-[0.66rem] leading-relaxed text-gris-400">
         {requirement.setupHint}
       </p>
 
@@ -423,18 +423,18 @@ export function ConnectorConnectForm({
             Annuler
           </Button>
         )}
-        {!workspaceId && <span className="text-[0.68rem] text-slate-500">Sélectionnez une entreprise.</span>}
+        {!workspaceId && <span className="text-[0.68rem] text-gris-500">Sélectionnez une entreprise.</span>}
         <a
           href={requirement.docsUrl}
           target="_blank"
           rel="noreferrer"
-          className="ml-auto inline-flex items-center gap-1 text-[0.68rem] text-slate-500 hover:text-slate-300"
+          className="ml-auto inline-flex items-center gap-1 text-[0.68rem] text-gris-500 hover:text-gris-300"
         >
           Documentation <ExternalLink size={10} />
         </a>
       </div>
 
-      <p className="mt-2 text-[0.62rem] leading-relaxed text-slate-500">
+      <p className="mt-2 text-[0.62rem] leading-relaxed text-gris-500">
         Le secret part directement vers le serveur SORAHNEX et n’est jamais réaffiché après
         enregistrement. Il n’apparaît ni dans les journaux ni dans le navigateur.
       </p>
@@ -445,8 +445,8 @@ export function ConnectorConnectForm({
 function Ligne({ terme, valeur, tronque }: { terme: string; valeur: string; tronque?: boolean }) {
   return (
     <div className="flex gap-1.5">
-      <dt className="shrink-0 text-slate-500">{terme}</dt>
-      <dd className={tronque ? 'truncate text-slate-300' : 'text-slate-300'}>{valeur}</dd>
+      <dt className="shrink-0 text-gris-500">{terme}</dt>
+      <dd className={tronque ? 'truncate text-gris-300' : 'text-gris-300'}>{valeur}</dd>
     </div>
   );
 }

@@ -81,7 +81,7 @@ export default function PaymentReturn() {
         <Banner tone="warning" title="Lien de retour invalide">
           Cette adresse ne correspond à aucune commande. Aucun paiement n’a été pris en compte depuis cette page.
         </Banner>
-        <Link to="/app/credits" className="text-sm text-cyan-300 hover:text-white">Retour aux crédits Studio</Link>
+        <Link to="/app/credits" className="text-sm text-brand-300 hover:text-white">Retour aux crédits Studio</Link>
       </div>
     );
   }
@@ -102,15 +102,15 @@ export default function PaymentReturn() {
         <Card>
           <div className="space-y-3 p-5" role="status" aria-live="polite">
             {!order && (
-              <p className="flex items-center gap-2 text-sm text-slate-300">
+              <p className="flex items-center gap-2 text-sm text-gris-300">
                 <Loader2 size={15} className="animate-spin" /> Vérification auprès de SasPay…
               </p>
             )}
 
             {order && state === 'confirmed' && order.status === 'refunded' && (
               <>
-                <p className="flex items-center gap-2 text-base font-semibold text-slate-200"><CheckCircle2 size={18} /> Paiement remboursé</p>
-                <p className="text-sm leading-relaxed text-slate-300">
+                <p className="flex items-center gap-2 text-base font-semibold text-gris-200"><CheckCircle2 size={18} /> Paiement remboursé</p>
+                <p className="text-sm leading-relaxed text-gris-300">
                   {order.product === 'studio'
                     ? 'Ce paiement a été remboursé : les crédits correspondants ont été retirés de votre solde Studio.'
                     : 'Ce paiement a été remboursé : la période d’abonnement correspondante a été retirée.'}
@@ -121,7 +121,7 @@ export default function PaymentReturn() {
             {order && state === 'confirmed' && order.status !== 'refunded' && (
               <>
                 <p className="flex items-center gap-2 text-base font-semibold text-emerald-200"><CheckCircle2 size={18} /> Paiement confirmé</p>
-                <p className="text-sm leading-relaxed text-slate-300">
+                <p className="text-sm leading-relaxed text-gris-300">
                   {order.product === 'studio'
                     ? `${order.credits ?? ''} crédits ont été ajoutés à votre solde Studio.`
                     : 'Votre abonnement SORAHNEX Grow est actif.'}
@@ -134,7 +134,7 @@ export default function PaymentReturn() {
                 <p className="flex items-center gap-2 text-base font-semibold text-rose-200">
                   <XCircle size={18} /> Paiement {PAYMENT_STATE_LABELS[state].toLowerCase()}
                 </p>
-                <p className="text-sm leading-relaxed text-slate-300">
+                <p className="text-sm leading-relaxed text-gris-300">
                   {state === 'cancelled' ? 'Le paiement a été annulé ou a expiré.' : 'Le paiement n’a pas abouti.'}
                   {' '}Rien n’a été crédité.
                 </p>
@@ -146,8 +146,8 @@ export default function PaymentReturn() {
                 <p className="flex items-center gap-2 text-base font-semibold text-amber-100" data-testid="payment-unapplied">
                   <Clock size={17} /> Paiement reçu, non appliqué
                 </p>
-                <p className="text-sm leading-relaxed text-slate-300">{UNAPPLIED_MESSAGE}</p>
-                <p className="text-[12px] text-slate-400">
+                <p className="text-sm leading-relaxed text-gris-300">{UNAPPLIED_MESSAGE}</p>
+                <p className="text-[12px] text-gris-400">
                   Conservez la référence ci-dessous : elle permet au support de retrouver votre paiement. Ne payez pas une seconde fois.
                 </p>
               </>
@@ -158,8 +158,8 @@ export default function PaymentReturn() {
                 <p className="flex items-center gap-2 text-base font-semibold text-amber-100" data-testid="payment-review">
                   <Clock size={17} /> Paiement en cours de vérification
                 </p>
-                <p className="text-sm leading-relaxed text-slate-300">{notice || REVIEW_MESSAGE}</p>
-                <p className="text-[12px] text-slate-400">
+                <p className="text-sm leading-relaxed text-gris-300">{notice || REVIEW_MESSAGE}</p>
+                <p className="text-[12px] text-gris-400">
                   Ce paiement n’est ni confirmé ni refusé. Ne payez pas une seconde fois : aucun autre paiement ne peut être
                   lancé tant que celui-ci n’est pas confirmé ou annulé. Conservez la référence ci-dessous.
                 </p>
@@ -172,7 +172,7 @@ export default function PaymentReturn() {
                   {waiting ? <Loader2 size={17} className="animate-spin" /> : <Clock size={17} />}
                   {state === 'todo' ? 'Paiement non effectué' : 'Paiement en attente de confirmation'}
                 </p>
-                <p className="text-sm leading-relaxed text-slate-300">
+                <p className="text-sm leading-relaxed text-gris-300">
                   SasPay n’a pas encore confirmé ce paiement. Rien n’est crédité avant cette confirmation.
                 </p>
               </>
@@ -180,10 +180,10 @@ export default function PaymentReturn() {
 
             {order && (
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-white/[0.06] pt-3 text-[12px]">
-                <dt className="text-slate-500">Commande</dt><dd className="text-right text-slate-300">{order.label ?? '—'}</dd>
-                <dt className="text-slate-500">Montant</dt><dd className="text-right text-slate-300">{formatAmount(order.amount, order.currency)}</dd>
-                <dt className="text-slate-500">Référence</dt><dd className="text-right font-mono text-slate-300">{order.internal_reference}</dd>
-                <dt className="text-slate-500">État</dt><dd className="text-right text-slate-300">{order.status === 'refunded' ? 'Remboursé' : state ? PAYMENT_STATE_LABELS[state] : '—'}</dd>
+                <dt className="text-gris-500">Commande</dt><dd className="text-right text-gris-300">{order.label ?? '—'}</dd>
+                <dt className="text-gris-500">Montant</dt><dd className="text-right text-gris-300">{formatAmount(order.amount, order.currency)}</dd>
+                <dt className="text-gris-500">Référence</dt><dd className="text-right font-mono text-gris-300">{order.internal_reference}</dd>
+                <dt className="text-gris-500">État</dt><dd className="text-right text-gris-300">{order.status === 'refunded' ? 'Remboursé' : state ? PAYMENT_STATE_LABELS[state] : '—'}</dd>
               </dl>
             )}
 
@@ -203,7 +203,7 @@ export default function PaymentReturn() {
         {!error && !waiting && state !== 'confirmed' && state !== 'failed' && state !== 'cancelled' && (
           <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Vérifier à nouveau</Button>
         )}
-        <Link to={backTo} className="text-sm text-cyan-300 hover:text-white">{backLabel}</Link>
+        <Link to={backTo} className="text-sm text-brand-300 hover:text-white">{backLabel}</Link>
       </div>
     </div>
   );
