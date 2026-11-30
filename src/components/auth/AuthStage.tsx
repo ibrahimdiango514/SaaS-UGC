@@ -1,30 +1,42 @@
-import { Component, Suspense, lazy, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ShieldCheck, Sparkles } from 'lucide-react';
 import { BrandLockup, BrandSymbol } from '../Brand';
 import { cn } from '../ui';
-import { useSceneCapability } from './useSceneCapability';
 
 /**
  * Panneau visuel du parcours d'authentification.
  *
- * Deux rendus interchangeables, strictement de même structure :
- *  1. `AuthScene` (react-three/fiber) chargé en lazy, chunk three.js séparé ;
- *  2. repli CSS (« anneaux + noyau lumineux ») si WebGL est absent, si
- *     `prefers-reduced-motion` est actif, ou si la scène échoue.
- *
- * Le panneau n'est jamais la seule source d'information : le formulaire reste
- * lisible et utilisable sur mobile, où le visuel se réduit à un bandeau.
+ * Un seul écran, très simple : formulaire à droite, emplacement du visuel à
+ * gauche (≥ lg). Aucune scène animée, aucun chiffre, aucune promesse : le cadre
+ * attend le visuel validé par le propriétaire et rien ne le remplace.
  */
-const AuthScene = lazy(() => import('./AuthScene'));
-
-class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
 
 export type AuthVariant = 'create' | 'enter' | 'secure';
+
+/**
+ * Emplacement du visuel d'authentification — PROVISOIRE.
+ *
+ * Il occupe exactement la place prévue pour les visuels validés par le
+ * propriétaire (`auth-inscription`, `auth-connexion`). Aucune image de
+ * remplissage, aucun chiffre, aucun faux témoignage : un cadre explicitement
+ * marqué, prêt à recevoir le fichier définitif sans changer la mise en page.
+ */
+export function AuthVisualSlot({ variant }: { variant: AuthVariant }) {
+  const attendu = variant === 'enter' ? 'auth-connexion' : variant === 'secure' ? 'auth-securite' : 'auth-inscription';
+  return (
+    <div
+      data-testid="emplacement-visuel-auth"
+      data-visuel-attendu={attendu}
+      className="relative flex min-h-[11rem] flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-dashed border-white/20 bg-black/25 px-4 py-6 text-center"
+    >
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(224,36,143,.16),transparent_60%)]" />
+      <Sparkles size={16} className="relative text-[#FF5FA8]" />
+      <p className="relative text-[12px] font-medium text-white/75">Emplacement de l’illustration</p>
+      <p className="relative max-w-[22rem] text-[11px] leading-5 text-white/45">Le visuel validé par le propriétaire sera placé ici. Aucune image de remplissage n’est affichée à sa place.</p>
+    </div>
+  );
+}
 
 const COPY: Record<AuthVariant, { eyebrow: string; title: ReactNode; lead: string; points: string[] }> = {
   create: {
@@ -36,8 +48,8 @@ const COPY: Record<AuthVariant, { eyebrow: string; title: ReactNode; lead: strin
         et votre cockpit métier.
       </>
     ),
-    lead: 'Un compte, deux espaces : produisez vos contenus UGC et pilotez votre croissance depuis une même intelligence.',
-    points: ['Devis vérifié avant chaque génération', 'Données isolées par espace', 'Clés fournisseur côté serveur'],
+    lead: 'Un compte, deux espaces : produisez vos contenus et pilotez votre activité depuis le même endroit.',
+    points: ['Devis vérifié avant chaque génération', 'Données isolées par espace', 'Vos fichiers restent privés'],
   },
   enter: {
     eyebrow: 'Heureux de vous revoir',
@@ -49,7 +61,7 @@ const COPY: Record<AuthVariant, { eyebrow: string; title: ReactNode; lead: strin
       </>
     ),
     lead: 'Reprenez exactement où vous vous êtes arrêté : vos projets, vos scripts et vos modules métier sont en place.',
-    points: ['Session sécurisée Supabase', 'Vos travaux sauvegardés', 'Accès direct à vos deux espaces'],
+    points: ['Session protégée', 'Vos travaux sauvegardés', 'Accès direct à vos deux espaces'],
   },
   secure: {
     eyebrow: 'Sécurité du compte',
@@ -87,8 +99,6 @@ export function StaticAtrium({ variant }: { variant: AuthVariant }) {
 
 export function AuthStage({ variant = 'create' }: { variant?: AuthVariant }) {
   const copy = COPY[variant];
-  const { canRender3d } = useSceneCapability();
-  const staticStage = <StaticAtrium variant={variant} />;
 
   return (
     <div className="relative isolate hidden overflow-hidden border-r border-white/[0.06] lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
@@ -96,16 +106,9 @@ export function AuthStage({ variant = 'create' }: { variant?: AuthVariant }) {
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_24%_8%,rgba(139,43,255,0.16),transparent_58%),radial-gradient(ellipse_at_88%_74%,rgba(224,36,143,0.16),transparent_58%)]" />
       <div aria-hidden="true" className="vy-auth-grid absolute inset-0 -z-10 opacity-40" />
 
-      {/* Scène 3D (ou repli CSS) : au centre, derrière le texte inférieur. */}
-      <div className="vy-auth-stage absolute inset-x-0 top-[12%] -z-10 mx-auto h-[54%] w-full max-w-[620px]">
-        {canRender3d ? (
-          <SceneBoundary fallback={staticStage}>
-            <Suspense fallback={staticStage}>
-              <AuthScene variant={variant === 'enter' ? 'enter' : 'create'} />
-            </Suspense>
-          </SceneBoundary>
-        ) : staticStage}
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#040108] to-transparent" />
+      {/* Emplacement du visuel validé, à la place exacte où il sera posé. */}
+      <div className="relative mt-6">
+        <AuthVisualSlot variant={variant} />
       </div>
 
       <div className="relative">
@@ -134,7 +137,7 @@ export function AuthStage({ variant = 'create' }: { variant?: AuthVariant }) {
 
       <div className="relative flex items-center justify-between gap-4 text-[11px] text-gris-500">
         <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck size={12} className="text-emerald-400" /> Authentification Supabase · politiques RLS
+          <ShieldCheck size={12} className="text-emerald-400" /> Accès réservé à votre compte
         </span>
         <span>© {new Date().getFullYear()} SORAHNEX</span>
       </div>
