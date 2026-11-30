@@ -5,7 +5,7 @@ import { ToastProvider } from './context/ToastContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import Layout from './components/Layout';
 import { ProtectedRoute, AdminRoute } from './components/Routes';
-import Landing from './pages/LandingImmersive';
+import Landing from './pages/LandingPublic';
 import Legal from './pages/Legal';
 import NotFound from './pages/NotFound';
 
@@ -68,15 +68,7 @@ export default function App() {
                 <Route path="/auth/callback" element={<AuthCallback />} />
                 <Route path="/confidentialite" element={<Legal kind="confidentialite" />} />
                 <Route path="/conditions" element={<Legal kind="conditions" />} />
-                {/*
-                 * Partage d'un document commercial. PUBLIQUE par nécessité :
-                 * le destinataire n'a pas de compte. La charge est entièrement
-                 * contenue dans le fragment d'URL (`#…`), qui n'est jamais
-                 * transmis au serveur : la page ne lit aucune donnée en base et
-                 * ne peut donc exposer que ce que l'émetteur a choisi d'envoyer.
-                 */}
                 <Route path="/partage/document" element={<PartageDocument />} />
-
                 <Route element={<ProtectedRoute />}>
                   <Route element={<Layout />}>
                     <Route path="/app">
@@ -110,28 +102,12 @@ export default function App() {
                       <Route path="paiement/retour" element={<PaymentReturn />} />
                       <Route path="parametres" element={<Settings />} />
                     </Route>
-                    {/* L'espace assistant a sa propre coquille : sidebar SORAHNEX AI,
-                        pas la navigation Studio. Imbrique dans <Layout>, il heritait
-                        de l'ancienne sidebar et paraissait inchange. Le catalogue
-                        d'integrations suit la meme regle. */}
-                    {/*
-                      Espace Agent IA : espace DISTINCT de SORAHNEX Grow, avec sa
-                      propre coquille et sa propre navigation. Il reste relié à
-                      Grow (il lit ses données et agit dessus) mais n'est pas
-                      noyé dans le menu métier.
-                    */}
                     <Route path="/app/agent" element={<Navigate to="/app/agent/conversation" replace />} />
                     <Route path="/app/agent/*" element={<AgentSpace />} />
                     <Route path="/app/ai" element={<Assistant />} />
                     <Route path="/app/connect" element={<Integrations />} />
                     <Route path="/app/connexions-ia" element={<McpConnections />} />
-                    {/* MCP SORTANT : l'utilisateur connecte ses propres serveurs
-                        MCP distants. Distinct de /app/connexions-ia, où SORAHNEX
-                        est le serveur et l'utilisateur le client. */}
                     <Route path="/app/mes-serveurs-mcp" element={<MesServeursMcp />} />
-                    {/* Page unifiée : les deux sens du protocole, côte à côte
-                        mais jamais confondus. Les deux routes ci-dessus restent
-                        en place pour les liens existants. */}
                     <Route path="/app/connexions-mcp" element={<ConnexionsMcp />} />
                     <Route element={<AdminRoute />}>
                       <Route path="/admin" element={<Admin />} />
@@ -139,7 +115,6 @@ export default function App() {
                     </Route>
                   </Route>
                 </Route>
-
                 <Route path="/dashboard" element={<Navigate to="/app" replace />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
