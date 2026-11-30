@@ -236,7 +236,11 @@ export function FileField({ param, value, error, onChange, multiple }: {
         </label>
       )}
 
-      {param.description ? <p className="mt-1.5 text-[10.5px] leading-relaxed text-white/35">{param.description}</p> : null}
+      {/* La fiche d'origine parle souvent d'« URL » : ici l'entrée est un
+          fichier, la description brute contredirait l'interface. */}
+      {param.description && !/\burls?\b|https?:/i.test(param.description)
+        ? <p className="mt-1.5 text-[10.5px] leading-relaxed text-white/35">{param.description}</p>
+        : null}
       <p className="mt-1 text-[10px] text-white/30">Fichier conservé dans votre espace privé. Aucune URL à saisir.</p>
       {uploadError ? <p role="alert" className="mt-1 text-[11px] text-[#FFC2CE]">{uploadError}</p> : null}
       {error ? <p className="mt-1 text-[11px] text-[#FFC2CE]">{error}</p> : null}

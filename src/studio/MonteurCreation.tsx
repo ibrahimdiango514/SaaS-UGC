@@ -586,7 +586,7 @@ export default function MonteurCreation() {
         </div>
       </header>
 
-      <div className="mx-auto mt-5 grid max-w-[1600px] gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_minmax(0,1.05fr)]">
+      <div className="mx-auto mt-5 grid max-w-[1600px] gap-4 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1.35fr)_minmax(0,22rem)]">
         {/* Sélecteur de modèle : catégories en sections, modèles visibles dessous. */}
         <aside data-testid="monteur-selecteur" className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-9rem)] lg:self-start lg:overflow-y-auto">
           <div className="flex flex-col gap-2">
@@ -637,7 +637,10 @@ export default function MonteurCreation() {
             <div className="mt-3 space-y-2">
               {TAXONOMY.map((entry) => {
                 const list = byCategory.get(entry.id) ?? [];
-                const open = openCategories.includes(entry.id);
+                // Pendant une recherche, les catégories qui contiennent un
+                // résultat s'ouvrent d'elles-mêmes : sinon une recherche
+                // n'afficherait qu'un en-tête vide.
+                const open = needle ? true : openCategories.includes(entry.id);
                 if (needle && list.length === 0) return null;
                 return (
                   <section key={entry.id} data-testid="monteur-categorie" className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0A0512]/70">
