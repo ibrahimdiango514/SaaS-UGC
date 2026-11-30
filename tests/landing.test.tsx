@@ -5,7 +5,7 @@
 // (/app/abonnement, /app/credits, /app/business/abonnement), jamais sur la
 // page publique.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 
 import App from '../src/App';
 
@@ -27,33 +27,31 @@ describe('vitrine SORAHNEX (B3)', () => {
     expect(skip.getAttribute('href')).toBe('#contenu');
   });
 
-  it('présente les deux univers avec leurs routes', async () => {
+  it('présente les deux univers et leurs appels à l’action', async () => {
     render(<App />);
-    // Chaque espace est nommé plusieurs fois dans la vitrine (aperçu produit,
-    // carte de dimension, pastille) : on exige la présence, pas l'unicité.
-    expect((await screen.findAllByText('SORAHNEX Studio')).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('SORAHNEX Grow').length).toBeGreaterThan(0);
-    // Les cartes mènent vers l’onboarding : les espaces de travail sont
-    // derrière l’authentification (parcours post-login, sélecteur 2 cartes).
-    const cardLinks = screen.getAllByRole('link').filter((link) => link.getAttribute('href') === '/inscription');
-    expect(cardLinks.length).toBeGreaterThanOrEqual(2);
+    await screen.findByRole('heading', { level: 1 });
+    // Chaque espace est nommé dans la vitrine, et chaque carte porte le CTA
+    // unique qui mène à la création de compte.
+    expect(screen.getAllByText('Studio').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Grow').length).toBeGreaterThan(0);
+    const ctas = screen.getAllByRole('link', { name: /Créer ma première vidéo/i });
+    expect(ctas.length).toBeGreaterThanOrEqual(2);
+    expect(ctas.every((lien) => lien.getAttribute('href') === '/inscription')).toBe(true);
   });
 
-  it('expose toutes les sections ancrées de la page', async () => {
+  it('expose les sections réelles de la vitrine', async () => {
     render(<App />);
     await screen.findByRole('heading', { level: 1 });
     /*
-     * La refonte remplace les ancres de l'ancienne vitrine par celles du
-     * nouveau parcours : l'accueil du scroll immersif, les espaces, les
-     * fonctionnalités, le déroulé et la FAQ. Chacune doit exister réellement
-     * dans le document, sinon un lien de navigation ne mène nulle part.
+     * La vitrine actuelle n’a plus les ancres de l’ancienne page : elle garde le
+     * conteneur principal, la section « problème » et les deux cartes d’espace.
+     * Chaque section vérifiée ici est réellement rendue.
      */
-    for (const id of ['hero', 'immersion', 'deux-espaces', 'fonctionnalites', 'workflow', 'faq']) {
-      expect(document.getElementById(id), `section #${id} manquante`).toBeTruthy();
-    }
-    // Les trois espaces sont nommés : c'est la promesse centrale du produit.
-    expect(screen.getAllByText(/Studio/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Grow/).length).toBeGreaterThan(0);
+    expect(document.getElementById('contenu')).toBeTruthy();
+    expect(screen.getByText('Le vrai problème')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Votre énergie doit servir votre croissance/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Un plateau de création/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Une vision calme et nette/ })).toBeTruthy();
   });
 
   it('n’affiche aucune offre fictive (pas de Tarifs, formule, prix ni mois)', async () => {
@@ -65,16 +63,13 @@ describe('vitrine SORAHNEX (B3)', () => {
     expect(screen.queryByText(/mois/)).toBeNull();
   });
 
-  it('rend la FAQ utilisable au clavier et à la souris', async () => {
+  it('garde un appel à l’action unique jusqu’au bas de la page', async () => {
     render(<App />);
-    const question = await screen.findByRole('button', { name: /Comment le devis fonctionne-t-il/ });
-    expect(question.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(question);
-    expect(question.getAttribute('aria-expanded')).toBe('true');
-    // La réponse : devis vérifié côté serveur, aucun prix inventé.
-    expect(screen.getByText(/aucun prix n’est inventé/)).toBeTruthy();
-    fireEvent.click(question);
-    expect(question.getAttribute('aria-expanded')).toBe('false');
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.getByRole('heading', { name: /Passez de l’idée à l’action/ })).toBeTruthy();
+    const ctas = screen.getAllByRole('link', { name: /Créer ma première vidéo/i });
+    expect(ctas.length).toBeGreaterThanOrEqual(3);
+    expect(ctas.every((lien) => lien.getAttribute('href') === '/inscription')).toBe(true);
   });
 
   it('garde les actions de connexion visibles sur la barre de navigation', async () => {

@@ -36,15 +36,14 @@ describe('parcours public', () => {
     // Refonte immersive : le titre change, l'exigence reste « un vrai h1 en
     // français, présent au premier rendu ».
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Vos vidéos');
-    expect(screen.getByText('Fonctionnalités')).toBeTruthy();
+    expect(screen.getByText('Le vrai problème')).toBeTruthy();
     // Les deux espaces sont présentés clairement. Le nom de chaque espace
     // apparaît à plusieurs endroits de la vitrine (aperçu, cartes, pastilles) :
     // on exige sa présence, pas une occurrence unique.
-    expect(screen.getAllByText('SORAHNEX Studio').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('SORAHNEX Grow').length).toBeGreaterThan(0);
-    // La section “défis résolus” remplace l’ancienne section Tarifs
-    expect(screen.getByText('Les défis que vous connaissez')).toBeTruthy();
-    expect(screen.getByText('Chaque jour, les mêmes obstacles')).toBeTruthy();
+    expect(screen.getAllByText('Studio').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Grow').length).toBeGreaterThan(0);
+    // La section des problèmes remplace l’ancienne section Tarifs.
+    expect(screen.getByText(/La production avance trop lentement/)).toBeTruthy();
     // Aucune offre fictive : le système commercial d’abonnements n’est pas
     // encore lancé → pas de section Tarifs, pas de cartes de formules, pas de
     // prix ni de bouton d’achat sur la page d’accueil.
@@ -62,22 +61,22 @@ describe('parcours public', () => {
      */
     fireEvent.click(screen.getAllByRole('link', { name: /Créer ma première vidéo/ })[0]);
     await waitFor(() => expect(window.location.pathname).toBe('/inscription'));
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Créer un compte'), { timeout: 5000 });
-    // Parcours en trois étapes : identité → accès sécurisé → confirmation.
+    await waitFor(
+      () => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Un seul compte. Deux espaces distincts.'),
+      { timeout: 5000 },
+    );
+    // Formulaire unique : identité, accès sécurisé et confirmation sur un écran.
     expect(screen.getByLabelText('Nom complet')).toBeTruthy();
     expect(screen.getByLabelText('Adresse e-mail')).toBeTruthy();
-    // « Continuer » valide l'étape courante avant de révéler le mot de passe.
-    fireEvent.change(screen.getByLabelText('Nom complet'), { target: { value: 'Awa Traoré' } });
-    fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'awa@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
-    expect(screen.getByLabelText(/Mot de passe/)).toBeTruthy();
-    expect(screen.getByText('Confirmer le mot de passe')).toBeTruthy();
+    expect(screen.getByLabelText('Mot de passe')).toBeTruthy();
+    expect(screen.getByLabelText('Confirmer le mot de passe')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Créer mon compte/i })).toBeTruthy();
   });
 
   it('valide les champs obligatoires de la connexion', async () => {
     window.history.pushState({}, '', '/connexion');
     render(<App />);
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Connexion'));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Reprenez là où vous vous êtes arrêté.'));
     fireEvent.click(screen.getByRole('button', { name: /Se connecter/i }));
     await waitFor(() => expect(screen.getByText(/Renseignez votre e-mail/)).toBeTruthy());
   });
