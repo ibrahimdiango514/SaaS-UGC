@@ -16,7 +16,42 @@ import type { CatalogueModel, CatalogueParam } from './types';
 
 export type InputFileKind = 'image' | 'video' | 'audio';
 
-const TEXT_WORDS = /(prompt|texte|text|caption|title|titre|description|voice|voix|style|tags|lien|lien_public|account|board|link)/;
+/** Mots qui désignent un média. */
+const MEDIA_WORDS: Array<[InputFileKind, RegExp]> = [
+  ['image', /image|photo|picture|thumbnail|vignette|frame|cover/],
+  ['video', /video|vidéo|clip|movie|mp4|webm/],
+  ['audio', /audio|sound|speech|music|musique|mp3|wav|ogg/],
+];
+
+/** La clé doit désigner un support de fichier, pas une option de rendu. */
+const FILE_KEY = /(url|uri|file|list|^image$|^video$|^audio$|^photo$|^images$|^videos$|^audios$)/;
+
+function kindOf(text: string): InputFileKind | null {
+  for (const [kind, motif] of MEDIA_WORDS) if (motif.test(text)) return kind;
+  return null;
+}
+
+/**
+ * Un champ média est reconnu par sa CLÉ, jamais par sa description.
+ *
+ * La description est un piège : un champ `prompt` dont le texte décrit l'image
+ * à produire n'est pas un fichier, et un champ `resolution` qui parle de vidéo
+ * reste un choix de qualité. Seules les clés qui désignent réellement un
+ * support (`image_url`, `videos_list`, `audio`, `first_frame`…) sont des
+ * champs fichier. Si la clé ne dit rien, le libellé est consulté à la dernière
+ * extrémité — uniquement s'il ne désigne pas un réglage.
+ */
+export function inputFileKind(param: CatalogueParam): InputFileKind | null {
+  const key = param.key.toLocaleLowerCase('fr');
+  if (FILE_KEY.test(key)) {
+    const fromKey = kindOf(key);
+    if (fromKey) return fromKey;
+  }
+  const label = param.label.toLocaleLowerCase('fr');
+  if (/résolution|resolution|ratio|durée|duration|format|qualité|quality|mode|nombre|count|poids|steps|seed|échelle|scale|watermark|position|vitesse|fps/.test(label)) return null;
+  const fromLabelKey = /url|uri|fichier|file|liste|list/.test(`${key} ${label}`) ? kindOf(`${key} ${label}`) : null;
+  return fromLabelKey;
+}
 
 /**
  * Certaines fiches déclarent explicitement un « lien public » attendu par le
@@ -29,16 +64,6 @@ export function declaredPublicLink(param: CatalogueParam): boolean {
   const text = `${param.label} ${param.description ?? ''}`;
   if (/\bpublic\s+URLs?\b/i.test(text)) return true;
   return param.key === 'zip' && /\bURLs?\b/i.test(text);
-}
-
-/** Champs fichier d'une fiche, dans l'ordre déclaré. */
-export function inputFileKind(param: CatalogueParam): InputFileKind | null {
-  const haystack = `${param.key} ${param.label} ${param.description ?? ''}`.toLocaleLowerCase('fr');
-  if (TEXT_WORDS.test(haystack) && !/image|photo|video|vidéo|audio|fichier|file/.test(haystack)) return null;
-  if (/image|photo|picture|thumbnail|vignette|frame|image_url|images_list/.test(haystack)) return 'image';
-  if (/video|vidéo|clip|movie|mp4|webm|reference_video/.test(haystack)) return 'video';
-  if (/audio|son|speech|music|musique|mp3|wav|ogg/.test(haystack)) return 'audio';
-  return null;
 }
 
 /** Champs fichier d'une fiche, dans l'ordre déclaré. */

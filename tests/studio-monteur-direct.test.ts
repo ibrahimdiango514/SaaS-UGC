@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { inputFileKind } from '../src/studio/catalogue/input-files';
 
 /**
  * Garde-fous de l'interface directe du Studio (lot 1 du 30/11/2026).
@@ -65,5 +66,24 @@ describe('Studio — un seul écran, sans étape de catégories', () => {
     for (const source of [monteur, fileField]) {
       expect(source).not.toMatch(/\b(?:cyan|sky|blue|slate)-\d{2,3}\b/);
     }
+  });
+});
+
+describe('classement des champs média — la description ne décide jamais', () => {
+  it('un prompt qui parle d’image reste un texte libre, pas un sélecteur de fichier', () => {
+    const prompt = { key: 'prompt', label: 'Prompt', type: 'text' as const, required: true, description: 'Text prompt describing the image.' };
+    expect(inputFileKind(prompt)).toBeNull();
+  });
+
+  it('un réglage de rendu qui parle de vidéo reste un réglage', () => {
+    const resolution = { key: 'resolution', label: 'Resolution', type: 'enum' as const, required: false, description: 'Video output resolution.' };
+    expect(inputFileKind(resolution)).toBeNull();
+  });
+
+  it('les vrais supports sont reconnus par leur clé', () => {
+    expect(inputFileKind({ key: 'image_url', label: 'Image URL', type: 'text', required: true })).toBe('image');
+    expect(inputFileKind({ key: 'videos_list', label: 'Videos', type: 'array', required: false })).toBe('video');
+    expect(inputFileKind({ key: 'audio_url', label: 'Audio URL', type: 'text', required: true })).toBe('audio');
+    expect(inputFileKind({ key: 'video_url', label: 'Reference Video', type: 'text', required: true })).toBe('video');
   });
 });
