@@ -291,7 +291,8 @@ describe('System prompt interne, routes et ressources de démonstration', () => 
 
   it('câble les routes du nouveau studio et de l’éditeur sans supprimer les parcours existants', () => {
     const app = read('src/App.tsx');
-    expect(app).toContain('path="studio" element={<GenerationStudio />}');
+    expect(app).toContain('path="studio" element={<MonteurCreation />}');
+    expect(app).toContain('path="studio/generation" element={<GenerationStudio />}');
     expect(app).toContain('path="studio/classique" element={<VideoStudio />}');
     expect(app).toContain('path="studio/montage" element={<VideoEditor />}');
     expect(app).toContain('path="studio/avance" element={<StudioLegacy />}');

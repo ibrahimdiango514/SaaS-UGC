@@ -17,22 +17,23 @@ afterEach(() => cleanup());
 describe('Accueil personnalisé après connexion', () => {
   it('salue le prénom du profil authentifié', () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Awa');
-    expect(screen.getByText(/Bonjour|Bon après-midi|Bonsoir/)).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Choisissez votre espace');
+    expect(screen.getByText(/Bienvenue, Awa/)).toBeTruthy();
   });
 
-  it('présente deux cartes indépendantes vers les vrais tableaux de bord', () => {
+  it('présente deux cartes indépendantes vers les vrais espaces', () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
     const studio = screen.getByRole('link', { name: /Entrer dans Studio/ });
-    const business = screen.getByRole('link', { name: /Entrer dans SORAHNEX Grow/ });
+    const business = screen.getByRole('link', { name: /Entrer dans Grow/ });
     expect(studio.getAttribute('href')).toBe('/app/studio');
     expect(business.getAttribute('href')).toBe('/app/business');
-    expect(screen.getByRole('heading', { name: 'SORAHNEX Studio' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'SORAHNEX Grow' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Studio' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Grow' })).toBeTruthy();
   });
 
-  it('rappelle la séparation des crédits et des données', () => {
+  it('n’affiche que deux espaces et rappelle leur séparation', () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
+    expect(screen.queryByRole('heading', { name: /Agent/ })).toBeNull();
     expect(screen.getByText('Crédits Studio séparés')).toBeTruthy();
     expect(screen.getByText('Données métier isolées')).toBeTruthy();
     expect(screen.getByText('Crédits et quotas séparés')).toBeTruthy();

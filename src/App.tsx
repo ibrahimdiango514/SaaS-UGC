@@ -32,6 +32,7 @@ const Admin = lazy(() => import('./pages/Admin'));
 const VideoStudio = lazy(() => import('./studio/VideoStudio'));
 const UniversalStudio = lazy(() => import('./studio/UniversalStudio'));
 const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
+const MonteurCreation = lazy(() => import('./studio/MonteurCreation'));
 const FilesPage = lazy(() => import('./pages/Files'));
 const VideoEditor = lazy(() => import('./studio/VideoEditor'));
 const PreparedSpace = lazy(() => import('./studio/components/PreparedSpace').then(({ PreparedSpace: component }) => ({ default: component })));
@@ -76,7 +77,8 @@ export default function App() {
                       <Route path="studio/accueil" element={<Dashboard />} />
                       <Route path="projets" element={<StudioProjects />} />
                       <Route path="projets/:id" element={<ProjectDetail />} />
-                      <Route path="studio" element={<GenerationStudio />} />
+                      <Route path="studio" element={<MonteurCreation />} />
+                      <Route path="studio/generation" element={<GenerationStudio />} />
                       <Route path="studio/universel" element={<UniversalStudio />} />
                       <Route path="business" element={<BusinessGrow />} />
                       <Route path="business/*" element={<BusinessGrow />} />

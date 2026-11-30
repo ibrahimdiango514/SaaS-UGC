@@ -1,0 +1,20 @@
+[
+  { "id": "t2i", "label": "Texte converti en image", "description": "Créer une image à partir d’une description écrite.", "owner": true },
+  { "id": "t2v", "label": "Texte converti en vidéo", "description": "Créer une vidéo à partir d’une description écrite.", "owner": true },
+  { "id": "i2v", "label": "Image vers vidéo", "description": "Animer une image fixe, avec ou sans instruction écrite.", "owner": true },
+  { "id": "v2v", "label": "Vidéo vers vidéo", "description": "Transformer une vidéo existante en une autre vidéo.", "owner": true },
+  { "id": "retouche", "label": "Retouche d’images", "description": "Modifier, nettoyer ou améliorer une image existante.", "owner": true },
+  { "id": "montage", "label": "Montage vidéo", "description": "Assembler, découper, prolonger ou remonter des plans vidéo.", "owner": true },
+  { "id": "outils-video", "label": "Outils vidéo", "description": "Upscale, nettoyage, filigrane, conversion, extraction : utilitaires vidéo.", "owner": true },
+  { "id": "audio", "label": "Audio IA", "description": "Générer, transformer ou transcrire de la voix et de la musique.", "owner": true },
+  { "id": "troisd", "label": "Génération 3D", "description": "Produire un objet ou une scène en trois dimensions.", "owner": true },
+  { "id": "llm", "label": "Modèles LLM", "description": "Rédiger, raisonner et transformer du texte.", "owner": true },
+  { "id": "effets", "label": "Effets vidéo", "description": "Appliquer un effet animé ou une transformation visuelle à une vidéo.", "owner": false },
+  { "id": "avatars", "label": "Avatars et synchronisation labiale", "description": "Faire parler un avatar ou synchroniser des lèvres sur une piste audio.", "owner": false },
+  { "id": "donnees", "label": "Enrichissement de données", "description": "Compléter, extraire ou vérifier des données d’entreprises, de marchés et de contacts.", "owner": false },
+  { "id": "seo", "label": "SEO", "description": "Recherche de mots-clés, analyse de position et production de contenu optimisé.", "owner": false },
+  { "id": "social", "label": "Publication sur les réseaux", "description": "Publier une image ou une vidéo sur un compte social connecté.", "owner": false },
+  { "id": "lora", "label": "LoRA et personnalisation", "description": "Entraîner ou appliquer un style, un visage ou un produit récurrent.", "owner": false },
+  { "id": "moderation", "label": "Modération", "description": "Détecter un contenu non conforme dans une image ou une vidéo.", "owner": false },
+  { "id": "code", "label": "Exécution de code", "description": "Exécuter un programme dans un environnement isolé.", "owner": false }
+]
