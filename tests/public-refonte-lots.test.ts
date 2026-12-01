@@ -20,7 +20,7 @@ describe('landing — cinq blocs, dans l’ordre', () => {
   it('hero, « Le vrai problème », démonstration, réassurance, CTA répété', () => {
     // Le balisage seul (commentaires d'en-tête exclus) pour juger de l'ordre.
     const balisage = landing.slice(landing.indexOf('export default function LandingPublic'));
-    const hero = balisage.indexOf('Emplacement visuel');
+    const hero = balisage.indexOf('Visuel d’ambiance');
     const probleme = balisage.indexOf('Le vrai problème');
     const demo = balisage.indexOf('Démonstration');
     const reassurance = balisage.indexOf('Réassurance');
@@ -38,11 +38,13 @@ describe('landing — cinq blocs, dans l’ordre', () => {
     expect(landing).toContain('to="/inscription"');
   });
 
-  it('l’emplacement du visuel hero est nommé et provisoire', () => {
-    expect(landing).toContain('data-visuel-attendu="landing-hero-ugc"');
-    expect(landing).toContain('En attente du visuel validé');
-    // Aucune image de remplissage n’est injectée dans le hero.
-    expect(landing).not.toMatch(/<img\s/);
+  it('le hero porte un visuel d’ambiance décrit, avec sa mention', () => {
+    // LOT A validé : le visuel du hero est livré, décrit et annoncé comme généré.
+    expect(landing).toContain('/landing/visuels/equipe-tournage.webp');
+    expect(landing).toContain('Illustration générée');
+    expect(landing).toMatch(/alt="[^"]{40,}"/);
+    // Aucune image distante : uniquement des fichiers locaux de la vitrine.
+    expect(landing).not.toMatch(/<img[^>]+src="https?:/);
   });
 
   it('aucun chiffre inventé, aucun prix, aucun témoignage', () => {

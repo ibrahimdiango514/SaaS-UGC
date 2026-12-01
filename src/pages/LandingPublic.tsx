@@ -75,19 +75,20 @@ export default function LandingPublic() {
               <p className="mt-5 flex items-center gap-2 text-sm text-white/60"><Check size={15} className="text-[#FF5FA8]" /> Devis affiché avant chaque génération, aucun coût surprise</p>
             </div>
 
-            {/* Emplacement visuel — provisoire, à remplacer par le visuel validé. */}
+            {/* Visuel d’ambiance : tournage en cours, sans promesse chiffrée. */}
             <figure className="relative mx-auto w-full max-w-xl">
               <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-[#8B2BFF]/20 blur-3xl" />
-              <div
-                data-testid="emplacement-visuel-hero"
-                data-visuel-attendu="landing-hero-ugc"
-                className="relative flex aspect-[4/5] flex-col items-center justify-center gap-3 overflow-hidden rounded-[2rem] border border-dashed border-white/25 bg-[#11091b] p-6 text-center"
-              >
-                <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(255,95,168,.22),transparent_45%),linear-gradient(160deg,rgba(48,16,68,.9),rgba(12,7,18,.95)_62%)]" />
-                <span className="relative grid h-14 w-14 place-items-center rounded-2xl border border-white/15 bg-black/30 text-[#ffacd2]"><Clapperboard size={24} /></span>
-                <p className="relative text-sm font-semibold text-white">Emplacement de l’illustration</p>
-                <p className="relative max-w-xs text-xs leading-6 text-white/55">Cette zone accueillera le visuel validé par le propriétaire. Aucune image de remplissage n’est affichée à sa place.</p>
-                <figcaption className="relative mt-1 rounded-full border border-white/12 bg-black/30 px-3 py-1 text-[10px] uppercase tracking-[0.16em] text-white/40">En attente du visuel validé</figcaption>
+              <div className="relative overflow-hidden rounded-[2rem] border border-white/12 bg-[#11091b]">
+                <img
+                  src="/landing/visuels/equipe-tournage.webp"
+                  alt="Deux personnes installant un appareil photo sur trépied et une lumière de studio autour d’une table de tournage."
+                  width={1280}
+                  height={720}
+                  loading="eager"
+                  decoding="async"
+                  className="aspect-[4/5] w-full object-cover sm:aspect-[16/11]"
+                />
+                <figcaption className="border-t border-white/10 bg-black/35 px-4 py-2.5 text-[10px] uppercase tracking-[0.16em] text-white/40">Illustration générée</figcaption>
               </div>
             </figure>
           </div>
@@ -124,22 +125,52 @@ export default function LandingPublic() {
                 </li>
               ))}
             </ol>
+            <figure className="mx-auto mt-10 max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#11091b]">
+              <img
+                src="/landing/visuels/studio-telephone.webp"
+                alt="Une main tient un téléphone qui lit une vidéo de produit, dans un intérieur clair et flou."
+                width={1280}
+                height={720}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[16/9] w-full object-cover"
+              />
+              <figcaption className="px-4 py-2.5 text-[10px] uppercase tracking-[0.16em] text-white/40">Illustration générée</figcaption>
+            </figure>
             <div className="mt-8 grid gap-4 lg:grid-cols-2">
               <article className="relative overflow-hidden rounded-3xl border border-[#E0248F]/25 bg-[radial-gradient(circle_at_80%_0%,rgba(224,36,143,.22),transparent_40%),#120817] p-6">
                 <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#FF5FA8]">Studio</p>
                 <h3 className="mt-2 text-2xl font-semibold">Un plateau de création, prêt quand vous l’êtes.</h3>
                 <p className="mt-3 max-w-lg text-sm leading-7 text-white/60">Choisissez votre modèle, votre format et votre durée. Ajoutez vos fichiers de référence, vérifiez le nombre de crédits, puis laissez la création se faire.</p>
-                <div data-visuel-attendu="espace-studio" aria-hidden="true" className="mt-5 flex h-32 items-center justify-center rounded-2xl border border-dashed border-white/20 text-[10px] uppercase tracking-[0.16em] text-white/35">Emplacement du visuel Studio</div>
+                <figure className="mt-5 overflow-hidden rounded-2xl border border-white/10">
+                  <img
+                    src="/landing/visuels/creation-cuisine.webp"
+                    alt="Une créatrice filme un petit flacon posé sur le plan de travail de sa cuisine, à la lumière du jour."
+                    width={1280}
+                    height={720}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-40 w-full object-cover"
+                  />
+                  <figcaption className="bg-black/30 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white/40">Illustration générée</figcaption>
+                </figure>
               </article>
               <article className="relative overflow-hidden rounded-3xl border border-[#8B2BFF]/25 bg-[radial-gradient(circle_at_20%_0%,rgba(139,43,255,.22),transparent_40%),#0d0715] p-6">
                 <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#b879ff]">Grow</p>
                 <h3 className="mt-2 text-2xl font-semibold">Une vision calme et nette de votre activité.</h3>
                 <p className="mt-3 max-w-lg text-sm leading-7 text-white/60">Prospects, relances, trésorerie et priorités réunis dans un espace conçu pour décider sans bruit et agir au bon moment.</p>
-                <div aria-hidden="true" className="mt-5 flex h-32 items-end gap-2 rounded-2xl border border-white/10 bg-black/25 p-3">
-                  {[38, 62, 30, 74, 48, 82].map((hauteur, index) => (
-                    <span key={index} className="flex-1 rounded-t bg-gradient-to-t from-[#8B2BFF]/40 to-[#FF5FA8]/70" style={{ height: `${hauteur}%` }} />
-                  ))}
-                </div>
+                <figure className="mt-5 overflow-hidden rounded-2xl border border-white/10">
+                  <img
+                    src="/landing/visuels/grow-commercant.webp"
+                    alt="Un commerçant note ses chiffres dans un carnet, derrière le comptoir de sa boutique de quartier."
+                    width={1280}
+                    height={720}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-40 w-full object-cover"
+                  />
+                  <figcaption className="bg-black/30 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white/40">Illustration générée</figcaption>
+                </figure>
               </article>
             </div>
             <div className="mt-10"><PrimaryCta /></div>
