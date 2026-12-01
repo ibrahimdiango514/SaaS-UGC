@@ -1,6 +1,7 @@
 import { ArrowRight, Check, Clapperboard, Clock3, FileVideo, MessageSquareText, Radar, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BrandLockup } from '../components/Brand';
+import { CarteEspace, ESPACES, type EspacePresentation } from '../components/spaces/CartesEspaces';
 
 /**
  * Landing publique — structure de refonte.
@@ -35,6 +36,29 @@ const reassurance = [
   'Deux espaces séparés : création d’un côté, activité de l’autre.',
   'Aucun engagement n’est demandé pour essayer la création.',
 ];
+
+/**
+ * Bloc d'espace côté landing : identique à l'accueil après connexion, avec une
+ * entrée vers l'inscription (le visiteur n'a pas encore de compte).
+ */
+function LandingCarteEspace({ espace }: { espace: EspacePresentation }) {
+  return (
+    <CarteEspace
+      espace={{
+        ...espace,
+        entree: { to: '/inscription', label: espace.id === 'studio' ? 'Créer dans Studio' : 'Ouvrir Grow' },
+      }}
+      niveau={3}
+      className="bg-[#0d0715]"
+      image={espace.id === 'studio'
+        ? {
+          src: '/landing/visuels/creation-cuisine.webp',
+          alt: 'Une créatrice filme un petit flacon posé sur le plan de travail de sa cuisine, à la lumière du jour.',
+        }
+        : undefined}
+    />
+  );
+}
 
 function PrimaryCta({ compact = false }: { compact?: boolean }) {
   return (
@@ -137,41 +161,11 @@ export default function LandingPublic() {
               />
               <figcaption className="px-4 py-2.5 text-[10px] uppercase tracking-[0.16em] text-white/40">Illustration générée</figcaption>
             </figure>
-            <div className="mt-8 grid gap-4 lg:grid-cols-2">
-              <article className="relative overflow-hidden rounded-3xl border border-[#E0248F]/25 bg-[radial-gradient(circle_at_80%_0%,rgba(224,36,143,.22),transparent_40%),#120817] p-6">
-                <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#FF5FA8]">Studio</p>
-                <h3 className="mt-2 text-2xl font-semibold">Un plateau de création, prêt quand vous l’êtes.</h3>
-                <p className="mt-3 max-w-lg text-sm leading-7 text-white/60">Choisissez votre modèle, votre format et votre durée. Ajoutez vos fichiers de référence, vérifiez le nombre de crédits, puis laissez la création se faire.</p>
-                <figure className="mt-5 overflow-hidden rounded-2xl border border-white/10">
-                  <img
-                    src="/landing/visuels/creation-cuisine.webp"
-                    alt="Une créatrice filme un petit flacon posé sur le plan de travail de sa cuisine, à la lumière du jour."
-                    width={1280}
-                    height={720}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-40 w-full object-cover"
-                  />
-                  <figcaption className="bg-black/30 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white/40">Illustration générée</figcaption>
-                </figure>
-              </article>
-              <article className="relative overflow-hidden rounded-3xl border border-[#8B2BFF]/25 bg-[radial-gradient(circle_at_20%_0%,rgba(139,43,255,.22),transparent_40%),#0d0715] p-6">
-                <p className="text-xs font-semibold uppercase tracking-[.2em] text-[#b879ff]">Grow</p>
-                <h3 className="mt-2 text-2xl font-semibold">Une vision calme et nette de votre activité.</h3>
-                <p className="mt-3 max-w-lg text-sm leading-7 text-white/60">Prospects, relances, trésorerie et priorités réunis dans un espace conçu pour décider sans bruit et agir au bon moment.</p>
-                <figure className="mt-5 overflow-hidden rounded-2xl border border-white/10">
-                  <img
-                    src="/landing/visuels/grow-commercant.webp"
-                    alt="Un commerçant note ses chiffres dans un carnet, derrière le comptoir de sa boutique de quartier."
-                    width={1280}
-                    height={720}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-40 w-full object-cover"
-                  />
-                  <figcaption className="bg-black/30 px-3 py-2 text-[10px] uppercase tracking-[0.16em] text-white/40">Illustration générée</figcaption>
-                </figure>
-              </article>
+            {/* Deux espaces : un titre, une phrase, un visuel, un bouton. */}
+            <div data-testid="landing-espaces" className="mt-10 grid gap-4 lg:grid-cols-2 lg:gap-5">
+              {ESPACES.map((espace) => (
+                <LandingCarteEspace key={espace.id} espace={espace} />
+              ))}
             </div>
             <div className="mt-10"><PrimaryCta /></div>
           </div>

@@ -131,7 +131,7 @@ describe('Studio — l’espace de travail est là dès l’entrée', () => {
     expect(barre).toBeTruthy();
 
     // Le centre invite à créer, la barre propose de générer.
-    expect(within(centre).getByText(/Choisissez un modèle à gauche/)).toBeTruthy();
+    expect(within(centre).getByText(/Choisissez un modèle/)).toBeTruthy();
     expect(within(barre).getByTestId('monteur-generer').textContent).toContain('Générer');
     // Le format est proposé dans la colonne gauche.
     expect(within(colonne).getByText('Format')).toBeTruthy();
@@ -230,7 +230,7 @@ describe('Studio — l’espace de travail est là dès l’entrée', () => {
 
     // Aucun champ texte n'est transformé en prompt : la barre le dit clairement.
     expect(screen.queryByTestId('monteur-prompt')).toBeNull();
-    expect(screen.getByTestId('monteur-barre-basse').textContent).toContain('Ce modèle ne déclare pas de prompt');
+    expect(screen.getByTestId('monteur-barre-basse').textContent).toContain('Ce modèle n’attend pas de prompt');
     // La zone média, elle, est bien là.
     expect(screen.getByTestId('monteur-entree-media')).toBeTruthy();
   });

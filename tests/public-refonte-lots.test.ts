@@ -84,22 +84,47 @@ describe('inscription et connexion — un seul écran, très simple', () => {
   });
 });
 
-describe('accueil après connexion — deux espaces, pas de cartes', () => {
-  it('deux sections plein écran, sans conteneur en carte', () => {
-    expect(home).toContain('data-testid={`espace-${espace.id}`}');
+describe('accueil après connexion — deux espaces, pas de listes', () => {
+  const cartes = read('../src/components/spaces/CartesEspaces.tsx');
+
+  it('les deux blocs viennent d’une seule définition partagée avec la landing', () => {
+    // Une seule source : accueil et landing ne peuvent plus diverger.
+    expect(home).toContain("from '../components/spaces/CartesEspaces'");
+    expect(landing).toContain("from '../components/spaces/CartesEspaces'");
+    expect(cartes).toContain('data-testid={`espace-${espace.id}`}');
     expect(home).toContain('lg:grid-cols-2');
-    expect(home).toContain('lg:min-h-[calc(100dvh-11rem)]');
-    // Aucune carte arrondie générique autour de chaque espace.
-    expect(home).not.toMatch(/rounded-\[1\.8rem\]|rounded-3xl border p-5|Card/);
+    // Sur téléphone, les deux blocs s'empilent : une seule colonne avant `lg`.
+    expect(home).not.toContain('md:grid-cols-2');
+    // Aucune carte générique vide : chaque bloc porte son visuel et son entrée.
+    expect(cartes).toContain('<img');
+    expect(cartes).toContain('{espace.entree.label}');
   });
 
-  it('les compositions provisoires sont isolées et décoratives', () => {
-    expect(home).toContain("from '../components/spaces/CompositionsProvisoires'");
-    const compositions = read('../src/components/spaces/CompositionsProvisoires.tsx');
-    expect(compositions).toContain('aria-hidden="true"');
-    // Aucun texte porteur d'information dans les compositions.
-    expect(compositions).not.toMatch(/>[A-Za-zÀ-ÿ][^<{]{2,}</);
-    expect(compositions).not.toMatch(/<img\s|\.webp|\.avif|\.png/);
+  it('aucune liste de puces dans les blocs d’espace', () => {
+    for (const source of [home, cartes]) {
+      expect(source).not.toMatch(/<ul[\s>]/);
+      expect(source).not.toMatch(/<ol[\s>]/);
+    }
+    // Dans la landing, seuls le problème, la démonstration et la réassurance
+    // listent encore : les blocs d'espace, eux, n'ont aucune liste.
+    const blocsEspaces = landing.slice(landing.indexOf('landing-espaces'), landing.indexOf('Réassurance'));
+    expect(blocsEspaces).not.toMatch(/<ul[\s>]|<ol[\s>]/);
+    // La landing garde sa liste de réassurance (hors blocs d'espace), vérifiée ailleurs.
+    expect(landing).toContain('reassurance.map');
+  });
+
+  it('un titre, une phrase courte et un seul bouton par espace', () => {
+    const definition = cartes.slice(cartes.indexOf('export const ESPACES'));
+    // Un titre par espace (deux entrées), une phrase, une entrée.
+    expect(definition.match(/titre: '/g)?.length).toBe(2);
+    expect(definition.match(/phrase: '/g)?.length).toBe(2);
+    expect(definition.match(/entree: \{ to:/g)?.length).toBe(2);
+    // Les phrases tiennent en une ligne de lecture.
+    for (const phrase of definition.match(/phrase: '([^']+)'/g) ?? []) {
+      expect(phrase.length).toBeLessThan(100);
+    }
+    // Aucune description longue ni avertissement d'aide dans les blocs.
+    expect(definition).not.toMatch(/description:|fonctionnalité|liste des/);
   });
 
   it('aucun chiffre ni résultat inventé sur la page d’accueil', () => {

@@ -25,6 +25,13 @@ export const visualAssets: VisuelLanding[] = [
     dossier: 'hero',
   },
   {
+    id: 'espace-studio',
+    src: '/landing/visuels/espace-studio.webp',
+    alt: 'Téléphone sur un petit trépied face à une bague lumineuse, sur une table de tournage avec deux produits.',
+    mention: 'Illustration générée',
+    dossier: 'studio',
+  },
+  {
     id: 'creation-cuisine',
     src: '/landing/visuels/creation-cuisine.webp',
     alt: 'Une créatrice filme un petit flacon posé sur le plan de travail de sa cuisine, à la lumière du jour.',

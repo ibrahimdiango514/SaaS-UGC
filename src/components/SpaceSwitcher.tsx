@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Brain, Clapperboard, LayoutGrid, Sparkles } from 'lucide-react';
+import { Brain, Clapperboard, LayoutGrid } from 'lucide-react';
 import { cn } from './ui';
 
 /**
@@ -11,10 +11,16 @@ import { cn } from './ui';
  */
 export type SpaceScope = 'studio' | 'business' | 'agent' | 'admin' | 'hub';
 
+/**
+ * Les deux espaces de travail, et eux seuls.
+ *
+ * L'agent IA n'est pas un troisième espace de même rang : il vit dans Grow. Le
+ * sélecteur ne doit donc jamais l'afficher, ni en Studio, ni ailleurs.
+ */
 const SPACES = [
   {
     id: 'studio' as const,
-    to: '/app/studio/accueil',
+    to: '/app/studio',
     label: 'Studio',
     detail: 'Créer',
     icon: Clapperboard,
@@ -26,22 +32,12 @@ const SPACES = [
     detail: 'Piloter',
     icon: Brain,
   },
-  /*
-   * Espace Agent IA : troisième espace, pas une rubrique de Grow. Il a sa
-   * propre route et sa propre navigation, et reste relié à Grow pour lire les
-   * données et agir dessus.
-   */
-  {
-    id: 'agent' as const,
-    to: '/app/agent',
-    label: 'Agent IA',
-    detail: 'Converser et agir',
-    icon: Sparkles,
-  },
 ];
 
 export function SpaceSwitcher({ scope, compact = false }: { scope: SpaceScope; compact?: boolean }) {
-  const current = scope === 'business' || scope === 'agent' ? scope : 'studio';
+  // L'espace Agent IA reste servi par sa propre route, mais ce sélecteur ne le
+  // propose pas : il n'est pas une destination du Studio.
+  const current = scope === 'business' ? 'business' : 'studio';
 
   return (
     <div

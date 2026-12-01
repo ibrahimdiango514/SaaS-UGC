@@ -50,8 +50,18 @@ describe('vitrine SORAHNEX (B3)', () => {
     expect(document.getElementById('contenu')).toBeTruthy();
     expect(screen.getByText('Le vrai problème')).toBeTruthy();
     expect(screen.getByRole('heading', { name: /Votre énergie doit servir votre croissance/ })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /Un plateau de création/ })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /Une vision calme et nette/ })).toBeTruthy();
+    // Les deux espaces sont nommés une seule fois, sans titre qui se chevauche.
+    expect(screen.getAllByRole('heading', { name: 'Studio', level: 3 })).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { name: 'Grow', level: 3 })).toHaveLength(1);
+    // Chaque bloc d'espace porte son visuel et son entrée unique.
+    for (const id of ['studio', 'grow']) {
+      const carte = screen.getByTestId(`espace-${id}`);
+      expect(carte.querySelectorAll('h2, h3')).toHaveLength(1);
+      expect(carte.querySelectorAll('p')).toHaveLength(1);
+      expect(carte.querySelectorAll('a')).toHaveLength(1);
+      expect(carte.querySelector('img')).toBeTruthy();
+      expect(carte.querySelector('ul, ol')).toBeNull();
+    }
   });
 
   it('n’affiche aucune offre fictive (pas de Tarifs, formule, prix ni mois)', async () => {

@@ -294,7 +294,9 @@ describe('System prompt interne, routes et ressources de démonstration', () => 
     expect(app).toContain('path="studio" element={<MonteurCreation />}');
     expect(app).toContain('path="studio/generation" element={<GenerationStudio />}');
     expect(app).toContain('path="studio/classique" element={<VideoStudio />}');
-    expect(app).toContain('path="studio/montage" element={<VideoEditor />}');
+    // Le montage passe par la zone d'édition, qui réunit montage et scripts.
+    expect(app).toContain('path="studio/montage" element={<ZoneEdition />}');
+    expect(app).toContain('path="studio/scripts" element={<ZoneEdition />}');
     expect(app).toContain('path="studio/avance" element={<StudioLegacy />}');
     const css = read('src/index.css');
     for (const cls of ['studio-icon-link', 'studio-select', 'studio-range', 'studio-chip', 'studio-input', 'studio-number', 'studio-action']) {

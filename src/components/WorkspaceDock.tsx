@@ -24,8 +24,8 @@ const IDENTITY: Record<Exclude<DockScope, 'hub'>, {
     detail: 'Création & production UGC',
     icon: Clapperboard,
     home: '/app/studio',
-    overview: '/app/studio/accueil',
-    overviewLabel: 'Tableau de bord',
+    overview: '/app/projets',
+    overviewLabel: 'Projets',
   },
   business: {
     label: 'SORAHNEX Grow',

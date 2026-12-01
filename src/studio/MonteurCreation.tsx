@@ -387,7 +387,7 @@ export default function MonteurCreation() {
             <Sparkles size={12} /> Studio · création
           </p>
           <h1 className="mt-1 font-display text-xl font-semibold tracking-[-0.03em] text-white sm:text-2xl">
-            Choisissez une catégorie, un modèle, puis décrivez votre vidéo.
+            Créer une vidéo
           </h1>
         </div>
         <div className="flex items-center gap-2">
@@ -569,8 +569,8 @@ export default function MonteurCreation() {
                     </p>
                     <p className="max-w-sm text-[11px] leading-5 text-white/40">
                       {pretAGenerer
-                        ? 'Tous les champs obligatoires sont renseignés. Le coût en crédits est confirmé au moment de générer.'
-                        : 'Complétez le prompt et les entrées ci-dessous, puis lancez la génération depuis la barre du bas.'}
+                        ? 'Prêt : crédits confirmés au moment de générer.'
+                        : 'Complétez la barre du bas pour lancer.'}
                     </p>
                     {model.availability.status !== 'public' ? (
                       <p className="flex items-start gap-1.5 rounded-lg border border-[#FF8A3D]/25 bg-[#FF8A3D]/[0.08] px-2.5 py-1.5 text-left text-[10.5px] leading-4 text-[#FFD1B3]">
@@ -581,10 +581,7 @@ export default function MonteurCreation() {
                 ) : (
                   <>
                     <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/12 bg-white/[0.03] text-white/40"><Clapperboard size={22} /></span>
-                    <p className="text-[12.5px] font-semibold text-white">Choisissez un modèle à gauche</p>
-                    <p className="max-w-xs text-[11px] leading-5 text-white/40">
-                      Les catégories s’ouvrent sur place et leurs modèles apparaissent juste dessous. L’aperçu et vos fichiers prennent la place ici.
-                    </p>
+                    <p className="text-[12.5px] font-semibold text-white">Choisissez un modèle</p>
                   </>
                 )}
               </div>
@@ -710,7 +707,7 @@ export default function MonteurCreation() {
                 </>
               ) : (
                 <p className="flex min-h-11 items-center rounded-xl border border-dashed border-white/12 px-3 text-[12px] text-white/35">
-                  {model ? 'Ce modèle ne déclare pas de prompt : choisissez une entrée média ci-dessus.' : 'Choisissez un modèle pour commencer.'}
+                  {model ? 'Ce modèle n’attend pas de prompt.' : 'Choisissez un modèle.'}
                 </p>
               )}
             </div>
@@ -786,7 +783,7 @@ export default function MonteurCreation() {
       </div>
 
       <p className="mx-auto mt-4 flex max-w-[1700px] items-center justify-center gap-2 px-3 text-center text-[10px] text-white/25">
-        <ShieldCheck size={11} className="text-emerald-400" /> Catalogue public classé par usage · fichiers importés dans votre espace privé · aucun montant monétaire.
+        <ShieldCheck size={11} className="text-emerald-400" /> Fichiers importés dans votre espace privé.
       </p>
     </div>
   );

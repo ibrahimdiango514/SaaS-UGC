@@ -34,7 +34,7 @@ const UniversalStudio = lazy(() => import('./studio/UniversalStudio'));
 const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
 const MonteurCreation = lazy(() => import('./studio/MonteurCreation'));
 const FilesPage = lazy(() => import('./pages/Files'));
-const VideoEditor = lazy(() => import('./studio/VideoEditor'));
+const ZoneEdition = lazy(() => import('./studio/ZoneEdition'));
 const PreparedSpace = lazy(() => import('./studio/components/PreparedSpace').then(({ PreparedSpace: component }) => ({ default: component })));
 const StudioGenerations = lazy(() => import('./studio/StudioPages').then(({ StudioGenerations: component }) => ({ default: component })));
 const StudioLegacy = lazy(() => import('./studio/StudioPages').then(({ StudioLegacy: component }) => ({ default: component })));
@@ -86,7 +86,8 @@ export default function App() {
                       <Route path="business/modules/:moduleKey" element={<BusinessModuleWorkspace />} />
                       <Route path="business/abonnement" element={<BusinessGrowSubscription />} />
                       <Route path="studio/classique" element={<VideoStudio />} />
-                      <Route path="studio/montage" element={<VideoEditor />} />
+                      <Route path="studio/montage" element={<ZoneEdition />} />
+                      <Route path="studio/scripts" element={<ZoneEdition />} />
                       <Route path="studio/avance" element={<StudioLegacy />} />
                       <Route path="studio/generations" element={<StudioGenerations />} />
                       <Route path="studio/projects" element={<StudioProjects />} />

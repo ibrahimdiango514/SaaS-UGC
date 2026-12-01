@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  BookOpen, Bot, Boxes, Brain, Clapperboard, Coins, CreditCard, Film, FolderKanban,
-  HardDrive, History, LayoutDashboard, Menu, Scissors, Settings, Sparkles, Users, Wand2,
+  Boxes, Brain, Clapperboard, Coins, CreditCard, FileText, FolderKanban,
+  LayoutDashboard, Menu, Scissors, Settings, Users,
 } from 'lucide-react';
 import { GROWTH_OS_NAV } from '../business/os/modules';
 
@@ -40,171 +40,77 @@ export interface WorkspaceShortcut {
 /**
  * Navigation SORAHNEX Studio.
  *
- * Cinq groupes par intention, et non par technologie : piloter, créer,
- * préparer les contenus, retrouver ses fichiers, gérer son compte. Les
- * interfaces historiques (génération simplifiée, options avancées) restent
- * accessibles dans « Créer », étiquetées pour ce qu'elles sont.
+ * Périmètre volontairement réduit : créer une vidéo, éditer le montage,
+ * retrouver ses projets. L'agent IA n'y figure pas — il vit dans Grow.
+ *
+ * Trois groupes seulement, chacun avec des destinations réelles.
  */
 export const STUDIO_NAV_GROUPS: WorkspaceNavGroup[] = [
   {
-    id: 'pilotage',
-    label: 'Pilotage',
-    hint: 'Vue d’ensemble et assistant',
-    icon: LayoutDashboard,
-    defaultOpen: true,
-    items: [
-      {
-        to: '/app/studio/accueil',
-        label: 'Tableau de bord',
-        description: 'Projets, crédits et activité de création',
-        icon: LayoutDashboard,
-        keywords: ['accueil', 'dashboard', 'studio', 'credits', 'activite'],
-      },
-      {
-        to: '/app/ai',
-        label: 'Assistant SORAHNEX',
-        description: 'Conversations, pièces jointes et analyse',
-        icon: Bot,
-        keywords: ['ia', 'chat', 'assistant', 'conversation', 'analyse', 'gpt'],
-      },
-      {
-        to: '/app/historique',
-        label: 'Historique des générations',
-        description: 'Statuts, coûts et résultats de génération',
-        icon: History,
-        keywords: ['historique', 'generations', 'jobs', 'statut'],
-      },
-    ],
-  },
-  {
     id: 'creation',
     label: 'Créer',
-    hint: 'Génération et montage',
+    hint: 'Monteur de création',
     icon: Clapperboard,
     defaultOpen: true,
     items: [
       {
         to: '/app/studio',
         label: 'Créer une vidéo',
-        description: 'Génération UGC avec devis vérifié',
+        description: 'Catégories, modèles, fichiers et génération',
         icon: Clapperboard,
-        keywords: ['video', 'ugc', 'generer', 'creer'],
+        keywords: ['video', 'ugc', 'generer', 'creer', 'modele'],
       },
       {
+        to: '/app/projets',
+        label: 'Projets',
+        description: 'Vidéos produites et montages en cours',
+        icon: FolderKanban,
+        matchPrefix: true,
+        keywords: ['projet', 'video', 'montage', 'brouillon'],
+      },
+    ],
+  },
+  {
+    id: 'edition',
+    label: 'Édition',
+    hint: 'Montage manuel et scripts',
+    icon: Scissors,
+    items: [
+      {
         to: '/app/studio/montage',
-        label: 'Montage vidéo',
-        description: 'Assemblage, sous-titres et export',
+        label: 'Montage manuel',
+        description: 'Assembler, découper, sous-titrer et exporter',
         icon: Scissors,
         keywords: ['montage', 'editeur', 'sous-titres', 'export'],
       },
       {
-        to: '/app/studio/classique',
-        label: 'Génération simplifiée',
-        description: 'Interface de génération réduite à l’essentiel',
-        icon: Film,
-        keywords: ['classique', 'simple', 'video'],
-      },
-      {
-        to: '/app/studio/avance',
-        label: 'Options avancées',
-        description: 'Parcours historique et réglages experts',
-        icon: Wand2,
-        keywords: ['avance', 'legacy', 'options'],
-      },
-    ],
-  },
-  {
-    id: 'contenus',
-    label: 'Contenus',
-    hint: 'Scripts, prompts et avatars',
-    icon: BookOpen,
-    items: [
-      {
-        to: '/app/scripts',
-        label: 'Scripts IA',
-        description: 'Scripts, hooks et angles créatifs',
-        icon: Wand2,
-        keywords: ['script', 'hook', 'contenu', 'texte'],
-      },
-      {
-        to: '/app/prompts',
-        label: 'Prompts',
-        description: 'Bibliothèque de prompts réutilisables',
-        icon: BookOpen,
-        keywords: ['prompt', 'bibliotheque', 'idees'],
-      },
-      {
-        to: '/app/avatars',
-        label: 'Avatars IA',
-        description: 'Personnages et cohérence visuelle',
-        icon: Users,
-        keywords: ['avatar', 'personnage', 'visage', 'ia'],
-      },
-      {
-        to: '/app/presets',
-        label: 'Réglages vidéo',
-        description: 'Formats, durées et préférences de rendu',
-        icon: Sparkles,
-        keywords: ['reglages', 'formats', 'presets', 'rendu'],
-      },
-    ],
-  },
-  {
-    id: 'bibliotheque',
-    label: 'Bibliothèque',
-    hint: 'Projets, créations et médias',
-    icon: FolderKanban,
-    items: [
-      {
-        to: '/app/projets',
-        label: 'Projets',
-        description: 'Briefs, scripts et vidéos par projet',
-        icon: FolderKanban,
-        matchPrefix: true,
-        keywords: ['projet', 'brief', 'scenario'],
-      },
-      {
-        to: '/app/bibliotheque',
-        label: 'Créations enregistrées',
-        description: 'Vidéos et contenus prêts à réutiliser',
-        icon: Sparkles,
-        keywords: ['bibliotheque', 'creations', 'saved'],
-      },
-      {
-        to: '/app/fichiers',
-        label: 'Fichiers et médias',
-        description: 'Importer, prévisualiser, rattacher, supprimer',
-        icon: HardDrive,
-        keywords: ['fichiers', 'medias', 'upload', 'import', 'documents', 'images', 'videos'],
+        to: '/app/studio/scripts',
+        label: 'Scripts vidéo',
+        description: 'Écrire et reprendre les scripts des vidéos',
+        icon: FileText,
+        keywords: ['script', 'texte', 'hook', 'contenu'],
       },
     ],
   },
   {
     id: 'compte',
     label: 'Compte',
-    hint: 'Formule, crédits et préférences',
+    hint: 'Crédits et préférences',
     icon: Settings,
     items: [
       {
-        to: '/app/abonnement',
-        label: 'Abonnement Studio',
-        description: 'Formule et limites mensuelles',
-        icon: CreditCard,
-        keywords: ['abonnement', 'formule', 'plan'],
-      },
-      {
         to: '/app/credits',
         label: 'Crédits Studio',
-        description: 'Packs, solde et historique d’usage',
+        description: 'Solde et historique d’usage',
         icon: Coins,
-        keywords: ['credits', 'packs', 'solde', 'paiement'],
+        keywords: ['credits', 'solde', 'usage'],
       },
       {
         to: '/app/parametres',
         label: 'Paramètres',
         description: 'Compte, langue et préférences',
         icon: Settings,
-        keywords: ['parametres', 'compte', 'profil', 'reglages'],
+        keywords: ['parametres', 'compte', 'profil'],
       },
     ],
   },
@@ -267,7 +173,7 @@ export const BUSINESS_NAV_GROUPS: WorkspaceNavGroup[] = [
 export const STUDIO_SHORTCUTS: WorkspaceShortcut[] = [
   { to: '/app/studio', label: 'Créer', icon: Clapperboard },
   { to: '/app/projets', label: 'Projets', icon: FolderKanban },
-  { to: '/app/bibliotheque', label: 'Créations', icon: Sparkles },
+  { to: '/app/studio/montage', label: 'Montage', icon: Scissors },
 ];
 
 export const BUSINESS_SHORTCUTS: WorkspaceShortcut[] = [
@@ -295,7 +201,7 @@ export const STUDIO_MOBILE_NAV: MobileNavItem[] = [
   { to: '/app/studio/accueil', label: 'Accueil', icon: LayoutDashboard },
   { to: '/app/studio', label: 'Créer', icon: Clapperboard },
   { to: '/app/projets', label: 'Projets', icon: FolderKanban },
-  { to: '/app/ai', label: 'Assistant', icon: Bot },
+  { to: '/app/studio/montage', label: 'Montage', icon: Scissors },
   { to: '', label: 'Plus', icon: Menu, opensDrawer: true },
 ];
 

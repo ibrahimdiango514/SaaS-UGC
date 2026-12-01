@@ -5,6 +5,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 const login = read('../src/pages/Login.tsx');
 const signup = read('../src/pages/Signup.tsx');
 const chooser = read('../src/pages/Home.tsx');
+const cartes = read('../src/components/spaces/CartesEspaces.tsx');
 
 const publicSources = `${login}\n${signup}`.toLocaleLowerCase('fr');
 
@@ -23,8 +24,10 @@ describe('parcours public SORAHNEX', () => {
 
   it('présente exactement Studio et Grow sur le sélecteur', () => {
     expect(chooser).toContain('Choisissez votre espace');
-    expect(chooser).toContain("name: 'Studio'");
-    expect(chooser).toContain("name: 'Grow'");
-    expect(chooser).not.toContain("name: 'Agent");
+    // Les deux espaces viennent d'une définition partagée : un titre, une phrase.
+    expect(cartes).toContain("titre: 'Studio'");
+    expect(cartes).toContain("titre: 'Grow'");
+    expect(cartes).not.toContain("titre: 'Agent");
+    expect(chooser).toContain('<CarteEspace');
   });
 });

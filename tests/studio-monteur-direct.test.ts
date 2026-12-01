@@ -67,7 +67,7 @@ describe('Studio — un espace de travail, sans étape intermédiaire', () => {
     expect(monteur).not.toMatch(/renseignez les champs/i);
     expect(monteur).not.toMatch(/Renseignez les champs obligatoires dans la fiche/i);
     // Un écran sans modèle reste un espace de travail, avec une consigne claire.
-    expect(monteur).toContain('Choisissez un modèle à gauche');
+    expect(monteur).toContain('Choisissez un modèle');
   });
 });
 

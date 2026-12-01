@@ -14,15 +14,17 @@ import { visualAssets } from '../src/lib/landingAssets';
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const landing = read('../src/pages/LandingPublic.tsx');
 const assets = read('../src/lib/landingAssets.ts');
+const composant = read('../src/components/spaces/CartesEspaces.tsx');
 
 const ATTENDUS = [
   { fichier: 'creation-cuisine.webp', dossier: 'studio' },
   { fichier: 'grow-commercant.webp', dossier: 'grow' },
   { fichier: 'studio-telephone.webp', dossier: 'studio' },
   { fichier: 'equipe-tournage.webp', dossier: 'hero' },
+  { fichier: 'espace-studio.webp', dossier: 'studio' },
 ] as const;
 
-describe('LOT A — les quatre visuels existent en WebP léger', () => {
+describe('Visuels — fichiers WebP légers', () => {
   for (const { fichier } of ATTENDUS) {
     it(`${fichier} est un WebP sous 250 Ko`, () => {
       const chemin = new URL(`../public/landing/visuels/${fichier}`, import.meta.url);
@@ -35,7 +37,8 @@ describe('LOT A — les quatre visuels existent en WebP léger', () => {
     });
   }
 
-  it('le catalogue de visuels pointe vers ces quatre fichiers', () => {
+  it('le catalogue de visuels pointe vers ces fichiers', () => {
+    expect(assets).toContain('/landing/visuels/espace-studio.webp');
     expect(assets).toContain('/landing/visuels/creation-cuisine.webp');
     expect(assets).toContain('/landing/visuels/grow-commercant.webp');
     expect(assets).toContain('/landing/visuels/studio-telephone.webp');
@@ -47,8 +50,10 @@ describe('LOT A — les quatre visuels existent en WebP léger', () => {
   });
 
   it('chaque visuel utilisé a un alt descriptif et sa mention d’illustration', () => {
+    // Le hero est écrit directement dans la landing ; les blocs d'espace
+    // passent par le composant partagé, vérifié ci-dessous.
     const illustrations = landing.match(/<img[\s\S]*?\/>/g) ?? [];
-    expect(illustrations.length).toBe(4);
+    expect(illustrations.length).toBe(2);
     for (const image of illustrations) {
       const alt = /alt="([^"]+)"/.exec(image)?.[1] ?? '';
       expect(alt.length).toBeGreaterThan(40);
@@ -56,10 +61,16 @@ describe('LOT A — les quatre visuels existent en WebP léger', () => {
       expect(image).toContain('width={1280}');
       expect(image).toContain('decoding="async"');
     }
-    expect(landing.match(/Illustration générée/g)?.length).toBe(4);
+    expect(landing.match(/Illustration générée/g)?.length).toBe(2);
+    // Les blocs d'espace portent leur visuel et son alt descriptif.
+    const cartes = landing.slice(landing.indexOf('landing-espaces'));
+    expect(cartes).toContain('<LandingCarteEspace');
+    expect(composant).toContain('<img');
+    expect(composant).toMatch(/alt: '[^']{30,}'/);
     expect(landing).toContain('/landing/visuels/equipe-tournage.webp');
     expect(landing).toContain('/landing/visuels/creation-cuisine.webp');
-    expect(landing).toContain('/landing/visuels/grow-commercant.webp');
+    expect(composant).toContain('/landing/visuels/espace-studio.webp');
+    expect(composant).toContain('/landing/visuels/grow-commercant.webp');
     // Le visuel du téléphone illustre la démonstration, pas le hero.
     expect(landing).toContain('/landing/visuels/studio-telephone.webp');
   });
@@ -78,8 +89,8 @@ describe('LOT A — les quatre visuels existent en WebP léger', () => {
 });
 
 describe('catalogue de visuels — source unique et lisible', () => {
-  it('expose quatre visuels déclarés avec dossier, alt et mention', () => {
-    expect(visualAssets.length).toBe(4);
+  it('expose les visuels déclarés avec dossier, alt et mention', () => {
+    expect(visualAssets.length).toBe(5);
     for (const visuel of visualAssets) {
       expect(visuel.src.startsWith('/landing/visuels/')).toBe(true);
       expect(visuel.alt.length).toBeGreaterThan(40);
