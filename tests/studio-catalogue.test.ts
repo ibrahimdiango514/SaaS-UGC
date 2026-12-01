@@ -123,8 +123,11 @@ describe('fiche de chaque modèle — durée et champs obligatoires', () => {
     }
     expect(coherence.syntheticRequiredFields).toBe(0);
     expect(source).toContain('param.required');
-    expect(source).toContain('const requiredParams = model.params.filter((param) => param.required');
-    expect(source).toContain('const optionalParams = model.params.filter((param) => !param.required');
+    // Chaque champ obligatoire est rendu saisissable : la barre basse, puis
+    // « Autres paramètres » qui liste obligatoires et facultatifs.
+    expect(source).toContain('requiredParams.map((param) => (');
+    expect(source).toContain('const requiredParams = model ?');
+    expect(source).toContain('const optionalParams = model ?');
   });
 
   it('valide une fiche réelle avec tous ses champs obligatoires', () => {
