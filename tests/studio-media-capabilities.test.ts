@@ -83,18 +83,17 @@ describe('Navigation du Studio sans verrou trompeur', () => {
     expect(TOP_BAR).not.toContain('À venir');
   });
 
-  it('chaque catégorie pointe vers une route réelle', () => {
-    const routes = [...TOP_BAR.matchAll(/to: '([^']+)'/g)].map((m) => m[1]);
-    expect(routes.length).toBeGreaterThanOrEqual(6);
+  it('chaque entrée de la barre pointe vers une route réelle, dans le périmètre', () => {
+    const categorie = TOP_BAR.slice(TOP_BAR.indexOf('STUDIO_CATEGORIES'), TOP_BAR.indexOf('const SECONDARY'));
+    const routes = [...categorie.matchAll(/to: '([^']+)'/g)].map((m) => m[1]);
+    // Périmètre réduit : créer, projets, crédits. Aucun mode hérité.
+    expect(routes).toEqual(['/app/studio', '/app/projets', '/app/credits']);
     for (const route of routes) {
       expect(route.startsWith('/app/')).toBe(true);
     }
-    // Video→Video et Lip Sync ouvrent le Studio sur le bon mode.
-    expect(routes).toContain('/app/studio?mode=video-source');
-    expect(routes).toContain('/app/studio?mode=audio-source');
   });
 
-  it('le deep link `?mode=` ouvre réellement la capacité demandée', () => {
+  it('le deep link `?mode=` reste géré par l’ancien écran de génération', () => {
     expect(STUDIO).toContain("search.get('mode')");
     expect(STUDIO).toContain('CREATION_MODES.find((m) => m.id === search.get(\'mode\'))');
   });

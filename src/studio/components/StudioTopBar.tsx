@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Clapperboard, Coins, CreditCard, Film, History,
-  LayoutGrid, Mic2, Scissors, Sparkles, UserRound,
+  Clapperboard, Coins, CreditCard, Film,
+  LayoutGrid, Settings, UserRound,
 } from 'lucide-react';
 import { cn } from '../../components/ui';
 import { BrandSymbol } from '../../components/Brand';
@@ -26,22 +26,17 @@ interface Category {
  * verrouillée.
  */
 export const STUDIO_CATEGORIES: Category[] = [
-  { id: 'video', label: 'Vidéo', icon: Clapperboard, to: '/app/studio', available: true,
-    note: 'Texte → Vidéo et Image → Vidéo.' },
-  { id: 'video-to-video', label: 'Vidéo → Vidéo', icon: Film, to: '/app/studio?mode=video-source', available: true,
-    note: 'Montage, clips, effets, mise à l’échelle sur une vidéo importée.' },
-  { id: 'lip-sync', label: 'Lip Sync', icon: Mic2, to: '/app/studio?mode=audio-source', available: true,
-    note: 'Synchronisation labiale et avatars parlants à partir d’un audio importé.' },
-  { id: 'editor', label: 'Montage', icon: Scissors, to: '/app/studio/montage', available: true,
-    note: 'Timeline, pistes, scènes, sous-titres et export.' },
-  { id: 'creations', label: 'Mes créations', icon: Film, to: '/app/bibliotheque', available: true,
-    note: 'Fichiers réellement produits, conservés dans le stockage privé.' },
+  // Le périmètre du Studio : créer, éditer, retrouver ses projets.
+  { id: 'video', label: 'Créer', icon: Clapperboard, to: '/app/studio', available: true,
+    note: 'Monteur de création : catégories, modèles, fichiers, prompt.' },
+  { id: 'projects', label: 'Projets', icon: Film, to: '/app/projets', available: true,
+    note: 'Vidéos produites et montages en cours.' },
   { id: 'credits', label: 'Crédits', icon: Coins, to: '/app/credits', available: true,
     note: 'Packs, solde et historique du portefeuille Studio.' },
 ];
 
 const SECONDARY = [
-  { to: '/app/historique', label: 'Historique', icon: History },
+  { to: '/app/parametres', label: 'Paramètres', icon: Settings },
   { to: '/app/credits', label: 'Crédits', icon: CreditCard },
 ];
 
@@ -117,12 +112,6 @@ export function StudioTopBar() {
         </div>
       </div>
 
-      {/* Bandeau discret : le Studio est réel, aucune maquette. */}
-      <p className="flex items-center gap-1.5 truncate px-3 pb-1.5 text-[9px] uppercase tracking-[0.14em] text-gris-600 sm:px-4">
-        <Sparkles size={9} className="text-brand-400/50" />
-        Devis vérifié avant génération · espace isolé par compte
-        <span className="hidden sm:inline">· aucun résultat simulé</span>
-      </p>
     </header>
   );
 }

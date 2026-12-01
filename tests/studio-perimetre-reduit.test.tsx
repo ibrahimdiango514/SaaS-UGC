@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { STUDIO_MOBILE_NAV, STUDIO_NAV_GROUPS } from '../src/navigation/config';
 import ZoneEdition from '../src/studio/ZoneEdition';
+import { STUDIO_CATEGORIES } from '../src/studio/components/StudioTopBar';
 import { WorkspaceNav } from '../src/navigation/WorkspaceNav';
 
 /**
@@ -75,6 +76,20 @@ describe('Studio — périmètre réduit', () => {
     expect(nav).toContain('Édition');
     const groupes = STUDIO_NAV_GROUPS.find((groupe) => groupe.id === 'edition')!;
     expect(groupes.items.map((item) => item.label)).toEqual(['Montage manuel', 'Scripts vidéo']);
+  });
+
+  it('la barre horizontale du Studio reste dans le périmètre', () => {
+    // La barre du haut ne duplique plus l'édition (elle a ses propres onglets).
+    expect(STUDIO_CATEGORIES.map((categorie) => categorie.label)).toEqual(['Créer', 'Projets', 'Crédits']);
+    for (const categorie of STUDIO_CATEGORIES) {
+      expect(categorie.to).toBeTruthy();
+    }
+    // Aucune entrée de type assistant/agent : on juge les libellés et les
+    // destinations, pas le texte des infobulles (qui nomme « montage manuel »).
+    const libelles = STUDIO_CATEGORIES.map((categorie) => categorie.label).join(' ').toLowerCase();
+    const destinations = STUDIO_CATEGORIES.map((categorie) => categorie.to ?? '').join(' ');
+    expect(libelles).not.toMatch(/assistant|agent/);
+    expect(destinations).not.toMatch(/\/app\/(?:ai|agent)/);
   });
 
   it('la barre basse mobile du Studio ne mène plus à l’assistant', () => {
