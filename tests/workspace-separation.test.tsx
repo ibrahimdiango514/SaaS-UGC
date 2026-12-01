@@ -72,14 +72,14 @@ describe('séparation des deux espaces', () => {
 
   it('donne une identité distincte à chaque barre d’espace', () => {
     render(<MemoryRouter><WorkspaceDock scope="studio" currentPath="/app/studio" /></MemoryRouter>);
-    expect(screen.getByText('SORAHNEX Studio')).toBeTruthy();
-    // Détail court : la barre doit rester lisible sur une seule ligne.
-    expect(screen.getByText('Création')).toBeTruthy();
+    // Libellés courts : rien ne doit être tronqué par les sorties de la barre.
+    expect(screen.getByText('Studio')).toBeTruthy();
+    expect(screen.getByText('Création vidéo')).toBeTruthy();
     expect(screen.getByTestId('workspace-dock').getAttribute('data-scope')).toBe('studio');
     cleanup();
 
     render(<MemoryRouter><WorkspaceDock scope="business" currentPath="/app/business" /></MemoryRouter>);
-    expect(screen.getByText('SORAHNEX Grow')).toBeTruthy();
+    expect(screen.getByText('Grow')).toBeTruthy();
     expect(screen.getByText('Pilotage')).toBeTruthy();
     expect(screen.getByTestId('workspace-dock').getAttribute('data-scope')).toBe('business');
   });

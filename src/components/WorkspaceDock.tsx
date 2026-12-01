@@ -20,15 +20,15 @@ const IDENTITY: Record<Exclude<DockScope, 'hub'>, {
   overviewLabel: string;
 }> = {
   studio: {
-    label: 'SORAHNEX Studio',
-    detail: 'Création',
+    label: 'Studio',
+    detail: 'Création vidéo',
     icon: Clapperboard,
     home: '/app/studio',
     overview: '/app/projets',
     overviewLabel: 'Projets',
   },
   business: {
-    label: 'SORAHNEX Grow',
+    label: 'Grow',
     detail: 'Pilotage',
     icon: Brain,
     home: '/app/business',
