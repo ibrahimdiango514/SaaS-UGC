@@ -37,6 +37,7 @@ import {
 } from "../_shared/video-quote.ts";
 
 import { customerQuote } from "../_shared/customer-quote.ts";
+import { balanceGate as generationBalanceGate, GENERATION_BLOCKED_MESSAGE } from "../_shared/generation-guard.ts";
 
 type Json = Record<string, unknown>;
 const MUAPI_BASE = "https://api.muapi.ai";
@@ -734,11 +735,8 @@ async function persistProviderBalance(probe: ProviderBalance): Promise<void> {
  * Condition B du double contrôle : le solde fournisseur doit couvrir le coût.
  * Un solde illisible bloque l'appel payant (jamais d'optimisme par défaut).
  */
-function balanceGate(probe: ProviderBalance, costUsd: number): string | null {
-  if (probe.status !== "ok" || probe.balance_usd === null) return "PROVIDER_BALANCE_UNAVAILABLE";
-  if (costUsd > 0 && probe.balance_usd < costUsd) return "PROVIDER_BALANCE_INSUFFICIENT";
-  return null;
-}
+// Règle : solde inconnu, nul ou négatif → aucun appel fournisseur.
+const balanceGate = (probe: ProviderBalance, costUsd: number) => generationBalanceGate(probe, costUsd);
 
 function entriesOf(reply: MuapiReply): Json[] {
   const data = obj(reply.data);
@@ -951,8 +949,8 @@ function friendly(code: string, _detail: string): string {
     PROVIDER_SPEND_ALREADY_RESERVED: "La réservation du budget est déjà utilisée ou nécessite une vérification administrative.",
     PROVIDER_SPEND_PROVIDER_CAP_EXCEEDED: "Le plafond SORAHNEX de ce fournisseur est atteint. Aucun appel payant n’a été lancé.",
     PROVIDER_SPEND_PROVIDER_CAP_UNAVAILABLE: "Le plafond de ce fournisseur n’a pas pu être vérifié. Aucun appel payant n’a été lancé.",
-    PROVIDER_BALANCE_INSUFFICIENT: "Le solde fournisseur MuAPI est insuffisant pour cette génération. Aucun appel payant n’a été lancé : rechargez le compte MuAPI depuis l’espace administration.",
-    PROVIDER_BALANCE_UNAVAILABLE: "Impossible de vérifier le solde MuAPI. Aucun appel payant n’a été lancé. Réessayez ou vérifiez la clé et la connexion au fournisseur.",
+    PROVIDER_BALANCE_INSUFFICIENT: GENERATION_BLOCKED_MESSAGE,
+    PROVIDER_BALANCE_UNAVAILABLE: GENERATION_BLOCKED_MESSAGE,
   };
   return map[code] ?? "La génération a échoué. Les crédits réservés ont été restitués.";
 }
