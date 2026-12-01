@@ -64,9 +64,10 @@ function availabilityLabel(model: CatalogueModel): string {
 
 /** Le prompt est un champ texte de la fiche, jamais un champ média. */
 function promptParamDe(model: CatalogueModel): CatalogueParam | null {
-  const prompt = model.params.find((param) => /^prompt$|^text$|^texte$|^description$/i.test(param.key));
-  if (prompt) return prompt;
-  return model.params.find((param) => param.type === 'text' && param.required) ?? null;
+  // Un vrai champ de description, reconnu par sa clé : « audio_url » ou
+  // « video_url » ne deviennent jamais le prompt de la barre basse.
+  return model.params.find((param) => /^(prompt|text|texte|description|script|instruction|instructions)$/i.test(param.key) && param.type === 'text')
+    ?? null;
 }
 
 /** Paramètres « essentiels » de la barre basse : format, résolution, mode. */
@@ -88,10 +89,13 @@ function FieldInput({ param, value, error, onChange }: {
   const fileKind = inputFileKind(param);
   if (fileKind) {
     const multiple = param.type === 'array';
+    // Un champ média est un FICHIER : son nom catalogue (« Audio URL ») ne
+    // décrit pas ce qu'on demande. Le libellé visible parle du fichier.
+    const libelleFichier = { image: 'Image', video: 'Vidéo', audio: 'Audio' }[fileKind];
     const stored = Array.isArray(value) ? value.map(String) : value ? String(value) : multiple ? [] : '';
     return (
       <FileField
-        param={param}
+        param={{ ...param, label: `${libelleFichier} — fichier importé` }}
         value={stored}
         error={error}
         multiple={multiple}
@@ -314,9 +318,11 @@ export default function MonteurCreation() {
     const base = initialValues(model);
     const ratio = parametreEssentielDe(model, /aspect|ratio|format/i);
     const options = (ratio?.options ?? []).map(String);
-    const retenu = options.find((option) => option === format) ?? options[0];
+    // On garde le format déjà choisi s'il existe dans la fiche ; sinon le
+    // premier ratio déclaré, sinon le portrait par défaut de la plateforme.
+    const retenu = options.find((option) => option === format) ?? options[0] ?? format;
     if (ratio && retenu) base[ratio.key] = retenu;
-    if (retenu) setFormat(retenu);
+    setFormat(retenu);
     setValues(base);
     setSubmitted(false);
     setPlusDeParams(false);
@@ -364,13 +370,15 @@ export default function MonteurCreation() {
 
   const generer = () => {
     setSubmitted(true);
+    // Sur téléphone, le tiroir des catégories ne doit pas cacher le résultat.
+    setColonneOuverte(false);
     centreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const nomParam = (key: string) => model?.params.find((param) => param.key === key)?.label ?? key;
 
   return (
-    <div data-testid="monteur-creation" className="min-h-[calc(100dvh-4rem)] bg-[#050106] pb-40 text-[#F7F2FA] lg:pb-32">
+    <div data-testid="monteur-creation" className="min-h-[calc(100dvh-4rem)] bg-[#050106] pb-72 text-[#F7F2FA] lg:pb-32">
       <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_15%_-10%,rgba(240,56,158,.20),transparent_60%),radial-gradient(ellipse_at_90%_0%,rgba(139,43,255,.16),transparent_58%)]" />
 
       <header className="mx-auto flex max-w-[1700px] flex-wrap items-center justify-between gap-3 px-3 pt-4 sm:px-5 lg:px-6">
@@ -388,8 +396,10 @@ export default function MonteurCreation() {
           </p>
           <button
             type="button"
+            data-testid="monteur-basculer-categories"
             onClick={() => setColonneOuverte((ouvert) => !ouvert)}
             aria-expanded={colonneOuverte}
+            aria-label={colonneOuverte ? 'Fermer la liste des catégories' : 'Choisir une catégorie et un modèle'}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/12 px-3 text-[12px] text-white/75 transition hover:border-white/25 hover:text-white lg:hidden"
           >
             <SlidersHorizontal size={13} /> Catégories
@@ -404,8 +414,19 @@ export default function MonteurCreation() {
         {/* Colonne gauche : catégories, modèles dessous, format. */}
         <aside
           data-testid="monteur-selecteur"
-          className={`${colonneOuverte ? 'block' : 'hidden'} min-w-0 lg:block lg:sticky lg:top-4 lg:max-h-[calc(100dvh-9rem)] lg:self-start lg:overflow-y-auto`}
+          className={`${colonneOuverte ? 'pb-4' : 'hidden'} min-w-0 lg:block lg:sticky lg:top-4 lg:max-h-[calc(100dvh-9rem)] lg:self-start lg:overflow-y-auto`}
         >
+          {/* Sur téléphone, la colonne remplace l'aperçu : un retour explicite. */}
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 lg:hidden">
+            <p className="text-[10.5px] text-white/45">Catégories et modèles</p>
+            <button
+              type="button"
+              onClick={() => setColonneOuverte(false)}
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#F0389E]/40 px-2 text-[11px] text-white/80"
+            >
+              <ArrowLeft size={11} /> Aperçu
+            </button>
+          </div>
           <div className="rounded-2xl border border-white/[0.09] bg-[#0A0512]/80 p-2.5">
             <label htmlFor="monteur-recherche" className="relative block">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
@@ -670,7 +691,7 @@ export default function MonteurCreation() {
       </div>
 
       {/* Barre basse : prompt, paramètres essentiels, crédits, Générer. */}
-      <div data-testid="monteur-barre-basse" className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#070310]/95 backdrop-blur">
+      <div data-testid="monteur-barre-basse" className="fixed inset-x-0 bottom-[4.5rem] z-20 border-t border-white/10 bg-[#070310]/95 backdrop-blur lg:bottom-0 lg:z-30">
         <div className="mx-auto max-w-[1700px] px-3 py-2 sm:px-5 lg:px-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1">

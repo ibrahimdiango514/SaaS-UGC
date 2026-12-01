@@ -46,6 +46,14 @@ describe('Studio — un espace de travail, sans étape intermédiaire', () => {
     expect(rendu).toContain('data-testid="monteur-generer"');
   });
 
+  it('la barre basse reste au-dessus de la navigation mobile', () => {
+    // La barre de navigation mobile occupe le bas : la barre du Studio se place
+    // juste au-dessus, sinon « Générer » serait inaccessible sur téléphone.
+    expect(monteur).toContain('bottom-[4.5rem]');
+    expect(monteur).toContain('lg:bottom-0');
+    expect(monteur).toContain('pb-72');
+  });
+
   it('la barre basse porte le prompt, les paramètres essentiels et Générer', () => {
     const barre = rendu.slice(rendu.indexOf('data-testid="monteur-barre-basse"'));
     expect(barre).toContain('data-testid="monteur-prompt"');

@@ -88,7 +88,7 @@ export default function LandingPublic() {
                   decoding="async"
                   className="aspect-[4/5] w-full object-cover sm:aspect-[16/11]"
                 />
-                <figcaption className="border-t border-white/10 bg-black/35 px-4 py-2.5 text-[10px] uppercase tracking-[0.16em] text-white/40">Illustration générée</figcaption>
+                <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-4 pb-2.5 pt-8 text-[10px] uppercase tracking-[0.16em] text-white/70">Illustration générée</figcaption>
               </div>
             </figure>
           </div>

@@ -52,6 +52,22 @@ const catalogue: CatalogueFile = {
       ],
       outputs: ['video'],
     },
+    {
+      id: 'modele-video-seul',
+      name: 'Modele Video Seul',
+      description: 'Anime une vidéo déjà tournée, sans texte à écrire.',
+      category: 'Video',
+      group: null, domain: null, family: null,
+      categories: [CATEGORIE_VIDEO],
+      availability: { status: 'public', reason: '' },
+      duration: null,
+      required: ['video_url'],
+      params: [
+        { key: 'video_url', label: 'Video URL', type: 'text', required: true },
+        { key: 'aspect_ratio', label: 'Aspect Ratio', type: 'enum', required: false, options: ['16:9', '9:16'] },
+      ],
+      outputs: ['video'],
+    },
   ],
 };
 
@@ -185,6 +201,51 @@ describe('Studio — l’espace de travail est là dès l’entrée', () => {
     // Le fichier est bien pris en compte par la configuration.
     await waitFor(() => expect(zone.textContent).toContain('tournage.mp4'));
     expect(screen.getByTestId('monteur-video-reference').textContent).toContain('1 fichier(s)');
+  });
+
+  it('le format suit les ratios du modèle et le libellé du champ média parle du fichier', async () => {
+    await monter();
+    await ouvrirModele('Modele Video Reference');
+    await waitFor(() => expect(screen.getByTestId('monteur-entree-media')).toBeTruthy());
+
+    // Le format actif est toujours un ratio réellement déclaré par la fiche.
+    const colonne = screen.getByTestId('monteur-selecteur');
+    const ratios = ['16:9', '9:16'];
+    const actifs = ratios.filter((ratio) => within(colonne).getByRole('button', { name: ratio }).getAttribute('aria-pressed') === 'true');
+    expect(actifs).toHaveLength(1);
+    // Et il se change d’un clic, sans quitter l’écran.
+    fireEvent.click(within(colonne).getByRole('button', { name: '16:9' }));
+    expect(within(colonne).getByRole('button', { name: '16:9' }).getAttribute('aria-pressed')).toBe('true');
+
+    // Un champ média s'annonce comme un fichier, pas comme une « URL ».
+    const zone = screen.getByTestId('monteur-entree-media');
+    expect(zone.textContent).toContain('Vidéo — fichier importé');
+    expect(zone.textContent).not.toMatch(/Video URL/);
+  });
+
+  it('un modèle sans champ de description n’affiche pas de faux prompt', async () => {
+    await monter();
+    await ouvrirModele('Modele Video Seul');
+    await waitFor(() => expect(screen.getByTestId('monteur-apercu').textContent).toContain('Modele Video Seul'));
+
+    // Aucun champ texte n'est transformé en prompt : la barre le dit clairement.
+    expect(screen.queryByTestId('monteur-prompt')).toBeNull();
+    expect(screen.getByTestId('monteur-barre-basse').textContent).toContain('Ce modèle ne déclare pas de prompt');
+    // La zone média, elle, est bien là.
+    expect(screen.getByTestId('monteur-entree-media')).toBeTruthy();
+  });
+
+  it('sur téléphone, le tiroir des catégories s’ouvre et se referme sur l’aperçu', async () => {
+    await monter();
+    // La colonne est un tiroir fermé par défaut sur petit écran.
+    const bascule = screen.getByTestId('monteur-basculer-categories');
+    expect(bascule.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(bascule);
+    expect(screen.getByTestId('monteur-basculer-categories').getAttribute('aria-expanded')).toBe('true');
+    // Un retour explicite ramène à l’aperçu.
+    fireEvent.click(screen.getByRole('button', { name: /Aperçu/ }));
+    expect(screen.getByTestId('monteur-basculer-categories').getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByTestId('monteur-apercu')).toBeTruthy();
   });
 
   it('générer sans configuration affiche les manques, jamais un écran vide', async () => {
