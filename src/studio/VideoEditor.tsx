@@ -748,7 +748,7 @@ export default function VideoEditor() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-white">AI Video Editor</h1>
+            <h1 className="text-xl font-semibold text-white">Montage manuel</h1>
             {project.demo && (
               <span className="rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-2 py-1 text-[10px] font-semibold text-amber-200">
                 Projet de démonstration · sans média réel
@@ -765,9 +765,7 @@ export default function VideoEditor() {
               </span>
             )}
           </div>
-          <p className="mt-1 text-[11px] text-gris-400">
-            Montage multi-pistes, assistant UGC local, sous-titres & voix off, sauvegarde sans perte et rendu navigateur réel.
-          </p>
+
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -816,7 +814,7 @@ export default function VideoEditor() {
       <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Vues mobile de l’éditeur">
         {([
           { id: 'timeline', label: 'Timeline', icon: Scissors },
-          { id: 'assist', label: 'Assistant', icon: Sparkles },
+          { id: 'assist', label: 'Suggestions', icon: Sparkles },
           { id: 'voice', label: 'Voix & Titres', icon: Mic },
           { id: 'media', label: `Médias (${projectVideosCount})`, icon: FolderOpen },
           { id: 'export', label: 'Export', icon: Film },
@@ -962,7 +960,7 @@ export default function VideoEditor() {
           {/* Desktop Workspace Tabs */}
           <div className="hidden flex-wrap gap-1.5 rounded-xl border border-white/[0.08] bg-[#080410] p-1.5 lg:flex" role="tablist" aria-label="Modules de montage intelligent">
             {([
-              { id: 'assist', label: 'Assistant intelligent', icon: Sparkles },
+              { id: 'assist', label: 'Suggestions de montage', icon: Sparkles },
               { id: 'voice', label: 'Sous-titres & Voix off', icon: Subtitles },
               { id: 'media', label: `Médias du projet (${mediaItems.length})`, icon: FolderOpen },
               { id: 'export', label: 'Export & Rendu réel', icon: Film },

@@ -21,7 +21,7 @@ const IDENTITY: Record<Exclude<DockScope, 'hub'>, {
 }> = {
   studio: {
     label: 'SORAHNEX Studio',
-    detail: 'Création & production UGC',
+    detail: 'Création',
     icon: Clapperboard,
     home: '/app/studio',
     overview: '/app/projets',
@@ -29,7 +29,7 @@ const IDENTITY: Record<Exclude<DockScope, 'hub'>, {
   },
   business: {
     label: 'SORAHNEX Grow',
-    detail: 'Pilotage, revenus & opérations',
+    detail: 'Pilotage',
     icon: Brain,
     home: '/app/business',
     overview: '/app/business',
