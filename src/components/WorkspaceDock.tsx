@@ -21,7 +21,7 @@ const IDENTITY: Record<Exclude<DockScope, 'hub'>, {
 }> = {
   studio: {
     label: 'Studio',
-    detail: 'Création vidéo',
+    detail: 'Vidéos',
     icon: Clapperboard,
     home: '/app/studio',
     overview: '/app/projets',

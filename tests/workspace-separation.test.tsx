@@ -74,7 +74,7 @@ describe('séparation des deux espaces', () => {
     render(<MemoryRouter><WorkspaceDock scope="studio" currentPath="/app/studio" /></MemoryRouter>);
     // Libellés courts : rien ne doit être tronqué par les sorties de la barre.
     expect(screen.getByText('Studio')).toBeTruthy();
-    expect(screen.getByText('Création vidéo')).toBeTruthy();
+    expect(screen.getByText('Vidéos')).toBeTruthy();
     expect(screen.getByTestId('workspace-dock').getAttribute('data-scope')).toBe('studio');
     cleanup();
 
