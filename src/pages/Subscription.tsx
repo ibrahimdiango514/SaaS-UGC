@@ -1,149 +1,389 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+/**
+ * /app/abonnement — recharges de crédits Studio, sans abonnement mensuel.
+ *
+ * Décisions du propriétaire (2026-12-03) :
+ *  - AUCUNE formule mensuelle : les lignes de `saas_ugc.ugc_plans` restent en
+ *    base mais ne sont plus affichées ni proposées à l'achat ;
+ *  - paiement à l'usage : des packs et un levier libre ;
+ *  - levier à remise DÉGRESSIVE PAR TRANCHE, calculé exclusivement par le
+ *    serveur (`studio_recharge_quote`) ;
+ *  - recharges reliées au checkout SaaSPay de SORAHNEX : le bouton crée une
+ *    commande dans `saas_ugc.ugc_recharge_orders` puis ouvre le paiement. Sans
+ *    configuration SaaSPay réelle, le bouton reste désactivé et l'écran dit que
+ *    le paiement n'est pas encore activé ; aucun paiement n'est simulé ;
+ *  - la marge par palier est réservée à l'administration : elle n'apparaît pas
+ *    ici.
+ */
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Coins, CreditCard, Gift, Receipt, Sparkles } from 'lucide-react';
-import { PageHeader, Card, CardHeader, Button, Input, Select, Badge, Banner, LoadingState, ErrorState, EmptyState, ProgressBar, StatCard } from '../components/ui';
-import { useToast } from '../context/ToastContext';
+import { AlertCircle, Coins, CreditCard, Gift, History, Receipt, ShieldAlert, ShieldCheck } from 'lucide-react';
+import {
+  Badge, Banner, Button, Card, CardHeader, EmptyState, ErrorState, Input, LoadingState, PageHeader, StatCard,
+} from '../components/ui';
+import PaymentDialog from '../components/PaymentDialog';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
-import { formatDate, formatMoney, statusLabel, ledgerOperationLabel } from '../lib/format';
-import { createRecharge, getSubscription, listLedger, listPlans, listRecharges, redeemPromo, requestPlanChange } from '../lib/api';
-import type { LedgerEntry, Plan, RechargeOrder, Subscription as Sub } from '../lib/types';
+import { formatDate, formatMoney, ledgerOperationLabel, statusLabel } from '../lib/format';
+import { listLedger, listRecharges, redeemPromo, rpc } from '../lib/api';
+import { getPaymentOptions, type PaymentItem } from '../lib/payments';
+import { normalizeRechargeLadder, type RechargeLadder } from '../lib/studioRecharge';
+import type { LedgerEntry, RechargeOrder } from '../lib/types';
+
+interface StudioPack {
+  pack_key: string;
+  label: string;
+  price_xof: number;
+  credits: number;
+  recommended?: boolean;
+}
+
+interface CreditGrid {
+  credit_value_xof?: number | string | null;
+  packs?: StudioPack[] | null;
+  degressive_recharge?: unknown;
+  target_margin_percent?: number | string | null;
+}
+
+/** Devis renvoyé par `public.studio_recharge_quote` : crédits et prix serveur. */
+interface RechargeQuote {
+  amount_xof: number;
+  credits: number;
+  price_xof: number;
+  currency: string;
+}
+
+const XOF = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
+function formatXof(value: number): string {
+  return `${XOF.format(Math.round(value))} FCFA`;
+}
+
+/** Délai avant d'interroger le serveur pendant un déplacement du levier. */
+const QUOTE_DEBOUNCE_MS = 120;
 
 export default function Subscription() {
   const toast = useToast();
-  const { user, quota, refreshQuota } = useAuth();
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [sub, setSub] = useState<Sub | null>(null);
+  const { quota } = useAuth();
+  const [packs, setPacks] = useState<StudioPack[]>([]);
+  const [ladder, setLadder] = useState<RechargeLadder | null>(null);
   const [orders, setOrders] = useState<RechargeOrder[]>([]);
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
+  /** Vrai seulement si le serveur annonce le paiement SaaSPay disponible. */
+  const [online, setOnline] = useState(false);
+  const [amount, setAmount] = useState<number | null>(null);
+  const [quote, setQuote] = useState<RechargeQuote | null>(null);
+  const [quoteError, setQuoteError] = useState('');
+  const [quoteBusy, setQuoteBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [amount, setAmount] = useState(500000);
-  const [country, setCountry] = useState('ML');
-  const [promo, setPromo] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [promo, setPromo] = useState('');
+  const [checkout, setCheckout] = useState<{ item: PaymentItem; title: string } | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true); setError('');
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError('');
     try {
-      const [p, o, l, s] = await Promise.all([listPlans(), listRecharges(), listLedger(20), user ? getSubscription(user.id) : Promise.resolve(null)]);
-      setPlans(p); setOrders(o); setLedger(l); setSub(s);
-    } catch (err) { setError(asAppError(err).message); }
-    finally { setLoading(false); }
-  }, [user]);
+      const [rawGrid, rechages, mouvements, options] = await Promise.all([
+        rpc<Partial<CreditGrid>>('studio_credit_grid'),
+        listRecharges().catch(() => [] as RechargeOrder[]),
+        listLedger(20).catch(() => [] as LedgerEntry[]),
+        // Service de paiement absent ou désactivé : aucun achat n'est proposé.
+        getPaymentOptions('studio').catch(() => null),
+      ]);
+      const next = (rawGrid ?? {}) as CreditGrid;
+      const nextPacks = Array.isArray(next.packs)
+        ? next.packs.filter((pack) => pack && Number(pack.price_xof) > 0 && Number(pack.credits) > 0)
+        : [];
+      setPacks(nextPacks);
+      setLadder(normalizeRechargeLadder(next.degressive_recharge));
+      setOnline(options?.available === true);
+      setOrders(Array.isArray(rechages) ? rechages : []);
+      setLedger(Array.isArray(mouvements) ? mouvements : []);
+    } catch (err) {
+      if (!silent) setError(asAppError(err).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => { void load(); }, [load]);
 
-  const onRequestPlan = async (key: string) => {
-    setBusy(key);
-    try { await requestPlanChange(key); toast.success('Demande transmise à l’administration.'); await load(); }
-    catch (err) { toast.error(asAppError(err).message); }
-    finally { setBusy(null); }
-  };
+  useEffect(() => {
+    if (!ladder) { setQuote(null); return undefined; }
+    if (amount === null) { setAmount(ladder.min_xof); return undefined; }
+  }, [ladder, amount]);
 
-  const onRecharge = async (e: FormEvent) => {
-    e.preventDefault(); setBusy('recharge');
+  // Devis serveur, relancé à chaque déplacement du levier (délai court).
+  useEffect(() => {
+    if (!ladder || amount === null) { setQuote(null); return undefined; }
+    let cancelled = false;
+    setQuoteBusy(true);
+    const timer = window.setTimeout(() => {
+      rpc<RechargeQuote>('studio_recharge_quote', { p_amount_xof: amount })
+        .then((result) => {
+          if (cancelled) return;
+          setQuote(result && Number(result.credits) > 0 ? result : null);
+          setQuoteError('');
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return;
+          setQuote(null);
+          setQuoteError(asAppError(err).message);
+        })
+        .finally(() => { if (!cancelled) setQuoteBusy(false); });
+    }, QUOTE_DEBOUNCE_MS);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [ladder, amount]);
+
+  const creditsAvailable = quota?.credits ?? 0;
+  const leverAmount = amount ?? ladder?.min_xof ?? 0;
+  const canQuote = ladder !== null && quote !== null;
+
+  /** Sans configuration SaaSPay réelle : aucun achat, aucune simulation. */
+  const buyDisabled = !online;
+  /** Le levier n'est achetable qu'avec le devis du serveur (crédits et prix). */
+  const leverDisabled = !online || !canQuote;
+  const buyHint = !online
+    ? 'Paiement SaaSPay non configuré : aucun achat ne peut être lancé.'
+    : !canQuote ? 'Devis serveur en cours…' : undefined;
+
+  const onPromo = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy('promo');
     try {
-      await createRecharge(Math.round(amount), country);
-      toast.success('Commande de recharge créée. Un administrateur doit la confirmer après réception du paiement.');
-      await load(); await refreshQuota();
+      await redeemPromo(promo.trim());
+      toast.success('Code promotionnel appliqué, crédits crédités.');
+      setPromo('');
+      await load(true);
     } catch (err) { toast.error(asAppError(err).message); }
     finally { setBusy(null); }
   };
 
-  const onPromo = async (e: FormEvent) => {
-    e.preventDefault(); setBusy('promo');
-    try { await redeemPromo(promo.trim()); toast.success('Code promotionnel appliqué, crédits crédités.'); setPromo(''); await load(); await refreshQuota(); }
-    catch (err) { toast.error(asAppError(err).message); }
-    finally { setBusy(null); }
+  const buyPack = (pack: StudioPack) => {
+    if (buyDisabled) return;
+    setCheckout({ item: { kind: 'pack', pack_key: pack.pack_key }, title: `Acheter « ${pack.label} »` });
   };
+
+  const buyRecharge = () => {
+    if (leverDisabled || !quote) return;
+    setCheckout({
+      item: { kind: 'custom', amount_xof: quote.amount_xof },
+      title: `Recharge de ${quote.credits} crédits`,
+    });
+  };
+
+  const tiers = useMemo(() => ladder?.tiers ?? [], [ladder]);
+
+  if (loading) return <LoadingState label="Chargement des recharges…" />;
+  if (error) return <ErrorState message={error} onRetry={() => void load()} />;
 
   return (
     <>
-      <PageHeader eyebrow="Compte" title="Abonnement & crédits" description="Formule, quotas mensuels, recharge et historique financier."
-        actions={<Button variant="ghost" size="sm" onClick={() => void load()}>Actualiser</Button>} />
+      <PageHeader
+        eyebrow="Compte"
+        title="Recharges & crédits"
+        description="Paiement à l’usage, sans abonnement : achetez des crédits quand vous en avez besoin."
+        actions={<Button variant="ghost" size="sm" onClick={() => void load()}>Actualiser</Button>}
+      />
 
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Formule" value={quota?.plan?.display_name ?? '—'} icon={<Sparkles size={19} />} hint={sub ? `Statut : ${statusLabel(sub.status)}` : undefined} />
-        <StatCard label="Crédits disponibles" value={quota?.credits ?? 0} icon={<Coins size={19} />} hint="Solde du portefeuille" tone="amber" />
-        <StatCard label="Vidéos ce mois" value={`${quota?.usage?.video ?? 0} / ${quota?.plan?.max_videos_per_month ?? 0}`} icon={<CreditCard size={19} />} hint={`Période ${quota?.period ?? '—'}`} tone="cyan" />
-        <StatCard label="Projets utilisés" value={`${quota?.projects ?? 0} / ${quota?.plan?.max_projects ?? 0}`} icon={<Receipt size={19} />} hint="Projets non archivés" tone="emerald" />
+      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard label="Crédits disponibles" value={creditsAvailable} icon={<Coins size={19} />}
+          hint="Solde du portefeuille Studio" tone="amber" />
+        <StatCard label="Paiement" value={online ? 'Activé' : 'Non activé'} icon={online ? <ShieldCheck size={19} /> : <ShieldAlert size={19} />}
+          hint={online ? 'SaaSPay SORAHNEX' : 'Aucun encaissement possible'} tone={online ? 'emerald' : 'amber'} />
+        <StatCard label="Recharges" value={orders.length} icon={<Receipt size={19} />} hint="Commandes de crédits" tone="cyan" />
       </div>
 
-      {error && <ErrorState message={error} onRetry={() => void load()} />}
-
-      <div className="mb-5"><Banner tone="info" title="Facturation assistée par l’administration">Les formules payantes font l’objet d’une demande validée par un administrateur. Les recharges créent une commande en attente : les crédits ne sont crédités qu’après confirmation manuelle du paiement. Aucun paiement n’est simulé.</Banner></div>
-
-      {loading ? <LoadingState label="Chargement de l’abonnement…" /> : (
-        <>
-          <h2 className="mb-3 text-lg font-semibold text-white">Formules disponibles</h2>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {plans.map((p) => {
-              const current = p.plan_key === quota?.plan?.plan_key;
-              return (
-                <Card key={p.plan_key} className={`flex flex-col p-5 ${current ? 'border-brand-400/50 ring-1 ring-brand-400/20' : ''}`}>
-                  <div className="flex items-start justify-between gap-2"><h3 className="text-base font-bold text-white">{p.display_name}</h3>{current && <Badge tone="success">Actuelle</Badge>}</div>
-                  <p className="mt-1 text-xs text-gris-500">{p.tagline}</p>
-                  <p className="mt-4 text-xl font-bold text-white">{formatMoney(p.monthly_price_minor, p.currency)}<span className="text-xs font-normal text-gris-500"> / mois</span></p>
-                  <ul className="mt-4 flex-1 space-y-2">{p.features.map((f) => <li key={f} className="flex items-start gap-2 text-xs text-gris-300"><Check size={13} className="mt-0.5 shrink-0 text-emerald-400" /> {f}</li>)}</ul>
-                  <div className="mt-4 space-y-2 text-xs text-gris-400">
-                    <div className="flex justify-between"><span>Projets</span><span className="text-white">{p.max_projects}</span></div>
-                    <div className="flex justify-between"><span>Vidéos / mois</span><span className="text-white">{p.max_videos_per_month}</span></div>
-                    <div className="flex justify-between"><span>Scripts / mois</span><span className="text-white">{p.max_scripts_per_month}</span></div>
-                  </div>
-                  <Button size="sm" variant={current ? 'ghost' : 'primary'} className="mt-4 w-full" disabled={current} loading={busy === p.plan_key} onClick={() => void onRequestPlan(p.plan_key)}>
-                    {current ? 'Formule actuelle' : 'Demander cette formule'}
-                  </Button>
-                </Card>
-              );
-            })}
-          </div>
-
-          <div className="mt-6 grid gap-5 lg:grid-cols-2">
-            <Card><CardHeader title="Recharger mes crédits" description="Le montant est converti en crédits selon la grille tarifaire du pays." />
-              <form onSubmit={(e) => void onRecharge(e)} className="space-y-4 p-5">
-                <Select label="Pays / devise" value={country} onChange={(e) => setCountry(e.target.value)}>
-                  <option value="ML">Mali · XOF</option><option value="FR">France · EUR</option>
-                </Select>
-                <Input label={`Montant (${country === 'ML' ? 'XOF' : 'EUR'})`} type="number" min={country === 'ML' ? 100000 : 500} max={country === 'ML' ? 50000000 : 500000} step={100} value={amount} onChange={(e) => setAmount(Number(e.target.value))} hint="Montant en unités majeures. Limites : 100 000 – 50 000 000 XOF ou 5 – 5 000 EUR." />
-                <div className="rounded-xl border border-line bg-white/[0.03] px-4 py-3 text-xs text-gris-400">Crédits estimés : <span className="font-semibold text-amber-300">{Math.floor((country === 'ML' ? amount / 1000 * 0.2 : amount / 1000 * 0.5))} crédits</span> (à confirmer à la validation).</div>
-                <Button type="submit" className="w-full" loading={busy === 'recharge'} icon={<CreditCard size={15} />}>Créer une commande de recharge</Button>
-              </form>
-            </Card>
-
-            <Card><CardHeader title="Code promotionnel" description="Un code valide crédite immédiatement votre portefeuille." />
-              <form onSubmit={(e) => void onPromo(e)} className="space-y-4 p-5">
-                <Input label="Code" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} placeholder="Code promo" />
-                <Button type="submit" variant="outline" className="w-full" loading={busy === 'promo'} icon={<Gift size={15} />}>Appliquer le code</Button>
-              </form>
-              <div className="border-t border-line p-5">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gris-500">Quotas du mois</p>
-                {[
-                  { label: 'Vidéos', used: quota?.usage?.video ?? 0, max: quota?.plan?.max_videos_per_month ?? 0 },
-                  { label: 'Scripts IA', used: quota?.usage?.script ?? 0, max: quota?.plan?.max_scripts_per_month ?? 0 },
-                  { label: 'Prompts IA', used: quota?.usage?.prompt ?? 0, max: quota?.plan?.max_prompts_per_month ?? 0 },
-                ].map((x) => <div key={x.label} className="mb-3"><div className="mb-1 flex justify-between text-xs"><span className="text-gris-400">{x.label}</span><span className="text-white">{x.used}/{x.max}</span></div><ProgressBar value={x.used} max={x.max} /></div>)}
-              </div>
-            </Card>
-          </div>
-
-          <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <Card><CardHeader title="Commandes de recharge" description="Suivi des demandes de paiement." />
-              {orders.length === 0 ? <EmptyState icon={<Receipt size={22} />} title="Aucune commande" description="Créez une recharge pour la retrouver ici." /> : (
-                <div className="table-wrap"><table className="table"><thead><tr><th>Date</th><th>Montant</th><th>Crédits</th><th>Statut</th></tr></thead>
-                  <tbody>{orders.map((o) => <tr key={o.id}><td className="text-xs">{formatDate(o.created_at, true)}</td><td>{formatMoney(o.amount_minor, o.currency)}</td><td>{o.credits_to_grant}</td><td><Badge status={o.status}>{statusLabel(o.status)}</Badge></td></tr>)}</tbody></table></div>
-              )}
-            </Card>
-            <Card><CardHeader title="Derniers mouvements de crédits" action={<Link to="/app/historique" className="text-xs font-semibold text-brand-300">Tout voir</Link>} />
-              {ledger.length === 0 ? <EmptyState icon={<Coins size={22} />} title="Aucun mouvement" /> : (
-                <div className="divide-y divide-white/[0.06]">{ledger.slice(0, 8).map((l) => (
-                  <div key={l.id} className="flex items-center justify-between gap-3 px-5 py-3"><div><p className="text-sm text-white">{ledgerOperationLabel(l.operation_type)}</p><p className="text-[11px] text-gris-500">{formatDate(l.created_at, true)}</p></div><span className={`text-sm font-semibold ${l.available_delta > 0 ? 'text-emerald-300' : l.available_delta < 0 ? 'text-rose-300' : 'text-gris-400'}`}>{l.available_delta > 0 ? '+' : ''}{l.available_delta}</span></div>
-                ))}</div>
-              )}
-            </Card>
-          </div>
-        </>
+      {!online && (
+        <div className="mb-5" data-testid="paiement-inactif">
+          <Banner tone="warning" title="Paiement non encore activé">
+            Le paiement SaaSPay de SORAHNEX n’est pas encore configuré : le bouton d’achat reste
+            désactivé, aucun paiement n’est simulé et aucun crédit n’est accordé sans encaissement vérifié.
+          </Banner>
+        </div>
       )}
+
+      {/* Packs : prix et crédits lus dans la base, jamais saisis ici. */}
+      <section aria-label="Packs de crédits" className="mb-6">
+        <h2 className="mb-3 text-lg font-semibold text-white">Packs de crédits</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {packs.map((pack) => (
+            <Card key={pack.pack_key} className={`flex flex-col p-5 ${pack.recommended ? 'border-brand-400/45 bg-brand-400/[0.06]' : ''}`}>
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-base font-bold text-white">{pack.label}</h3>
+                {pack.recommended && <Badge tone="success">Recommandé</Badge>}
+              </div>
+              <p className="mt-4 text-2xl font-bold text-white" data-testid={`pack-prix-${pack.pack_key}`}>
+                {formatXof(Number(pack.price_xof))}
+              </p>
+              <p className="mt-1 text-sm font-semibold text-brand-200">{pack.credits} crédits</p>
+              <Button
+                className="mt-4 w-full"
+                variant={pack.recommended ? 'primary' : 'outline'}
+                disabled={buyDisabled}
+                title={buyHint}
+                onClick={() => buyPack(pack)}
+                icon={<CreditCard size={14} />}
+              >
+                Acheter
+              </Button>
+            </Card>
+          ))}
+          {packs.length === 0 && (
+            <EmptyState icon={<Coins size={22} />} title="Aucun pack publié"
+              description="La grille tarifaire n’est pas encore enregistrée côté serveur." />
+          )}
+        </div>
+      </section>
+
+      {/* Levier libre : remise dégressive par tranche, calculée par le serveur. */}
+      <section aria-label="Levier de recharge" className="mb-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+        <h2 className="text-lg font-semibold text-white">Levier libre</h2>
+        {!ladder ? (
+          <p className="mt-2 text-xs text-amber-200" data-testid="levier-indisponible">
+            Le barème dégressif n’est pas configuré côté serveur : le levier est indisponible.
+          </p>
+        ) : (
+          <>
+            <p className="mt-1 text-[11.5px] text-gris-500">
+              De {formatXof(ladder.min_xof)} à {formatXof(ladder.max_xof)}, par pas de {formatXof(ladder.step_xof)}.
+              Plus vous rechargez, plus le crédit baisse de prix — par tranche.
+            </p>
+            <label className="mt-3 block text-[11px] text-gris-400">
+              Montant — {formatXof(leverAmount)}
+              <input
+                type="range"
+                min={ladder.min_xof}
+                max={ladder.max_xof}
+                step={ladder.step_xof}
+                value={leverAmount}
+                onChange={(event) => setAmount(Number(event.target.value))}
+                className="mt-1 w-full accent-brand-400"
+                aria-label="Levier du montant en FCFA"
+              />
+            </label>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <Input
+                label="Montant (FCFA)"
+                type="number"
+                min={ladder.min_xof}
+                max={ladder.max_xof}
+                step={ladder.step_xof}
+                value={leverAmount}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  if (Number.isFinite(next)) setAmount(Math.round(next));
+                }}
+                aria-label="Montant de la recharge en FCFA"
+              />
+              <div className="rounded-xl border border-line bg-white/[0.03] px-4 py-2">
+                <p className="text-[10.5px] uppercase tracking-wide text-gris-500">Vous obtenez</p>
+                <p data-testid="levier-credits" aria-live="polite" className="text-base font-bold text-brand-200">
+                  {quoteBusy && !quote ? 'Calcul serveur…'
+                    : quote ? `${quote.credits} crédits = ${formatXof(quote.price_xof)}`
+                      : '—'}
+                </p>
+              </div>
+              <Button
+                onClick={buyRecharge}
+                disabled={leverDisabled}
+                title={buyHint}
+                icon={<CreditCard size={14} />}
+              >
+                Acheter
+              </Button>
+            </div>
+            {quoteError && (
+              <p className="mt-2 flex items-start gap-1.5 text-[11px] text-amber-200" data-testid="levier-erreur">
+                <AlertCircle size={11} className="mt-0.5 shrink-0" /> {quoteError}
+              </p>
+            )}
+            <ul className="mt-4 grid gap-2 sm:grid-cols-3" aria-label="Tranches de la remise dégressive">
+              {tiers.map((tier) => (
+                <li key={tier.min_credits} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+                  <p className="text-[11.5px] text-gris-400">
+                    {tier.max_credits === null
+                      ? `${tier.min_credits} crédits et plus`
+                      : `${tier.min_credits} à ${tier.max_credits} crédits`}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white">{formatXof(tier.xof_per_credit)} le crédit</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[10.5px] text-gris-600">
+              Le nombre de crédits et le prix affiché sont calculés par le serveur à chaque montant.
+              Aucun prélèvement récurrent.
+            </p>
+          </>
+        )}
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card>
+          <CardHeader title="Commandes de recharge" description="Chaque achat crée une commande confirmée par le webhook de paiement." />
+          {orders.length === 0 ? (
+            <EmptyState icon={<Receipt size={22} />} title="Aucune commande" description="Vos recharges apparaîtront ici." />
+          ) : (
+            <div className="table-wrap">
+              <table className="table">
+                <thead><tr><th>Date</th><th>Montant</th><th>Crédits</th><th>Statut</th></tr></thead>
+                <tbody>
+                  {orders.map((order) => (
+                    <tr key={order.id}>
+                      <td className="text-xs">{formatDate(order.created_at, true)}</td>
+                      <td>{formatMoney(Number(order.amount_minor), order.currency)}</td>
+                      <td>{order.credits_to_grant}</td>
+                      <td><Badge status={order.status}>{statusLabel(order.status)}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <CardHeader title="Code promotionnel" description="Un code valide crédite immédiatement votre portefeuille." />
+          <form onSubmit={(event) => void onPromo(event)} className="space-y-4 p-5">
+            <Input label="Code" value={promo} onChange={(event) => setPromo(event.target.value.toUpperCase())} placeholder="Code promo" />
+            <Button type="submit" variant="outline" className="w-full" loading={busy === 'promo'} icon={<Gift size={15} />}>
+              Appliquer le code
+            </Button>
+          </form>
+        </Card>
+      </div>
+
+      <Card className="mt-5">
+        <CardHeader title="Derniers mouvements de crédits" action={<Link to="/app/historique" className="text-xs font-semibold text-brand-300">Tout voir</Link>} />
+        {ledger.length === 0 ? (
+          <EmptyState icon={<History size={22} />} title="Aucun mouvement" />
+        ) : (
+          <div className="divide-y divide-white/[0.06]">
+            {ledger.slice(0, 8).map((entry) => (
+              <div key={entry.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                <div>
+                  <p className="text-sm text-white">{ledgerOperationLabel(entry.operation_type)}</p>
+                  <p className="text-[11px] text-gris-500">{formatDate(entry.created_at, true)}</p>
+                </div>
+                <span className={`text-sm font-semibold ${entry.available_delta > 0 ? 'text-emerald-300' : entry.available_delta < 0 ? 'text-rose-300' : 'text-gris-400'}`}>
+                  {entry.available_delta > 0 ? '+' : ''}{entry.available_delta}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <PaymentDialog
+        open={checkout !== null}
+        product="studio"
+        item={checkout?.item ?? null}
+        title={checkout?.title ?? 'Paiement'}
+        onClose={() => { setCheckout(null); void load(true); }}
+        onConfirmed={() => { void load(true); }}
+      />
     </>
   );
 }
