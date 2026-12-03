@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Download, ExternalLink, Film, FolderKanban, HardDrive, LoaderCircle, RefreshCw, Sparkles, Trash2,
+  Download, ExternalLink, Film, FolderKanban, HardDrive, LoaderCircle, RefreshCw, Scissors, Sparkles, Trash2,
 } from 'lucide-react';
 import {
   PageHeader, Card, Button, Badge, LoadingState, ErrorState, EmptyState,
@@ -90,6 +90,7 @@ function VideoCard({ asset, job, projects, onDelete, onAttach }: {
         <div className="mt-3 flex flex-wrap gap-1.5">
           {url && <a href={url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm flex-1"><ExternalLink size={13} /> Lire</a>}
           {url && <a href={url} download className="btn btn-outline btn-sm" title="Télécharger"><Download size={13} /></a>}
+          <Link to={`/app/studio/montage?video=${asset.id}`} className="btn btn-primary btn-sm flex-1"><Scissors size={13} /> Modifier</Link>
           <Button variant="outline" size="sm" icon={<FolderKanban size={13} />} onClick={() => setAttachOpen(true)} title="Enregistrer dans un projet" />
           {job && <Link to={`/app/studio?reuse=${job.id}`} className="btn btn-outline btn-sm" title="Relancer avec des paramètres similaires"><RefreshCw size={13} /></Link>}
           <Button variant="ghost" size="sm" icon={<Trash2 size={13} />} onClick={() => onDelete(asset)} title="Supprimer" />

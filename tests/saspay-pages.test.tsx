@@ -22,8 +22,8 @@ import BusinessGrowSubscription from '../src/pages/BusinessGrowSubscription';
 const grid = {
   credit_value_xof: 100,
   packs: [
-    { pack_key: 'creator', label: 'Creator', price_xof: 5000, credits: 27 },
-    { pack_key: 'pro_creator', label: 'Pro Creator', price_xof: 15000, credits: 95, recommended: true },
+    { pack_key: 'creator', label: 'Creator', price_xof: 5000, credits: 50 },
+    { pack_key: 'pro_creator', label: 'Pro Creator', price_xof: 15000, credits: 150, recommended: true },
   ],
   custom_recharge: { min_xof: 5000, max_xof: 350000, step_xof: 1000 },
   examples: [], target_margin_percent: 60, updated_at: '2026-11-12T10:00:00Z',
@@ -42,7 +42,7 @@ function mockRpc(overrides: Record<string, unknown> = {}) {
     studio_credit_grid: grid,
     studio_credit_history: { purchases: [], ledger: [] },
     vyora_my_payments: [],
-    studio_purchase_pack: { credits: 27, price_xof: 5000, status: 'pending' },
+    studio_purchase_pack: { credits: 50, price_xof: 5000, status: 'pending' },
     vyora_business_subscription: null,
     ...overrides,
   };
@@ -62,7 +62,7 @@ describe('page Crédits Studio', () => {
     mockRpc();
     invokeEdge.mockResolvedValue(studioOptions(false));
     renderPage();
-    await waitFor(() => expect(screen.getByText('Creator')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Essentiel')).toBeTruthy());
     expect(screen.getByText(/confirmation du paiement par un administrateur/)).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: /Choisir ce pack/ })[0]);
     await waitFor(() => expect(rpcCalls('studio_purchase_pack')).toHaveLength(1));
@@ -71,11 +71,27 @@ describe('page Crédits Studio', () => {
     expect(screen.queryByTestId('payment-dialog')).toBeNull();
   });
 
+  it('curseur : mêmes crédits que la grille pour un montant donné, au même prix', async () => {
+    mockRpc();
+    invokeEdge.mockResolvedValue(studioOptions(false));
+    renderPage();
+    await waitFor(() => expect(screen.getByText('Essentiel')).toBeTruthy());
+    const curseur = screen.getByLabelText('Curseur du montant en FCFA');
+    // 5 000 FCFA = 50 crédits, exactement le pack Essentiel.
+    fireEvent.change(curseur, { target: { value: '5000' } });
+    await waitFor(() => expect(screen.getByTestId('curseur-credits').textContent).toContain('50 crédits'));
+    // 15 000 FCFA = 150 crédits, exactement le pack Créateur.
+    fireEvent.change(curseur, { target: { value: '15000' } });
+    await waitFor(() => expect(screen.getByTestId('curseur-credits').textContent).toContain('150 crédits'));
+    expect(screen.getByTestId('curseur-credits').textContent).toMatch(/150 crédits = 15.000/);
+    expect(screen.getByText('150 crédits')).toBeTruthy();
+  });
+
   it('service de paiement absent (fonction non déployée) : même repli, sans erreur', async () => {
     mockRpc();
     invokeEdge.mockRejectedValue(new Error('Function not found'));
     renderPage();
-    await waitFor(() => expect(screen.getByText('Creator')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Essentiel')).toBeTruthy());
     expect(screen.getByText(/confirmation du paiement par un administrateur/)).toBeTruthy();
     expect(screen.getByText('Crédits estimés')).toBeTruthy();
   });
@@ -84,7 +100,7 @@ describe('page Crédits Studio', () => {
     mockRpc();
     invokeEdge.mockImplementation(async (_n: string, body: { action: string; item?: unknown }) => {
       if (body.action === 'options') {
-        return { ...studioOptions(true), price: body.item ? { amount: '5000.00', currency: 'XOF', label: 'Pack Creator', credits: 27 } : null };
+        return { ...studioOptions(true), price: body.item ? { amount: '5000.00', currency: 'XOF', label: 'Pack Creator', credits: 50 } : null };
       }
       throw new Error(`action inattendue : ${body.action}`);
     });

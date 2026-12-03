@@ -19,8 +19,9 @@ export type AuthVariant = 'create' | 'enter' | 'secure';
  *
  * Il occupe exactement la place prévue pour les visuels validés par le
  * propriétaire (`auth-inscription`, `auth-connexion`). Aucune image de
- * remplissage, aucun chiffre, aucun faux témoignage : un cadre explicitement
- * marqué, prêt à recevoir le fichier définitif sans changer la mise en page.
+ * remplissage, aucun chiffre, aucun faux témoignage : le visiteur ne lit aucune
+ * note interne, seulement la marque, prête à recevoir le fichier définitif sans
+ * changer la mise en page.
  */
 export function AuthVisualSlot({ variant }: { variant: AuthVariant }) {
   const attendu = variant === 'enter' ? 'auth-connexion' : variant === 'secure' ? 'auth-securite' : 'auth-inscription';
@@ -28,12 +29,10 @@ export function AuthVisualSlot({ variant }: { variant: AuthVariant }) {
     <div
       data-testid="emplacement-visuel-auth"
       data-visuel-attendu={attendu}
-      className="relative flex min-h-[11rem] flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-dashed border-white/20 bg-black/25 px-4 py-6 text-center"
+      className="relative flex min-h-[11rem] items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-black/25 px-4 py-6"
     >
       <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(224,36,143,.16),transparent_60%)]" />
-      <Sparkles size={16} className="relative text-[#FF5FA8]" />
-      <p className="relative text-[12px] font-medium text-white/75">Emplacement de l’illustration</p>
-      <p className="relative max-w-[22rem] text-[11px] leading-5 text-white/45">Le visuel validé par le propriétaire sera placé ici. Aucune image de remplissage n’est affichée à sa place.</p>
+      <span aria-hidden="true" className="relative opacity-45"><BrandSymbol size={46} /></span>
     </div>
   );
 }

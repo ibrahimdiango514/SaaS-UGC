@@ -1,0 +1,879 @@
+modele_id,nom,categorie,prix_usd,tarification_dynamique,parametres_de_prix,statut,source,synchronise_le
+abliterated-model,Abliterated Model,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+abliterated-model-large,Abliterated Model Large,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+abliterated-model-large-v2,Abliterated Model Large V2,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ad-library-search,Ad Library Search,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+add-image-watermark,Add Image Watermark,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+add-video-watermark,Add Video Watermark,Video to Video,0.0000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ai-anime-generator,Ai Anime Generator,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-background-remover,Ai Background Remover,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-captions,Ai Captions,Video to Video,0.2000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ai-clipping,Ai Clipping,Video to Video,0.5000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ai-color-photo,Ai Color Photo,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-dance-effects,Ai Dance Effects,Video to Video,0.3000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ai-dress-change,Ai Dress Change,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-ghibli-style,Ai Ghibli Style,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-image-extension,Ai Image Extension,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-image-face-swap,Ai Image Face Swap,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-image-upscaler,Ai Image Upscaler,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-object-eraser,Ai Object Eraser,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-product-photography,Ai Product Photography,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-product-shot,Ai Product Shot,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-skin-enhancer,Ai Skin Enhancer,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ai-video-effects,Ai Video Effects,Image to Video,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ai-video-face-swap,Ai Video Face Swap,Video to Video,0.1000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ai-video-upscaler,Ai Video Upscaler,Video to Video,0.0300,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ai-video-upscaler-pro,Ai Video Upscaler Pro,Video to Video,0.2400,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+aion-llama-3-1-8b,Aion Llama 3 1 8b,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+anubis-70b-v1-1,Anubis 70b V1 1,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+any-llm,Any Llm,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+autocrop,Autocrop,Video to Video,0.0500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+bytedance-seededit-v3,Bytedance Seededit V3,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-5.0-pro,Bytedance Seedream 5.0 Pro,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-5.0-pro-edit,Bytedance Seedream 5.0 Pro Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-5.0-pro-layer,Bytedance Seedream 5.0 Pro Layer,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-v3,Bytedance Seedream V3,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-v4,Bytedance Seedream V4,Text to Image,non publié,oui,"resolution; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-v4-edit,Bytedance Seedream V4 Edit,Image to Image,non publié,oui,"resolution; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-v4.5,Bytedance Seedream V4.5,Text to Image,non publié,oui,quality,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-v4.5-edit,Bytedance Seedream V4.5 Edit,Image to Image,non publié,oui,quality,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-v5.0,Bytedance Seedream V5.0,Text to Image,non publié,oui,quality,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+bytedance-seedream-v5.0-edit,Bytedance Seedream V5.0 Edit,Image to Image,non publié,oui,quality,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+chroma-image,Chroma Image,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-fable-5,Claude Fable 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-fable-5-1,Claude Fable 5 1,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-fable-5-2,Claude Fable 5 2,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-haiku-4-5,Claude Haiku 4 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-haiku-5-5,Claude Haiku 5 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-opus-4-5,Claude Opus 4 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-opus-4-6,Claude Opus 4 6,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-opus-4-7,Claude Opus 4 7,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-opus-4-8,Claude Opus 4 8,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-opus-5,Claude Opus 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-opus-5-5,Claude Opus 5 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-sonnet-4-5,Claude Sonnet 4 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-sonnet-4-6,Claude Sonnet 4 6,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-sonnet-5,Claude Sonnet 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+claude-sonnet-5-5,Claude Sonnet 5 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+company-buying-signals,Company Buying Signals,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+company-enrich,Company Enrich,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+company-funding,Company Funding,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+company-headcount-growth,Company Headcount Growth,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+company-job-postings,Company Job Postings,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+company-products,Company Products,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+company-public-financials,Company Public Financials,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+company-technographics,Company Technographics,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+creatify-lipsync,Creatify Lipsync,Audio to Video,0.0400,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+creators-analytics,Creators Analytics,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+creators-lookalike,Creators Lookalike,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+creators-profile,Creators Profile,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+creators-search,Creators Search,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+crypto-market-data,Crypto Market Data,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+cydonia-24b-v4-1,Cydonia 24b V4 1,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+deepseek-r1-llama-70b-abliterated,Deepseek R1 Llama 70b Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+deepseek-r1-qwen-32b-abliterated,Deepseek R1 Qwen 32b Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+deepseek-v4-1-flash,Deepseek V4 1 Flash,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+deepseek-v4-1-flash-abliterated,Deepseek V4 1 Flash Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+deepseek-v4-flash,Deepseek V4 Flash,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+deepseek-v4-pro,Deepseek V4 Pro,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+depth-anything,Depth Anything,Video to Video,0.2000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ecommerce-keyword-metrics,Ecommerce Keyword Metrics,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ecommerce-marketplace-search,Ecommerce Marketplace Search,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ecommerce-product-detail,Ecommerce Product Detail,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ecommerce-product-reviews,Ecommerce Product Reviews,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+elevenlabs-text-to-dialogue-v3,Elevenlabs Text To Dialogue V3,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+elevenlabs-tts-turbo-2-5,Elevenlabs Tts Turbo 2 5,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+elevenlabs-v4,Elevenlabs V4,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+elevenlabs-v4-turbo,Elevenlabs V4 Turbo,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+email-verify,Email Verify,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+euryale-70b-v2-3,Euryale 70b V2 3,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+eva-llama-3-33-70b,Eva Llama 3 33 70b,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+face-expression-change,Face Expression Change,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+facebook-publish,Facebook Publish,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+fish-s2-1-pro,Fish S2 1 Pro,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-1-dev-style-lora-inference,Flux 1 Dev Style Lora Inference,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-1-dev-style-lora-trainer,Flux 1 Dev Style Lora Trainer,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-dev,Flux 2 Dev,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-dev-edit,Flux 2 Dev Edit,Image to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-flex,Flux 2 Flex,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-flex-edit,Flux 2 Flex Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-4b,Flux 2 Klein 4b,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-4b-edit,Flux 2 Klein 4b Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-4b-edit-lora,Flux 2 Klein 4b Edit Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-4b-style-lora-trainer,Flux 2 Klein 4b Style Lora Trainer,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-4b-text-to-image-lora,Flux 2 Klein 4b Text To Image Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-4b-turbo,Flux 2 Klein 4b Turbo,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-4b-turbo-edit,Flux 2 Klein 4b Turbo Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-9b,Flux 2 Klein 9b,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-9b-edit,Flux 2 Klein 9b Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-9b-edit-lora,Flux 2 Klein 9b Edit Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-9b-style-lora-trainer,Flux 2 Klein 9b Style Lora Trainer,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-9b-text-to-image-lora,Flux 2 Klein 9b Text To Image Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-9b-turbo,Flux 2 Klein 9b Turbo,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-klein-9b-turbo-edit,Flux 2 Klein 9b Turbo Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-pro,Flux 2 Pro,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-2-pro-edit,Flux 2 Pro Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-3-dev,Flux 3 Dev,Text to Image,non publié,non,resolution,bientôt,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-3-image-to-image,Flux 3 Image To Image,Image to Image,non publié,non,resolution,bientôt,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-3-image-to-video,Flux 3 Image To Video,Image to Video,0.2500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+flux-3-klein-edit-image,Flux 3 Klein Edit Image,Image to Image,non publié,oui,"resolution; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-3-klein-text-to-image,Flux 3 Klein Text To Image,Text to Image,non publié,oui,"resolution; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-3-omni,Flux 3 Omni,Image to Video,0.4000,non,resolution,bientôt,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+flux-3-start-end-to-video,Flux 3 Start End To Video,Image to Video,0.2500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+flux-3-text-to-image,Flux 3 Text To Image,Text to Image,non publié,non,resolution,bientôt,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-3-text-to-video,Flux 3 Text To Video,Text to Video,0.2500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+flux-3-text-to-video-draft,Flux 3 Text To Video Draft,Text to Video,0.4500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+flux-3-video-extend,Flux 3 Video Extend,Video to Video,0.2500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+flux-3-video-extend-draft,Flux 3 Video Extend Draft,Video to Video,0.4500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+flux-3-video-upscaler,Flux 3 Video Upscaler,Video to Video,1.4300,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+flux-dev,Flux Dev,Text to Image,non publié,oui,"height; width; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-dev-lora,Flux Dev Lora,Training,non publié,oui,"height; width; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-kontext-dev-i2i,Flux Kontext Dev I2i,Image to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-kontext-dev-t2i,Flux Kontext Dev T2i,Text to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-kontext-effects,Flux Kontext Effects,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-kontext-max-i2i,Flux Kontext Max I2i,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-kontext-max-t2i,Flux Kontext Max T2i,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-kontext-pro-i2i,Flux Kontext Pro I2i,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-kontext-pro-t2i,Flux Kontext Pro T2i,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-krea-dev,Flux Krea Dev,Text to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-lora-trainer,Flux Lora Trainer,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-pulid,Flux Pulid,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-redux,Flux Redux,Image to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+flux-schnell,Flux Schnell,Text to Image,non publié,oui,"height; width; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-2-5-flash,Gemini 2 5 Flash,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-2-5-pro,Gemini 2 5 Pro,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-2-5-pro-tts,Gemini 2 5 Pro Tts,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-1-flash-tts,Gemini 3 1 Flash Tts,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-1-pro,Gemini 3 1 Pro,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-5-flash,Gemini 3 5 Flash,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-5-flash-openai,Gemini 3 5 Flash Openai,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-6-flash,Gemini 3 6 Flash,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-6-flash-openai,Gemini 3 6 Flash Openai,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-7-flash,Gemini 3 7 Flash,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-7-flash-openai,Gemini 3 7 Flash Openai,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-8-flash,Gemini 3 8 Flash,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-8-flash-lite-tts,Gemini 3 8 Flash Lite Tts,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-8-flash-tts,Gemini 3 8 Flash Tts,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-flash,Gemini 3 Flash,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-3-pro,Gemini 3 Pro,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-4-argon,Gemini 4 Argon,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-4-carbon,Gemini 4 Carbon,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-4-hydrogen,Gemini 4 Hydrogen,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-4-neon,Gemini 4 Neon,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-audio-vision,Gemini Audio Vision,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-omni-audio,Gemini Omni Audio,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-omni-character,Gemini Omni Character,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-omni-flash-1-1-edit,Gemini Omni Flash 1 1 Edit,Video to Video,0.8000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+gemini-omni-flash-1-1-image-to-video,Gemini Omni Flash 1 1 Image To Video,Image to Video,0.8000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+gemini-omni-flash-1-1-reference-to-video,Gemini Omni Flash 1 1 Reference To Video,Image to Video,1.2800,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+gemini-omni-flash-1-1-text-to-video,Gemini Omni Flash 1 1 Text To Video,Text to Video,0.8000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+gemini-omni-flash-1-2-extend,Gemini Omni Flash 1 2 Extend,Video to Video,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-omni-flash-1-2-image-to-video,Gemini Omni Flash 1 2 Image To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-omni-flash-1-2-reference-to-video,Gemini Omni Flash 1 2 Reference To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-omni-flash-1-2-text-to-video,Gemini Omni Flash 1 2 Text To Video,Text to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-omni-flash-1-2-video-edit,Gemini Omni Flash 1 2 Video Edit,Video to Video,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemini-omni-image-to-video,Gemini Omni Image To Video,Image to Video,1.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+gemini-omni-text-to-video,Gemini Omni Text To Video,Text to Video,1.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+gemini-omni-video-edit,Gemini Omni Video Edit,Video to Video,2.4000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+gemini-video-vision,Gemini Video Vision,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemma-4-26b-a4b-abliterated,Gemma 4 26b A4b Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemma-4-31b-gembrain-abliterated,Gemma 4 31b Gembrain Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gemma-4-31b-sdft-abliterated,Gemma 4 31b Sdft Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+generate-social-video-script,Generate Social Video Script,Text to Text,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+glm-4-6-derestricted-v5,Glm 4 6 Derestricted V5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+glm-5-3-abliterated,Glm 5 3 Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+glm-5-3-flash-abliterated,Glm 5 3 Flash Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+google-imagen4,Google Imagen4,Text to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+google-imagen4-fast,Google Imagen4 Fast,Text to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+google-imagen4-ultra,Google Imagen4 Ultra,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-5-2,Gpt 5 2,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-5-4,Gpt 5 4,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-5-5,Gpt 5 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-5-6-luna,Gpt 5 6 Luna,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-5-6-sol,Gpt 5 6 Sol,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-5-6-terra,Gpt 5 6 Terra,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-5-mini,Gpt 5 Mini,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-5-nano,Gpt 5 Nano,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-6-1-sol,Gpt 6 1 Sol,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-6-1-terra,Gpt 6 1 Terra,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-6-2-astra,Gpt 6 2 Astra,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-6-2-sol,Gpt 6 2 Sol,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-6-astra,Gpt 6 Astra,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-6-luna,Gpt 6 Luna,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-6-sol,Gpt 6 Sol,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-codex,Gpt Codex,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-1.5,Gpt Image 1.5,Text to Image,non publié,oui,quality,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-1.5-edit,Gpt Image 1.5 Edit,Image to Image,non publié,oui,quality,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2-image-to-image,Gpt Image 2 Image To Image,Image to Image,non publié,oui,"quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2-text-to-image,Gpt Image 2 Text To Image,Text to Image,non publié,oui,"quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2.5-flare-image-to-image,Gpt Image 2.5 Flare Image To Image,Image to Image,non publié,oui,"quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2.5-flare-text-to-image,Gpt Image 2.5 Flare Text To Image,Text to Image,non publié,oui,"quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2.5-sunburst-image-to-image,Gpt Image 2.5 Sunburst Image To Image,Image to Image,non publié,oui,"quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2.5-sunburst-text-to-image,Gpt Image 2.5 Sunburst Text To Image,Text to Image,non publié,oui,"quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2.6-flare-image-to-image,Gpt Image 2.6 Flare Image To Image,Image to Image,non publié,oui,"frame_count; frame_duration_ms; quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2.6-flare-text-to-image,Gpt Image 2.6 Flare Text To Image,Text to Image,non publié,oui,"frame_count; frame_duration_ms; quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2.6-sunburst-image-to-image,Gpt Image 2.6 Sunburst Image To Image,Image to Image,non publié,oui,"frame_count; frame_duration_ms; quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt-image-2.6-sunburst-text-to-image,Gpt Image 2.6 Sunburst Text To Image,Text to Image,non publié,oui,"frame_count; frame_duration_ms; quality; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt4o-edit,Gpt4o Edit,Image to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt4o-image-to-image,Gpt4o Image To Image,Image to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+gpt4o-text-to-image,Gpt4o Text To Image,Text to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-4-3,Grok 4 3,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-4-5,Grok 4 5,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-4-6,Grok 4 6,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-4-7,Grok 4 7,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-imagine-extend,Grok Imagine Extend,Text to Video,0.0500,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+grok-imagine-image-2,Grok Imagine Image 2,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-imagine-image-2-edit,Grok Imagine Image 2 Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-imagine-image-to-image,Grok Imagine Image To Image,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-imagine-image-to-video,Grok Imagine Image To Video,Image to Video,0.1500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+grok-imagine-text-to-image,Grok Imagine Text To Image,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-imagine-text-to-image-quality,Grok Imagine Text To Image Quality,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+grok-imagine-text-to-video,Grok Imagine Text To Video,Text to Video,0.1500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+grok-imagine-video-1-5-image-to-video,Grok Imagine Video 1 5 Image To Video,Image to Video,0.6400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+grok-imagine-video-1-5-lite-image-to-video,Grok Imagine Video 1 5 Lite Image To Video,Image to Video,0.1600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+grok-imagine-video-1-5-lite-text-to-video,Grok Imagine Video 1 5 Lite Text To Video,Text to Video,0.1600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+grok-imagine-video-1-5-preview,Grok Imagine Video 1 5 Preview,Image to Video,0.6400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+grok-imagine-video-1-5-reference-to-video,Grok Imagine Video 1 5 Reference To Video,Image to Video,0.6400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+grok-imagine-video-1-5-text-to-video,Grok Imagine Video 1 5 Text To Video,Text to Video,0.6400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-image-to-video,Happy Horse 1 Image To Video,Image to Video,0.9000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-image-to-video-1080p,Happy Horse 1 Image To Video 1080p,Image to Video,1.8000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-image-to-video-720p,Happy Horse 1 Image To Video 720p,Image to Video,0.9000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-reference-to-video,Happy Horse 1 Reference To Video,Image to Video,1.0500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-reference-to-video-1080p,Happy Horse 1 Reference To Video 1080p,Image to Video,2.1000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-reference-to-video-720p,Happy Horse 1 Reference To Video 720p,Image to Video,1.0500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-text-to-video,Happy Horse 1 Text To Video,Text to Video,0.9000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-text-to-video-1080p,Happy Horse 1 Text To Video 1080p,Text to Video,1.8000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-text-to-video-720p,Happy Horse 1 Text To Video 720p,Text to Video,0.9000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-video-edit,Happy Horse 1 Video Edit,Video to Video,1.0500,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-video-edit-1080p,Happy Horse 1 Video Edit 1080p,Video to Video,2.1000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1-video-edit-720p,Happy Horse 1 Video Edit 720p,Video to Video,1.0500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-image-to-video,Happy Horse 1.1 Image To Video,Image to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-image-to-video-1080p,Happy Horse 1.1 Image To Video 1080p,Image to Video,0.9000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-image-to-video-720p,Happy Horse 1.1 Image To Video 720p,Image to Video,0.7000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-reference-to-video,Happy Horse 1.1 Reference To Video,Image to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-reference-to-video-1080p,Happy Horse 1.1 Reference To Video 1080p,Image to Video,0.9000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-reference-to-video-720p,Happy Horse 1.1 Reference To Video 720p,Image to Video,0.7000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-text-to-video,Happy Horse 1.1 Text To Video,Text to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-text-to-video-1080p,Happy Horse 1.1 Text To Video 1080p,Text to Video,0.9000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-text-to-video-720p,Happy Horse 1.1 Text To Video 720p,Text to Video,0.7000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-video-edit,Happy Horse 1.1 Video Edit,Video to Video,0.7000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-video-edit-1080p,Happy Horse 1.1 Video Edit 1080p,Video to Video,0.9000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+happy-horse-1.1-video-edit-720p,Happy Horse 1.1 Video Edit 720p,Video to Video,0.7000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+hermes-4-405b,Hermes 4 405b,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+heygen-avatar-6,Heygen Avatar 6,Audio to Video,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+heygen-avatar-6-turbo,Heygen Avatar 6 Turbo,Audio to Video,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+heygen-video-translate,Heygen Video Translate,Video to Video,0.2500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+hidream-i1-dev,Hidream I1 Dev,Text to Image,non publié,oui,"height; width; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+hidream-i1-fast,Hidream I1 Fast,Text to Image,non publié,oui,"height; width; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+hidream-i1-full,Hidream I1 Full,Text to Image,non publié,oui,"height; width; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+hunyuan-fast-text-to-video,Hunyuan Fast Text To Video,Text to Video,0.0500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+hunyuan-image-2.1,Hunyuan Image 2.1,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+hunyuan-image-3.0,Hunyuan Image 3.0,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+hunyuan-image-to-video,Hunyuan Image To Video,Image to Video,0.1500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+hunyuan-text-to-video,Hunyuan Text To Video,Text to Video,0.1500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ideogram-character,Ideogram Character,Image to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ideogram-v3-reframe,Ideogram V3 Reframe,Image to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ideogram-v3-t2i,Ideogram V3 T2i,Text to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ideogram-v4,Ideogram V4,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+image-effects,Image Effects,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+infinitetalk-image-to-video,Infinitetalk Image To Video,Audio to Video,0.2000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+infinitetalk-video-to-video,Infinitetalk Video To Video,Video to Video,0.2000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+instagram-publish,Instagram Publish,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kimi-k3,Kimi K3,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-4.0-flash-keyframe-to-video,Kling 4.0 Flash Keyframe To Video,Image to Video,0.4700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-4.0-flash-reference-to-video,Kling 4.0 Flash Reference To Video,Image to Video,0.4700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-4.0-flash-text-to-video,Kling 4.0 Flash Text To Video,Text to Video,0.4700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-4.0-image-edit,Kling 4.0 Image Edit,Image to Image,non publié,oui,"resolution; count",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-4.0-image-set,Kling 4.0 Image Set,Text to Image,non publié,oui,"resolution; count",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-4.0-keyframe-to-video,Kling 4.0 Keyframe To Video,Image to Video,0.7850,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-4.0-long-image,Kling 4.0 Long Image,Image to Image,non publié,oui,"length; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-4.0-reference-to-video,Kling 4.0 Reference To Video,Image to Video,0.7850,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-4.0-text-to-image,Kling 4.0 Text To Image,Text to Image,non publié,oui,"resolution; count",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-4.0-text-to-video,Kling 4.0 Text To Video,Text to Video,0.7850,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o1-edit-image,Kling O1 Edit Image,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-o1-image-to-video,Kling O1 Image To Video,Image to Video,0.7200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o1-reference-to-video,Kling O1 Reference To Video,Image to Video,0.7200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o1-standard-image-to-video,Kling O1 Standard Image To Video,Image to Video,0.5000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o1-standard-reference-to-video,Kling O1 Standard Reference To Video,Image to Video,0.7200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o1-standard-video-edit,Kling O1 Standard Video Edit,Video to Video,1.0900,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o1-text-to-image,Kling O1 Text To Image,Text to Image,non publié,oui,"resolution; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-o1-text-to-video,Kling O1 Text To Video,Text to Video,0.7200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o1-video-edit,Kling O1 Video Edit,Video to Video,1.0900,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o1-video-edit-fast,Kling O1 Video Edit Fast,Video to Video,0.5850,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-o3-image,Kling O3 Image,Text to Image,non publié,oui,"resolution; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-o3-image-edit,Kling O3 Image Edit,Image to Image,non publié,oui,"resolution; num_images",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+kling-v1-avatar-pro,Kling V1 Avatar Pro,Audio to Video,0.6500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v1-avatar-standard,Kling V1 Avatar Standard,Audio to Video,0.3500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2-avatar-pro,Kling V2 Avatar Pro,Audio to Video,0.7500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2-avatar-standard,Kling V2 Avatar Standard,Audio to Video,0.3500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.1-master-i2v,Kling V2.1 Master I2v,Image to Video,0.3000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.1-master-t2v,Kling V2.1 Master T2v,Text to Video,1.2000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.1-pro-i2v,Kling V2.1 Pro I2v,Image to Video,0.4000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.1-standard-i2v,Kling V2.1 Standard I2v,Image to Video,0.2250,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.5-turbo-pro-i2v,Kling V2.5 Turbo Pro I2v,Image to Video,0.4500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.5-turbo-pro-t2v,Kling V2.5 Turbo Pro T2v,Text to Video,0.4500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.5-turbo-std-i2v,Kling V2.5 Turbo Std I2v,Image to Video,0.2800,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.6-pro-i2v,Kling V2.6 Pro I2v,Image to Video,0.9000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.6-pro-motion-control,Kling V2.6 Pro Motion Control,Video to Video,0.1450,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.6-pro-t2v,Kling V2.6 Pro T2v,Text to Video,0.9000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v2.6-std-motion-control,Kling V2.6 Std Motion Control,Video to Video,0.4500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3-turbo-pro-image-to-video,Kling V3 Turbo Pro Image To Video,Image to Video,0.7000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3-turbo-pro-text-to-video,Kling V3 Turbo Pro Text To Video,Text to Video,0.7000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3-turbo-standard-image-to-video,Kling V3 Turbo Standard Image To Video,Image to Video,0.5600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3-turbo-standard-text-to-video,Kling V3 Turbo Standard Text To Video,Text to Video,0.5600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-4k-image-to-video,Kling V3.0 4k Image To Video,Image to Video,2.0000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-4k-text-to-video,Kling V3.0 4k Text To Video,Text to Video,2.0000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-omni-4k-image-to-video,Kling V3.0 Omni 4k Image To Video,Image to Video,2.6785,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-omni-4k-text-to-video,Kling V3.0 Omni 4k Text To Video,Text to Video,2.6785,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-omni-pro-image-to-video,Kling V3.0 Omni Pro Image To Video,Image to Video,0.5600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-omni-pro-text-to-video,Kling V3.0 Omni Pro Text To Video,Text to Video,0.5600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-omni-standard-image-to-video,Kling V3.0 Omni Standard Image To Video,Image to Video,0.4200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-omni-standard-text-to-video,Kling V3.0 Omni Standard Text To Video,Text to Video,0.4200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-pro-image-to-video,Kling V3.0 Pro Image To Video,Image to Video,0.7200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-pro-motion-control,Kling V3.0 Pro Motion Control,Video to Video,0.1600,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-pro-text-to-video,Kling V3.0 Pro Text To Video,Text to Video,0.7200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-standard-image-to-video,Kling V3.0 Standard Image To Video,Image to Video,0.7200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-standard-text-to-video,Kling V3.0 Standard Text To Video,Text to Video,0.7200,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+kling-v3.0-std-motion-control,Kling V3.0 Std Motion Control,Video to Video,0.1000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+krea-v2-turbo,Krea V2 Turbo,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+krea-v2-turbo-lora,Krea V2 Turbo Lora,Lora Support,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+latent-sync,Latent Sync,Audio to Video,0.0400,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+leonardoai-lucid-origin,Leonardoai Lucid Origin,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+leonardoai-motion-2.0,Leonardoai Motion 2.0,Image to Video,0.4000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+leonardoai-phoenix-1.0,Leonardoai Phoenix 1.0,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+linkedin-company-profile,Linkedin Company Profile,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+linkedin-employees,Linkedin Employees,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+linkedin-people-search,Linkedin People Search,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+linkedin-publish,Linkedin Publish,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+llama-3-3-70b-abliterated,Llama 3 3 70b Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ltx-2-19b-image-to-video,Ltx 2 19b Image To Video,Image to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2-19b-lipsync,Ltx 2 19b Lipsync,Audio to Video,0.2000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2-19b-text-to-video,Ltx 2 19b Text To Video,Text to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2-fast-image-to-video,Ltx 2 Fast Image To Video,Image to Video,0.4600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2-fast-text-to-video,Ltx 2 Fast Text To Video,Text to Video,0.4600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2-pro-image-to-video,Ltx 2 Pro Image To Video,Image to Video,0.4600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2-pro-text-to-video,Ltx 2 Pro Text To Video,Text to Video,0.4600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2.3-image-to-video,Ltx 2.3 Image To Video,Image to Video,0.1040,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2.3-lipsync,Ltx 2.3 Lipsync,Audio to Video,0.2600,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2.3-text-to-video,Ltx 2.3 Text To Video,Text to Video,0.1040,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2.3-video-extend,Ltx 2.3 Video Extend,Video to Video,0.1040,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2.5-fast-audio-to-video,Ltx 2.5 Fast Audio To Video,Audio to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ltx-2.5-fast-image-to-video,Ltx 2.5 Fast Image To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ltx-2.5-fast-text-to-video,Ltx 2.5 Fast Text To Video,Text to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ltx-2.5-image-to-video,Ltx 2.5 Image To Video,Image to Video,0.6500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ltx-2.5-pro-image-to-video,Ltx 2.5 Pro Image To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ltx-2.5-pro-text-to-video,Ltx 2.5 Pro Text To Video,Text to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ltx-2.5-text-to-video,Ltx 2.5 Text To Video,Text to Video,0.6500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+luma-flash-reframe,Luma Flash Reframe,Video to Video,0.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+lyria-2,Lyria 2,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+lyria-3,Lyria 3,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+lyria-3-pro,Lyria 3 Pro,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+magi-2-image-to-video,Magi 2 Image To Video,Image to Video,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+magi-2-reference-to-video,Magi 2 Reference To Video,Image to Video,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+magi-2-text-to-video,Magi 2 Text To Video,Text to Video,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+magnum-v4-72b,Magnum V4 72b,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+mai-image-2.7-flash-image-edit,Mai Image 2.7 Flash Image Edit,Image to Image,non publié,oui,"resolution; size",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+mai-image-2.7-flash-text-to-image,Mai Image 2.7 Flash Text To Image,Text to Image,non publié,oui,"resolution; size",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+mai-image-2.7-image-edit,Mai Image 2.7 Image Edit,Image to Image,non publié,oui,"resolution; size",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+mai-image-2.7-text-to-image,Mai Image 2.7 Text To Image,Text to Image,non publié,oui,"resolution; size",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+market-stock-history,Market Stock History,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+market-stock-screener,Market Stock Screener,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+meshy-6-image-to-3d,Meshy 6 Image To 3d,Image to 3D,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+meshy-6-multi-image-to-3d,Meshy 6 Multi Image To 3d,Image to 3D,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+meshy-6-text-to-3d,Meshy 6 Text To 3d,Text to 3D,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+meshy-v7-image-to-3d,Meshy V7 Image To 3d,Image to 3D,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+meshy-v7-multi-image-to-3d,Meshy V7 Multi Image To 3d,Image to 3D,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+midjourney-niji,Midjourney Niji,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+midjourney-v7,Midjourney V7,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+midjourney-v8,Midjourney V8,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+mimo-v2-6-flash-abliterated,Mimo V2 6 Flash Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-h3-image-edit,Minimax H3 Image Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-h3-image-highspeed-edit,Minimax H3 Image Highspeed Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-h3-image-highspeed-text-to-image,Minimax H3 Image Highspeed Text To Image,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-h3-image-text-to-image,Minimax H3 Image Text To Image,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-h3-image-to-video,Minimax H3 Image To Video,Image to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-image-to-video-lora,Minimax H3 Image To Video Lora,Lora Support,0.1500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-image-to-video-spicy,Minimax H3 Image To Video Spicy,Image to Video,0.2900,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-image-to-video,Minimax H3 Max Image To Video,Image to Video,0.4000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-reference-to-video,Minimax H3 Max Reference To Video,Image to Video,0.4000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-spicy-image-to-video,Minimax H3 Max Spicy Image To Video,Image to Video,0.4600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-spicy-reference-to-video,Minimax H3 Max Spicy Reference To Video,Image to Video,0.4600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-spicy-text-to-video,Minimax H3 Max Spicy Text To Video,Text to Video,0.4600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-text-to-video,Minimax H3 Max Text To Video,Text to Video,0.4000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-turbo-image-to-video,Minimax H3 Max Turbo Image To Video,Image to Video,0.2000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-turbo-spicy-image-to-video,Minimax H3 Max Turbo Spicy Image To Video,Image to Video,0.2300,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-turbo-spicy-text-to-video,Minimax H3 Max Turbo Spicy Text To Video,Text to Video,0.2300,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-max-turbo-text-to-video,Minimax H3 Max Turbo Text To Video,Text to Video,0.2000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-open-image-to-video,Minimax H3 Open Image To Video,Image to Video,0.2600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-open-reference-to-video,Minimax H3 Open Reference To Video,Image to Video,0.3300,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-open-text-to-video,Minimax H3 Open Text To Video,Text to Video,0.2600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-reference-to-video,Minimax H3 Reference To Video,Image to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-reference-to-video-lora,Minimax H3 Reference To Video Lora,Lora Support,0.1500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-reference-to-video-spicy,Minimax H3 Reference To Video Spicy,Image to Video,0.5800,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-text-to-video,Minimax H3 Text To Video,Text to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-text-to-video-lora,Minimax H3 Text To Video Lora,Lora Support,0.1500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-h3-text-to-video-spicy,Minimax H3 Text To Video Spicy,Text to Video,0.5800,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-02-pro-i2v,Minimax Hailuo 02 Pro I2v,Image to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-02-pro-t2v,Minimax Hailuo 02 Pro T2v,Text to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-02-standard-i2v,Minimax Hailuo 02 Standard I2v,Image to Video,0.1500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-02-standard-t2v,Minimax Hailuo 02 Standard T2v,Text to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-2.3-fast,Minimax Hailuo 2.3 Fast,Image to Video,0.2400,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-2.3-pro-i2v,Minimax Hailuo 2.3 Pro I2v,Image to Video,0.6300,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-2.3-pro-t2v,Minimax Hailuo 2.3 Pro T2v,Text to Video,0.6300,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-2.3-standard-i2v,Minimax Hailuo 2.3 Standard I2v,Image to Video,0.3600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-hailuo-2.3-standard-t2v,Minimax Hailuo 2.3 Standard T2v,Text to Video,0.3600,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+minimax-image-01-subject-reference,Minimax Image 01 Subject Reference,Image to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-music-3.0,Minimax Music 3.0,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-speech-2.6-hd,Minimax Speech 2.6 Hd,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-speech-2.6-turbo,Minimax Speech 2.6 Turbo,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+minimax-voice-clone,Minimax Voice Clone,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+mmaudio-v2-text-to-audio,Mmaudio V2 Text To Audio,Text to Audio,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+mmaudio-v2-video-to-video,Mmaudio V2 Video To Video,Video to Video,0.0100,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+moderate-image,Moderate Image,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+moderate-text,Moderate Text,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+moderate-video,Moderate Video,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+molmo2-video-captioner,Molmo2 Video Captioner,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+motion-controls,Motion Controls,Image to Video,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+motion-graphics,Motion Graphics,Text to Video,0.6300,oui,duration_seconds,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+motion-graphics-edit,Motion Graphics Edit,Video to Video,0.6300,oui,duration_seconds,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+muse-image-edit,Muse Image Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+muse-image-text-to-image,Muse Image Text To Image,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+mythomax-13b,Mythomax 13b,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana,Nano Banana,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-2,Nano Banana 2,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-2-1,Nano Banana 2 1,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-2-1-edit,Nano Banana 2 1 Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-2-edit,Nano Banana 2 Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-2-lite,Nano Banana 2 Lite,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-2-lite-edit,Nano Banana 2 Lite Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-edit,Nano Banana Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-effects,Nano Banana Effects,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-pro,Nano Banana Pro,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nano-banana-pro-edit,Nano Banana Pro Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+neta-lumina,Neta Lumina,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+neuraldaredevil-8b-abliterated,Neuraldaredevil 8b Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nevoria-r1-70b,Nevoria R1 70b,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+news-search,News Search,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+nsfw-moderation,Nsfw Moderation,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ocr-recognize-text,Ocr Recognize Text,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+omnihuman-1-5,Omnihuman 1 5,Audio to Video,0.2500,oui,output_resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+omnihuman-2-0,Omnihuman 2 0,Audio to Video,0.4000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+openai-sora,Openai Sora,Text to Video,0.5000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+openai-sora-2-image-to-video,Openai Sora 2 Image To Video,Image to Video,0.8000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+openai-sora-2-pro-characters,Openai Sora 2 Pro Characters,Text to Text,0.1000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+openai-sora-2-pro-image-to-video,Openai Sora 2 Pro Image To Video,Image to Video,2.4000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+openai-sora-2-pro-storyboard,Openai Sora 2 Pro Storyboard,Text to Video,0.5800,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+openai-sora-2-pro-text-to-video,Openai Sora 2 Pro Text To Video,Text to Video,2.4000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+openai-sora-2-text-to-video,Openai Sora 2 Text To Video,Text to Video,0.8000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+openai-whisper,Openai Whisper,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+openrouter-vision,Openrouter Vision,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+ovi-image-to-video,Ovi Image To Video,Image to Video,0.2000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+ovi-text-to-video,Ovi Text To Video,Text to Video,0.2000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+people-rank-decision-makers,People Rank Decision Makers,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+people-search,People Search,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+perfect-pony-xl,Perfect Pony Xl,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+photo-pack,Photo Pack,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+pinterest-publish,Pinterest Publish,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+pixverse-v4.5-i2v,Pixverse V4.5 I2v,Image to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v4.5-t2v,Pixverse V4.5 T2v,Text to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v5-i2v,Pixverse V5 I2v,Image to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v5-t2v,Pixverse V5 T2v,Text to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v5.5-i2v,Pixverse V5.5 I2v,Image to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v5.5-t2v,Pixverse V5.5 T2v,Text to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v6-extend,Pixverse V6 Extend,Video to Video,0.2950,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v6-i2v,Pixverse V6 I2v,Image to Video,0.2950,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v6-max-image-to-video,Pixverse V6 Max Image To Video,Image to Video,0.2450,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v6-max-text-to-video,Pixverse V6 Max Text To Video,Text to Video,0.2450,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v6-t2v,Pixverse V6 T2v,Text to Video,0.2950,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+pixverse-v6-transition,Pixverse V6 Transition,Image to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+portrait-stylist,Portrait Stylist,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-2-5-32b-abliterated,Qwen 2 5 32b Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-3-5-27b-blossom-derestricted,Qwen 3 5 27b Blossom Derestricted,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-3-5-27b-opus-distilled-derestricted,Qwen 3 5 27b Opus Distilled Derestricted,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-3-5-27b-queen-derestricted,Qwen 3 5 27b Queen Derestricted,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-3-8-27b-abliterated,Qwen 3 8 27b Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-3-8-27b-fable,Qwen 3 8 27b Fable,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-3-8-27b-obliterated,Qwen 3 8 27b Obliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-3-8-27b-queen,Qwen 3 8 27b Queen,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image,Qwen Image,Text to Image,non publié,oui,num_images,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-2.0,Qwen Image 2.0,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-2.0-edit,Qwen Image 2.0 Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-2.0-pro,Qwen Image 2.0 Pro,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-2.0-pro-edit,Qwen Image 2.0 Pro Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-2512-lora-trainer,Qwen Image 2512 Lora Trainer,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-edit,Qwen Image Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-edit-2511,Qwen Image Edit 2511,Image to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-edit-2511-lora,Qwen Image Edit 2511 Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-edit-lora,Qwen Image Edit Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-edit-plus,Qwen Image Edit Plus,Image to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-edit-plus-lora,Qwen Image Edit Plus Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-lora-trainer,Qwen Image Lora Trainer,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-text-to-image-2512-lora,Qwen Image Text To Image 2512 Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-image-text-to-image-lora,Qwen Image Text To Image Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen-text-to-image-2512,Qwen Text To Image 2512,Image to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen2-1-image-to-image,Qwen2 1 Image To Image,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen2-1-text-to-image,Qwen2 1 Text To Image,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen3-image-to-image,Qwen3 Image To Image,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen3-pro-image-to-image,Qwen3 Pro Image To Image,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen3-pro-text-to-image,Qwen3 Pro Text To Image,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+qwen3-text-to-image,Qwen3 Text To Image,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+remix-video,Remix Video,Video to Video,0.0250,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+research-web-answer,Research Web Answer,Text to Text,non publié,oui,num_results,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+runway-act-two-i2v,Runway Act Two I2v,Image to Video,0.0700,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+runway-act-two-v2v,Runway Act Two V2v,Video to Video,0.3000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+runway-aleph-v2v,Runway Aleph V2v,Video to Video,0.2000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+runway-image-to-video,Runway Image To Video,Image to Video,0.1500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+runway-text-to-video,Runway Text To Video,Text to Video,0.0900,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+sandbox-command-status,Sandbox Command Status,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sandbox-create,Sandbox Create,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sandbox-delete,Sandbox Delete,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sandbox-get,Sandbox Get,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sandbox-read-file,Sandbox Read File,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sandbox-resume,Sandbox Resume,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sandbox-run-command,Sandbox Run Command,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sandbox-stop,Sandbox Stop,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sandbox-write-file,Sandbox Write File,Text to Text,non publié,non,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sdxl-image,Sdxl Image,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sdxl-lora,Sdxl Lora,Training,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seed-audio-1.5-stem-separation,seed-audio-1.5-stem-separation,Audio to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seed-audio-1.5-text-to-audio,seed-audio-1.5-text-to-audio,Text to Audio,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seed-audio-1.5-video-dubbing,seed-audio-1.5-video-dubbing,Video to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seed-audio-1.5-video-translation,seed-audio-1.5-video-translation,Video to Video,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seed-tts-3.0,Seed Tts 3.0,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2-character,Seedance 2 Character,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2-extend,Seedance 2 Extend,Text to Video,1.0500,oui,"duration; quality",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-first-last-frame,Seedance 2 First Last Frame,Image to Video,1.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-first-last-frame-fast,Seedance 2 First Last Frame Fast,Image to Video,0.7500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-i2v,Seedance 2 I2v,Image to Video,0.7500,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-i2v-480p,Seedance 2 I2v 480p,Image to Video,0.6000,oui,"duration; quality",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-image-to-video,Seedance 2 Image To Video,Image to Video,1.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-image-to-video-fast,Seedance 2 Image To Video Fast,Image to Video,0.7500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-mini-image-to-video,Seedance 2 Mini Image To Video,Image to Video,0.2000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-mini-omni-reference,Seedance 2 Mini Omni Reference,Text to Video,0.1500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-mini-spicy-image-to-video,Seedance 2 Mini Spicy Image To Video,Image to Video,0.2200,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-mini-spicy-omni-reference,Seedance 2 Mini Spicy Omni Reference,Text to Video,0.7500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-mini-spicy-text-to-video,Seedance 2 Mini Spicy Text To Video,Text to Video,0.2200,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-mini-text-to-video,Seedance 2 Mini Text To Video,Text to Video,0.2000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-motion-control,Seedance 2 Motion Control,Video to Video,1.0000,oui,"duration; quality",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-omni-reference,Seedance 2 Omni Reference,Image to Video,1.5000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-omni-reference-480p,Seedance 2 Omni Reference 480p,Image to Video,1.4400,oui,"duration; quality",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-omni-reference-no-video,Seedance 2 Omni Reference No Video,Image to Video,1.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-omni-reference-no-video-fast,Seedance 2 Omni Reference No Video Fast,Image to Video,0.7500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-omni-reference-train,Seedance 2 Omni Reference Train,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2-spicy-image-to-video,Seedance 2 Spicy Image To Video,Image to Video,1.6500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-spicy-image-to-video-fast,Seedance 2 Spicy Image To Video Fast,Image to Video,1.1550,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-spicy-motion-control,Seedance 2 Spicy Motion Control,Video to Video,non publié,oui,"duration; quality",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2-spicy-omni-reference,Seedance 2 Spicy Omni Reference,Image to Video,1.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-spicy-omni-reference-fast,Seedance 2 Spicy Omni Reference Fast,Image to Video,1.0500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-spicy-text-to-video,Seedance 2 Spicy Text To Video,Text to Video,1.6500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-spicy-text-to-video-fast,Seedance 2 Spicy Text To Video Fast,Text to Video,1.1550,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-t2v,Seedance 2 T2v,Text to Video,0.7500,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-t2v-480p,Seedance 2 T2v 480p,Text to Video,0.6000,oui,"duration; quality",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-text-to-video,Seedance 2 Text To Video,Text to Video,1.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-text-to-video-fast,Seedance 2 Text To Video Fast,Text to Video,0.7500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-video-edit,Seedance 2 Video Edit,Video to Video,1.5000,oui,"duration; quality",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-video-watermark-remover-pro,Seedance 2 Video Watermark Remover Pro,Video to Video,0.0650,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-extend,Seedance 2 Vip Extend,Text to Video,1.0500,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-extend-1080p,Seedance 2 Vip Extend 1080p,Text to Video,2.3625,oui,"duration; quality",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-first-last-frame,Seedance 2 Vip First Last Frame,Image to Video,1.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-first-last-frame-1080p,Seedance 2 Vip First Last Frame 1080p,Image to Video,3.3750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-first-last-frame-4k,Seedance 2 Vip First Last Frame 4k,Image to Video,6.7500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-first-last-frame-fast,Seedance 2 Vip First Last Frame Fast,Image to Video,1.0500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-image-to-video,Seedance 2 Vip Image To Video,Image to Video,1.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-image-to-video-1080p,Seedance 2 Vip Image To Video 1080p,Image to Video,3.3750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-image-to-video-4k,Seedance 2 Vip Image To Video 4k,Image to Video,6.7500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-image-to-video-fast,Seedance 2 Vip Image To Video Fast,Image to Video,1.0500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-image-to-video-fast-1080p,Seedance 2 Vip Image To Video Fast 1080p,Image to Video,2.3630,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-omni-reference,Seedance 2 Vip Omni Reference,Image to Video,1.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-omni-reference-1080p,Seedance 2 Vip Omni Reference 1080p,Image to Video,3.3750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-omni-reference-4k,Seedance 2 Vip Omni Reference 4k,Image to Video,6.7500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-omni-reference-fast,Seedance 2 Vip Omni Reference Fast,Image to Video,1.0500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-omni-reference-fast-1080p,Seedance 2 Vip Omni Reference Fast 1080p,Image to Video,2.3630,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-text-to-video,Seedance 2 Vip Text To Video,Text to Video,1.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-text-to-video-1080p,Seedance 2 Vip Text To Video 1080p,Text to Video,3.3750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-text-to-video-4k,Seedance 2 Vip Text To Video 4k,Text to Video,6.7500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-text-to-video-fast,Seedance 2 Vip Text To Video Fast,Text to Video,1.0500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-vip-text-to-video-fast-1080p,Seedance 2 Vip Text To Video Fast 1080p,Text to Video,2.3630,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2-watermark-remover,Seedance 2 Watermark Remover,Video to Video,0.0250,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.1-image-to-video,Seedance 2.1 Image To Video,Image to Video,0.4000,non,"duration; resolution",bientôt,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.1-text-to-video,Seedance 2.1 Text To Video,Text to Video,0.4000,non,"duration; resolution",bientôt,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-first-last-frame,Seedance 2.5 First Last Frame,Image to Video,1.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-first-last-frame-1080p,Seedance 2.5 First Last Frame 1080p,Image to Video,4.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-first-last-frame-480p,Seedance 2.5 First Last Frame 480p,Image to Video,0.8500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-first-last-frame-4k,Seedance 2.5 First Last Frame 4k,Image to Video,8.5000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-flash-first-last-frame,Seedance 2.5 Flash First Last Frame,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-image-to-video,Seedance 2.5 Flash Image To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-intl-first-last-frame,Seedance 2.5 Flash Intl First Last Frame,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-intl-image-to-video,Seedance 2.5 Flash Intl Image To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-intl-reference-to-video,Seedance 2.5 Flash Intl Reference To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-intl-text-to-video,Seedance 2.5 Flash Intl Text To Video,Text to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-intl-video-edit,Seedance 2.5 Flash Intl Video Edit,Video to Video,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-intl-video-extend,Seedance 2.5 Flash Intl Video Extend,Video to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-reference-to-video,Seedance 2.5 Flash Reference To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-spicy-first-last-frame,Seedance 2.5 Flash Spicy First Last Frame,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-spicy-image-to-video,Seedance 2.5 Flash Spicy Image To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-spicy-reference-to-video,Seedance 2.5 Flash Spicy Reference To Video,Image to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-spicy-text-to-video,Seedance 2.5 Flash Spicy Text To Video,Text to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-spicy-video-edit,Seedance 2.5 Flash Spicy Video Edit,Video to Video,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-spicy-video-extend,Seedance 2.5 Flash Spicy Video Extend,Video to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-text-to-video,Seedance 2.5 Flash Text To Video,Text to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-video-edit,Seedance 2.5 Flash Video Edit,Video to Video,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-flash-video-extend,Seedance 2.5 Flash Video Extend,Video to Video,non publié,oui,"duration; resolution",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedance-2.5-image-to-video,Seedance 2.5 Image To Video,Image to Video,1.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-image-to-video-1080p,Seedance 2.5 Image To Video 1080p,Image to Video,4.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-image-to-video-480p,Seedance 2.5 Image To Video 480p,Image to Video,0.8500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-image-to-video-4k,Seedance 2.5 Image To Video 4k,Image to Video,8.5000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-first-last-frame,Seedance 2.5 Intl First Last Frame,Image to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-first-last-frame-1080p,Seedance 2.5 Intl First Last Frame 1080p,Image to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-first-last-frame-480p,Seedance 2.5 Intl First Last Frame 480p,Image to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-first-last-frame-4k,Seedance 2.5 Intl First Last Frame 4k,Image to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-image-to-video,Seedance 2.5 Intl Image To Video,Image to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-image-to-video-1080p,Seedance 2.5 Intl Image To Video 1080p,Image to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-image-to-video-480p,Seedance 2.5 Intl Image To Video 480p,Image to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-image-to-video-4k,Seedance 2.5 Intl Image To Video 4k,Image to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-motion-control,Seedance 2.5 Intl Motion Control,Video to Video,1.6500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-omni-reference,Seedance 2.5 Intl Omni Reference,Image to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-omni-reference-1080p,Seedance 2.5 Intl Omni Reference 1080p,Image to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-omni-reference-480p,Seedance 2.5 Intl Omni Reference 480p,Image to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-omni-reference-4k,Seedance 2.5 Intl Omni Reference 4k,Image to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-text-to-video,Seedance 2.5 Intl Text To Video,Text to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-text-to-video-1080p,Seedance 2.5 Intl Text To Video 1080p,Text to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-text-to-video-480p,Seedance 2.5 Intl Text To Video 480p,Text to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-text-to-video-4k,Seedance 2.5 Intl Text To Video 4k,Text to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-video-edit,Seedance 2.5 Intl Video Edit,Video to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-video-edit-1080p,Seedance 2.5 Intl Video Edit 1080p,Video to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-video-edit-480p,Seedance 2.5 Intl Video Edit 480p,Video to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-video-edit-4k,Seedance 2.5 Intl Video Edit 4k,Video to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-video-extend,Seedance 2.5 Intl Video Extend,Video to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-video-extend-1080p,Seedance 2.5 Intl Video Extend 1080p,Video to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-video-extend-480p,Seedance 2.5 Intl Video Extend 480p,Video to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-intl-video-extend-4k,Seedance 2.5 Intl Video Extend 4k,Video to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-motion-control,Seedance 2.5 Motion Control,Video to Video,1.5000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-omni-reference,Seedance 2.5 Omni Reference,Image to Video,1.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-omni-reference-1080p,Seedance 2.5 Omni Reference 1080p,Image to Video,4.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-omni-reference-480p,Seedance 2.5 Omni Reference 480p,Image to Video,0.8500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-omni-reference-4k,Seedance 2.5 Omni Reference 4k,Image to Video,8.5000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-first-last-frame,Seedance 2.5 Spicy First Last Frame,Image to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-first-last-frame-1080p,Seedance 2.5 Spicy First Last Frame 1080p,Image to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-first-last-frame-480p,Seedance 2.5 Spicy First Last Frame 480p,Image to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-first-last-frame-4k,Seedance 2.5 Spicy First Last Frame 4k,Image to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-image-to-video,Seedance 2.5 Spicy Image To Video,Image to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-image-to-video-1080p,Seedance 2.5 Spicy Image To Video 1080p,Image to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-image-to-video-480p,Seedance 2.5 Spicy Image To Video 480p,Image to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-image-to-video-4k,Seedance 2.5 Spicy Image To Video 4k,Image to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-motion-control,Seedance 2.5 Spicy Motion Control,Video to Video,1.6500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-omni-reference,Seedance 2.5 Spicy Omni Reference,Image to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-omni-reference-1080p,Seedance 2.5 Spicy Omni Reference 1080p,Image to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-omni-reference-480p,Seedance 2.5 Spicy Omni Reference 480p,Image to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-omni-reference-4k,Seedance 2.5 Spicy Omni Reference 4k,Image to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-text-to-video,Seedance 2.5 Spicy Text To Video,Text to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-text-to-video-1080p,Seedance 2.5 Spicy Text To Video 1080p,Text to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-text-to-video-480p,Seedance 2.5 Spicy Text To Video 480p,Text to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-text-to-video-4k,Seedance 2.5 Spicy Text To Video 4k,Text to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-video-edit,Seedance 2.5 Spicy Video Edit,Video to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-video-edit-1080p,Seedance 2.5 Spicy Video Edit 1080p,Video to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-video-edit-480p,Seedance 2.5 Spicy Video Edit 480p,Video to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-video-edit-4k,Seedance 2.5 Spicy Video Edit 4k,Video to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-video-extend,Seedance 2.5 Spicy Video Extend,Video to Video,1.8700,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-video-extend-1080p,Seedance 2.5 Spicy Video Extend 1080p,Video to Video,4.6750,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-video-extend-480p,Seedance 2.5 Spicy Video Extend 480p,Video to Video,0.9350,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-spicy-video-extend-4k,Seedance 2.5 Spicy Video Extend 4k,Video to Video,9.3500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-text-to-video,Seedance 2.5 Text To Video,Text to Video,1.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-text-to-video-1080p,Seedance 2.5 Text To Video 1080p,Text to Video,4.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-text-to-video-480p,Seedance 2.5 Text To Video 480p,Text to Video,0.8500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-text-to-video-4k,Seedance 2.5 Text To Video 4k,Text to Video,8.5000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-video-edit,Seedance 2.5 Video Edit,Video to Video,1.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-video-edit-1080p,Seedance 2.5 Video Edit 1080p,Video to Video,4.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-video-edit-480p,Seedance 2.5 Video Edit 480p,Video to Video,0.8500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-video-edit-4k,Seedance 2.5 Video Edit 4k,Video to Video,8.5000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-video-extend,Seedance 2.5 Video Extend,Video to Video,1.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-video-extend-1080p,Seedance 2.5 Video Extend 1080p,Video to Video,4.2500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-video-extend-480p,Seedance 2.5 Video Extend 480p,Video to Video,0.8500,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-2.5-video-extend-4k,Seedance 2.5 Video Extend 4k,Video to Video,8.5000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-lite-i2v,Seedance Lite I2v,Image to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-lite-reference-video,Seedance Lite Reference Video,Image to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-lite-t2v,Seedance Lite T2v,Text to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-pro-i2v,Seedance Pro I2v,Image to Video,0.1800,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-pro-i2v-fast,Seedance Pro I2v Fast,Image to Video,0.0600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-pro-t2v,Seedance Pro T2v,Text to Video,0.1800,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-pro-t2v-fast,Seedance Pro T2v Fast,Text to Video,0.0600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-v1.5-pro-i2v,Seedance V1.5 Pro I2v,Image to Video,0.3400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-v1.5-pro-i2v-fast,Seedance V1.5 Pro I2v Fast,Image to Video,0.2600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-v1.5-pro-t2v,Seedance V1.5 Pro T2v,Text to Video,0.3400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-v1.5-pro-t2v-fast,Seedance V1.5 Pro T2v Fast,Text to Video,0.2600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-v1.5-pro-video-extend,Seedance V1.5 Pro Video Extend,Video to Video,0.3400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedance-v1.5-pro-video-extend-fast,Seedance V1.5 Pro Video Extend Fast,Video to Video,0.2600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+seedream-5.0-flash,Seedream 5.0 Flash,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedream-5.0-flash-edit,Seedream 5.0 Flash Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedream-5.0-flash-layerize,Seedream 5.0 Flash Layerize,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedream-5.5,Seedream 5.5,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedream-5.5-edit,Seedream 5.5 Edit,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedream-5.5-layer,Seedream 5.5 Layer,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seedvr2-image-upscale,Seedvr2 Image Upscale,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-ai-mentions,Seo Ai Mentions,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-ai-mentions-metrics,Seo Ai Mentions Metrics,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-ai-response,Seo Ai Response,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-app-reviews,Seo App Reviews,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-backlinks,Seo Backlinks,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-backlinks-history,Seo Backlinks History,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-backlinks-pages,Seo Backlinks Pages,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-business-listings,Seo Business Listings,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-business-profile,Seo Business Profile,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-business-reviews,Seo Business Reviews,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-business-updates,Seo Business Updates,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-domain-overview,Seo Domain Overview,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-google-qa,Seo Google Qa,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-google-serp,Seo Google Serp,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-keyword-overview,Seo Keyword Overview,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-keyword-research,Seo Keyword Research,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-keyword-trends,Seo Keyword Trends,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-keywords-for-keywords,Seo Keywords For Keywords,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-keywords-search-volume,Seo Keywords Search Volume,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-lighthouse-audit,Seo Lighthouse Audit,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-local-serp,Seo Local Serp,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-rank-track,Seo Rank Track,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-rank-track-batch,Seo Rank Track Batch,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-ranked-keywords,Seo Ranked Keywords,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-related-keywords,Seo Related Keywords,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-relevant-pages,Seo Relevant Pages,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-serp-competitors,Seo Serp Competitors,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-yelp-reviews,Seo Yelp Reviews,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-youtube-organic,Seo Youtube Organic,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-youtube-video-comments,Seo Youtube Video Comments,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-youtube-video-info,Seo Youtube Video Info,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+seo-youtube-video-subtitles,Seo Youtube Video Subtitles,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+social-read-posts,Social Read Posts,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+social-search-posts,Social Search Posts,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+stheno-8b-v3-2,Stheno 8b V3 2,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-add-instrumental,Suno Add Instrumental,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-add-vocals,Suno Add Vocals,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-boost-music-style,Suno Boost Music Style,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-convert-to-wav,Suno Convert To Wav,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-create-music,Suno Create Music,Text to Audio,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-extend-music,Suno Extend Music,Text to Audio,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-generate-lyrics,Suno Generate Lyrics,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-generate-mashup,Suno Generate Mashup,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-generate-sounds,Suno Generate Sounds,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-remix-music,Suno Remix Music,Text to Audio,non publié,oui,duration,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-speech,Suno Speech,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+suno-voice-clone,Suno Voice Clone,Text to Audio,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+sync-lipsync,Sync Lipsync,Audio to Video,0.0400,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+threads-publish,Threads Publish,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+tiktok-carousel,Tiktok Carousel,Text to Image,non publié,oui,image_count,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+tiktok-publish,Tiktok Publish,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+topaz-image-upscale,Topaz Image Upscale,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+topaz-upscale-image-creative,Topaz Upscale Image Creative,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+topaz-upscale-image-generative,Topaz Upscale Image Generative,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+topaz-upscale-image-precision,Topaz Upscale Image Precision,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+topaz-upscale-video-creative,Topaz Upscale Video Creative,Video to Video,0.4200,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+topaz-upscale-video-generative,Topaz Upscale Video Generative,Video to Video,0.1700,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+topaz-upscale-video-precision,Topaz Upscale Video Precision,Video to Video,0.0800,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+topaz-video-upscale,Topaz Video Upscale,Video to Video,0.0800,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+tripo3d-h31-image-to-3d,Tripo3d H31 Image To 3d,Image to 3D,non publié,oui,"geometry_quality; texture_quality",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+tripo3d-h31-multiview-to-3d,Tripo3d H31 Multiview To 3d,Image to 3D,non publié,oui,"geometry_quality; texture_quality",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+tripo3d-h31-text-to-3d,Tripo3d H31 Text To 3d,Text to 3D,non publié,oui,"geometry_quality; texture_quality",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+tripo3d-p1-image-to-3d,Tripo3d P1 Image To 3d,Image to 3D,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+tripo3d-p1-text-to-3d,Tripo3d P1 Text To 3d,Text to 3D,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+veed-lipsync,Veed Lipsync,Audio to Video,0.5200,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+venice-abliterated,Venice Abliterated,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+veo-4-image-to-video,Veo 4 Image To Video,Image to Video,3.0000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo-4-text-to-video,Veo 4 Text To Video,Text to Video,3.0000,oui,duration,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3-fast-image-to-video,Veo3 Fast Image To Video,Image to Video,0.6000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3-fast-text-to-video,Veo3 Fast Text To Video,Text to Video,0.6000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3-image-to-video,Veo3 Image To Video,Image to Video,2.5000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3-text-to-video,Veo3 Text To Video,Text to Video,2.5000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-4k-video,Veo3.1 4k Video,Text to Video,0.6000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-extend-video,Veo3.1 Extend Video,Text to Video,0.6000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-fast-image-to-video,Veo3.1 Fast Image To Video,Image to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-fast-text-to-video,Veo3.1 Fast Text To Video,Text to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-image-to-video,Veo3.1 Image To Video,Image to Video,2.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-lite-image-to-video,Veo3.1 Lite Image To Video,Image to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-lite-text-to-video,Veo3.1 Lite Text To Video,Text to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-reference-to-video,Veo3.1 Reference To Video,Image to Video,0.6000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+veo3.1-text-to-video,Veo3.1 Text To Video,Text to Video,2.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vfx,Vfx,Image to Video,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+video-background-remover,Video Background Remover,Video to Video,0.0100,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+video-combiner,Video Combiner,Video to Video,0.0500,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+video-effects,Video Effects,Image to Video,0.3000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+video-watermark-remover,Video Watermark Remover,Video to Video,0.0650,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q1-reference,Vidu Q1 Reference,Image to Video,0.4000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q2-pro-image-to-video,Vidu Q2 Pro Image To Video,Image to Video,0.2000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q2-pro-start-end-video,Vidu Q2 Pro Start End Video,Image to Video,0.1300,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q2-pro-text-to-video,Vidu Q2 Pro Text To Video,Text to Video,0.2000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q2-reference,Vidu Q2 Reference,Image to Video,0.0650,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q2-reference-to-image,Vidu Q2 Reference To Image,Image to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+vidu-q2-text-to-image,Vidu Q2 Text To Image,Text to Image,non publié,oui,resolution,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+vidu-q2-turbo-image-to-video,Vidu Q2 Turbo Image To Video,Image to Video,0.1300,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q2-turbo-start-end-video,Vidu Q2 Turbo Start End Video,Image to Video,0.0600,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q2-turbo-text-to-video,Vidu Q2 Turbo Text To Video,Text to Video,0.1300,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q3-pro-first-last-frames,Vidu Q3 Pro First Last Frames,Image to Video,0.7500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q3-pro-image-to-video,Vidu Q3 Pro Image To Video,Image to Video,0.7500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q3-pro-text-to-video,Vidu Q3 Pro Text To Video,Text to Video,0.7500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q3-turbo-first-last-frames,Vidu Q3 Turbo First Last Frames,Image to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q3-turbo-image-to-video,Vidu Q3 Turbo Image To Video,Image to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q3-turbo-text-to-video,Vidu Q3 Turbo Text To Video,Text to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q4-image-to-video,Vidu Q4 Image To Video,Image to Video,0.4750,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-q4-reference-to-video,Vidu Q4 Reference To Video,Image to Video,0.4750,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-v2.0-i2v,Vidu V2.0 I2v,Image to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+vidu-v2.0-t2v,Vidu V2.0 T2v,Text to Video,0.3000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+volcengine-video-to-video-lip-sync,Volcengine Video To Video Lip Sync,Video to Video,0.1000,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.1-image-to-video,Wan2.1 Image To Video,Image to Video,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.1-lora-i2v,Wan2.1 Lora I2v,Training,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.1-lora-t2v,Wan2.1 Lora T2v,Training,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.1-reference-video,Wan2.1 Reference Video,Image to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.1-text-to-image,Wan2.1 Text To Image,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.1-text-to-video,Wan2.1 Text To Video,Text to Video,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.2-5b-fast-t2v,Wan2.2 5b Fast T2v,Text to Video,0.0160,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.2-animate,Wan2.2 Animate,Video to Video,0.3500,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.2-edit-video,Wan2.2 Edit Video,Video to Video,0.3000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.2-image-to-video,Wan2.2 Image To Video,Image to Video,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.2-speech-to-video,Wan2.2 Speech To Video,Audio to Video,0.2000,oui,resolution,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.2-spicy-image-to-video,Wan2.2 Spicy Image To Video,Image to Video,0.2000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.2-spicy-video-extend,Wan2.2 Spicy Video Extend,Video to Video,0.2000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.2-text-to-video,Wan2.2 Text To Video,Text to Video,0.3000,oui,"duration; quality; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.5-image-edit,Wan2.5 Image Edit,Image to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.5-image-to-video,Wan2.5 Image To Video,Image to Video,0.6500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.5-image-to-video-fast,Wan2.5 Image To Video Fast,Image to Video,0.4400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.5-text-to-image,Wan2.5 Text To Image,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.5-text-to-video,Wan2.5 Text To Video,Text to Video,0.6500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.5-text-to-video-fast,Wan2.5 Text To Video Fast,Text to Video,0.4400,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.6-image-edit,Wan2.6 Image Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.6-image-to-video,Wan2.6 Image To Video,Image to Video,0.6500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.6-image-to-video-spicy,Wan2.6 Image To Video Spicy,Image to Video,1.0000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.6-text-to-image,Wan2.6 Text To Image,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.6-text-to-video,Wan2.6 Text To Video,Text to Video,0.6500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.7-image-edit,Wan2.7 Image Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.7-image-edit-pro,Wan2.7 Image Edit Pro,Image to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.7-image-to-video,Wan2.7 Image To Video,Image to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.7-image-to-video-spicy,Wan2.7 Image To Video Spicy,Image to Video,1.0000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.7-reference-to-video,Wan2.7 Reference To Video,Image to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.7-text-to-image,Wan2.7 Text To Image,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.7-text-to-image-pro,Wan2.7 Text To Image Pro,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan2.7-text-to-video,Wan2.7 Text To Video,Text to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.7-video-edit,Wan2.7 Video Edit,Video to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan2.7-video-extend,Wan2.7 Video Extend,Video to Video,0.1000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-image-edit,Wan3.0 Image Edit,Image to Image,non publié,oui,aucun champ de prix déclaré,bientôt,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan3.0-image-to-video,Wan3.0 Image To Video,Image to Video,0.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-prime-image-to-video,Wan3.0 Prime Image To Video,Image to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-prime-reference-to-video,Wan3.0 Prime Reference To Video,Image to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-prime-text-to-video,Wan3.0 Prime Text To Video,Text to Video,0.7000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-reference-to-video,Wan3.0 Reference To Video,Image to Video,0.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-spicy-image-to-video,Wan3.0 Spicy Image To Video,Image to Video,0.5500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-spicy-reference-to-video,Wan3.0 Spicy Reference To Video,Image to Video,0.5500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-spicy-text-to-video,Wan3.0 Spicy Text To Video,Text to Video,0.5500,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wan3.0-text-to-image,Wan3.0 Text To Image,Text to Image,non publié,oui,aucun champ de prix déclaré,bientôt,muapi.catalogue_public,2026-12-01T00:17:05Z
+wan3.0-text-to-video,Wan3.0 Text To Video,Text to Video,0.5000,oui,"duration; resolution",actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+wayfarer-70b,Wayfarer 70b,Text to Text,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+x-publish,X Publish,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+youtube-download,Youtube Download,other,0.0100,oui,aucun champ de prix déclaré,actif,muapi.tarif_catalogue_authentifie,2026-12-01T04:15:19Z
+youtube-publish,Youtube Publish,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+youtube-set-thumbnail,Youtube Set Thumbnail,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+youtube-update-metadata,Youtube Update Metadata,other,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+z-image-base,Z Image Base,Text to Image,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+z-image-base-lora-trainer,Z Image Base Lora Trainer,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+z-image-base-text-to-image-lora,Z Image Base Text To Image Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+z-image-lora-trainer,Z Image Lora Trainer,Training,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+z-image-p,Z Image P,Text to Image,non publié,oui,"height; width; batch_size",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+z-image-turbo,Z Image Turbo,Text to Image,non publié,oui,"height; width",indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+z-image-turbo-image-to-image-lora,Z Image Turbo Image To Image Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z
+z-image-turbo-text-to-image-lora,Z Image Turbo Text To Image Lora,Lora Support,non publié,oui,aucun champ de prix déclaré,indisponible,muapi.catalogue_public,2026-12-01T00:17:05Z

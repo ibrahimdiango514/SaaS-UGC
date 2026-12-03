@@ -9,6 +9,7 @@ import ProviderBudgetSettings from './admin/ProviderBudgetSettings';
 import ProviderBalanceCard from './admin/ProviderBalanceCard';
 import AiCoreControl from './admin/AiCoreControl';
 import CreditManager from './admin/CreditManager';
+import { StudioModelCredits } from './admin/StudioModelCredits';
 import BusinessGrowSubscriptionManager from './admin/BusinessGrowSubscriptionManager';
 import SasPayPanel from './admin/SasPayPanel';
 import {
@@ -421,6 +422,8 @@ export default function Admin() {
               </>
             )}
           </Card>
+
+          <StudioModelCredits />
 
           <Card>
             <CardHeader title="Historique de tarification" description="Chaque changement conserve les valeurs précédentes et nouvelles." />

@@ -32,6 +32,9 @@ import {
   PAYMENT_STATE_LABELS, PAYMENT_STATE_TONES, catalogPrice, formatAmount, getPaymentOptions, listMyPayments, refundBadge,
   type PaymentItem, type PaymentOptions, type PaymentOrder,
 } from '../lib/payments';
+import {
+  CUSTOM_RECHARGE, STUDIO_CREDIT_POLICY, creditsForXof, packsFromServer, xofForCredits,
+} from '../lib/studioCredits';
 
 interface StudioPack {
   pack_key: string;
@@ -39,6 +42,8 @@ interface StudioPack {
   price_xof: number;
   credits: number;
   recommended?: boolean;
+  /** Faux quand le serveur n'accorde pas les crédits de la grille à 100 FCFA. */
+  purchasable?: boolean;
 }
 
 interface CreditGrid {
@@ -92,6 +97,17 @@ export default function StudioPricing() {
   const [payments, setPayments] = useState<PaymentOrder[]>([]);
   const [checkout, setCheckout] = useState<{ item: PaymentItem; title: string } | null>(null);
 
+  /** 100 FCFA le crédit : la grille serveur ne peut pas imposer une remise. */
+  const creditValue = grid?.credit_value_xof && grid.credit_value_xof > 0
+    ? grid.credit_value_xof
+    : STUDIO_CREDIT_POLICY.creditValueXof;
+  /** Curseur libre à partir de 5 000 FCFA (50 crédits). */
+  const recharge = grid?.custom_recharge ?? {
+    min_xof: CUSTOM_RECHARGE.minXof,
+    max_xof: CUSTOM_RECHARGE.maxXof,
+    step_xof: CUSTOM_RECHARGE.stepXof,
+  };
+
   const load = useCallback(async (silent = false) => {
     // Rafraîchissement silencieux : la page reste montée (fenêtre de paiement comprise).
     if (!silent) setLoading(true);
@@ -131,26 +147,41 @@ export default function StudioPricing() {
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    if (grid?.custom_recharge && customAmount === null) {
-      setCustomAmount(grid.custom_recharge.min_xof);
-    }
-  }, [grid, customAmount]);
+    if (customAmount === null) setCustomAmount(recharge.min_xof);
+  }, [recharge, customAmount]);
 
   const packs = useMemo(() => {
     if (!grid) return [];
-    // Prix montré = prix réellement payé (final, tout compris, fourni par le
-    // serveur). Le prix par crédit et l'économie en découlent, pour rester cohérents.
-    const shown = grid.packs.map((pack) => ({ pack, price: catalogPrice(payOptions, pack.pack_key, pack.price_xof) }));
-    const worst = Math.max(0, ...shown.map(({ pack, price }) => price.amount / Math.max(pack.credits, 1)));
-    return shown.map(({ pack, price }) => {
-      const unit = pack.credits > 0 ? price.amount / pack.credits : 0;
-      const saving = worst > 0 ? Math.max(0, Math.round((1 - unit / worst) * 100)) : 0;
-      return { ...pack, unit, saving, shownPrice: price.label, fromPrice: price.from };
+    // Aucune remise : chaque pack vaut exactement `prix ÷ valeur du crédit`, au
+    // même prix que le curseur. La clé serveur est conservée pour que l'achat
+    // n'envoie qu'une clé existante ; elle ne fixe jamais un crédit ni un prix.
+    return packsFromServer(grid.packs).map(({ pack, serverKey, serverCredits }) => {
+      const price = catalogPrice(payOptions, serverKey ?? pack.pack_key, pack.price_xof);
+      const credits = creditsForXof(pack.price_xof, creditValue) ?? pack.credits;
+      return {
+        pack_key: serverKey ?? pack.pack_key,
+        label: pack.label,
+        price_xof: pack.price_xof,
+        credits,
+        recommended: pack.recommended,
+        serverCredits,
+        unit: creditValue,
+        shownPrice: price.label,
+        fromPrice: price.from,
+        purchasable: serverKey !== null && serverCredits === credits,
+      };
     });
-  }, [grid, payOptions]);
+  }, [grid, creditValue, payOptions]);
+  /** Grille serveur non alignée sur 100 FCFA : aucune vente silencieuse d'une remise. */
+  const serverMismatch = packs.filter((pack) => pack.serverCredits !== null && pack.serverCredits !== pack.credits);
+  const serverAligned = serverMismatch.length === 0;
   const allInclusive = online && payOptions?.all_inclusive === true;
 
   const onBuyPack = async (pack: StudioPack) => {
+    if (pack.purchasable === false) {
+      toast.error('Grille serveur non alignée : aucun crédit n’est accordé à ce prix. Un administrateur doit enregistrer la grille avant toute commande.');
+      return;
+    }
     if (online) {
       // Seule la clé du pack part au serveur, qui relit prix et crédits dans sa grille.
       setCheckout({ item: { kind: 'pack', pack_key: pack.pack_key }, title: `Acheter « ${pack.label} »` });
@@ -179,7 +210,11 @@ export default function StudioPricing() {
 
   const onCustomRecharge = async (event: FormEvent) => {
     event.preventDefault();
-    if (!grid?.custom_recharge || customAmount === null) return;
+    if (customAmount === null) return;
+    if (!serverAligned) {
+      toast.error('Grille serveur non alignée : aucune commande possible avant l’enregistrement de la grille à 100 FCFA le crédit.');
+      return;
+    }
     if (online) {
       setCheckout({ item: { kind: 'custom', amount_xof: Math.round(customAmount) }, title: 'Recharge personnalisée' });
       return;
@@ -205,10 +240,9 @@ export default function StudioPricing() {
   if (loading) return <LoadingState label="Chargement de la grille de crédits Studio…" />;
   if (error) return <ErrorState message={error} onRetry={() => void load()} />;
 
-  // En ligne, le serveur convertit selon ses paliers : on n'affiche aucune estimation locale.
-  const creditsForCustom = !online && grid?.custom_recharge && customAmount !== null && grid.credit_value_xof > 0
-    ? Math.floor(customAmount / grid.credit_value_xof)
-    : null;
+  // Curseur : mêmes crédits que la grille, au même prix (100 FCFA le crédit).
+  const creditsForCustom = customAmount === null ? null : creditsForXof(customAmount, creditValue);
+  const xofForCustom = creditsForCustom === null ? null : xofForCredits(creditsForCustom, creditValue);
 
   const onPaymentConfirmed = () => {
     void load(true);
@@ -239,6 +273,22 @@ export default function StudioPricing() {
         la génération est bloquée — jamais estimée au hasard.
       </Banner>
 
+      {!online && (
+        <Banner tone="warning" title="Paiement non branché : aucun encaissement possible">
+          Aucun moyen de paiement n’est branché : aucun bouton de paiement n’est actif et aucun débit
+          n’est effectué. Vos choix créent seulement une commande en attente, que valide un administrateur.
+        </Banner>
+      )}
+
+      {serverMismatch.length > 0 && (
+        <Banner tone="danger" title="Grille serveur non alignée : aucune vente">
+          Le serveur accorde encore{' '}
+          {serverMismatch.map((pack) => `${pack.serverCredits} crédits pour ${formatXof(pack.price_xof)}`).join(', ')}
+          {' '}au lieu de {formatXof(creditValue)} le crédit. Aucune remise n’est acceptée : un administrateur
+          doit enregistrer la grille à 100 FCFA le crédit avant toute commande.
+        </Banner>
+      )}
+
       {/* Packs */}
       <section aria-label="Packs de crédits">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -264,13 +314,14 @@ export default function StudioPricing() {
               </p>
               <p className="mt-1 text-sm font-semibold text-brand-200">{pack.credits} crédits</p>
               <p className="mt-1 text-[11px] text-gris-500">
-                {formatXof(pack.unit)} par crédit
-                {pack.saving > 0 && <span className="ml-1 text-emerald-300">· {pack.saving} % de moins</span>}
+                {formatXof(pack.unit)} par crédit · même prix que le curseur, aucune remise
               </p>
               <Button
                 className="mt-4 w-full"
                 variant={pack.recommended ? 'primary' : 'outline'}
                 loading={busy === pack.pack_key}
+                disabled={!pack.purchasable}
+                title={pack.purchasable ? undefined : 'Grille serveur non alignée : aucune commande possible avant l’enregistrement par un administrateur.'}
                 onClick={() => void onBuyPack(pack)}
                 icon={<CreditCard size={14} />}
               >
@@ -289,48 +340,70 @@ export default function StudioPricing() {
         </p>
       </section>
 
-      {/* Recharge personnalisée */}
-      {grid?.custom_recharge && (
-        <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4" aria-label="Recharge personnalisée">
-          <h2 className="text-sm font-semibold text-white">Recharge personnalisée</h2>
-          <p className="mt-1 text-[11.5px] text-gris-500">
-            {allInclusive ? 'Choisissez librement la valeur de votre recharge, entre ' : 'Choisissez librement votre montant entre '}
-            {formatXof(grid.custom_recharge.min_xof)} et{' '}
-            {formatXof(grid.custom_recharge.max_xof)}.
-          </p>
-          <form onSubmit={(e) => void onCustomRecharge(e)} className="mt-3 flex flex-wrap items-end gap-3">
-            <label className="flex-1 min-w-[200px] text-[11px] text-gris-400">
-              {allInclusive ? 'Valeur de la recharge (FCFA)' : 'Montant (FCFA)'}
-              <input
-                type="number"
-                min={grid.custom_recharge.min_xof}
-                max={grid.custom_recharge.max_xof}
-                step={grid.custom_recharge.step_xof}
-                value={customAmount ?? grid.custom_recharge.min_xof}
-                onChange={(e) => setCustomAmount(Number(e.target.value))}
-                className="studio-number mt-1"
-                aria-label="Montant de la recharge en FCFA"
-              />
-            </label>
-            {!online && (
-              <div className="text-[11px] text-gris-400">
-                <p className="text-gris-500">Crédits estimés</p>
-                <p className="text-base font-bold text-brand-200">{creditsForCustom ?? '—'}</p>
-              </div>
-            )}
-            <Button type="submit" loading={busy === 'custom'} icon={<CreditCard size={14} />}>
-              {online ? 'Voir le prix et payer' : 'Créer la commande'}
-            </Button>
-          </form>
-          <p className="mt-2 text-[10.5px] text-gris-600">
-            {online
-              ? allInclusive
-                ? 'Le nombre exact de crédits et le prix final à payer, frais de paiement inclus, sont calculés par le serveur et affichés avant tout paiement.'
-                : 'Le nombre exact de crédits et les frais sont calculés par le serveur et affichés avant tout paiement.'
-              : 'Le montant exact en crédits est recalculé et enregistré côté serveur au moment de la commande.'}
-          </p>
-        </section>
-      )}
+      {/* Curseur de crédits */}
+      <section className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4" aria-label="Curseur de crédits">
+        <h2 className="text-sm font-semibold text-white">Curseur de crédits</h2>
+        <p className="mt-1 text-[11.5px] text-gris-500">
+          Curseur libre à partir de {formatXof(recharge.min_xof)} ({creditsForXof(recharge.min_xof, creditValue) ?? 0} crédits),
+          jusqu’à {formatXof(recharge.max_xof)}, à {formatXof(creditValue)} le crédit.
+        </p>
+        <label className="mt-3 block text-[11px] text-gris-400">
+          Curseur — {formatXof(customAmount ?? recharge.min_xof)}
+          <input
+            type="range"
+            min={recharge.min_xof}
+            max={recharge.max_xof}
+            step={recharge.step_xof}
+            value={Math.min(Math.max(customAmount ?? recharge.min_xof, recharge.min_xof), recharge.max_xof)}
+            onChange={(e) => setCustomAmount(Number(e.target.value))}
+            className="mt-1 w-full accent-brand-400"
+            aria-label="Curseur du montant en FCFA"
+          />
+        </label>
+        <p data-testid="curseur-credits" aria-live="polite" className="mt-2 text-sm font-semibold text-brand-200">
+          {creditsForCustom ?? '—'} crédits = {xofForCustom === null ? '—' : formatXof(xofForCustom)}
+        </p>
+        <p className="mt-1 text-[10.5px] text-gris-600">
+          Mêmes crédits que la grille, au même prix : (montant en FCFA ÷ {formatXof(creditValue)}), sans remise.
+        </p>
+        <form onSubmit={(e) => void onCustomRecharge(e)} className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="flex-1 min-w-[200px] text-[11px] text-gris-400">
+            {allInclusive ? 'Valeur de la recharge (FCFA)' : 'Montant (FCFA)'}
+            <input
+              type="number"
+              min={recharge.min_xof}
+              max={recharge.max_xof}
+              step={recharge.step_xof}
+              value={customAmount ?? recharge.min_xof}
+              onChange={(e) => setCustomAmount(Number(e.target.value))}
+              className="studio-number mt-1"
+              aria-label="Montant de la recharge en FCFA"
+            />
+          </label>
+          {!online && (
+            <div className="text-[11px] text-gris-400">
+              <p className="text-gris-500">Crédits estimés</p>
+              <p className="text-base font-bold text-brand-200">{creditsForCustom ?? '—'}</p>
+            </div>
+          )}
+          <Button
+            type="submit"
+            loading={busy === 'custom'}
+            disabled={!serverAligned}
+            title={serverAligned ? undefined : 'Grille serveur non alignée : aucune commande possible avant l’enregistrement par un administrateur.'}
+            icon={<CreditCard size={14} />}
+          >
+            {online ? 'Voir le prix et payer' : 'Créer la commande'}
+          </Button>
+        </form>
+        <p className="mt-2 text-[10.5px] text-gris-600">
+          {online
+            ? allInclusive
+              ? 'Le nombre exact de crédits et le prix final à payer, frais de paiement inclus, sont calculés par le serveur et affichés avant tout paiement.'
+              : 'Le nombre exact de crédits et les frais sont calculés par le serveur et affichés avant tout paiement.'
+            : 'Le montant exact en crédits est recalculé et enregistré côté serveur au moment de la commande.'}
+        </p>
+      </section>
 
       {/* Possibilités concrètes */}
       {grid?.examples && grid.examples.length > 0 && (

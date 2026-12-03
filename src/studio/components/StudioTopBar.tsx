@@ -31,8 +31,6 @@ export const STUDIO_CATEGORIES: Category[] = [
     note: 'Monteur de création : catégories, modèles, fichiers, prompt.' },
   { id: 'projects', label: 'Projets', icon: Film, to: '/app/projets', available: true,
     note: 'Vidéos produites et montages en cours.' },
-  { id: 'credits', label: 'Crédits', icon: Coins, to: '/app/credits', available: true,
-    note: 'Packs, solde et historique du portefeuille Studio.' },
 ];
 
 const SECONDARY = [

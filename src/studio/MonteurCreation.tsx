@@ -364,7 +364,7 @@ export default function MonteurCreation() {
     setSelectedId(id);
     setColonneOuverte(false);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      window.setTimeout(() => centreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+      window.setTimeout(() => centreRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 30);
     }
   };
 
@@ -372,7 +372,7 @@ export default function MonteurCreation() {
     setSubmitted(true);
     // Sur téléphone, le tiroir des catégories ne doit pas cacher le résultat.
     setColonneOuverte(false);
-    centreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    centreRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
   const nomParam = (key: string) => model?.params.find((param) => param.key === key)?.label ?? key;
@@ -428,6 +428,10 @@ export default function MonteurCreation() {
             </button>
           </div>
           <div className="rounded-2xl border border-white/[0.09] bg-[#0A0512]/80 p-2.5">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="text-[10.5px] uppercase tracking-wide text-white/35">Modèles</span>
+              <Link to="/app/studio/catalogue" className="text-[11px] text-[#FF8AC0] hover:text-white">Tout le catalogue</Link>
+            </div>
             <label htmlFor="monteur-recherche" className="relative block">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
               <input

@@ -681,7 +681,7 @@ describe('Soumission MuAPI réelle (mockée) et paramètres vérifiés', () => {
   });
 
   it('aucune clé MuAPI n’apparaît dans le frontend, les configs ou les logs', () => {
-    const frontend = readFileSync(join(process.cwd(), 'src/pages/Studio.tsx'), 'utf8');
+    const frontend = readFileSync(join(process.cwd(), 'src/studio/MonteurCreation.tsx'), 'utf8');
     const env = readFileSync(join(process.cwd(), '.env.example'), 'utf8');
     const video = readFileSync(join(process.cwd(), 'supabase/functions/reelora-video/index.ts'), 'utf8');
     expect(frontend).not.toContain('Deno.env.get');

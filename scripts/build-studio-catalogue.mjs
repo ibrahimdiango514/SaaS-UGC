@@ -3,7 +3,7 @@
  * Construit le catalogue complet du Studio depuis les deux endpoints PUBLICS
  * de MuAPI (aucune clé, aucune génération, aucun crédit, aucune écriture en
  * base) :
- *   GET https://api.muapi.ai/api/v1/models        → listing (874 entrées)
+ *   GET https://api.muapi.ai/api/v1/models        → listing (878 entrées)
  *   GET https://api.muapi.ai/api/v1/models/{name} → fiche (schéma d'entrée)
  *
  * Sortie :

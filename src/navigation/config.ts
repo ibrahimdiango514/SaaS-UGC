@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  Boxes, Brain, Clapperboard, Coins, CreditCard, FileText, FolderKanban,
+  Boxes, Brain, Clapperboard, CreditCard, FolderKanban,
   LayoutDashboard, Menu, Scissors, Settings, Users,
 } from 'lucide-react';
 import { GROWTH_OS_NAV } from '../business/os/modules';
@@ -49,7 +49,7 @@ export const STUDIO_NAV_GROUPS: WorkspaceNavGroup[] = [
   {
     id: 'creation',
     label: 'Créer',
-    hint: 'Monteur de création',
+    hint: 'Monteur, projets et montage',
     icon: Clapperboard,
     defaultOpen: true,
     items: [
@@ -79,38 +79,9 @@ export const STUDIO_NAV_GROUPS: WorkspaceNavGroup[] = [
       {
         to: '/app/studio/montage',
         label: 'Montage manuel',
-        description: 'Assembler, découper, sous-titrer et exporter',
+        description: 'Couper, rallonger, ajouter un texte et changer le son',
         icon: Scissors,
-        keywords: ['montage', 'editeur', 'sous-titres', 'export'],
-      },
-      {
-        to: '/app/studio/scripts',
-        label: 'Scripts vidéo',
-        description: 'Écrire et reprendre les scripts des vidéos',
-        icon: FileText,
-        keywords: ['script', 'texte', 'hook', 'contenu'],
-      },
-    ],
-  },
-  {
-    id: 'compte',
-    label: 'Compte',
-    hint: 'Crédits et préférences',
-    icon: Settings,
-    items: [
-      {
-        to: '/app/credits',
-        label: 'Crédits Studio',
-        description: 'Solde et historique d’usage',
-        icon: Coins,
-        keywords: ['credits', 'solde', 'usage'],
-      },
-      {
-        to: '/app/parametres',
-        label: 'Paramètres',
-        description: 'Compte, langue et préférences',
-        icon: Settings,
-        keywords: ['parametres', 'compte', 'profil'],
+        keywords: ['montage', 'editeur', 'texte', 'son'],
       },
     ],
   },
