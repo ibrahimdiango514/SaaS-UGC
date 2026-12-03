@@ -29,8 +29,6 @@ const Subscription = lazy(() => import('./pages/Subscription'));
 const StudioPricing = lazy(() => import('./pages/StudioPricing'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Admin = lazy(() => import('./pages/Admin'));
-const VideoStudio = lazy(() => import('./studio/VideoStudio'));
-const UniversalStudio = lazy(() => import('./studio/UniversalStudio'));
 const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
 const MonteurCreation = lazy(() => import('./studio/MonteurCreation'));
 const CatalogueComplet = lazy(() => import('./studio/CatalogueComplet'));
@@ -38,7 +36,6 @@ const FilesPage = lazy(() => import('./pages/Files'));
 const ZoneEdition = lazy(() => import('./studio/ZoneEdition'));
 const PreparedSpace = lazy(() => import('./studio/components/PreparedSpace').then(({ PreparedSpace: component }) => ({ default: component })));
 const StudioGenerations = lazy(() => import('./studio/StudioPages').then(({ StudioGenerations: component }) => ({ default: component })));
-const StudioLegacy = lazy(() => import('./studio/StudioPages').then(({ StudioLegacy: component }) => ({ default: component })));
 const StudioProjects = lazy(() => import('./studio/StudioPages').then(({ StudioProjects: component }) => ({ default: component })));
 const StudioSaved = lazy(() => import('./studio/StudioPages').then(({ StudioSaved: component }) => ({ default: component })));
 const Assistant = lazy(() => import('./pages/Assistant'));
@@ -81,16 +78,17 @@ export default function App() {
                       <Route path="studio" element={<MonteurCreation />} />
                       <Route path="studio/catalogue" element={<CatalogueComplet />} />
                       <Route path="studio/generation" element={<GenerationStudio />} />
-                      <Route path="studio/universel" element={<UniversalStudio />} />
+                      {/* Anciennes adresses retirées : redirigées vers le monteur unique. */}
+                      <Route path="studio/universel" element={<Navigate to="/app/studio" replace />} />
                       <Route path="business" element={<BusinessGrow />} />
                       <Route path="business/*" element={<BusinessGrow />} />
                       <Route path="business/modules" element={<BusinessModules />} />
                       <Route path="business/modules/:moduleKey" element={<BusinessModuleWorkspace />} />
                       <Route path="business/abonnement" element={<BusinessGrowSubscription />} />
-                      <Route path="studio/classique" element={<VideoStudio />} />
+                      <Route path="studio/classique" element={<Navigate to="/app/studio" replace />} />
                       <Route path="studio/montage" element={<ZoneEdition />} />
                       <Route path="studio/scripts" element={<ZoneEdition />} />
-                      <Route path="studio/avance" element={<StudioLegacy />} />
+                      <Route path="studio/avance" element={<Navigate to="/app/studio" replace />} />
                       <Route path="studio/generations" element={<StudioGenerations />} />
                       <Route path="studio/projects" element={<StudioProjects />} />
                       <Route path="studio/saved" element={<StudioSaved />} />

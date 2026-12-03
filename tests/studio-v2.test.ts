@@ -289,15 +289,22 @@ describe('System prompt interne, routes et ressources de démonstration', () => 
     expect(read('supabase/functions/vyora-ai/planner-prompt.ts')).toContain('NOT deployed');
   });
 
-  it('câble les routes du nouveau studio et de l’éditeur sans supprimer les parcours existants', () => {
+  it('câble le monteur unique et redirige les anciennes adresses', () => {
     const app = read('src/App.tsx');
     expect(app).toContain('path="studio" element={<MonteurCreation />}');
     expect(app).toContain('path="studio/generation" element={<GenerationStudio />}');
-    expect(app).toContain('path="studio/classique" element={<VideoStudio />}');
     // Le montage passe par la zone d'édition, qui réunit montage et scripts.
     expect(app).toContain('path="studio/montage" element={<ZoneEdition />}');
     expect(app).toContain('path="studio/scripts" element={<ZoneEdition />}');
-    expect(app).toContain('path="studio/avance" element={<StudioLegacy />}');
+    // Anciennes adresses retirées : plus de page dédiée, une redirection.
+    for (const ancienne of ['studio/universel', 'studio/classique', 'studio/avance']) {
+      expect(app).toContain(`path="${ancienne}" element={<Navigate to="/app/studio" replace />} />`);
+    }
+    expect(app).not.toContain('element={<UniversalStudio />}');
+    expect(app).not.toContain('element={<VideoStudio />}');
+    expect(app).not.toContain('element={<StudioLegacy />}');
+    expect(app).not.toContain('UniversalStudio');
+    expect(app).not.toContain('StudioLegacy');
     const css = read('src/index.css');
     for (const cls of ['studio-icon-link', 'studio-select', 'studio-range', 'studio-chip', 'studio-input', 'studio-number', 'studio-action']) {
       expect(css).toContain(`.${cls}`);

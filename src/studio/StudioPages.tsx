@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock3, Database, Layers3, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { Clock3, Database, Layers3, ShieldCheck, Sparkles } from 'lucide-react';
 import { Card } from '../components/ui';
 import History from '../pages/History';
 import Projects from '../pages/Projects';
 import Library from '../pages/Library';
-import LegacyStudio from '../pages/Studio';
 import { StudioShell } from './components/StudioShell';
 
 function Intro({ icon, title, children, to, linkLabel }: {
@@ -52,17 +51,6 @@ export function StudioSaved() {
         Les vidéos réellement produites sont conservées dans le bucket Supabase Storage privé. Chaque fiche montre le modèle, les paramètres, la date, le coût et permet lecture, téléchargement, rattachement à un projet ou relance avec des paramètres similaires.
       </Intro>
       <Library embedded />
-    </StudioShell>
-  );
-}
-
-export function StudioLegacy() {
-  return (
-    <StudioShell title="Parcours classique" eyebrow="Fonctionnalités conservées : brief, script IA, scènes, modèle, coût et suivi.">
-      <Intro icon={<Lock size={18} />} title="Ancien parcours en 5 étapes conservé" to="/app/studio" linkLabel="Revenir au Studio UGC">
-        Ce parcours reste accessible sans suppression de fonctionnalités. Le nouveau Studio UGC est l’entrée principale et utilise exactement les mêmes RPC, ledger, RLS, Storage et suivi serveur.
-      </Intro>
-      <LegacyStudio embedded />
     </StudioShell>
   );
 }

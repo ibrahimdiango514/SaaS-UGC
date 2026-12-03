@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { FileText, Scissors } from 'lucide-react';
-import VideoEditor from './VideoEditor';
+import MontageSimple from './MontageSimple';
 import Scripts from '../pages/Scripts';
 
 type Onglet = 'montage' | 'scripts';
@@ -50,7 +50,7 @@ export default function ZoneEdition() {
               data-testid={`edition-onglet-${id}`}
               aria-selected={onglet === id}
               onClick={() => setOnglet(id)}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition ${
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition ${
                 onglet === id ? 'bg-[#F0389E]/[0.16] text-white' : 'text-white/55 hover:text-white'
               }`}
             >
@@ -61,7 +61,7 @@ export default function ZoneEdition() {
       </div>
 
       <div role="tabpanel" data-testid={`edition-panneau-${onglet}`}>
-        {onglet === 'montage' ? <VideoEditor /> : <Scripts />}
+        {onglet === 'montage' ? <MontageSimple /> : <Scripts />}
       </div>
     </div>
   );

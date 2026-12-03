@@ -79,7 +79,7 @@ export const STUDIO_NAV_GROUPS: WorkspaceNavGroup[] = [
       {
         to: '/app/studio/montage',
         label: 'Montage manuel',
-        description: 'Assembler, découper, sous-titrer et exporter',
+        description: 'Couper, rallonger, ajouter un texte et changer le son',
         icon: Scissors,
         keywords: ['montage', 'editeur', 'sous-titres', 'export'],
       },
