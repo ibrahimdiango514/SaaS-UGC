@@ -8,6 +8,7 @@ import { resolveMuapiEndpoint } from '../../../supabase/functions/universal-cata
 import { Button, Card, CardHeader } from '../../components/ui';
 import { asAppError } from '../../lib/errors';
 import { getUniversalAdminModelDetail, getUniversalAdminModels, getUniversalCatalogSummary, type UniversalAdminModelDetail, type UniversalAdminPage } from '../../lib/api';
+import { ACTION_TEXT, actionKeyOf, explainBlockers, priceLabel, quoteLabel } from './universalAdminActions';
 
 type ObjectValue = Record<string, unknown>;
 const object = (x: unknown): ObjectValue => x && typeof x === 'object' && !Array.isArray(x) ? x as ObjectValue : {};
@@ -70,10 +71,28 @@ export function UniversalCatalogBrowser() {
           <option value="">Tous les statuts</option><option value="catalog_only">Catalogué uniquement</option><option value="partial">Partiel</option><option value="integrated">Intégré</option><option value="e2e_verified">E2E vérifié</option><option value="enabled">Activé Studio</option><option value="disabled">Désactivé Studio</option><option value="missing">Absent du catalogue public</option>
         </select>
       </form>
-      <p className="text-xs text-gris-400">Fournisseur : MuAPI · {page ? `${page.total} résultat(s)` : 'chargement du registre'}. Les prix ne sont pas enregistrés dans ce registre.</p>
+      <p className="text-xs text-gris-400">Fournisseur : MuAPI · {page ? `${page.total} résultat(s)` : 'chargement du registre'}. Les prix affichés viennent de la dernière synchronisation serveur : un prix « non publié » n’est jamais estimé, et un prix publié n’est utilisable qu’après un devis vérifié.</p>
       {loading && <p role="status">Chargement…</p>}{error && <p role="alert">Erreur de lecture : {error}</p>}
-      {page && <><div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="text-gris-400"><th className="p-2">Modèle / identifiant</th><th className="p-2">Catégorie</th><th className="p-2">Fiche</th><th className="p-2">Accès</th><th className="p-2">Intégration</th><th className="p-2">Studio</th></tr></thead><tbody>
-        {page.items.map(m => <tr key={m.provider_model_id} className="border-t border-white/10"><td className="p-2"><button type="button" className="text-left text-brand-300 underline" onClick={() => setModelId(m.provider_model_id)}>{m.display_name}<br /><code>{m.provider_model_id}</code></button></td><td className="p-2">{m.category}</td><td className="p-2">{m.detail_status ?? 'non vérifiée'}</td><td className="p-2">{m.account_access}</td><td className="p-2">{m.integration_status}</td><td className="p-2">{m.studio_enabled ? 'activé' : 'désactivé'}</td></tr>)}
+      {page && <><div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="text-gris-400"><th className="p-2">Modèle / identifiant</th><th className="p-2">Catégorie</th><th className="p-2">Prix fournisseur</th><th className="p-2">Devis vérifié</th><th className="p-2">Lu le</th><th className="p-2">Motifs</th><th className="p-2">Action</th><th className="p-2">Studio</th></tr></thead><tbody>
+        {page.items.map(m => {
+          const actionKey = actionKeyOf(m);
+          const action = ACTION_TEXT[actionKey];
+          const motifs = explainBlockers(m.blockers);
+          return <tr key={m.provider_model_id} className="border-t border-white/10">
+            <td className="p-2"><button type="button" className="text-left text-brand-300 underline" onClick={() => setModelId(m.provider_model_id)}>{m.display_name}<br /><code>{m.provider_model_id}</code></button></td>
+            <td className="p-2">{m.category}</td>
+            <td className="p-2">{priceLabel(m.cost_usd)}{m.dynamic_pricing ? <span className="block text-gris-500">tarif dynamique</span> : null}</td>
+            <td className="p-2">{quoteLabel(m.quoted_amount_usd)}</td>
+            <td className="p-2">{m.last_seen_at ? m.last_seen_at.slice(0, 16).replace('T', ' ') : 'non lue'}</td>
+            <td className="p-2">{motifs.length === 0 ? 'aucun motif' : <details><summary className="cursor-pointer">{motifs.length} motif(s)</summary><ul className="space-y-1 pt-1">{motifs.map(motif => <li key={motif.code}><strong>{motif.title}</strong><br /><span className="text-gris-400">À faire : {motif.todo}</span></li>)}</ul></details>}</td>
+            <td className="p-2">
+              <span className="block font-medium text-gris-200">{action.label}</span>
+              {actionKey === 'devis' || actionKey === 'real_test' ? <button type="button" className="mt-1 rounded border border-white/20 px-2 py-0.5 text-gris-300" disabled title={action.help}>{action.button}</button> : <span className="text-gris-400">{action.button}</span>}
+              <span className="block text-gris-500">{action.help}</span>
+            </td>
+            <td className="p-2">{m.studio_enabled ? 'activé' : 'désactivé'}</td>
+          </tr>;
+        })}
       </tbody></table></div>
         {page.items.length === 0 && <p>Aucun modèle pour ces filtres.</p>}
         <div className="flex gap-2"><Button size="sm" variant="outline" disabled={history.length===1} onClick={() => { setHistory(h => h.slice(0,-1)); setModelId(null); }}>Page précédente</Button><Button size="sm" variant="outline" disabled={!page.next_cursor} onClick={() => { if (page.next_cursor) { setHistory(h => [...h,page.next_cursor!]); setModelId(null); } }}>Page suivante</Button></div>

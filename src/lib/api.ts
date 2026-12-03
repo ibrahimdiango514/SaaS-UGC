@@ -70,6 +70,16 @@ export interface UniversalAdminModel {
   provider_model_id: string; provider_key: string; display_name: string; category: string;
   public_catalog_present: boolean; account_access: string; integration_status: string;
   studio_enabled: boolean; adapter_key: string | null; detail_status: string | null; detail_http_status: number | null;
+  /** Prix catalogue lu chez le fournisseur (null = prix non publié, jamais estimé). */
+  cost_usd?: number | string | null; cost_currency?: string | null; price_read_at?: string | null;
+  dynamic_pricing?: boolean | null; coming_soon?: boolean | null; last_seen_at?: string | null;
+  /** Motifs serveur d'indisponibilité (codes), affichés avec ce qu'il faut faire. */
+  blockers?: string[] | null; integration_detail_status?: string | null;
+  /** Devis vérifié (journal des estimate-cost) et test réel. */
+  quoted_amount_usd?: number | string | null; quoted_at?: string | null; tested?: boolean | null;
+  credits?: number | null; max_cost_usd?: number | string | null; verified_at?: string | null;
+  /** Action attendue par ligne, décidée côté serveur. */
+  action_key?: string | null; action_label?: string | null;
 }
 export interface UniversalAdminModelDetail extends UniversalAdminModel {
   description: string | null; input_fields: string[]; required_fields: string[];
