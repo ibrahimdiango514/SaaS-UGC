@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, Brain, Check, Clapperboard, Coins, Database,
@@ -89,70 +89,19 @@ const FAQ = [
 
 const TRUST = ['Un compte, deux espaces', 'Devis vérifié avant génération', 'Clés API côté serveur'];
 
-/* B3 — Hero 3D (react-three/fiber) : chargé en lazy (chunk three.js séparé),
-   avec repli systématique sur l'image statique si WebGL est absent, si le
-   mouvement est réduit (accessibilité), ou si la scène échoue. */
-const HeroScene = lazy(() => import('../components/HeroScene'));
-
-class HeroSceneBoundary extends Component<{
-  onFail: () => void;
-  fallback: ReactNode;
-  children: ReactNode;
-}, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch() { this.props.onFail(); }
-  render() { return this.state.failed ? this.props.fallback : this.props.children; }
-}
-
+/* Hero de l'accueil : image statique uniquement.
+   Le propriétaire a validé l'absence de 3D sur la landing : plus de
+   react-three/fiber ni de three sur cette page, aucun canvas, aucun chunk
+   WebGL à charger. L'image est affichée dans tous les cas. */
 const HERO_HEIGHT_CLASSES = 'h-[380px] w-full sm:h-[440px] lg:h-[560px]';
 
 function HeroVisual() {
-  const [webgl, setWebgl] = useState(true);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [sceneFailed, setSceneFailed] = useState(false);
-
-  useEffect(() => {
-    try {
-      const canvas = document.createElement('canvas');
-      setWebgl(Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl')));
-    } catch {
-      setWebgl(false);
-    }
-    if (typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  const staticImage = (
+  return (
     <img
       src="/brand/sorahnex-hero.jpg"
       alt="Direction artistique SORAHNEX : lumière, matière et profondeur"
       className={cn('object-cover object-center', HERO_HEIGHT_CLASSES)}
     />
-  );
-
-  if (!webgl || reducedMotion || sceneFailed) return staticImage;
-
-  // L'image sert de fond pendant le chargement du chunk 3D et reste visible
-  // derrière la scène (canvas transparent) : l'aurora flotte sur la DA.
-  return (
-    <div className={`relative ${HERO_HEIGHT_CLASSES}`}>
-      <img
-        src="/brand/sorahnex-hero.jpg"
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover object-center"
-      />
-      <HeroSceneBoundary onFail={() => setSceneFailed(true)} fallback={staticImage}>
-        <Suspense fallback={null}>
-          <HeroScene />
-        </Suspense>
-      </HeroSceneBoundary>
-    </div>
   );
 }
 
