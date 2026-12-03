@@ -23,7 +23,7 @@
  *    celle que le serveur expose réellement (`OUTILS_LECTURE` / `OUTILS_ECRITURE`
  *    de `core.ts`), pas une description marketing.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -115,18 +115,34 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
   const [permissions, setPermissions] = useState<Record<string, PermissionOutil[]>>({});
   const [ouvert, setOuvert] = useState<string | null>(null);
 
+  /**
+   * Une lecture lente peut se terminer APRÈS le démontage (navigation, test).
+   * Écrire l'état à ce moment-là fait planifier une mise à jour à react-dom,
+   * qui lit `window` : dans un environnement sans `window` (fin de test CI,
+   * rendu serveur) cela lève « window is not defined ». Le drapeau interdit
+   * toute écriture d'état une fois le composant démonté.
+   */
+  const monte = useRef(true);
+  useEffect(() => {
+    monte.current = true;
+    return () => { monte.current = false; };
+  }, []);
+
   const lire = useCallback(async () => {
+    if (!monte.current) return;
     setChargement(true);
     setErreur(null);
     try {
       const [liste, journal] = await Promise.all([listerJetons(), listerActivite(20)]);
+      if (!monte.current) return;
       setJetons(liste);
       setActivite(journal);
     } catch (cause) {
+      if (!monte.current) return;
       setErreur(cause instanceof Error ? cause.message : 'Lecture impossible.');
       setJetons(null);
     } finally {
-      setChargement(false);
+      if (monte.current) setChargement(false);
     }
   }, []);
 
@@ -145,24 +161,27 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
         clientKind: typeClient,
         ecriture,
       });
+      if (!monte.current) return;
       setSecret(resultat);
       setCopie(false);
       setFormulaireOuvert(false);
       setEcriture(false);
       await lire();
     } catch (cause) {
+      if (!monte.current) return;
       const texte = cause instanceof Error ? cause.message : 'Création impossible.';
       // Le message du serveur dit précisément quoi corriger (libellé déjà
       // utilisé, portées invalides) : on le transmet tel quel.
       setMessage({ tone: 'error', text: texte });
     } finally {
-      setCreation(false);
+      if (monte.current) setCreation(false);
     }
   }
 
   async function copier(valeur: string) {
     try {
       await navigator.clipboard.writeText(valeur);
+      if (!monte.current) return;
       setCopie(true);
     } catch {
       setMessage({ tone: 'error', text: 'Copie impossible : sélectionnez le jeton à la main.' });
@@ -173,6 +192,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
     setMessage(null);
     try {
       const fait = await revoquerJeton(jeton.tokenId);
+      if (!monte.current) return;
       setMessage(fait
         ? { tone: 'success', text: `Jeton « ${jeton.label} » révoqué. Tout client qui l’utilise est déconnecté.` }
         : { tone: 'error', text: 'Ce jeton était déjà révoqué.' });
@@ -186,6 +206,7 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
     setMessage(null);
     try {
       const resultat = await faireTournerJeton(jeton.tokenId);
+      if (!monte.current) return;
       if (!resultat) {
         setMessage({ tone: 'error', text: 'Ce jeton est déjà révoqué : créez-en un nouveau.' });
         return;
@@ -207,8 +228,10 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
     if (!permissions[jeton.tokenId]) {
       try {
         const liste = await listerPermissions(jeton.tokenId);
+        if (!monte.current) return;
         setPermissions((p) => ({ ...p, [jeton.tokenId]: liste }));
       } catch (cause) {
+        if (!monte.current) return;
         setMessage({ tone: 'error', text: cause instanceof Error ? cause.message : 'Lecture impossible.' });
       }
     }
@@ -218,8 +241,10 @@ export function McpConnectionsPage({ sansEnTete = false }: { sansEnTete?: boolea
     try {
       await definirPermission(jeton.tokenId, nomOutil, !actuel);
       const liste = await listerPermissions(jeton.tokenId);
+      if (!monte.current) return;
       setPermissions((p) => ({ ...p, [jeton.tokenId]: liste }));
     } catch (cause) {
+      if (!monte.current) return;
       setMessage({ tone: 'error', text: cause instanceof Error ? cause.message : 'Modification impossible.' });
     }
   }
