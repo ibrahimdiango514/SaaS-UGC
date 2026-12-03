@@ -42,7 +42,7 @@ export default function ForgotPassword() {
       title="Mot de passe oublié"
       subtitle="Nous vous envoyons un lien sécurisé pour le réinitialiser."
       footer={
-        <Link to="/connexion" className="inline-flex items-center gap-1.5 font-semibold text-cyan-300 transition hover:text-cyan-200">
+        <Link to="/connexion" className="inline-flex items-center gap-1.5 font-semibold text-brand-300 transition hover:text-brand-200">
           <ArrowLeft size={14} /> Retour à la connexion
         </Link>
       }
@@ -54,7 +54,7 @@ export default function ForgotPassword() {
               <MailCheck size={30} />
             </span>
             <h2 className="mt-5 font-display text-lg font-semibold text-white">E-mail envoyé</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-gris-400">
               Si un compte existe pour <strong className="text-white">{email}</strong>, vous recevrez un lien de réinitialisation. Vérifiez aussi vos courriers indésirables.
             </p>
             <Link to="/connexion" className="vy-btn vy-btn-ghost-accent mt-6 inline-flex min-h-11 px-4 text-[12.5px]">

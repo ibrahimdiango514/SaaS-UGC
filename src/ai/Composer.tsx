@@ -181,12 +181,12 @@ export function Composer({
       {envois.length > 0 && (
         <ul className="mb-2 space-y-1" aria-live="polite">
           {envois.map((envoi) => (
-            <li key={envoi.key} className="flex items-center gap-2 text-xs text-slate-400">
+            <li key={envoi.key} className="flex items-center gap-2 text-xs text-gris-400">
               <Loader2 size={12} className="animate-spin" />
               <span className="max-w-[14rem] truncate">{envoi.name}</span>
               <span className="tabular-nums">{envoi.percent} %</span>
               <span className="h-1 w-24 overflow-hidden rounded bg-white/10">
-                <span className="block h-full bg-cyan-400" style={{ width: `${envoi.percent}%` }} />
+                <span className="block h-full bg-brand-400" style={{ width: `${envoi.percent}%` }} />
               </span>
             </li>
           ))}
@@ -198,11 +198,11 @@ export function Composer({
           {attachments.map((a, index) => (
             <li
               key={`${a.name}-${index}`}
-              className="flex items-center gap-2 rounded-lg border border-line bg-white/[0.04] px-2.5 py-1.5 text-xs text-slate-300"
+              className="flex items-center gap-2 rounded-lg border border-line bg-white/[0.04] px-2.5 py-1.5 text-xs text-gris-300"
             >
               {a.mimeType.startsWith('image/') ? <ImageIcon size={13} /> : <FileText size={13} />}
               <span className="max-w-[12rem] truncate">{a.name}</span>
-              <span className="text-slate-500">{formatBytes(a.sizeBytes)}</span>
+              <span className="text-gris-500">{formatBytes(a.sizeBytes)}</span>
               {a.excerpt || a.visionImage ? (
                 <span
                   className="rounded bg-brand-500/15 px-1 text-[0.65rem] text-brand-200"
@@ -212,7 +212,7 @@ export function Composer({
                 </span>
               ) : (
                 <span
-                  className="rounded bg-white/10 px-1 text-[0.65rem] text-slate-400"
+                  className="rounded bg-white/10 px-1 text-[0.65rem] text-gris-400"
                   title={a.note ?? 'Le contenu de ce fichier n’est pas transmis au modèle.'}
                 >
                   enregistré, non lu
@@ -221,7 +221,7 @@ export function Composer({
               <button
                 type="button"
                 onClick={() => retirer(index)}
-                className="rounded p-0.5 text-slate-500 hover:text-white"
+                className="rounded p-0.5 text-gris-500 hover:text-white"
                 aria-label={`Retirer ${a.name}`}
               >
                 <X size={12} />
@@ -307,7 +307,7 @@ export function Composer({
         </div>
       </div>
 
-      <p className="mt-1.5 text-center text-[0.68rem] text-slate-600">
+      <p className="mt-1.5 text-center text-[0.68rem] text-gris-600">
         SORAHNEX peut se tromper. Vérifiez les informations importantes.
       </p>
     </div>

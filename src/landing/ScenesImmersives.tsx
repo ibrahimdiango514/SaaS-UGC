@@ -64,14 +64,14 @@ function Cta({ emplacement }: { emplacement: string }) {
       >
         {CTA_PRINCIPAL}
       </a>
-      <p className="mt-2 text-[11px] text-slate-400">{REASSURANCE}</p>
+      <p className="mt-2 text-[11px] text-gris-400">{REASSURANCE}</p>
     </div>
   );
 }
 
 function Arguments({ points, teinte }: { points: string[]; teinte: string }) {
   return (
-    <ul className="mt-5 space-y-2 text-[12px] text-slate-300">
+    <ul className="mt-5 space-y-2 text-[12px] text-gris-300">
       {points.map((point) => (
         <li key={point} className="flex items-start gap-2">
           <BadgeCheck size={13} className="mt-0.5 shrink-0" style={{ color: teinte }} />
@@ -138,7 +138,7 @@ export function SceneStudio() {
                 const avance = anime ? Math.min(1, Math.max(0, (progres - debut) / 0.15)) : 1;
                 return (
                   <div key={ligne} className="flex items-center gap-2">
-                    <span className="text-[9px] uppercase tracking-[0.14em] text-slate-500">{ligne}</span>
+                    <span className="text-[9px] uppercase tracking-[0.14em] text-gris-500">{ligne}</span>
                     <span className="h-px flex-1 overflow-hidden bg-white/10">
                       <span className="block h-px transition-none" style={{ width: `${avance * 100}%`, background: PALETTE.magenta }} />
                     </span>
@@ -150,7 +150,7 @@ export function SceneStudio() {
         </Perspective>
       }
     >
-      <p className="mt-4 max-w-md text-[13px] leading-6 text-slate-300">
+      <p className="mt-4 max-w-md text-[13px] leading-6 text-gris-300">
         Un brief, un script structuré, un storyboard, un modèle choisi dans le catalogue réel — puis
         une génération suivie jusqu’au fichier final.
       </p>
@@ -189,7 +189,7 @@ export function SceneGrow() {
         <Perspective intensite={1.1}>
           <EcranProduit titreEcran="Grow — vue générale">
             <div className="flex items-center justify-between">
-              <span className="text-[9px] uppercase tracking-[0.16em] text-slate-500">Démo</span>
+              <span className="text-[9px] uppercase tracking-[0.16em] text-gris-500">Démo</span>
               <span className="flex items-center gap-1 text-[9px] font-semibold" style={{ color: PALETTE.rose }}>
                 <TrendingUp size={11} /> progression
               </span>
@@ -217,7 +217,7 @@ export function SceneGrow() {
                       transform: `translate3d(${(1 - avance) * (ia ? 22 : -22)}px, 0, 0)`,
                       background: ia ? `${PALETTE.violet}26` : 'rgba(255,255,255,0.05)',
                       border: `1px solid ${ia ? `${PALETTE.violet}44` : 'rgba(255,255,255,0.08)'}`,
-                      color: ia ? '#E9D5FF' : '#CBD5E1',
+                      color: ia ? '#e9d6ff' : '#CBD5E1',
                     }}
                   >
                     {bulle.texte}
@@ -230,7 +230,7 @@ export function SceneGrow() {
             <div className="mt-2.5 grid grid-cols-3 gap-1.5">
               {['Pipeline', 'Relances', 'Trésorerie'].map((nom) => (
                 <div key={nom} className="rounded-lg border border-white/8 bg-white/[0.03] px-2 py-1.5 text-center">
-                  <span className="text-[9px] text-slate-400">{nom}</span>
+                  <span className="text-[9px] text-gris-400">{nom}</span>
                 </div>
               ))}
             </div>
@@ -238,7 +238,7 @@ export function SceneGrow() {
         </Perspective>
       }
     >
-      <p className="mt-4 max-w-md text-[13px] leading-6 text-slate-300">
+      <p className="mt-4 max-w-md text-[13px] leading-6 text-gris-300">
         CRM, pipeline, ventes, relances, trésorerie, rentabilité et briefing quotidien. Une seule
         mémoire par entreprise, et des priorités qui en découlent.
       </p>
@@ -317,7 +317,7 @@ export function SceneAgent() {
                 {['Offre : abonnement mensuel', 'Marché : France et Afrique de l’Ouest', 'Ton : direct, sans jargon'].map((ligne) => (
                   <div key={ligne} className="flex items-center gap-2 rounded-md bg-white/[0.03] px-2 py-1.5">
                     <Layers3 size={11} style={{ color: PALETTE.orange }} />
-                    <span className="text-[10px] text-slate-300">{ligne}</span>
+                    <span className="text-[10px] text-gris-300">{ligne}</span>
                   </div>
                 ))}
               </div>
@@ -342,7 +342,7 @@ export function SceneAgent() {
         </Perspective>
       }
     >
-      <p className="mt-4 max-w-md text-[13px] leading-6 text-slate-300">
+      <p className="mt-4 max-w-md text-[13px] leading-6 text-gris-300">
         L’agent lit votre contexte réel et propose des actions concrètes. Chaque décision passe par
         vous : il ne modifie rien sans validation.
       </p>
@@ -376,14 +376,14 @@ function CarteDecision({
         <Bot size={13} className="mt-0.5 shrink-0" style={{ color: teinte }} />
         <div>
           <p className="text-[11px] font-semibold text-white">{titre}</p>
-          <p className="text-[10px] leading-4 text-slate-400">{detail}</p>
+          <p className="text-[10px] leading-4 text-gris-400">{detail}</p>
         </div>
       </div>
       <div className="mt-2 flex gap-1.5">
         <span className="rounded-md px-2 py-1 text-[9px] font-semibold text-white" style={{ background: `${PALETTE.rose}33`, border: `1px solid ${PALETTE.rose}66` }}>
           Valider
         </span>
-        <span className="rounded-md border border-white/12 px-2 py-1 text-[9px] font-semibold text-slate-300">Refuser</span>
+        <span className="rounded-md border border-white/12 px-2 py-1 text-[9px] font-semibold text-gris-300">Refuser</span>
       </div>
     </div>
   );
@@ -431,22 +431,22 @@ export function SceneAutomatisation() {
                           boxShadow: etat > 0.5 ? `0 0 18px ${PALETTE.magenta}55` : 'none',
                         }}
                       >
-                        <Icone size={13} style={{ color: etat > 0.5 ? PALETTE.rose : '#64748b' }} />
+                        <Icone size={13} style={{ color: etat > 0.5 ? PALETTE.rose : '#8b7fa0' }} />
                       </span>
-                      <span className="text-[9px] leading-tight text-slate-400">{nom}</span>
+                      <span className="text-[9px] leading-tight text-gris-400">{nom}</span>
                     </div>
                   );
                 })}
               </div>
             </div>
-            <p className="mt-3 rounded-md border border-white/8 bg-white/[0.02] px-2 py-1.5 text-[10px] text-slate-400">
+            <p className="mt-3 rounded-md border border-white/8 bg-white/[0.02] px-2 py-1.5 text-[10px] text-gris-400">
               Chaque étape reste visible et interruptible. Aucun envoi sans validation.
             </p>
           </EcranProduit>
         </Perspective>
       }
     >
-      <p className="mt-4 max-w-md text-[13px] leading-6 text-slate-300">
+      <p className="mt-4 max-w-md text-[13px] leading-6 text-gris-300">
         Les tâches répétitives s’enchaînent, avec un point de contrôle à chaque étape. Vous voyez ce
         qui se prépare, et vous pouvez arrêter.
       </p>
@@ -488,7 +488,7 @@ export function SceneVerdict() {
         <h2 className="mt-3 font-display text-[1.8rem] font-bold leading-[1.12] text-white sm:text-[2.4rem]">
           Tout ce que vous venez de voir, dans un seul abonnement
         </h2>
-        <p className="mt-3 text-sm leading-7 text-slate-400">
+        <p className="mt-3 text-sm leading-7 text-gris-400">
           Studio UGC pour produire, SORAHNEX Grow pour piloter, l’Agent IA pour décider. Le détail
           des espaces est juste en dessous.
         </p>
@@ -498,7 +498,7 @@ export function SceneVerdict() {
             { nom: 'SORAHNEX Grow', icone: TrendingUp },
             { nom: 'Agent IA', icone: Bot },
           ].map(({ nom, icone: Icone }) => (
-            <span key={nom} className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-slate-200">
+            <span key={nom} className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-gris-200">
               <Icone size={12} style={{ color: PALETTE.rose }} /> {nom}
             </span>
           ))}

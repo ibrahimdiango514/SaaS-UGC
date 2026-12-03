@@ -291,6 +291,17 @@ function customerQuote(quote) {
   };
 }
 
+// supabase/functions/_shared/generation-guard.ts
+var GENERATION_BLOCKED_MESSAGE = "G\xE9n\xE9ration temporairement indisponible, recharge en cours.";
+function balanceGate(probe, costUsd) {
+  if (probe.status !== "ok" || probe.balance_usd === null || !Number.isFinite(probe.balance_usd)) {
+    return "PROVIDER_BALANCE_UNAVAILABLE";
+  }
+  if (probe.balance_usd <= 0) return "PROVIDER_BALANCE_INSUFFICIENT";
+  if (costUsd > 0 && probe.balance_usd < costUsd) return "PROVIDER_BALANCE_INSUFFICIENT";
+  return null;
+}
+
 // supabase/functions/reelora-video/index.ts
 var MUAPI_BASE = "https://api.muapi.ai";
 var BUCKET = "ugc-assets";
@@ -926,11 +937,7 @@ async function persistProviderBalance(probe) {
     });
   }
 }
-function balanceGate(probe, costUsd) {
-  if (probe.status !== "ok" || probe.balance_usd === null) return "PROVIDER_BALANCE_UNAVAILABLE";
-  if (costUsd > 0 && probe.balance_usd < costUsd) return "PROVIDER_BALANCE_INSUFFICIENT";
-  return null;
-}
+var balanceGate2 = (probe, costUsd) => balanceGate(probe, costUsd);
 function entriesOf(reply) {
   const data = obj(reply.data);
   return Array.isArray(data.models) ? data.models.filter((x) => !!x && typeof x === "object") : [];
@@ -1115,8 +1122,8 @@ function friendly(code, _detail) {
     PROVIDER_SPEND_ALREADY_RESERVED: "La r\xE9servation du budget est d\xE9j\xE0 utilis\xE9e ou n\xE9cessite une v\xE9rification administrative.",
     PROVIDER_SPEND_PROVIDER_CAP_EXCEEDED: "Le plafond SORAHNEX de ce fournisseur est atteint. Aucun appel payant n\u2019a \xE9t\xE9 lanc\xE9.",
     PROVIDER_SPEND_PROVIDER_CAP_UNAVAILABLE: "Le plafond de ce fournisseur n\u2019a pas pu \xEAtre v\xE9rifi\xE9. Aucun appel payant n\u2019a \xE9t\xE9 lanc\xE9.",
-    PROVIDER_BALANCE_INSUFFICIENT: "Le solde fournisseur MuAPI est insuffisant pour cette g\xE9n\xE9ration. Aucun appel payant n\u2019a \xE9t\xE9 lanc\xE9 : rechargez le compte MuAPI depuis l\u2019espace administration.",
-    PROVIDER_BALANCE_UNAVAILABLE: "Impossible de v\xE9rifier le solde MuAPI. Aucun appel payant n\u2019a \xE9t\xE9 lanc\xE9. R\xE9essayez ou v\xE9rifiez la cl\xE9 et la connexion au fournisseur."
+    PROVIDER_BALANCE_INSUFFICIENT: GENERATION_BLOCKED_MESSAGE,
+    PROVIDER_BALANCE_UNAVAILABLE: GENERATION_BLOCKED_MESSAGE
   };
   return map[code] ?? "La g\xE9n\xE9ration a \xE9chou\xE9. Les cr\xE9dits r\xE9serv\xE9s ont \xE9t\xE9 restitu\xE9s.";
 }
@@ -1631,7 +1638,7 @@ async function actionStart(jobId, userId) {
   const estimatedUsd = finite(spendDecision.estimated_cost_usd) ?? 0;
   const providerBalance = await fetchProviderBalance();
   void persistProviderBalance(providerBalance);
-  const gate = balanceGate(providerBalance, estimatedUsd);
+  const gate = balanceGate2(providerBalance, estimatedUsd);
   if (gate) {
     console.warn("provider balance gate blocked", redact(gate));
     return await failJob(

@@ -370,13 +370,13 @@ export default function FinanceWorkspace({
 
   return (
     <div className="space-y-4" data-testid="finance-workspace">
-      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080d15] px-4 py-5 sm:px-6">
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080411] px-4 py-5 sm:px-6">
         <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-emerald-400/15 blur-[70px]" />
         <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-200">SORAHNEX · Finances & recouvrement</p>
             <h2 className="mt-1 font-display text-xl font-semibold text-white sm:text-2xl">Chaque créance, chaque encaissement, sans double comptage</h2>
-            <p className="mt-1 max-w-2xl text-xs text-slate-400">Les soldes sont recalculés depuis les paiements validés. Les relances restent préparées : aucun message n’est envoyé automatiquement.</p>
+            <p className="mt-1 max-w-2xl text-xs text-gris-400">Les soldes sont recalculés depuis les paiements validés. Les relances restent préparées : aucun message n’est envoyé automatiquement.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="ghost" icon={<RefreshCw size={12} />} onClick={() => void reloadAll()}>Actualiser</Button>
@@ -391,9 +391,9 @@ export default function FinanceWorkspace({
             ['Promesses non tenues', String(dashboard.promisesBroken), `${dashboard.promisesUpcoming} à venir`],
           ].map(([label, value, hint]) => (
             <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2">
-              <p className="text-[10px] text-slate-500">{label}</p>
+              <p className="text-[10px] text-gris-500">{label}</p>
               <p className="mt-0.5 truncate text-sm font-semibold text-white">{value}</p>
-              <p className="truncate text-[9px] text-slate-600">{hint}</p>
+              <p className="truncate text-[9px] text-gris-600">{hint}</p>
             </div>
           ))}
         </div>
@@ -405,7 +405,7 @@ export default function FinanceWorkspace({
           return (
             <button key={entry.id} type="button" onClick={() => setTab(entry.id)}
               className={cn('flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium',
-                tab === entry.id ? 'bg-emerald-400/15 text-emerald-100' : 'text-slate-400 hover:bg-white/5 hover:text-white')}>
+                tab === entry.id ? 'bg-emerald-400/15 text-emerald-100' : 'text-gris-400 hover:bg-white/5 hover:text-white')}>
               <Icon size={12} />{entry.label}
             </button>
           );
@@ -426,23 +426,23 @@ export default function FinanceWorkspace({
               ['Promesses à venir', String(dashboard.promisesUpcoming), `${dashboard.promisesBroken} non tenue(s)`],
             ].map(([label, value, hint]) => (
               <div key={label} className="vyora-card p-3">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500">{label}</p>
+                <p className="text-[10px] uppercase tracking-wide text-gris-500">{label}</p>
                 <p className="mt-1 text-lg font-semibold text-white">{value}</p>
-                <p className="text-[10px] text-slate-600">{hint}</p>
+                <p className="text-[10px] text-gris-600">{hint}</p>
               </div>
             ))}
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
             <section className="vyora-card p-4">
               <h3 className="text-sm font-semibold text-white">Encaissements des six derniers mois</h3>
-              <p className="text-[10px] text-slate-500">Paiements validés uniquement.</p>
+              <p className="text-[10px] text-gris-500">Paiements validés uniquement.</p>
               <div className="mt-3 flex h-32 items-end gap-2">
                 {collections.map((entry) => (
                   <div key={entry.month} className="flex h-full flex-1 flex-col items-center gap-1">
                     <div className="flex w-full flex-1 items-end">
                       <div className="w-full rounded-t bg-emerald-400/70" style={{ height: `${Math.max(3, Math.round((entry.amount / maxCollection) * 100))}%` }} title={money(entry.amount)} />
                     </div>
-                    <span className="text-[9px] text-slate-500">{entry.month.slice(5)}</span>
+                    <span className="text-[9px] text-gris-500">{entry.month.slice(5)}</span>
                   </div>
                 ))}
               </div>
@@ -456,7 +456,7 @@ export default function FinanceWorkspace({
                 ] as const).map(([label, value]) => (
                   <div key={label}>
                     <div className="flex items-center justify-between text-[10px]">
-                      <span className="text-slate-400">{label}</span><span className="text-slate-300">{money(value)}</span>
+                      <span className="text-gris-400">{label}</span><span className="text-gris-300">{money(value)}</span>
                     </div>
                     <ProgressBar value={value} max={Math.max(1, ...Object.values(aging))} tone={label === 'Non échu' ? 'emerald' : 'amber'} />
                   </div>
@@ -477,13 +477,13 @@ export default function FinanceWorkspace({
                     className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-2 py-1.5 text-left hover:bg-white/[0.03]">
                     <div className="min-w-0">
                       <p className="truncate text-[11px] font-medium text-white">{view.receivable.reference || 'Sans référence'} · {contactName(view.receivable.contactId)}</p>
-                      <p className="text-[10px] text-slate-500">{view.daysOverdue > 0 ? `${view.daysOverdue} j de retard` : `échéance ${view.receivable.dueDate || '—'}`} · risque {risk?.category ?? '—'}</p>
+                      <p className="text-[10px] text-gris-500">{view.daysOverdue > 0 ? `${view.daysOverdue} j de retard` : `échéance ${view.receivable.dueDate || '—'}`} · risque {risk?.category ?? '—'}</p>
                     </div>
                     <span className="text-[11px] font-semibold text-amber-200">{money(view.balance)}</span>
                   </button>
                 );
               })}
-              {urgentViews.length === 0 && <p className="text-xs text-slate-500">Aucune créance ouverte.</p>}
+              {urgentViews.length === 0 && <p className="text-xs text-gris-500">Aucune créance ouverte.</p>}
             </div>
           </section>
         </div>
@@ -493,9 +493,9 @@ export default function FinanceWorkspace({
         <div className="space-y-3" data-testid="finance-receivables">
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex min-w-[180px] flex-1 items-center gap-1.5 rounded-lg border border-white/10 px-2">
-              <span className="text-slate-500"><Users size={12} /></span>
+              <span className="text-gris-500"><Users size={12} /></span>
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher une référence, un client…" aria-label="Rechercher une créance"
-                className="w-full bg-transparent py-1.5 text-xs text-white outline-none placeholder:text-slate-600" />
+                className="w-full bg-transparent py-1.5 text-xs text-white outline-none placeholder:text-gris-600" />
             </div>
             <Select aria-label="Statut" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="w-auto py-1.5 text-xs">
               <option value="toutes">Tous les statuts</option>
@@ -534,7 +534,7 @@ export default function FinanceWorkspace({
                       </button>
                       <span className="shrink-0 text-[13px] font-semibold text-white">{money(view.balance)}</span>
                     </div>
-                    <p className="mt-0.5 truncate text-[11.5px] text-slate-400">
+                    <p className="mt-0.5 truncate text-[11.5px] text-gris-400">
                       {contactName(view.receivable.contactId)}
                       {view.receivable.dueDate ? ` · échéance ${view.receivable.dueDate}` : ''}
                     </p>
@@ -549,7 +549,7 @@ export default function FinanceWorkspace({
             ) : (
             <div className="table-defile rounded-xl border border-white/[0.07]">
               <table className="w-full min-w-[560px] text-left text-[11px]">
-                <thead className="bg-white/[0.03] text-[10px] uppercase tracking-wide text-slate-500">
+                <thead className="bg-white/[0.03] text-[10px] uppercase tracking-wide text-gris-500">
                   <tr><th className="px-3 py-2">Référence</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Échéance</th><th className="px-3 py-2">Solde</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2" /></tr>
                 </thead>
                 <tbody>
@@ -557,10 +557,10 @@ export default function FinanceWorkspace({
                     <tr key={view.receivable.id} className="border-t border-white/[0.05] hover:bg-white/[0.02]">
                       <td className="px-3 py-2">
                         <button type="button" onClick={() => setSelectedId(view.receivable.id)} className="text-left font-semibold text-white">{view.receivable.reference || 'Sans référence'}</button>
-                        <span className="block text-[10px] text-slate-500">{view.receivable.description || '—'}</span>
+                        <span className="block text-[10px] text-gris-500">{view.receivable.description || '—'}</span>
                       </td>
-                      <td className="px-3 py-2 text-slate-300">{contactName(view.receivable.contactId)}</td>
-                      <td className="px-3 py-2 text-slate-400">{view.receivable.dueDate || '—'}</td>
+                      <td className="px-3 py-2 text-gris-300">{contactName(view.receivable.contactId)}</td>
+                      <td className="px-3 py-2 text-gris-400">{view.receivable.dueDate || '—'}</td>
                       <td className="px-3 py-2 font-semibold text-white">{money(view.balance)}</td>
                       <td className="px-3 py-2"><Badge status={view.effectiveStatus} tone={statusTone(view.effectiveStatus)}>{statusLabel(view.effectiveStatus)}</Badge></td>
                       <td className="px-3 py-2 text-right">
@@ -590,19 +590,19 @@ export default function FinanceWorkspace({
               return (
                 <section key={bucket} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
                   <div className="flex items-center justify-between">
-                    <p className={cn('text-[11px] font-semibold', bucket === 'retard' ? 'text-rose-200' : 'text-slate-200')}>{label}</p>
-                    <span className="text-[10px] text-slate-500">{list.length}</span>
+                    <p className={cn('text-[11px] font-semibold', bucket === 'retard' ? 'text-rose-200' : 'text-gris-200')}>{label}</p>
+                    <span className="text-[10px] text-gris-500">{list.length}</span>
                   </div>
-                  <p className="text-[10px] text-slate-500">{money(total)}</p>
+                  <p className="text-[10px] text-gris-500">{money(total)}</p>
                   <div className="mt-2 space-y-1.5">
                     {list.map((view) => (
                       <button key={view.receivable.id} type="button" onClick={() => setSelectedId(view.receivable.id)}
                         className="w-full rounded-lg border border-white/[0.06] p-1.5 text-left text-[10px] hover:bg-white/[0.03]">
                         <span className="block truncate font-medium text-white">{contactName(view.receivable.contactId)}</span>
-                        <span className="block text-slate-500">{money(view.balance)} · {view.receivable.dueDate}</span>
+                        <span className="block text-gris-500">{money(view.balance)} · {view.receivable.dueDate}</span>
                       </button>
                     ))}
-                    {!list.length && <p className="text-[10px] text-slate-600">Aucune créance.</p>}
+                    {!list.length && <p className="text-[10px] text-gris-600">Aucune créance.</p>}
                   </div>
                 </section>
               );
@@ -616,7 +616,7 @@ export default function FinanceWorkspace({
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="font-display text-lg font-semibold text-white">Centre de recouvrement</h2>
-              <p className="text-xs text-slate-400">Priorisé par score de risque explicable. Les messages sont préparés et copiés, jamais envoyés automatiquement.</p>
+              <p className="text-xs text-gris-400">Priorisé par score de risque explicable. Les messages sont préparés et copiés, jamais envoyés automatiquement.</p>
             </div>
             <Button size="sm" variant="ghost" icon={<Download size={12} />} onClick={() => downloadFile(`recouvrement-${now}.csv`, overdueReportToCsv(views, contactName), 'text/csv;charset=utf-8')}>Rapport de recouvrement</Button>
           </div>
@@ -630,11 +630,11 @@ export default function FinanceWorkspace({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white">{view.receivable.reference || 'Sans référence'} · {money(view.balance)}</p>
-                        <p className="text-[11px] text-slate-400">{contactName(view.receivable.contactId)} · échéance {view.receivable.dueDate || '—'}{view.daysOverdue > 0 ? ` · ${view.daysOverdue} j de retard` : ''}</p>
+                        <p className="text-[11px] text-gris-400">{contactName(view.receivable.contactId)} · échéance {view.receivable.dueDate || '—'}{view.daysOverdue > 0 ? ` · ${view.daysOverdue} j de retard` : ''}</p>
                       </div>
                       <RiskChip risk={risk} />
                     </div>
-                    <p className="mt-1 text-[10px] text-slate-500">{risk?.reasons.slice(0, 3).map((reason) => reason.label).join(' · ')}</p>
+                    <p className="mt-1 text-[10px] text-gris-500">{risk?.reasons.slice(0, 3).map((reason) => reason.label).join(' · ')}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <Button size="sm" variant="outline" onClick={() => openReminder(view)}>Préparer une relance</Button>
                       <Button size="sm" variant="ghost" onClick={() => openPromise(view)}>Promesse</Button>
@@ -659,13 +659,13 @@ export default function FinanceWorkspace({
               {urgentViews.length === 0 && <EmptyState icon={<Check size={22} />} title="Aucun encours à recouvrer" description="Les créances soldées ou annulées n’apparaissent pas ici." />}
             </div>
             <div className="space-y-2">
-              <p className="text-[10px] uppercase tracking-wide text-slate-500">Relances programmées</p>
+              <p className="text-[10px] uppercase tracking-wide text-gris-500">Relances programmées</p>
               {reminders.filter((reminder) => reminder.status === 'a_faire').sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((reminder) => {
                 const view = viewById.get(reminder.receivableId);
                 return (
                   <article key={reminder.id} className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-2.5">
                     <p className="text-[11px] font-semibold text-white">{view ? contactName(view.receivable.contactId) : 'Client'} · {reminder.channel}</p>
-                    <p className="text-[10px] text-slate-500">Prévue le {reminder.dueDate}{reminder.dueDate < now ? ' · en retard' : ''}</p>
+                    <p className="text-[10px] text-gris-500">Prévue le {reminder.dueDate}{reminder.dueDate < now ? ' · en retard' : ''}</p>
                     <div className="mt-1 flex gap-1">
                       <Button size="sm" variant="ghost" onClick={() => void markReminderDone(reminder)}>Terminer</Button>
                       <Button size="sm" variant="ghost" onClick={() => {
@@ -676,7 +676,7 @@ export default function FinanceWorkspace({
                   </article>
                 );
               })}
-              {!reminders.some((reminder) => reminder.status === 'a_faire') && <p className="text-[10px] text-slate-600">Aucune relance programmée.</p>}
+              {!reminders.some((reminder) => reminder.status === 'a_faire') && <p className="text-[10px] text-gris-600">Aucune relance programmée.</p>}
             </div>
           </div>
         </div>
@@ -696,8 +696,8 @@ export default function FinanceWorkspace({
                   <article key={promise.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
                     <div>
                       <p className="text-sm font-semibold text-white">{money(promise.amount)} · {view ? contactName(view.receivable.contactId) : contactName(promise.contactId)}</p>
-                      <p className="text-[11px] text-slate-400">Promise pour le {promise.promisedAt}{view ? ` · ${view.receivable.reference}` : ''}</p>
-                      {promise.note && <p className="text-[10px] text-slate-500">{promise.note}</p>}
+                      <p className="text-[11px] text-gris-400">Promise pour le {promise.promisedAt}{view ? ` · ${view.receivable.reference}` : ''}</p>
+                      {promise.note && <p className="text-[10px] text-gris-500">{promise.note}</p>}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge status={status} tone={status === 'non_respectee' ? 'danger' : status === 'respectee' ? 'success' : 'neutral'}>
@@ -729,8 +729,8 @@ export default function FinanceWorkspace({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-semibold text-white">{dispute.reason} · {view ? money(view.balance) : '—'}</p>
-                        <p className="text-[11px] text-slate-400">{view ? contactName(view.receivable.contactId) : contactName(dispute.contactId)} · ouvert le {dispute.openedAt}</p>
-                        {dispute.description && <p className="mt-1 text-[10px] text-slate-500">{dispute.description}</p>}
+                        <p className="text-[11px] text-gris-400">{view ? contactName(view.receivable.contactId) : contactName(dispute.contactId)} · ouvert le {dispute.openedAt}</p>
+                        {dispute.description && <p className="mt-1 text-[10px] text-gris-500">{dispute.description}</p>}
                         {dispute.resolution && <p className="mt-1 text-[10px] text-emerald-200">Résolution : {dispute.resolution}</p>}
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -777,17 +777,17 @@ export default function FinanceWorkspace({
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[['Montant initial', money(view.receivable.initialAmount)], ['Payé', money(view.paid)], ['Solde', money(view.balance)], ['Échéance', view.receivable.dueDate || '—']].map(([label, value]) => (
                   <div key={label} className="rounded-lg border border-white/[0.07] px-2 py-1.5">
-                    <p className="text-[9px] text-slate-500">{label}</p>
+                    <p className="text-[9px] text-gris-500">{label}</p>
                     <p className="text-[11px] font-semibold text-white">{value}</p>
                   </div>
                 ))}
               </div>
               <ProgressBar value={view.paid} max={Math.max(1, view.receivable.initialAmount ?? 1)} tone="emerald" />
               <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-3">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500">Pourquoi ce niveau de risque</p>
+                <p className="text-[10px] uppercase tracking-wide text-gris-500">Pourquoi ce niveau de risque</p>
                 <ul className="mt-1 space-y-0.5">
                   {risk.reasons.map((reason) => (
-                    <li key={reason.label} className="flex justify-between gap-2 text-[11px] text-slate-300">
+                    <li key={reason.label} className="flex justify-between gap-2 text-[11px] text-gris-300">
                       <span>{reason.label}{reason.detail ? ` · ${reason.detail}` : ''}</span><span>{reason.points > 0 ? '+' : ''}{reason.points}</span>
                     </li>
                   ))}
@@ -795,43 +795,43 @@ export default function FinanceWorkspace({
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-slate-500">Paiements ({linkedPayments.filter((payment) => !payment.cancelled).length} validés)</p>
+                  <p className="text-[10px] uppercase tracking-wide text-gris-500">Paiements ({linkedPayments.filter((payment) => !payment.cancelled).length} validés)</p>
                   <div className="mt-1 space-y-1">
                     {linkedPayments.map((payment) => (
                       <div key={payment.id} className={cn('rounded border border-white/[0.06] px-2 py-1 text-[10px]', payment.cancelled && 'opacity-60')}>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-slate-300">{payment.paidAt} · {money(payment.amount)} · {PAYMENT_METHODS.find((method) => method.value === payment.method)?.label}</span>
+                          <span className="text-gris-300">{payment.paidAt} · {money(payment.amount)} · {PAYMENT_METHODS.find((method) => method.value === payment.method)?.label}</span>
                           {payment.cancelled ? <span className="text-rose-300">Annulé</span>
                             : <div className="flex gap-1">
-                              <button type="button" className="text-slate-500 hover:text-white" aria-label="Reçu de paiement"
+                              <button type="button" className="text-gris-500 hover:text-white" aria-label="Reçu de paiement"
                                 onClick={() => setReceipt(buildReceipt({ payment, view, contactName: contact ? contactDisplayName(contact) : 'Client', company: contact?.company ?? '' }))}>Reçu</button>
-                              <button type="button" className="text-slate-500 hover:text-rose-300" aria-label="Annuler le paiement"
+                              <button type="button" className="text-gris-500 hover:text-rose-300" aria-label="Annuler le paiement"
                                 onClick={() => { setCancelPayment({ payment, view }); setCancelReason(''); }}>Annuler</button>
                             </div>}
                         </div>
-                        {payment.reference && <span className="text-slate-500">Réf. {payment.reference}</span>}
-                        {payment.cancelled && payment.cancellationReason && <span className="block text-slate-500">Motif : {payment.cancellationReason}</span>}
+                        {payment.reference && <span className="text-gris-500">Réf. {payment.reference}</span>}
+                        {payment.cancelled && payment.cancellationReason && <span className="block text-gris-500">Motif : {payment.cancellationReason}</span>}
                       </div>
                     ))}
-                    {!linkedPayments.length && <p className="text-[10px] text-slate-600">Aucun paiement.</p>}
+                    {!linkedPayments.length && <p className="text-[10px] text-gris-600">Aucun paiement.</p>}
                   </div>
                 </div>
                 <div>
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] uppercase tracking-wide text-slate-500">Suivi</p>
+                    <p className="text-[10px] uppercase tracking-wide text-gris-500">Suivi</p>
                     <div className="flex gap-1">
-                      <button type="button" className="text-[10px] text-cyan-200" onClick={() => openPromise(view)}>+ Promesse</button>
-                      <button type="button" className="text-[10px] text-cyan-200" onClick={() => openReminder(view)}>+ Relance</button>
-                      <button type="button" className="text-[10px] text-cyan-200" onClick={() => openDispute(view)}>+ Litige</button>
+                      <button type="button" className="text-[10px] text-brand-200" onClick={() => openPromise(view)}>+ Promesse</button>
+                      <button type="button" className="text-[10px] text-brand-200" onClick={() => openReminder(view)}>+ Relance</button>
+                      <button type="button" className="text-[10px] text-brand-200" onClick={() => openDispute(view)}>+ Litige</button>
                     </div>
                   </div>
-                  <div className="mt-1 space-y-1 text-[10px] text-slate-400">
+                  <div className="mt-1 space-y-1 text-[10px] text-gris-400">
                     {linkedPromises.map((promise) => (
                       <p key={promise.id}>Promesse {money(promise.amount)} · {promise.promisedAt} · {PROMISE_STATUSES.find((entry) => entry.value === effectivePromiseStatus(promise, now))?.label}</p>
                     ))}
                     {linkedReminders.slice(0, 3).map((reminder) => <p key={reminder.id}>Relance {reminder.dueDate} · {reminder.status}</p>)}
                     {linkedDisputes.map((dispute) => <p key={dispute.id} className="text-rose-200">Litige : {dispute.reason} ({dispute.status})</p>)}
-                    {!linkedPromises.length && !linkedReminders.length && !linkedDisputes.length && <p className="text-slate-600">Aucun suivi enregistré.</p>}
+                    {!linkedPromises.length && !linkedReminders.length && !linkedDisputes.length && <p className="text-gris-600">Aucun suivi enregistré.</p>}
                   </div>
                 </div>
               </div>
@@ -840,7 +840,7 @@ export default function FinanceWorkspace({
                 {contact?.phone && <a className="btn btn-ghost btn-sm" href={`tel:${contact.phone}`}>Appeler</a>}
                 {contact?.email && <a className="btn btn-ghost btn-sm" href={recoveryMailtoLink(contact.email, view.receivable.reference, `Bonjour,\n\nNous revenons vers vous au sujet de la créance ${view.receivable.reference} (${money(view.balance)}).`)}>E-mail</a>}
               </div>
-              {view.receivable.notes && <p className="rounded-lg border border-white/[0.07] p-2 text-[11px] text-slate-300"><span className="text-slate-500">Notes : </span>{view.receivable.notes}</p>}
+              {view.receivable.notes && <p className="rounded-lg border border-white/[0.07] p-2 text-[11px] text-gris-300"><span className="text-gris-500">Notes : </span>{view.receivable.notes}</p>}
             </div>
           );
         })()}
@@ -887,14 +887,14 @@ export default function FinanceWorkspace({
           </Select>
           <Input label="Référence" value={paymentForm.reference} onChange={(event) => setPaymentForm({ ...paymentForm, reference: event.target.value })} placeholder="Numéro de transaction, chèque…" />
           <div className="sm:col-span-2"><Textarea label="Note" rows={2} value={paymentForm.note} onChange={(event) => setPaymentForm({ ...paymentForm, note: event.target.value })} /></div>
-          <p className="sm:col-span-2 text-[10px] text-slate-500">Une clé d’idempotence unique protège contre une double soumission. Un paiement enregistré ne peut être supprimé : il ne peut qu’être annulé avec un motif.</p>
+          <p className="sm:col-span-2 text-[10px] text-gris-500">Une clé d’idempotence unique protège contre une double soumission. Un paiement enregistré ne peut être supprimé : il ne peut qu’être annulé avec un motif.</p>
         </div>
       </Modal>
 
       {/* Annulation de paiement */}
       <Modal open={Boolean(cancelPayment)} onClose={() => setCancelPayment(null)} title="Annuler ce paiement" size="sm"
         footer={<><Button variant="ghost" onClick={() => setCancelPayment(null)}>Retour</Button><Button variant="danger" loading={busy} onClick={() => void confirmCancelPayment()}>Confirmer l’annulation</Button></>}>
-        <p className="mb-2 text-xs text-slate-400">Le paiement reste dans l’historique avec son motif. Le solde de la créance sera recalculé.</p>
+        <p className="mb-2 text-xs text-gris-400">Le paiement reste dans l’historique avec son motif. Le solde de la créance sera recalculé.</p>
         {cancelPayment && <p className="mb-2 text-sm text-white">{money(cancelPayment.payment.amount)} · {cancelPayment.payment.paidAt}</p>}
         <Textarea label="Motif d’annulation (obligatoire)" rows={3} value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} />
       </Modal>
@@ -906,7 +906,7 @@ export default function FinanceWorkspace({
           {receipt && <Button variant="outline" icon={<Download size={12} />} onClick={() => downloadFile(`recu-${receipt.reference}.html`, receiptHtml(receipt), 'text/html;charset=utf-8')}>Télécharger</Button>}
         </>}>
         {receipt && (
-          <div className="space-y-1 text-[12px] text-slate-300">
+          <div className="space-y-1 text-[12px] text-gris-300">
             <p className="text-base font-semibold text-white">Reçu {receipt.reference}</p>
             {receipt.cancelled && <p className="text-rose-300">Ce paiement est annulé.</p>}
             <p>Client : <strong className="text-white">{receipt.contactName}</strong>{receipt.company ? ` · ${receipt.company}` : ''}</p>
@@ -930,7 +930,7 @@ export default function FinanceWorkspace({
           </Select>
           <Input label="Résultat" value={promiseForm.outcome} onChange={(event) => setPromiseForm({ ...promiseForm, outcome: event.target.value })} />
           <div className="sm:col-span-2"><Textarea label="Note" rows={2} value={promiseForm.note} onChange={(event) => setPromiseForm({ ...promiseForm, note: event.target.value })} /></div>
-          <p className="sm:col-span-2 text-[10px] text-slate-500">Une promesse non respectée déclenche une alerte et propose une relance. Elle ne crée jamais de paiement.</p>
+          <p className="sm:col-span-2 text-[10px] text-gris-500">Une promesse non respectée déclenche une alerte et propose une relance. Elle ne crée jamais de paiement.</p>
         </div>
       </Modal>
 
@@ -993,7 +993,7 @@ function RiskChip({ risk }: { risk?: RecoveryRisk }) {
   if (!risk) return null;
   const tone = risk.category === 'critique' ? 'bg-rose-400/15 text-rose-200'
     : risk.category === 'eleve' ? 'bg-amber-400/15 text-amber-200'
-      : risk.category === 'modere' ? 'bg-cyan-400/15 text-cyan-200' : 'bg-emerald-400/15 text-emerald-200';
+      : risk.category === 'modere' ? 'bg-brand-400/15 text-brand-200' : 'bg-emerald-400/15 text-emerald-200';
   return <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', tone)}><ShieldAlert size={10} className="mr-1 inline" />Risque {risk.category} · {risk.score}</span>;
 }
 

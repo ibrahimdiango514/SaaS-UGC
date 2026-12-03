@@ -117,8 +117,8 @@ export default function SasPayPanel() {
           )}
         />
         <div className="space-y-3 p-5">
-          <p className="flex items-center gap-1.5 text-[11.5px] text-slate-400">
-            <Lock size={12} className="text-slate-500" />
+          <p className="flex items-center gap-1.5 text-[11.5px] text-gris-400">
+            <Lock size={12} className="text-gris-500" />
             Lecture seule : aucun retrait, transfert ni recharge n’est possible depuis SORAHNEX.
           </p>
           {balanceError && <Banner tone="warning" title="Soldes non vérifiés">{balanceError}</Banner>}
@@ -135,14 +135,14 @@ export default function SasPayPanel() {
                   {balances.balances.map((b) => (
                     <div key={b.id} className="rounded-xl border border-line bg-white/[0.03] p-3" data-testid="saspay-balance">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold text-slate-300">{b.country} · {b.currency}</p>
+                        <p className="text-xs font-semibold text-gris-300">{b.country} · {b.currency}</p>
                         {b.is_frozen && <Badge tone="danger">Gelé</Badge>}
                       </div>
                       <p className="mt-1 text-lg font-semibold text-white">{formatAmount(b.available_amount, b.currency)}</p>
-                      <p className="text-[11px] text-slate-500">Disponible</p>
-                      <p className="mt-2 text-sm text-slate-300">{formatAmount(b.pending_amount, b.currency)}</p>
-                      <p className="text-[11px] text-slate-500">En attente de règlement</p>
-                      {b.updated_at && <p className="mt-2 text-[10.5px] text-slate-600">Mis à jour le {formatDate(b.updated_at, true)}</p>}
+                      <p className="text-[11px] text-gris-500">Disponible</p>
+                      <p className="mt-2 text-sm text-gris-300">{formatAmount(b.pending_amount, b.currency)}</p>
+                      <p className="text-[11px] text-gris-500">En attente de règlement</p>
+                      {b.updated_at && <p className="mt-2 text-[10.5px] text-gris-600">Mis à jour le {formatDate(b.updated_at, true)}</p>}
                     </div>
                   ))}
                 </div>
@@ -188,12 +188,12 @@ export default function SasPayPanel() {
                     {formatAmount(o.amount, o.currency)} · {o.label ?? '—'}
                     {typeof o.credits === 'number' ? ` → ${o.credits} crédits` : ''}
                   </p>
-                  <p className="truncate text-[11px] text-slate-500">
+                  <p className="truncate text-[11px] text-gris-500">
                     {formatDate(o.created_at, true)} · {o.user_email ?? 'Utilisateur inconnu'} · {o.network_code ?? o.payment_flow ?? '—'}
                     {' · '}<span className="font-mono">{o.internal_reference}</span>
                   </p>
                   {o.state === 'confirmed' && (
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-gris-400">
                       Débité : {formatAmount(o.charged_amount, o.currency)} · Frais : {formatAmount(o.fee_amount, o.currency)}
                       {' '}· Net reçu : {formatAmount(o.net_amount, o.currency)}
                     </p>

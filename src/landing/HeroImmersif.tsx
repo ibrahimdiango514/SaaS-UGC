@@ -137,7 +137,7 @@ export default function HeroImmersif() {
         className="hero-nebuleuse absolute inset-0 -z-20"
         style={{
           background: `radial-gradient(ellipse 60% 50% at 22% 8%, rgba(240,56,158,0.20), transparent 62%),
-                       radial-gradient(ellipse 55% 45% at 84% 22%, rgba(124,58,237,0.24), transparent 60%),
+                       radial-gradient(ellipse 55% 45% at 84% 22%, rgba(139,43,255,0.24), transparent 60%),
                        radial-gradient(ellipse 70% 40% at 50% 108%, rgba(251,113,133,0.18), transparent 66%)`,
         }}
       />
@@ -164,7 +164,7 @@ export default function HeroImmersif() {
             <TitreAnime niveau={niveau} />
           </div>
 
-          <p className="mt-5 max-w-xl text-[15px] leading-7 text-slate-300 sm:text-base sm:leading-8">
+          <p className="mt-5 max-w-xl text-[15px] leading-7 text-gris-300 sm:text-base sm:leading-8">
             Créez des vidéos UGC en quelques minutes et pilotez votre croissance avec une IA qui
             connaît votre entreprise.
           </p>
@@ -188,7 +188,7 @@ export default function HeroImmersif() {
           </div>
 
           {/* Réassurance : identique sous chaque CTA de la page. */}
-          <p className="mt-4 text-[13px] text-slate-400">{REASSURANCE}</p>
+          <p className="mt-4 text-[13px] text-gris-400">{REASSURANCE}</p>
         </div>
 
         {/* Visuel produit. Aucune photo de personne : le hero montre le produit. */}
@@ -223,7 +223,7 @@ export default function HeroImmersif() {
             {['Studio', 'Grow', 'Agent IA'].map((nom) => (
               <span
                 key={nom}
-                className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 font-semibold text-slate-200"
+                className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 font-semibold text-gris-200"
               >
                 {nom}
               </span>

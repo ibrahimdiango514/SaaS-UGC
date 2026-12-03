@@ -140,7 +140,7 @@ export function ImportHistoryPanel({ workspaceId }: { workspaceId: string | null
   return (
     <div data-testid="import-history">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-slate-400">
+        <p className="text-[11px] text-gris-400">
           {page.total} import{page.total > 1 ? 's' : ''} · {page.jobs.length} affiché
           {page.jobs.length > 1 ? 's' : ''}
         </p>
@@ -171,22 +171,22 @@ export function ImportHistoryPanel({ workspaceId }: { workspaceId: string | null
                 aria-expanded={estOuvert}
               >
                 <span className="flex min-w-0 items-start gap-2">
-                  <span className="mt-0.5 shrink-0 text-slate-500">
+                  <span className="mt-0.5 shrink-0 text-gris-500">
                     {job.format === 'url' ? <Globe size={13} /> : <FileSpreadsheet size={13} />}
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-medium text-white">{originLabel(job)}</span>
-                    <span className="mt-0.5 block text-[10px] text-slate-500">
+                    <span className="mt-0.5 block text-[10px] text-gris-500">
                       {formatJobDate(job.createdAt)} · {FORMAT_LABELS[job.format]}
                     </span>
-                    <span className="mt-0.5 block text-[10px] text-slate-400">{summaryLine(job)}</span>
+                    <span className="mt-0.5 block text-[10px] text-gris-400">{summaryLine(job)}</span>
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   <span className={cn('rounded-full border px-2 py-0.5 text-[9px] font-medium', STATUS_TONES[job.status])}>
                     {STATUS_LABELS[job.status]}
                   </span>
-                  {estOuvert ? <ChevronDown size={13} className="text-slate-500" /> : <ChevronRight size={13} className="text-slate-500" />}
+                  {estOuvert ? <ChevronDown size={13} className="text-gris-500" /> : <ChevronRight size={13} className="text-gris-500" />}
                 </span>
               </button>
 
@@ -194,27 +194,27 @@ export function ImportHistoryPanel({ workspaceId }: { workspaceId: string | null
                 <div className="border-t border-white/[0.06] px-3 py-2.5 text-[10px]" data-testid={`import-report-${job.id}`}>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
                     <div>
-                      <dt className="text-slate-500">Produits créés</dt>
-                      <dd className="text-slate-200">{job.productsCreated}</dd>
+                      <dt className="text-gris-500">Produits créés</dt>
+                      <dd className="text-gris-200">{job.productsCreated}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Variantes créées</dt>
-                      <dd className="text-slate-200">{job.variantsCreated}</dd>
+                      <dt className="text-gris-500">Variantes créées</dt>
+                      <dd className="text-gris-200">{job.variantsCreated}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Produits en échec</dt>
-                      <dd className="text-slate-200">{job.productsFailed}</dd>
+                      <dt className="text-gris-500">Produits en échec</dt>
+                      <dd className="text-gris-200">{job.productsFailed}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">Erreurs</dt>
-                      <dd className={job.errorsCount > 0 ? 'text-rose-200' : 'text-slate-200'}>{job.errorsCount}</dd>
+                      <dt className="text-gris-500">Erreurs</dt>
+                      <dd className={job.errorsCount > 0 ? 'text-rose-200' : 'text-gris-200'}>{job.errorsCount}</dd>
                     </div>
                   </dl>
 
                   {job.errorsCount === 0 ? (
                     <p className="mt-2 text-emerald-200/80">Aucune erreur à signaler sur cet import.</p>
                   ) : rapportEnCours ? (
-                    <p className="mt-2 text-slate-500">Chargement du rapport…</p>
+                    <p className="mt-2 text-gris-500">Chargement du rapport…</p>
                   ) : rapport && rapport.id === job.id && rapport.failures.length > 0 ? (
                     <ul className="mt-2 space-y-0.5" data-testid="import-report-failures">
                       {rapport.failures.map((échec, index) => (
@@ -224,7 +224,7 @@ export function ImportHistoryPanel({ workspaceId }: { workspaceId: string | null
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-2 text-slate-500">Détail des erreurs indisponible.</p>
+                    <p className="mt-2 text-gris-500">Détail des erreurs indisponible.</p>
                   )}
 
                   <Button
@@ -254,7 +254,7 @@ export function ImportHistoryPanel({ workspaceId }: { workspaceId: string | null
           >
             Précédent
           </Button>
-          <span className="text-[10px] text-slate-500">
+          <span className="text-[10px] text-gris-500">
             {page.offset + 1}–{fin} sur {page.total}
           </span>
           <Button

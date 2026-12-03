@@ -30,7 +30,7 @@ export const PALETTE = {
   /** Secondaire : rose. Porte les halos et les états actifs. */
   rose: '#FB7185',
   /** Tertiaire : violet profond. Porte la nébuleuse et les liens discrets. */
-  violet: '#7C3AED',
+  violet: '#8b2bff',
   /** Accent rare : orange. Un seul par écran, jamais deux. */
   orange: '#FF8A3D',
   /** Texte principal et secondaire. */

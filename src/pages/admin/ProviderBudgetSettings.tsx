@@ -69,10 +69,10 @@ export default function ProviderBudgetSettings({
         <CardHeader title="Budget et fournisseurs IA" description="Plafond global appliqué côté serveur avant toute réservation de dépense fournisseur." />
         {error && <div className="px-5 pb-3"><Banner tone="warning" title="Suivi du budget indisponible">{error}</Banner></div>}
         <div className="grid gap-3 px-5 pb-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">Plafond maximal</p><p className="mt-1 text-lg font-semibold text-white">{summary ? formatUsd(summary.max_usd) : '—'}</p></div>
-          <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">Dépenses réelles connues</p><p className="mt-1 text-lg font-semibold text-white">{summary ? formatUsd(summary.actual_spent_usd) : '—'}</p></div>
-          <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">Budget engagé (estimations incluses)</p><p className="mt-1 text-lg font-semibold text-white">{summary ? formatUsd(summary.committed_usd) : '—'}</p></div>
-          <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-slate-500">Budget restant</p><p className={`mt-1 text-lg font-semibold ${summary?.remaining_usd === 0 ? 'text-amber-200' : 'text-emerald-200'}`}>{summary ? formatUsd(summary.remaining_usd) : '—'}</p></div>
+          <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">Plafond maximal</p><p className="mt-1 text-lg font-semibold text-white">{summary ? formatUsd(summary.max_usd) : '—'}</p></div>
+          <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">Dépenses réelles connues</p><p className="mt-1 text-lg font-semibold text-white">{summary ? formatUsd(summary.actual_spent_usd) : '—'}</p></div>
+          <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">Budget engagé (estimations incluses)</p><p className="mt-1 text-lg font-semibold text-white">{summary ? formatUsd(summary.committed_usd) : '—'}</p></div>
+          <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-xs text-gris-500">Budget restant</p><p className={`mt-1 text-lg font-semibold ${summary?.remaining_usd === 0 ? 'text-amber-200' : 'text-emerald-200'}`}>{summary ? formatUsd(summary.remaining_usd) : '—'}</p></div>
         </div>
         {summary && (summary.max_usd === 0 || summary.remaining_usd === 0) && (
           <div className="px-5 pb-4"><Banner tone="warning" title={summary.max_usd === 0 ? 'Aucun test payant autorisé' : 'Plafond atteint'}>
@@ -100,9 +100,9 @@ export default function ProviderBudgetSettings({
             {summary?.enabled
               ? <Button type="button" variant="outline" loading={busy} icon={<PowerOff size={14} />} onClick={onDisable}>Désactiver immédiatement les tests payants</Button>
               : <Button type="button" loading={busy} disabled={!summary || summary.max_usd <= 0} icon={<Power size={14} />} onClick={onEnable}>Autoriser les tests payants</Button>}
-            <span className="self-center text-xs text-slate-500">{summary?.enabled ? 'Autorisation active côté serveur.' : 'Désactivé : aucun appel de génération payant ne peut partir.'}</span>
+            <span className="self-center text-xs text-gris-500">{summary?.enabled ? 'Autorisation active côté serveur.' : 'Désactivé : aucun appel de génération payant ne peut partir.'}</span>
           </div>
-          {summary && <p className="text-xs text-slate-500">{summary.tests_count} test(s) lancé(s) · {summary.blocked_count} tentative(s) bloquée(s) · {formatUsd(summary.reserved_usd)} réservé(s) en cours.</p>}
+          {summary && <p className="text-xs text-gris-500">{summary.tests_count} test(s) lancé(s) · {summary.blocked_count} tentative(s) bloquée(s) · {formatUsd(summary.reserved_usd)} réservé(s) en cours.</p>}
         </form>
       </Card>
 
@@ -118,7 +118,7 @@ export default function ProviderBudgetSettings({
               hint="Vide = pas de plafond dédié (le plafond global s’applique seul)." />
           </div>
           <Button type="submit" loading={policyBusy} icon={<BellRing size={14} />}>Enregistrer la politique d’alerte</Button>
-          <p className="text-xs text-slate-500">Les deux plafonds sont vérifiés côté base avant tout appel payant ; un refus ne consomme aucun crédit fournisseur.</p>
+          <p className="text-xs text-gris-500">Les deux plafonds sont vérifiés côté base avant tout appel payant ; un refus ne consomme aucun crédit fournisseur.</p>
         </form>
       </Card>
 
@@ -129,7 +129,7 @@ export default function ProviderBudgetSettings({
             <tbody>{summary.by_provider.map((provider) => <tr key={provider.provider}>
               <td className="font-medium text-white">{providerLabel(provider.provider)}</td>
               <td>{formatUsd(provider.actual_spent_usd)}</td><td>{formatUsd(provider.reserved_usd)}</td><td>{formatUsd(provider.committed_usd)}</td>
-              <td>{provider.cap_usd === null ? <span className="text-xs text-slate-500">Plafond global uniquement</span> : <span>{formatUsd(Number(provider.cap_usd))}{provider.remaining_usd !== null && <span className="ml-1 text-xs text-slate-500">({formatUsd(provider.remaining_usd)} restants)</span>}</span>}</td>
+              <td>{provider.cap_usd === null ? <span className="text-xs text-gris-500">Plafond global uniquement</span> : <span>{formatUsd(Number(provider.cap_usd))}{provider.remaining_usd !== null && <span className="ml-1 text-xs text-gris-500">({formatUsd(provider.remaining_usd)} restants)</span>}</span>}</td>
             </tr>)}</tbody></table></div>
         )}
       </Card>
@@ -139,12 +139,12 @@ export default function ProviderBudgetSettings({
         {!summary?.alerts.length ? <div className="p-5"><EmptyState icon={<AlertTriangle size={22} />} title="Aucune alerte de budget" /></div> : (
           <div className="table-wrap"><table className="table"><thead><tr><th>Date</th><th>Portée</th><th>Alerte</th><th>Détail</th><th>État</th><th /></tr></thead>
             <tbody>{summary.alerts.map((alert) => <tr key={alert.id}>
-              <td className="whitespace-nowrap text-xs text-slate-400">{formatDate(alert.created_at, true)}</td>
+              <td className="whitespace-nowrap text-xs text-gris-400">{formatDate(alert.created_at, true)}</td>
               <td>{providerLabel(alert.provider)}</td>
               <td><Badge status={alert.severity}>{alert.title}</Badge></td>
-              <td className="text-xs text-slate-400">{alert.reason}</td>
+              <td className="text-xs text-gris-400">{alert.reason}</td>
               <td>{alert.acknowledged_at
-                ? <span className="text-xs text-slate-500">Prise en compte</span>
+                ? <span className="text-xs text-gris-500">Prise en compte</span>
                 : <span className="text-xs text-amber-200">À traiter</span>}</td>
               <td>{!alert.acknowledged_at && <Button size="sm" variant="ghost" loading={ackBusy === alert.id} onClick={() => void ack(alert.id)}>Acquitter</Button>}</td>
             </tr>)}</tbody></table></div>
@@ -159,13 +159,13 @@ export default function ProviderBudgetSettings({
         {!summary?.history.length ? <div className="p-5"><EmptyState icon={<FileClock size={22} />} title="Aucune opération enregistrée" /></div> : (
           <div className="table-wrap"><table className="table"><thead><tr><th>Date</th><th>Fournisseur</th><th>Modèle / génération</th><th>Statut</th><th>Coût estimé</th><th>Coût réel</th><th>Référence fournisseur</th></tr></thead>
             <tbody>{summary.history.map((entry) => <tr key={entry.id}>
-              <td className="whitespace-nowrap text-xs text-slate-400">{formatDate(entry.created_at, true)}</td>
+              <td className="whitespace-nowrap text-xs text-gris-400">{formatDate(entry.created_at, true)}</td>
               <td>{providerLabel(entry.provider)}</td>
-              <td><p className="font-medium text-white">{entry.model_id}</p><p className="font-mono text-[10px] text-slate-500">{entry.generation_job_id}</p></td>
-              <td><Badge status={entry.status}>{entry.status === 'blocked' ? 'Bloqué' : statusLabel(entry.status)}</Badge>{entry.reason_code && <p className="mt-1 text-[10px] text-slate-500">{entry.reason_code}</p>}</td>
+              <td><p className="font-medium text-white">{entry.model_id}</p><p className="font-mono text-[10px] text-gris-500">{entry.generation_job_id}</p></td>
+              <td><Badge status={entry.status}>{entry.status === 'blocked' ? 'Bloqué' : statusLabel(entry.status)}</Badge>{entry.reason_code && <p className="mt-1 text-[10px] text-gris-500">{entry.reason_code}</p>}</td>
               <td>{formatUsd(entry.estimated_cost_usd)}</td>
-              <td>{entry.actual_cost_usd === null ? <span className="text-xs text-slate-500">Coût réel indisponible</span> : formatUsd(entry.actual_cost_usd)}</td>
-              <td className="font-mono text-[10px] text-slate-500">{entry.provider_request_id ?? '—'}</td>
+              <td>{entry.actual_cost_usd === null ? <span className="text-xs text-gris-500">Coût réel indisponible</span> : formatUsd(entry.actual_cost_usd)}</td>
+              <td className="font-mono text-[10px] text-gris-500">{entry.provider_request_id ?? '—'}</td>
             </tr>)}</tbody></table></div>
         )}
       </Card>

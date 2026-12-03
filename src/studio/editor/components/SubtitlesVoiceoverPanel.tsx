@@ -137,10 +137,10 @@ export function SubtitlesVoiceoverPanel({
   return (
     <div className="grid gap-3 xl:grid-cols-2">
       {/* Subtitles Management */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4" aria-label="Gestion des sous-titres">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4" aria-label="Gestion des sous-titres">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-            <Subtitles size={13} className="text-cyan-300" /> Sous-titres & habillage
+            <Subtitles size={13} className="text-brand-300" /> Sous-titres & habillage
           </p>
           <Toggle
             checked={project.subtitlesEnabled}
@@ -150,7 +150,7 @@ export function SubtitlesVoiceoverPanel({
         </div>
 
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <label className="text-[10px] text-slate-400">Position
+          <label className="text-[10px] text-gris-400">Position
             <select
               disabled={disabled}
               value={subCfg.position}
@@ -162,7 +162,7 @@ export function SubtitlesVoiceoverPanel({
               <option value="top">Haut</option>
             </select>
           </label>
-          <label className="text-[10px] text-slate-400">Style
+          <label className="text-[10px] text-gris-400">Style
             <select
               disabled={disabled}
               value={subCfg.style}
@@ -174,7 +174,7 @@ export function SubtitlesVoiceoverPanel({
               <option value="outline">Contour net</option>
             </select>
           </label>
-          <label className="text-[10px] text-slate-400">Taille
+          <label className="text-[10px] text-gris-400">Taille
             <select
               disabled={disabled}
               value={subCfg.size}
@@ -204,7 +204,7 @@ export function SubtitlesVoiceoverPanel({
             type="button"
             disabled={!srtContent.trim()}
             onClick={exportSrt}
-            className="studio-chip text-cyan-200 disabled:opacity-40"
+            className="studio-chip text-brand-200 disabled:opacity-40"
           >
             <Download size={11} /> Exporter .SRT
           </button>
@@ -213,9 +213,9 @@ export function SubtitlesVoiceoverPanel({
         <div className="mt-3 max-h-[240px] space-y-2 overflow-y-auto pr-1">
           {project.scenes.map((scene, idx) => (
             <div key={scene.id} className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-2.5">
-              <div className="flex items-center justify-between text-[10px] text-slate-400">
+              <div className="flex items-center justify-between text-[10px] text-gris-400">
                 <span className="font-semibold text-white">{idx + 1}. {scene.label} ({scene.duration.toFixed(1)} s)</span>
-                <span className={cn(scene.subtitle.length > 90 ? 'text-amber-300' : 'text-slate-500')}>
+                <span className={cn(scene.subtitle.length > 90 ? 'text-amber-300' : 'text-gris-500')}>
                   {scene.subtitle.length} car.
                 </span>
               </div>
@@ -227,7 +227,7 @@ export function SubtitlesVoiceoverPanel({
                 className="studio-input mt-1.5"
               />
               <div className="mt-1.5 grid grid-cols-2 gap-2">
-                <label className="text-[9px] text-slate-500">Début dans le plan (s)
+                <label className="text-[9px] text-gris-500">Début dans le plan (s)
                   <input
                     type="number"
                     min={0}
@@ -238,7 +238,7 @@ export function SubtitlesVoiceoverPanel({
                     className="studio-number mt-0.5"
                   />
                 </label>
-                <label className="text-[9px] text-slate-500">Fin dans le plan (s)
+                <label className="text-[9px] text-gris-500">Fin dans le plan (s)
                   <input
                     type="number"
                     min={0}
@@ -256,9 +256,9 @@ export function SubtitlesVoiceoverPanel({
       </section>
 
       {/* Voiceover & Audio Tracks */}
-      <section className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4" aria-label="Gestion de la voix off et de l’audio">
+      <section className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4" aria-label="Gestion de la voix off et de l’audio">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-          <Mic size={13} className="text-cyan-300" /> Voix off & mixage audio
+          <Mic size={13} className="text-brand-300" /> Voix off & mixage audio
         </p>
         <div className="mt-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.05] p-2.5 text-[10px] leading-relaxed text-amber-200">
           <AlertCircle size={11} className="mr-1 inline" />
@@ -297,7 +297,7 @@ export function SubtitlesVoiceoverPanel({
           </div>
 
           {!hasMic && (
-            <p className="mt-1.5 text-[10px] text-slate-500">
+            <p className="mt-1.5 text-[10px] text-gris-500">
               Capture micro indisponible dans cet environnement ; l’import de fichier audio réel reste pleinement fonctionnel.
             </p>
           )}
@@ -327,7 +327,7 @@ export function SubtitlesVoiceoverPanel({
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <label className="text-slate-400">Volume ({Math.round(voiceover.volume * 100)}%)
+                <label className="text-gris-400">Volume ({Math.round(voiceover.volume * 100)}%)
                   <input
                     type="range"
                     min={0}
@@ -335,10 +335,10 @@ export function SubtitlesVoiceoverPanel({
                     step={0.05}
                     value={voiceover.volume}
                     onChange={(e) => onChange({ ...project, voiceover: { ...voiceover, volume: Number(e.target.value) } })}
-                    className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-cyan-400"
+                    className="mt-1.5 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-brand-400"
                   />
                 </label>
-                <label className="text-slate-400">Décalage timeline (s)
+                <label className="text-gris-400">Décalage timeline (s)
                   <input
                     type="number"
                     min={0}
@@ -349,7 +349,7 @@ export function SubtitlesVoiceoverPanel({
                     className="studio-number mt-1"
                   />
                 </label>
-                <label className="text-slate-400">Trim audio (s)
+                <label className="text-gris-400">Trim audio (s)
                   <input
                     type="number"
                     min={0}
@@ -368,7 +368,7 @@ export function SubtitlesVoiceoverPanel({
         <div className="mt-3 rounded-xl border border-white/[0.07] bg-black/25 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
-              <Music2 size={12} className="text-cyan-300" /> Musique / ambiance
+              <Music2 size={12} className="text-brand-300" /> Musique / ambiance
             </span>
             <div className="flex items-center gap-1.5">
               <input
@@ -390,7 +390,7 @@ export function SubtitlesVoiceoverPanel({
           {project.audio.kind !== 'none' && (
             <div className="mt-2.5 space-y-2 border-t border-white/[0.06] pt-2.5 text-[10px]">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-cyan-200">{project.audio.name}</span>
+                <span className="truncate text-brand-200">{project.audio.name}</span>
                 <button
                   type="button"
                   onClick={() => onChange({ ...project, audio: emptyAudio(0.8) })}
@@ -400,7 +400,7 @@ export function SubtitlesVoiceoverPanel({
                 </button>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="flex items-center gap-2 text-slate-400">Volume ({Math.round(project.audio.volume * 100)}%)
+                <label className="flex items-center gap-2 text-gris-400">Volume ({Math.round(project.audio.volume * 100)}%)
                   <input
                     type="range"
                     min={0}
@@ -408,7 +408,7 @@ export function SubtitlesVoiceoverPanel({
                     step={0.05}
                     value={project.audio.volume}
                     onChange={(e) => onChange({ ...project, audio: { ...project.audio, volume: Number(e.target.value) } })}
-                    className="h-1.5 w-24 cursor-pointer appearance-none rounded-full bg-white/10 accent-cyan-400"
+                    className="h-1.5 w-24 cursor-pointer appearance-none rounded-full bg-white/10 accent-brand-400"
                   />
                 </label>
                 <Toggle
@@ -429,7 +429,7 @@ export function SubtitlesVoiceoverPanel({
               {totalWords} mots · ~{estimatedSpeechSec.toFixed(1)} s parlées / {timelineTotal.toFixed(1)} s montage
             </span>
           </div>
-          <p className="mt-1.5 whitespace-pre-wrap text-[11px] leading-relaxed text-slate-300">
+          <p className="mt-1.5 whitespace-pre-wrap text-[11px] leading-relaxed text-gris-300">
             {project.scenes.map((s) => s.spokenText.trim()).filter(Boolean).join('\n') || 'Aucun texte parlé saisi dans les plans.'}
           </p>
         </div>

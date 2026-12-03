@@ -20,8 +20,8 @@ function AuroraCore() {
     <mesh ref={mesh}>
       <icosahedronGeometry args={[1.32, 48]} />
       <MeshDistortMaterial
-        color="#7c3aed"
-        emissive="#155e75"
+        color="#8b2bff"
+        emissive="#451280"
         emissiveIntensity={0.5}
         roughness={0.16}
         metalness={0.74}
@@ -43,7 +43,7 @@ function AuroraShell() {
   return (
     <mesh ref={mesh} scale={1.62}>
       <icosahedronGeometry args={[1.32, 1]} />
-      <meshBasicMaterial color="#22d3ee" wireframe transparent opacity={0.09} />
+      <meshBasicMaterial color="#8b2bff" wireframe transparent opacity={0.09} />
     </mesh>
   );
 }
@@ -70,14 +70,14 @@ export default function HeroScene() {
       className="!absolute inset-0"
     >
       <ambientLight intensity={0.4} />
-      <pointLight position={[4, 3, 5]} intensity={34} color="#22d3ee" />
-      <pointLight position={[-4.5, -2, -4]} intensity={30} color="#8b5cf6" />
+      <pointLight position={[4, 3, 5]} intensity={34} color="#8b2bff" />
+      <pointLight position={[-4.5, -2, -4]} intensity={30} color="#9a4dff" />
       <PointerRig>
         <Float speed={1.15} rotationIntensity={0.3} floatIntensity={0.85}>
           <AuroraCore />
           <AuroraShell />
         </Float>
-        <Sparkles count={90} scale={[6.4, 4.4, 4]} size={2.1} speed={0.3} opacity={0.5} color="#a5b4fc" />
+        <Sparkles count={90} scale={[6.4, 4.4, 4]} size={2.1} speed={0.3} opacity={0.5} color="#b57dff" />
       </PointerRig>
     </Canvas>
   );

@@ -45,7 +45,10 @@ const NEXT_TICK = 40;
 const now = new Date();
 const iso = (offsetMs = 0) => new Date(now.getTime() + offsetMs).toISOString();
 const USER_ID = 'preview-user-0001';
-const WORKSPACE_ID = 'preview-workspace-0001';
+// Un espace de travail réel est un UUID : le monteur et l'import privé
+// refusent tout identifiant d'un autre format. La preview doit donc fournir un
+// UUID, sinon aucun écran authentifié ne peut être capturé.
+const WORKSPACE_ID = '22222222-2222-4222-8222-222222222222';
 
 /** Session Supabase de démonstration : jamais valide côté serveur. */
 const SESSION = {
@@ -411,6 +414,7 @@ async function newPage(browser) {
       const collections = {
         ugc_profiles: [profile],
         ugc_workspaces: [workspace],
+        ugc_workspace_members: [{ workspace_id: WORKSPACE_ID, user_id: USER_ID, role: 'owner', created_at: iso(-86400000 * 30) }],
         ugc_service_catalog: services,
         ugc_video_projects: projects,
         reelora_avatars: [],

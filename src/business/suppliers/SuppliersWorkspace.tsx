@@ -137,12 +137,12 @@ function PurchaseForm({ open, suppliers, products, existingNumbers, initial, onC
               <Input aria-label="Désignation achat" value={line.description} placeholder="Désignation" onChange={(event) => update(line.id, { description: event.target.value })} />
               <Input aria-label="Quantité achat" type="number" min={0.01} value={line.quantity} onChange={(event) => update(line.id, { quantity: Number(event.target.value) })} />
               <Input aria-label="Prix achat" type="number" min={0} value={line.unitPrice} onChange={(event) => update(line.id, { unitPrice: Number(event.target.value) })} />
-              <button type="button" aria-label="Supprimer la ligne d’achat" className="rounded p-2 text-slate-500 hover:text-rose-200" onClick={() => setLines((current) => current.filter((entry) => entry.id !== line.id))}>×</button>
+              <button type="button" aria-label="Supprimer la ligne d’achat" className="rounded p-2 text-gris-500 hover:text-rose-200" onClick={() => setLines((current) => current.filter((entry) => entry.id !== line.id))}>×</button>
             </div>
           ))}
           <div className="flex items-center justify-between">
             <Button size="sm" variant="outline" icon={<Plus size={12} />} onClick={() => setLines((current) => [...current, { id: uid(), productId: '', description: '', quantity: 1, unitPrice: 0, discountPct: 0, taxPct: 0 }])}>Ligne</Button>
-            <span className="text-[11px] text-slate-300">Total <strong>{money(totals.total)}</strong></span>
+            <span className="text-[11px] text-gris-300">Total <strong>{money(totals.total)}</strong></span>
           </div>
         </div>
         <Textarea label="Notes" value={notes} onChange={(event) => setNotes(event.target.value)} />
@@ -259,7 +259,7 @@ export default function SuppliersWorkspace({ workspaceId }: { workspaceId: strin
           ['Dépenses reliées', String(summary.expensesLinked)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
-            <p className="text-[9.5px] uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-[9.5px] uppercase tracking-wide text-gris-500">{label}</p>
             <p className="mt-1 font-display text-[16px] font-semibold text-white">{value}</p>
           </div>
         ))}
@@ -268,7 +268,7 @@ export default function SuppliersWorkspace({ workspaceId }: { workspaceId: strin
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">
           {(['fournisseurs', 'achats', 'receptions'] as const).map((entry) => (
-            <button key={entry} type="button" onClick={() => setTab(entry)} className={cn('rounded-lg px-3 py-1.5 text-[11px] font-medium', tab === entry ? 'bg-violet-400/15 text-white' : 'text-slate-400 hover:text-white')}>
+            <button key={entry} type="button" onClick={() => setTab(entry)} className={cn('rounded-lg px-3 py-1.5 text-[11px] font-medium', tab === entry ? 'bg-violet-400/15 text-white' : 'text-gris-400 hover:text-white')}>
               {entry === 'fournisseurs' ? 'Fournisseurs' : entry === 'achats' ? 'Commandes' : 'Réceptions'}
             </button>
           ))}
@@ -289,10 +289,10 @@ export default function SuppliersWorkspace({ workspaceId }: { workspaceId: strin
               <div key={supplier.id} className="grid gap-1 border-b border-white/[0.04] px-3 py-2.5 text-[11.5px] last:border-0 hover:bg-white/[0.02] md:grid-cols-[1.5fr_1fr_1fr_0.7fr_auto] md:items-center">
                 <div className="min-w-0">
                   <button type="button" className="truncate text-left font-medium text-white hover:text-violet-200" onClick={() => setSupplierEditor(supplier)}>{supplier.name}</button>
-                  <p className="truncate text-[10px] text-slate-500">{supplier.category || 'Sans catégorie'} · {supplier.city || 'Ville non renseignée'}</p>
+                  <p className="truncate text-[10px] text-gris-500">{supplier.category || 'Sans catégorie'} · {supplier.city || 'Ville non renseignée'}</p>
                 </div>
-                <span className="text-slate-300">{supplier.contactName || '—'}</span>
-                <span className="text-slate-400">{supplier.phone || supplier.email || '—'}</span>
+                <span className="text-gris-300">{supplier.contactName || '—'}</span>
+                <span className="text-gris-400">{supplier.phone || supplier.email || '—'}</span>
                 <Badge tone={supplier.status === 'actif' ? 'success' : 'neutral'}>{supplier.status === 'actif' ? 'Actif' : 'Inactif'}</Badge>
                 <Button size="sm" variant="ghost" onClick={() => setSupplierEditor(supplier)}>Modifier</Button>
               </div>
@@ -307,10 +307,10 @@ export default function SuppliersWorkspace({ workspaceId }: { workspaceId: strin
             {purchases.map((order) => (
               <div key={order.id} className="grid gap-1 border-b border-white/[0.04] px-3 py-2.5 text-[11.5px] last:border-0 hover:bg-white/[0.02] md:grid-cols-[1fr_1.2fr_0.8fr_0.8fr_0.8fr_auto] md:items-center">
                 <button type="button" className="text-left font-medium text-white hover:text-violet-200" onClick={() => setPurchaseEditor(order)}>{order.number}</button>
-                <span className="truncate text-slate-300">{supplierName(order.supplierId)}</span>
+                <span className="truncate text-gris-300">{supplierName(order.supplierId)}</span>
                 <span><Badge tone={PURCHASE_STATUSES.find((entry) => entry.value === order.status)?.tone}>{PURCHASE_STATUSES.find((entry) => entry.value === order.status)?.label}</Badge></span>
-                <span className="text-slate-400">{order.orderedAt}</span>
-                <span className="text-slate-200">{money(computeTotals(order.lines).total)}</span>
+                <span className="text-gris-400">{order.orderedAt}</span>
+                <span className="text-gris-200">{money(computeTotals(order.lines).total)}</span>
                 <div className="flex flex-wrap gap-1">
                   {order.status !== 'recu' && order.status !== 'annule' && <Button size="sm" variant="outline" loading={busy === order.id} onClick={() => void receive(order)}>Réceptionner</Button>}
                   {!order.expenseId && order.status !== 'annule' && <Button size="sm" variant="ghost" loading={busy === `expense-${order.id}`} onClick={() => void createExpense(order, false)}>Créer dépense</Button>}
@@ -327,8 +327,8 @@ export default function SuppliersWorkspace({ workspaceId }: { workspaceId: strin
             {receipts.map((receipt) => (
               <div key={receipt.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.04] px-3 py-2.5 text-[11.5px] last:border-0">
                 <span className="text-white">{receipt.receivedAt}</span>
-                <span className="text-slate-300">{supplierName(receipt.supplierId)}</span>
-                <span className="text-slate-400">{receipt.lines.reduce((sum, line) => sum + line.quantity, 0)} unité(s) · {receipt.lines.length} ligne(s)</span>
+                <span className="text-gris-300">{supplierName(receipt.supplierId)}</span>
+                <span className="text-gris-400">{receipt.lines.reduce((sum, line) => sum + line.quantity, 0)} unité(s) · {receipt.lines.length} ligne(s)</span>
                 <Badge tone="success">Stock entré</Badge>
               </div>
             ))}

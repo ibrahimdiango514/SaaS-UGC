@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Download, ExternalLink, Film, FolderKanban, HardDrive, LoaderCircle, RefreshCw, Sparkles, Trash2,
+  Download, ExternalLink, Film, FolderKanban, HardDrive, LoaderCircle, RefreshCw, Scissors, Sparkles, Trash2,
 } from 'lucide-react';
 import {
   PageHeader, Card, Button, Badge, LoadingState, ErrorState, EmptyState,
@@ -68,28 +68,29 @@ function VideoCard({ asset, job, projects, onDelete, onAttach }: {
     <Card className="overflow-hidden">
       <div className="relative aspect-video bg-black/60">
         {url ? <video src={url} controls playsInline preload="metadata" className="h-full w-full" /> : (
-          <div className="grid h-full place-items-center"><Film size={28} className={error ? 'text-rose-400' : 'text-slate-600'} /></div>
+          <div className="grid h-full place-items-center"><Film size={28} className={error ? 'text-rose-400' : 'text-gris-600'} /></div>
         )}
       </div>
       <div className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone="success">Vidéo réelle</Badge>
-          <span className="text-[11px] text-slate-500">{formatDate(asset.created_at, true)}</span>
+          <span className="text-[11px] text-gris-500">{formatDate(asset.created_at, true)}</span>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+        <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-gris-500">
           <span className="flex items-center gap-1"><HardDrive size={12} /> {formatBytes(asset.file_size_bytes)}</span>
           <span>{asset.mime_type ?? 'video/mp4'}</span>
           <span className="text-amber-300">{credits} crédits</span>
         </div>
         <div className="mt-3 space-y-1.5 rounded-xl border border-white/[0.07] bg-white/[0.02] p-2.5 text-[10px] leading-relaxed">
-          <p><span className="text-slate-500">Type : </span><span className="text-slate-300">Vidéo SORAHNEX</span></p>
-          <p><span className="text-slate-500">Paramètres : </span><span className="text-slate-300">{paramsSummary(params)}</span></p>
-          <p><span className="text-slate-500">Projet : </span><span className="text-slate-300">{project?.title ?? 'Bibliothèque uniquement'}</span></p>
-          <p><span className="text-slate-500">Stockage : </span><span className="text-emerald-300">Espace privé</span></p>
+          <p><span className="text-gris-500">Type : </span><span className="text-gris-300">Vidéo SORAHNEX</span></p>
+          <p><span className="text-gris-500">Paramètres : </span><span className="text-gris-300">{paramsSummary(params)}</span></p>
+          <p><span className="text-gris-500">Projet : </span><span className="text-gris-300">{project?.title ?? 'Bibliothèque uniquement'}</span></p>
+          <p><span className="text-gris-500">Stockage : </span><span className="text-emerald-300">Espace privé</span></p>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {url && <a href={url} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm flex-1"><ExternalLink size={13} /> Lire</a>}
           {url && <a href={url} download className="btn btn-outline btn-sm" title="Télécharger"><Download size={13} /></a>}
+          <Link to={`/app/studio/montage?video=${asset.id}`} className="btn btn-primary btn-sm flex-1"><Scissors size={13} /> Modifier</Link>
           <Button variant="outline" size="sm" icon={<FolderKanban size={13} />} onClick={() => setAttachOpen(true)} title="Enregistrer dans un projet" />
           {job && <Link to={`/app/studio?reuse=${job.id}`} className="btn btn-outline btn-sm" title="Relancer avec des paramètres similaires"><RefreshCw size={13} /></Link>}
           <Button variant="ghost" size="sm" icon={<Trash2 size={13} />} onClick={() => onDelete(asset)} title="Supprimer" />

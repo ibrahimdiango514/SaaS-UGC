@@ -141,17 +141,17 @@ export function MessagesWorkspace({ workspaceId }: { workspaceId: string | null 
         </Select>
       </div>
 
-      <p className="mb-2 text-[10.5px] text-slate-500">
+      <p className="mb-2 text-[10.5px] text-gris-500">
         {modele.quand}
         {suggestion && suggestion !== situation && (
-          <> · Situation suggérée d’après vos données : <strong className="text-slate-300">{MODELES.find((m) => m.situation === suggestion)?.label}</strong></>
+          <> · Situation suggérée d’après vos données : <strong className="text-gris-300">{MODELES.find((m) => m.situation === suggestion)?.label}</strong></>
         )}
       </p>
 
       {modele.variables.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-2">
           {modele.variables.map((variable) => (
-            <label key={variable} className="flex items-center gap-1 text-[10.5px] text-slate-400">
+            <label key={variable} className="flex items-center gap-1 text-[10.5px] text-gris-400">
               {variable}
               <input
                 type="text"
@@ -173,7 +173,7 @@ export function MessagesWorkspace({ workspaceId }: { workspaceId: string | null 
         onChange={(event) => setTexte(event.target.value)}
         rows={10}
         aria-label="Message préparé"
-        className="w-full rounded-lg border border-white/10 bg-black/30 p-2.5 text-[12px] leading-relaxed text-slate-200"
+        className="w-full rounded-lg border border-white/10 bg-black/30 p-2.5 text-[12px] leading-relaxed text-gris-200"
       />
 
       {trous.length > 0 && (
@@ -212,7 +212,7 @@ export function MessagesWorkspace({ workspaceId }: { workspaceId: string | null 
         </Button>
       </div>
 
-      <p className="mt-2 text-[10px] text-slate-500">
+      <p className="mt-2 text-[10px] text-gris-500">
         Aucun message n’est envoyé par l’application : les boutons ouvrent VOTRE logiciel avec le texte déjà rempli. Aucun connecteur WhatsApp, Meta ou Google n’est utilisé.
       </p>
 

@@ -84,7 +84,7 @@ export function TableauOuListe({
 
   return (
     <div data-testid={testIdListe}>
-      <p className="mb-1.5 px-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+      <p className="mb-1.5 px-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-gris-500">
         {legende}
       </p>
       <ul className="liste-mobile overflow-hidden rounded-xl border border-white/[0.07]">
@@ -107,7 +107,7 @@ function LigneMobile({ element }: { element: ElementListeMobile }) {
           {element.accent && <span className="shrink-0 text-[12.5px] font-semibold">{element.accent}</span>}
         </div>
         {(element.sousTitre || element.description) && (
-          <p className="mt-0.5 truncate text-[11.5px] text-slate-400">{element.sousTitre ?? element.description}</p>
+          <p className="mt-0.5 truncate text-[11.5px] text-gris-400">{element.sousTitre ?? element.description}</p>
         )}
       </div>
       {element.actions && <div className="flex shrink-0 items-center gap-1">{element.actions}</div>}

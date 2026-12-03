@@ -49,7 +49,7 @@ export default function OwnerLogin() {
     }
   };
 
-  if (loading) return <div className="grid min-h-screen place-items-center px-4"><p className="text-sm text-slate-400">Vérification de la session…</p></div>;
+  if (loading) return <div className="grid min-h-screen place-items-center px-4"><p className="text-sm text-gris-400">Vérification de la session…</p></div>;
 
   return (
     <AuthShell
@@ -57,7 +57,7 @@ export default function OwnerLogin() {
       eyebrow="Console propriétaire"
       title="Connexion administrateur"
       subtitle="Seul le rôle administrateur vérifié côté serveur ouvre le dashboard."
-      footer={<Link to="/connexion" className="font-semibold text-cyan-300 transition hover:text-cyan-200">Connexion utilisateur standard</Link>}
+      footer={<Link to="/connexion" className="font-semibold text-brand-300 transition hover:text-brand-200">Connexion utilisateur standard</Link>}
     >
       <div className="vy-auth-card p-5 sm:p-7" data-state={state === 'success' ? 'success' : error ? 'error' : undefined}>
         {user && !isAdmin ? (
@@ -107,7 +107,7 @@ export default function OwnerLogin() {
           </form>
         )}
       </div>
-      <p className="mt-4 text-center text-[10.5px] leading-relaxed text-slate-500">
+      <p className="mt-4 text-center text-[10.5px] leading-relaxed text-gris-500">
         Aucune élévation de privilège n’est possible depuis cette page : le rôle vient du serveur.
       </p>
     </AuthShell>

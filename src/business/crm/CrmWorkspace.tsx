@@ -432,13 +432,13 @@ export default function CrmWorkspace({
 
   return (
     <div className="space-y-4" data-testid="crm-workspace">
-      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080d15] px-4 py-5 sm:px-6">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-cyan-400/15 blur-[70px]" />
+      <header className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080411] px-4 py-5 sm:px-6">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-brand-400/15 blur-[70px]" />
         <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-200">SORAHNEX · CRM intelligent</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-200">SORAHNEX · CRM intelligent</p>
             <h2 className="mt-1 font-display text-xl font-semibold text-white sm:text-2xl">Votre relation client, priorisée</h2>
-            <p className="mt-1 max-w-2xl text-xs text-slate-400">Contacts, pipeline, actions et relances reliés à vos créances réelles. Les scores sont des estimations explicables, jamais des certitudes.</p>
+            <p className="mt-1 max-w-2xl text-xs text-gris-400">Contacts, pipeline, actions et relances reliés à vos créances réelles. Les scores sont des estimations explicables, jamais des certitudes.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="ghost" icon={<RefreshCw size={12} />} onClick={() => void reloadAll()}>Actualiser</Button>
@@ -453,9 +453,9 @@ export default function CrmWorkspace({
             ['Actions urgentes', String(actions.filter((action) => action.severity === 'urgente').length), `${dashboard.overdueTasks} tâche(s) en retard`],
           ].map(([label, value, hint]) => (
             <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2">
-              <p className="text-[10px] text-slate-500">{label}</p>
+              <p className="text-[10px] text-gris-500">{label}</p>
               <p className="mt-0.5 truncate text-sm font-semibold text-white">{value}</p>
-              <p className="truncate text-[9px] text-slate-600">{hint}</p>
+              <p className="truncate text-[9px] text-gris-600">{hint}</p>
             </div>
           ))}
         </div>
@@ -467,7 +467,7 @@ export default function CrmWorkspace({
           return (
             <button key={entry.id} type="button" onClick={() => setTab(entry.id)}
               className={cn('flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium',
-                tab === entry.id ? 'bg-cyan-400/15 text-cyan-100' : 'text-slate-400 hover:bg-white/5 hover:text-white')}>
+                tab === entry.id ? 'bg-brand-400/15 text-brand-100' : 'text-gris-400 hover:bg-white/5 hover:text-white')}>
               <Icon size={12} />{entry.label}
               {entry.id === 'actions' && actions.length > 0 && <span className="rounded-full bg-rose-400/20 px-1 text-[9px] text-rose-200">{actions.length}</span>}
             </button>
@@ -489,22 +489,22 @@ export default function CrmWorkspace({
               ['Tâches du jour', String(dashboard.todayTasks), `${dashboard.overdueTasks} en retard`],
             ].map(([label, value, hint]) => (
               <div key={label} className="vyora-card p-3">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500">{label}</p>
+                <p className="text-[10px] uppercase tracking-wide text-gris-500">{label}</p>
                 <p className="mt-1 text-lg font-semibold text-white">{value}</p>
-                <p className="text-[10px] text-slate-600">{hint}</p>
+                <p className="text-[10px] text-gris-600">{hint}</p>
               </div>
             ))}
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
             <section className="vyora-card p-4">
               <h3 className="text-sm font-semibold text-white">Meilleures sources</h3>
-              <p className="text-[10px] text-slate-500">Contacts réels et opportunités gagnées, sans extrapolation.</p>
+              <p className="text-[10px] text-gris-500">Contacts réels et opportunités gagnées, sans extrapolation.</p>
               <div className="mt-2 space-y-1.5">
-                {dashboard.topSources.length === 0 && <p className="text-xs text-slate-500">Aucune source renseignée.</p>}
+                {dashboard.topSources.length === 0 && <p className="text-xs text-gris-500">Aucune source renseignée.</p>}
                 {dashboard.topSources.map((source) => (
                   <div key={source.source} className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="truncate text-slate-300">{source.source}</span>
-                    <span className="text-slate-500">{source.count} contact(s) · {source.won} gagnée(s)</span>
+                    <span className="truncate text-gris-300">{source.source}</span>
+                    <span className="text-gris-500">{source.count} contact(s) · {source.won} gagnée(s)</span>
                   </div>
                 ))}
               </div>
@@ -513,7 +513,7 @@ export default function CrmWorkspace({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold text-white">À traiter maintenant</h3>
-                  <p className="text-[10px] text-slate-500">Les cinq actions les plus prioritaires.</p>
+                  <p className="text-[10px] text-gris-500">Les cinq actions les plus prioritaires.</p>
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => setTab('actions')}>Tout voir <ChevronRight size={11} /></Button>
               </div>
@@ -523,12 +523,12 @@ export default function CrmWorkspace({
                     className="flex w-full items-start justify-between gap-2 rounded-lg border border-white/[0.06] px-2 py-1.5 text-left hover:bg-white/[0.03]">
                     <div className="min-w-0">
                       <p className="truncate text-[11px] font-medium text-white">{action.title}</p>
-                      <p className="truncate text-[10px] text-slate-500">{action.detail}</p>
+                      <p className="truncate text-[10px] text-gris-500">{action.detail}</p>
                     </div>
-                    {action.amount !== null && action.amount !== undefined && <span className="shrink-0 text-[10px] text-cyan-200">{money(action.amount)}</span>}
+                    {action.amount !== null && action.amount !== undefined && <span className="shrink-0 text-[10px] text-brand-200">{money(action.amount)}</span>}
                   </button>
                 ))}
-                {actions.length === 0 && <p className="text-xs text-slate-500">Aucune action en attente.</p>}
+                {actions.length === 0 && <p className="text-xs text-gris-500">Aucune action en attente.</p>}
               </div>
             </section>
           </div>
@@ -539,17 +539,17 @@ export default function CrmWorkspace({
                 const score = scores.get(contact.id)!;
                 return (
                   <button key={contact.id} type="button" onClick={() => setSelectedContactId(contact.id)}
-                    className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-left hover:border-cyan-400/30">
+                    className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-left hover:border-brand-400/30">
                     <p className="truncate text-xs font-semibold text-white">{contactDisplayName(contact)}</p>
-                    <p className="truncate text-[10px] text-slate-500">{contact.company || contact.city || contact.email || 'Coordonnées à compléter'}</p>
+                    <p className="truncate text-[10px] text-gris-500">{contact.company || contact.city || contact.email || 'Coordonnées à compléter'}</p>
                     <div className="mt-1.5 flex items-center justify-between gap-2">
                       <ScoreChip score={score.score} priority={score.priority} />
-                      <span className="text-[10px] text-slate-400">{money(score.openValue || null)}</span>
+                      <span className="text-[10px] text-gris-400">{money(score.openValue || null)}</span>
                     </div>
                   </button>
                 );
               })}
-              {contacts.length === 0 && <p className="text-xs text-slate-500">Ajoutez votre premier contact pour démarrer.</p>}
+              {contacts.length === 0 && <p className="text-xs text-gris-500">Ajoutez votre premier contact pour démarrer.</p>}
             </div>
           </section>
         </div>
@@ -561,7 +561,7 @@ export default function CrmWorkspace({
             onSave={saveSegment} onApply={(segment) => setFilters(segment.filters)}
             onDelete={(segment) => { if (window.confirm(`Supprimer le segment « ${segment.name} » ?`)) void segmentsStore.remove(segment.id); }} />
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] text-slate-500">Cliquez une fiche pour ouvrir son historique, ses opportunités et sa situation financière.</p>
+            <p className="text-[11px] text-gris-500">Cliquez une fiche pour ouvrir son historique, ses opportunités et sa situation financière.</p>
             <div className="flex gap-1.5">
               <SegmentExport contacts={filteredContacts} filename={`contacts-${now}.csv`} />
               <Button size="sm" variant="ghost" icon={<Download size={12} />}
@@ -593,18 +593,18 @@ export default function CrmWorkspace({
                       <ScoreChip score={score.score} priority={score.priority} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold text-white">{contactDisplayName(contact)}</span>
-                        <span className="mt-0.5 block truncate text-[11.5px] text-slate-400">
+                        <span className="mt-0.5 block truncate text-[11.5px] text-gris-400">
                           {[contact.company, contact.phone || contact.email].filter(Boolean).join(' · ') || '—'}
                         </span>
                         {contact.nextAction && (
-                          <span className="mt-0.5 block truncate text-[11px] text-cyan-100">
+                          <span className="mt-0.5 block truncate text-[11px] text-brand-100">
                             {contact.nextAction}{contact.nextActionAt ? ` · ${contact.nextActionAt}` : ''}
                           </span>
                         )}
                       </span>
                       <span className="shrink-0 text-right">
-                        {score.openValue ? <span className="block text-[11.5px] font-semibold text-cyan-100">{money(score.openValue)}</span> : null}
-                        <ChevronRight size={13} className="ml-auto mt-0.5 text-slate-500" />
+                        {score.openValue ? <span className="block text-[11.5px] font-semibold text-brand-100">{money(score.openValue)}</span> : null}
+                        <ChevronRight size={13} className="ml-auto mt-0.5 text-gris-500" />
                       </span>
                     </button>
                   </li>
@@ -615,7 +615,7 @@ export default function CrmWorkspace({
             ) : (
             <div className="table-defile rounded-xl border border-white/[0.07]">
               <table className="w-full text-left text-[11px]">
-                <thead className="bg-white/[0.03] text-[10px] uppercase tracking-wide text-slate-500">
+                <thead className="bg-white/[0.03] text-[10px] uppercase tracking-wide text-gris-500">
                   <tr><th className="px-3 py-2">Contact</th><th className="hidden px-3 py-2 sm:table-cell">Entreprise</th><th className="px-3 py-2">Score</th><th className="hidden px-3 py-2 md:table-cell">Prochaine action</th><th className="hidden px-3 py-2 lg:table-cell">Pipeline</th><th className="px-3 py-2" /></tr>
                 </thead>
                 <tbody>
@@ -626,14 +626,14 @@ export default function CrmWorkspace({
                         <td className="px-3 py-2">
                           <button type="button" onClick={() => setSelectedContactId(contact.id)} className="text-left">
                             <span className="block font-semibold text-white">{contactDisplayName(contact)}</span>
-                            <span className="block text-[10px] text-slate-500">{contact.phone || contact.email || '—'}</span>
+                            <span className="block text-[10px] text-gris-500">{contact.phone || contact.email || '—'}</span>
                           </button>
                         </td>
-                        <td className="hidden px-3 py-2 text-slate-400 sm:table-cell">{contact.company || '—'}</td>
+                        <td className="hidden px-3 py-2 text-gris-400 sm:table-cell">{contact.company || '—'}</td>
                         <td className="px-3 py-2"><ScoreChip score={score.score} priority={score.priority} /></td>
-                        <td className="hidden px-3 py-2 text-slate-400 md:table-cell">{contact.nextAction || '—'}{contact.nextActionAt ? ` · ${contact.nextActionAt}` : ''}</td>
-                        <td className="hidden px-3 py-2 text-cyan-100 lg:table-cell">{score.openValue ? money(score.openValue) : '—'}</td>
-                        <td className="px-3 py-2 text-right"><ChevronRight size={13} className="inline text-slate-500" /></td>
+                        <td className="hidden px-3 py-2 text-gris-400 md:table-cell">{contact.nextAction || '—'}{contact.nextActionAt ? ` · ${contact.nextActionAt}` : ''}</td>
+                        <td className="hidden px-3 py-2 text-brand-100 lg:table-cell">{score.openValue ? money(score.openValue) : '—'}</td>
+                        <td className="px-3 py-2 text-right"><ChevronRight size={13} className="inline text-gris-500" /></td>
                       </tr>
                     );
                   })}
@@ -699,13 +699,13 @@ export default function CrmWorkspace({
             {segments.map((segment) => (
               <article key={segment.id} className="vyora-card p-3">
                 <p className="text-sm font-semibold text-white">{segment.name}</p>
-                <p className="mt-1 text-[10px] text-slate-500">{segment.filters.type === 'tous' ? 'Tous types' : segment.filters.type}
+                <p className="mt-1 text-[10px] text-gris-500">{segment.filters.type === 'tous' ? 'Tous types' : segment.filters.type}
                   {segment.filters.inactiveDays !== null ? ` · inactif ${segment.filters.inactiveDays} j` : ''}
                   {segment.filters.minOpenValue !== null ? ` · ≥ ${money(segment.filters.minOpenValue)}` : ''}</p>
                 <Button size="sm" variant="ghost" className="mt-2" onClick={() => setFilters(segment.filters)}>Appliquer</Button>
               </article>
             ))}
-            {segments.length === 0 && <p className="text-xs text-slate-500">Aucun segment sauvegardé.</p>}
+            {segments.length === 0 && <p className="text-xs text-gris-500">Aucun segment sauvegardé.</p>}
           </div>
         </div>
       )}
@@ -747,28 +747,28 @@ export default function CrmWorkspace({
                 <ScoreChip score={score.score} priority={score.priority} />
                 <Badge status={selected.type} tone={selected.type === 'client' ? 'success' : 'info'}>{CONTACT_TYPES.find((type) => type.value === selected.type)?.label}</Badge>
                 <Badge status={selected.status}>{CONTACT_STATUSES.find((status) => status.value === selected.status)?.label}</Badge>
-                {selected.tags.map((tag) => <span key={tag} className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[9px] text-slate-300">#{tag}</span>)}
+                {selected.tags.map((tag) => <span key={tag} className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[9px] text-gris-300">#{tag}</span>)}
               </div>
               <div className="rounded-lg border border-white/[0.07] bg-white/[0.02] p-3">
-                <p className="text-[10px] uppercase tracking-wide text-slate-500">Pourquoi cette priorité</p>
+                <p className="text-[10px] uppercase tracking-wide text-gris-500">Pourquoi cette priorité</p>
                 <ul className="mt-1 grid gap-1 sm:grid-cols-2">
                   {score.reasons.map((reason) => (
                     <li key={reason.label} className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="text-slate-300">{reason.label}{reason.detail ? ` · ${reason.detail}` : ''}</span>
+                      <span className="text-gris-300">{reason.label}{reason.detail ? ` · ${reason.detail}` : ''}</span>
                       <span className={reason.points >= 0 ? 'text-emerald-300' : 'text-rose-300'}>{reason.points > 0 ? '+' : ''}{reason.points}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-[9px] text-slate-600">Estimation : le score aide à prioriser, il ne garantit pas une vente.</p>
+                <p className="mt-1 text-[9px] text-gris-600">Estimation : le score aide à prioriser, il ne garantit pas une vente.</p>
               </div>
               <div className="grid gap-2 text-[11px] sm:grid-cols-2">
-                <p><span className="text-slate-500">Téléphone : </span>{selected.phone || '—'}</p>
-                <p><span className="text-slate-500">WhatsApp : </span>{selected.whatsapp || '—'}</p>
-                <p className="truncate"><span className="text-slate-500">E-mail : </span>{selected.email || '—'}</p>
-                <p><span className="text-slate-500">Responsable : </span>{selected.owner || '—'}</p>
-                <p><span className="text-slate-500">Dernier contact : </span>{selected.lastContactAt || '—'}</p>
-                <p><span className="text-slate-500">Prochaine action : </span>{selected.nextAction || '—'}{selected.nextActionAt ? ` · ${selected.nextActionAt}` : ''}</p>
-                <p className="sm:col-span-2"><span className="text-slate-500">Adresse : </span>{[selected.address, selected.city, selected.country].filter(Boolean).join(', ') || '—'}</p>
+                <p><span className="text-gris-500">Téléphone : </span>{selected.phone || '—'}</p>
+                <p><span className="text-gris-500">WhatsApp : </span>{selected.whatsapp || '—'}</p>
+                <p className="truncate"><span className="text-gris-500">E-mail : </span>{selected.email || '—'}</p>
+                <p><span className="text-gris-500">Responsable : </span>{selected.owner || '—'}</p>
+                <p><span className="text-gris-500">Dernier contact : </span>{selected.lastContactAt || '—'}</p>
+                <p><span className="text-gris-500">Prochaine action : </span>{selected.nextAction || '—'}{selected.nextActionAt ? ` · ${selected.nextActionAt}` : ''}</p>
+                <p className="sm:col-span-2"><span className="text-gris-500">Adresse : </span>{[selected.address, selected.city, selected.country].filter(Boolean).join(', ') || '—'}</p>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
@@ -776,7 +776,7 @@ export default function CrmWorkspace({
                   ['Solde restant', money(balance)], ['En retard', money(overdue)],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-lg border border-white/[0.07] px-2 py-1.5">
-                    <p className="text-[9px] text-slate-500">{label}</p>
+                    <p className="text-[9px] text-gris-500">{label}</p>
                     <p className="text-[11px] font-semibold text-white">{views.length ? value : '—'}</p>
                   </div>
                 ))}
@@ -784,16 +784,16 @@ export default function CrmWorkspace({
               {views.length > 0 && (
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <p className="text-[10px] uppercase tracking-wide text-slate-500">Créances liées</p>
-                    <button type="button" onClick={onOpenFinance} className="text-[10px] text-cyan-200 hover:underline">Ouvrir le recouvrement</button>
+                    <p className="text-[10px] uppercase tracking-wide text-gris-500">Créances liées</p>
+                    <button type="button" onClick={onOpenFinance} className="text-[10px] text-brand-200 hover:underline">Ouvrir le recouvrement</button>
                   </div>
                   {views.slice(0, 4).map((view) => (
                     <div key={view.receivable.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-2 py-1.5 text-[11px]">
-                      <span className="text-slate-300">{view.receivable.reference || 'Sans référence'} · échéance {view.receivable.dueDate || '—'}</span>
-                      <span className="text-slate-500">{money(view.balance)} · {RECEIVABLE_LABEL(view.effectiveStatus)}</span>
+                      <span className="text-gris-300">{view.receivable.reference || 'Sans référence'} · échéance {view.receivable.dueDate || '—'}</span>
+                      <span className="text-gris-500">{money(view.balance)} · {RECEIVABLE_LABEL(view.effectiveStatus)}</span>
                     </div>
                   ))}
-                  {nextDue && <p className="text-[10px] text-slate-500">Prochaine échéance ouverte : {nextDue.receivable.dueDate} · {money(nextDue.balance)}</p>}
+                  {nextDue && <p className="text-[10px] text-gris-500">Prochaine échéance ouverte : {nextDue.receivable.dueDate} · {money(nextDue.balance)}</p>}
                 </div>
               )}
               {(() => {
@@ -803,19 +803,19 @@ export default function CrmWorkspace({
                 if (!contactPromises.length && !contactReminders.length && !contactDisputes.length) return null;
                 return (
                   <div className="space-y-1">
-                    <p className="text-[10px] uppercase tracking-wide text-slate-500">Suivi financier</p>
+                    <p className="text-[10px] uppercase tracking-wide text-gris-500">Suivi financier</p>
                     {contactPromises.map((promise) => (
                       <div key={promise.id} className="flex items-center justify-between gap-2 rounded border border-white/[0.06] px-2 py-1 text-[10px]">
-                        <span className="text-slate-300">Promesse {money(promise.amount)} · {promise.promisedAt}</span>
-                        <span className={cn(effectivePromiseStatus(promise, now) === 'non_respectee' ? 'text-rose-300' : 'text-slate-500')}>
+                        <span className="text-gris-300">Promesse {money(promise.amount)} · {promise.promisedAt}</span>
+                        <span className={cn(effectivePromiseStatus(promise, now) === 'non_respectee' ? 'text-rose-300' : 'text-gris-500')}>
                           {effectivePromiseStatus(promise, now) === 'non_respectee' ? 'Non respectée' : promise.status === 'respectee' ? 'Respectée' : 'À venir'}
                         </span>
                       </div>
                     ))}
                     {contactReminders.slice(0, 3).map((reminder) => (
                       <div key={reminder.id} className="flex items-center justify-between gap-2 rounded border border-white/[0.06] px-2 py-1 text-[10px]">
-                        <span className="text-slate-300">Relance {reminder.channel} · {reminder.dueDate}</span>
-                        <span className={reminder.status === 'a_faire' && reminder.dueDate < now ? 'text-amber-300' : 'text-slate-500'}>{reminder.status === 'a_faire' ? 'À faire' : reminder.status}</span>
+                        <span className="text-gris-300">Relance {reminder.channel} · {reminder.dueDate}</span>
+                        <span className={reminder.status === 'a_faire' && reminder.dueDate < now ? 'text-amber-300' : 'text-gris-500'}>{reminder.status === 'a_faire' ? 'À faire' : reminder.status}</span>
                       </div>
                     ))}
                     {contactDisputes.map((dispute) => (
@@ -828,46 +828,46 @@ export default function CrmWorkspace({
               })()}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-slate-500">Opportunités ({linked.opportunities.length})</p>
+                  <p className="text-[10px] uppercase tracking-wide text-gris-500">Opportunités ({linked.opportunities.length})</p>
                   <div className="mt-1 space-y-1">
                     {linked.opportunities.map((opportunity) => (
                       <button key={opportunity.id} type="button" onClick={() => openOpportunity(opportunity)} className="flex w-full items-center justify-between gap-2 rounded border border-white/[0.06] px-2 py-1 text-left text-[11px] hover:bg-white/[0.03]">
-                        <span className="truncate text-slate-300">{opportunity.title}</span>
+                        <span className="truncate text-gris-300">{opportunity.title}</span>
                         <span className={OPPORTUNITY_STAGES.find((stage) => stage.value === opportunity.stage)?.tone}>{money(opportunity.amount, opportunity.currency)}</span>
                       </button>
                     ))}
-                    {!linked.opportunities.length && <p className="text-[10px] text-slate-600">Aucune opportunité.</p>}
+                    {!linked.opportunities.length && <p className="text-[10px] text-gris-600">Aucune opportunité.</p>}
                   </div>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-slate-500">Tâches ouvertes ({linked.tasks.filter((task) => task.status === 'a_faire').length})</p>
+                  <p className="text-[10px] uppercase tracking-wide text-gris-500">Tâches ouvertes ({linked.tasks.filter((task) => task.status === 'a_faire').length})</p>
                   <div className="mt-1 space-y-1">
                     {linked.tasks.filter((task) => task.status === 'a_faire').map((task) => (
                       <div key={task.id} className="flex items-center justify-between gap-2 rounded border border-white/[0.06] px-2 py-1 text-[11px]">
-                        <span className="truncate text-slate-300">{task.title}</span>
-                        <span className="text-slate-500">{task.dueDate}</span>
+                        <span className="truncate text-gris-300">{task.title}</span>
+                        <span className="text-gris-500">{task.dueDate}</span>
                       </div>
                     ))}
-                    {!linked.tasks.some((task) => task.status === 'a_faire') && <p className="text-[10px] text-slate-600">Aucune tâche ouverte.</p>}
+                    {!linked.tasks.some((task) => task.status === 'a_faire') && <p className="text-[10px] text-gris-600">Aucune tâche ouverte.</p>}
                   </div>
                 </div>
               </div>
               <div>
                 <div className="flex items-center justify-between">
-                  <p className="text-[10px] uppercase tracking-wide text-slate-500">Historique ({linked.activities.length})</p>
-                  <button type="button" className="text-[10px] text-cyan-200 hover:underline"
+                  <p className="text-[10px] uppercase tracking-wide text-gris-500">Historique ({linked.activities.length})</p>
+                  <button type="button" className="text-[10px] text-brand-200 hover:underline"
                     onClick={() => onOpenAssistant(`Résume l’historique commercial de ${contactDisplayName(selected)} (${selected.company || 'sans entreprise'}) à partir de ces éléments : ${linked.activities.slice(0, 10).map((activity) => `${activity.occurredAt} ${activity.summary}`).join(' ; ') || 'aucun historique'}. Propose la prochaine action la plus utile, sans inventer de fait.`)}>
                     <Sparkles size={10} className="mr-1 inline" />Résumer avec l’IA
                   </button>
                 </div>
                 <div className="mt-1 max-h-40 space-y-1 overflow-y-auto">
                   {linked.activities.map((activity) => (
-                    <p key={activity.id} className="text-[10px] text-slate-400"><span className="text-slate-600">{activity.occurredAt}</span> · {activity.summary}</p>
+                    <p key={activity.id} className="text-[10px] text-gris-400"><span className="text-gris-600">{activity.occurredAt}</span> · {activity.summary}</p>
                   ))}
-                  {!linked.activities.length && <p className="text-[10px] text-slate-600">Aucun historique enregistré.</p>}
+                  {!linked.activities.length && <p className="text-[10px] text-gris-600">Aucun historique enregistré.</p>}
                 </div>
               </div>
-              {selected.notes && <div className="rounded-lg border border-white/[0.07] p-2 text-[11px] text-slate-300"><span className="text-slate-500">Notes : </span>{selected.notes}</div>}
+              {selected.notes && <div className="rounded-lg border border-white/[0.07] p-2 text-[11px] text-gris-300"><span className="text-gris-500">Notes : </span>{selected.notes}</div>}
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" icon={<CalendarClock size={12} />} onClick={() => openTask(undefined, { contactId: selected.id, title: selected.nextAction || 'Suivre le contact', dueDate: todayIso() })}>Planifier une action</Button>
                 <Button size="sm" variant="ghost" icon={<Phone size={12} />} onClick={() => { if (selected.phone) window.location.href = `tel:${selected.phone.replace(/\s/g, '')}`; else toast.warning('Aucun téléphone renseigné.'); }}>Appeler</Button>
@@ -907,10 +907,10 @@ export default function CrmWorkspace({
         </div>
 
         <details className="group mt-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-[12.5px] font-medium text-slate-300 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-[12.5px] font-medium text-gris-300 [&::-webkit-details-marker]:hidden">
             <span>Compléter la fiche (facultatif)</span>
-            <span className="text-[11px] text-slate-500 group-open:hidden">14 champs</span>
-            <span className="hidden text-[11px] text-slate-500 group-open:inline">Replier</span>
+            <span className="text-[11px] text-gris-500 group-open:hidden">14 champs</span>
+            <span className="hidden text-[11px] text-gris-500 group-open:inline">Replier</span>
           </summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Input label="Fonction" value={contactForm.jobTitle} onChange={(event) => setContactForm({ ...contactForm, jobTitle: event.target.value })} />
@@ -972,7 +972,7 @@ export default function CrmWorkspace({
       {/* Motif de perte */}
       <Modal open={Boolean(lostModal)} onClose={() => setLostModal(null)} title="Marquer l’opportunité perdue" size="sm"
         footer={<><Button variant="ghost" onClick={() => setLostModal(null)}>Annuler</Button><Button variant="danger" loading={saving} onClick={() => void confirmLost()}>Confirmer la perte</Button></>}>
-        <p className="mb-2 text-xs text-slate-400">Le motif est obligatoire et restera visible dans l’historique.</p>
+        <p className="mb-2 text-xs text-gris-400">Le motif est obligatoire et restera visible dans l’historique.</p>
         <Textarea label="Motif de perte" rows={3} value={lostReason} onChange={(event) => setLostReason(event.target.value)} placeholder="Prix trop élevé, projet reporté, concurrent retenu…" />
       </Modal>
 
@@ -985,8 +985,8 @@ export default function CrmWorkspace({
             Créer une créance
           </Button>
         </>}>
-        <p className="text-sm text-slate-300">Félicitations. Aucune créance n’a été créée automatiquement.</p>
-        <p className="mt-2 text-xs text-slate-500">Vous pouvez ouvrir le module Finances pour enregistrer la créance correspondante ; elle sera reliée au même contact CRM.</p>
+        <p className="text-sm text-gris-300">Félicitations. Aucune créance n’a été créée automatiquement.</p>
+        <p className="mt-2 text-xs text-gris-500">Vous pouvez ouvrir le module Finances pour enregistrer la créance correspondante ; elle sera reliée au même contact CRM.</p>
       </Modal>
 
       {/* Formulaire tâche */}

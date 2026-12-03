@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   getWorkspaces: vi.fn(),
   // Le MCP entrant a ses propres appels : tous simulés ici.
   listerJetons: vi.fn(),
+  listerActivite: vi.fn(),
   listerEvenements: vi.fn(),
   creerJeton: vi.fn(),
   revoquerJeton: vi.fn(),
@@ -59,6 +60,7 @@ vi.mock('../src/mcp/api', async () => {
   return {
     ...reel,
     listerJetons: mocks.listerJetons,
+    listerActivite: mocks.listerActivite,
     listerEvenements: mocks.listerEvenements,
     creerJeton: mocks.creerJeton,
     revoquerJeton: mocks.revoquerJeton,
@@ -66,6 +68,7 @@ vi.mock('../src/mcp/api', async () => {
 });
 
 import { ConnexionsMcpPage } from '../src/integrations/ConnexionsMcpPage';
+import { McpConnectionsPage } from '../src/integrations/McpConnectionsPage';
 import { ErreurGestion } from '../src/mcp/serveurs';
 
 /*
@@ -126,10 +129,42 @@ beforeEach(() => {
   mocks.getWorkspaces.mockResolvedValue([{ id: WS_ID, nom: 'Espace de test' }]);
   mocks.listerServeurs.mockResolvedValue([serveur()]);
   mocks.listerJetons.mockResolvedValue([]);
+  mocks.listerActivite.mockResolvedValue([]);
   mocks.listerEvenements.mockResolvedValue([]);
 });
 
 afterEach(() => cleanup());
+
+describe('Page « Connexions MCP » — démontage pendant le chargement', () => {
+  it('ne produit aucune erreur non levée quand la lecture se termine après le démontage', async () => {
+    let resoudreJetons!: (valeur: unknown) => void;
+    let resoudreActivite!: (valeur: unknown) => void;
+    mocks.listerJetons.mockReturnValue(new Promise((r) => { resoudreJetons = r; }));
+    mocks.listerActivite.mockReturnValue(new Promise((r) => { resoudreActivite = r; }));
+
+    const erreurs = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fenetre = globalThis.window;
+    const { unmount } = render(<McpConnectionsPage sansEnTete />);
+    unmount();
+
+    // La CI termine parfois la requête après la démolition de l'environnement :
+    // `window` n'existe alors plus. Une mise à jour d'état tardive ferait lever
+    // react-dom (« window is not defined »), signalée comme erreur non levée.
+    delete (globalThis as { window?: unknown }).window;
+    try {
+      resoudreJetons([]);
+      resoudreActivite([]);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await new Promise((r) => setTimeout(r, 0));
+      expect(erreurs).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(globalThis, 'window', { configurable: true, value: fenetre });
+      erreurs.mockRestore();
+    }
+  });
+});
 
 describe('Page « Connexions MCP » — deux sections', () => {
   it('présente les deux sens du protocole sous deux titres distincts', async () => {

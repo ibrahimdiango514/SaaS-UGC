@@ -147,7 +147,7 @@ function MovementForm({ open, products, movements, initialProductId, onClose, on
       footer={<><Button variant="ghost" onClick={onClose}>Annuler</Button><Button loading={busy} onClick={() => void submit()}>Enregistrer le mouvement</Button></>}>
       <div className="space-y-3">
         {error && <p role="alert" className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">{error}</p>}
-        {tracked.length === 0 ? <p className="text-sm text-slate-400">Aucun produit ne suit de stock. Activez « Stock suivi » sur un produit physique.</p> : (
+        {tracked.length === 0 ? <p className="text-sm text-gris-400">Aucun produit ne suit de stock. Activez « Stock suivi » sur un produit physique.</p> : (
           <div className="grid gap-3 sm:grid-cols-2">
             <Select label="Produit" value={productId} onChange={(event) => setProductId(event.target.value)}>
               {tracked.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
@@ -294,7 +294,7 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
           ['Valeur du stock', money(summary.inventoryValue)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
-            <p className="text-[9.5px] uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-[9.5px] uppercase tracking-wide text-gris-500">{label}</p>
             <p className="mt-1 font-display text-[17px] font-semibold text-white">{value}</p>
           </div>
         ))}
@@ -303,7 +303,7 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">
           {(['produits', 'mouvements'] as const).map((entry) => (
-            <button key={entry} type="button" onClick={() => setTab(entry)} className={cn('rounded-lg px-3 py-1.5 text-[11.5px] font-medium', tab === entry ? 'bg-violet-400/15 text-white' : 'text-slate-400 hover:text-white')}>
+            <button key={entry} type="button" onClick={() => setTab(entry)} className={cn('rounded-lg px-3 py-1.5 text-[11.5px] font-medium', tab === entry ? 'bg-violet-400/15 text-white' : 'text-gris-400 hover:text-white')}>
               {entry === 'produits' ? 'Catalogue' : 'Mouvements'}
             </button>
           ))}
@@ -320,7 +320,7 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
         <>
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_150px]">
             <label className="relative block">
-              <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris-500" />
               <Input aria-label="Rechercher un produit" className="pl-8" placeholder="Rechercher un produit, un SKU, une catégorie…" value={query} onChange={(event) => setQuery(event.target.value)} />
             </label>
             <Select aria-label="Filtrer par type" value={kindFilter} onChange={(event) => setKindFilter(event.target.value)}>
@@ -335,7 +335,7 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
             <EmptyState icon={<Package size={24} />} title="Aucun produit" description="Créez un produit ou un service, ou importez un catalogue CSV." action={<Button size="sm" icon={<Plus size={13} />} onClick={() => setEditor('new')}>Créer</Button>} />
           ) : (
             <div className="overflow-hidden rounded-xl border border-white/[0.07]">
-              <div className="hidden grid-cols-[1.6fr_0.8fr_0.8fr_0.8fr_0.7fr_auto] gap-2 border-b border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[9.5px] uppercase tracking-wide text-slate-500 md:grid">
+              <div className="hidden grid-cols-[1.6fr_0.8fr_0.8fr_0.8fr_0.7fr_auto] gap-2 border-b border-white/[0.06] bg-white/[0.03] px-3 py-2 text-[9.5px] uppercase tracking-wide text-gris-500 md:grid">
                 <span>Produit</span><span>Type</span><span>Prix</span><span>Stock</span><span>Alerte</span><span />
               </div>
               {filtered.map((product) => {
@@ -345,11 +345,11 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
                   <div key={product.id} className="grid gap-1 border-b border-white/[0.04] px-3 py-2.5 text-[11.5px] last:border-0 hover:bg-white/[0.02] md:grid-cols-[1.6fr_0.8fr_0.8fr_0.8fr_0.7fr_auto] md:items-center">
                     <div className="min-w-0">
                       <button type="button" onClick={() => setEditor(product)} className="truncate text-left font-medium text-white hover:text-violet-200">{product.name}</button>
-                      <p className="truncate text-[10px] text-slate-500">{[product.sku, product.category, product.active ? '' : 'inactif'].filter(Boolean).join(' · ') || '—'}</p>
+                      <p className="truncate text-[10px] text-gris-500">{[product.sku, product.category, product.active ? '' : 'inactif'].filter(Boolean).join(' · ') || '—'}</p>
                     </div>
-                    <span className="text-slate-400">{PRODUCT_KINDS.find((entry) => entry.value === product.kind)?.label}</span>
-                    <span className="text-slate-200">{money(product.price)}</span>
-                    <span className="text-slate-300">{product.trackStock ? `${stock} ${product.unit}` : 'Non suivi'}</span>
+                    <span className="text-gris-400">{PRODUCT_KINDS.find((entry) => entry.value === product.kind)?.label}</span>
+                    <span className="text-gris-200">{money(product.price)}</span>
+                    <span className="text-gris-300">{product.trackStock ? `${stock} ${product.unit}` : 'Non suivi'}</span>
                     <span><Badge tone={level === 'rupture' || level === 'faible' ? 'danger' : level === 'ok' ? 'success' : 'neutral'}>{STOCK_LEVEL_LABELS[level]}</Badge></span>
                     <div className="flex gap-1">
                       {product.trackStock && <Button size="sm" variant="outline" onClick={() => setMovementFor(product.id)}>Mouvement</Button>}
@@ -364,7 +364,7 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
       ) : (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] text-slate-500">Chaque mouvement est conservé ; le stock est recalculé, jamais saisi directement.</p>
+            <p className="text-[11px] text-gris-500">Chaque mouvement est conservé ; le stock est recalculé, jamais saisi directement.</p>
             <Button size="sm" variant="outline" icon={<Download size={13} />} onClick={() => downloadFile('mouvements-stock.csv', movementsToCsv(products, movements))}>Exporter</Button>
           </div>
           {movements.length === 0 ? <EmptyState icon={<Boxes size={24} />} title="Aucun mouvement" description="Enregistrez une réception, une sortie ou un ajustement." action={<Button size="sm" onClick={() => setMovementFor(null)}>Nouveau mouvement</Button>} /> : (
@@ -373,11 +373,11 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
                 const product = products.find((entry) => entry.id === movement.productId);
                 return (
                   <div key={movement.id} className="grid gap-1 border-b border-white/[0.04] px-3 py-2 text-[11.5px] last:border-0 md:grid-cols-[90px_1.5fr_0.7fr_0.7fr_1fr] md:items-center">
-                    <span className="text-slate-500">{movement.occurredAt}</span>
+                    <span className="text-gris-500">{movement.occurredAt}</span>
                     <span className="text-white">{product?.name ?? 'Produit supprimé'}</span>
-                    <span className="text-slate-400">{MOVEMENT_TYPES.find((entry) => entry.value === movement.type)?.label}</span>
+                    <span className="text-gris-400">{MOVEMENT_TYPES.find((entry) => entry.value === movement.type)?.label}</span>
                     <span className={movement.quantity < 0 ? 'text-rose-200' : 'text-emerald-200'}>{movement.quantity > 0 ? '+' : ''}{movement.quantity} {product?.unit}</span>
-                    <span className="truncate text-slate-500">{[movement.reason, movement.reference].filter(Boolean).join(' · ') || '—'}</span>
+                    <span className="truncate text-gris-500">{[movement.reason, movement.reference].filter(Boolean).join(' · ') || '—'}</span>
                   </div>
                 );
               })}
@@ -396,7 +396,7 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
           <div className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-2">
               {importRows[0].map((header, index) => (
-                <label key={`${header}-${index}`} className="text-[10px] text-slate-400">{header || `Colonne ${index + 1}`}
+                <label key={`${header}-${index}`} className="text-[10px] text-gris-400">{header || `Colonne ${index + 1}`}
                   <Select aria-label={`Colonne ${header}`} value={importMapping[index] ?? 'ignore'} onChange={(event) => setImportMapping((current) => ({ ...current, [index]: event.target.value }))}>
                     <option value="ignore">Ignorer</option>
                     {['name', 'sku', 'category', 'kind', 'description', 'price', 'cost', 'unit', 'active', 'trackStock', 'initialStock', 'lowStockThreshold'].map((field) => <option key={field} value={field}>{field}</option>)}
@@ -408,7 +408,7 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
               <option value="ignorer">Ignorer les lignes en doublon</option>
               <option value="mettre_a_jour">Mettre à jour le produit existant</option>
             </Select>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-[10px] text-gris-400">
               {importResults.filter((result) => result.data).length} ligne(s) valide(s) · {importDuplicateCount} doublon(s) détecté(s) · {importResults.filter((result) => !result.data).length} ligne(s) en erreur
             </p>
             {/*
@@ -421,8 +421,8 @@ export default function CatalogWorkspace({ workspaceId }: { workspaceId: string 
             */}
             <div className="table-defile max-h-56 overflow-y-auto rounded-lg border border-white/[0.06]">
               <table className="w-full text-left text-[10.5px]">
-                <thead className="bg-white/[0.03] text-slate-500"><tr>{importRows[0].map((header, index) => <th key={index} className="px-2 py-1">{header}</th>)}</tr></thead>
-                <tbody>{importRows.slice(1, 6).map((row, index) => <tr key={index} className="border-t border-white/[0.04]">{row.map((cell, cellIndex) => <td key={cellIndex} className="px-2 py-1 text-slate-300">{cell}</td>)}</tr>)}</tbody>
+                <thead className="bg-white/[0.03] text-gris-500"><tr>{importRows[0].map((header, index) => <th key={index} className="px-2 py-1">{header}</th>)}</tr></thead>
+                <tbody>{importRows.slice(1, 6).map((row, index) => <tr key={index} className="border-t border-white/[0.04]">{row.map((cell, cellIndex) => <td key={cellIndex} className="px-2 py-1 text-gris-300">{cell}</td>)}</tr>)}</tbody>
               </table>
             </div>
             {importReport && (

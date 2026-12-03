@@ -104,7 +104,7 @@ export default function BusinessGrowSubscription() {
             <Brain size={11} /> SORAHNEX Grow
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-white">Abonnement SORAHNEX Grow</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-gris-400">
             Formules, quotas et unités de consommation propres à SORAHNEX Grow.
             Ce catalogue est indépendant de SORAHNEX Studio&nbsp;: aucun crédit, aucun
             portefeuille et aucune règle de marge ne sont partagés entre les deux produits.
@@ -143,7 +143,7 @@ export default function BusinessGrowSubscription() {
         <Card>
           <div className="p-6">
             <p className="text-sm font-semibold text-white">Aucune formule commercialisée pour le moment</p>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+            <p className="mt-1.5 text-xs leading-relaxed text-gris-400">
               Le catalogue SORAHNEX Grow existe mais aucune formule n’est encore activée.
               Aucune offre, aucun prix et aucun quota ne sont donc présentés comme disponibles.
             </p>
@@ -164,11 +164,11 @@ export default function BusinessGrowSubscription() {
               <Card key={plan.plan_key} className="flex flex-col">
                 <div className="flex flex-1 flex-col p-5">
                   <p className="text-sm font-semibold text-white">{plan.display_name}</p>
-                  {plan.tagline && <p className="mt-0.5 text-[11px] text-slate-400">{plan.tagline}</p>}
+                  {plan.tagline && <p className="mt-0.5 text-[11px] text-gris-400">{plan.tagline}</p>}
                   <p className="mt-3 text-2xl font-bold tracking-tight text-white">
-                    {shown ?? <span className="text-base font-semibold text-slate-400">Prix à définir</span>}
+                    {shown ?? <span className="text-base font-semibold text-gris-400">Prix à définir</span>}
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-gris-500">
                     {plan.monthly_credit_units === null || plan.monthly_credit_units === undefined
                       ? 'Quota mensuel à définir'
                       : `${plan.monthly_credit_units.toLocaleString('fr-FR')} unités SORAHNEX Grow / mois`}
@@ -176,7 +176,7 @@ export default function BusinessGrowSubscription() {
                   {features.length > 0 && (
                     <ul className="mt-3 space-y-1.5">
                       {features.map((f) => (
-                        <li key={f} className="flex items-start gap-1.5 text-[11.5px] leading-snug text-slate-300">
+                        <li key={f} className="flex items-start gap-1.5 text-[11.5px] leading-snug text-gris-300">
                           <Check size={12} className="mt-0.5 shrink-0 text-violet-300" /> {f}
                         </li>
                       ))}
@@ -213,9 +213,9 @@ export default function BusinessGrowSubscription() {
           <ul className="mt-2 divide-y divide-white/[0.05] rounded-2xl border border-white/[0.08] bg-white/[0.02] px-3">
             {payments.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-[11.5px]">
-                <span className="min-w-0 flex-1 truncate text-slate-300">{row.label ?? 'Abonnement SORAHNEX Grow'}</span>
-                <span className="text-slate-500">{formatDate(row.created_at, true)}</span>
-                <span className="text-slate-300">{formatAmount(row.amount, row.currency)}</span>
+                <span className="min-w-0 flex-1 truncate text-gris-300">{row.label ?? 'Abonnement SORAHNEX Grow'}</span>
+                <span className="text-gris-500">{formatDate(row.created_at, true)}</span>
+                <span className="text-gris-300">{formatAmount(row.amount, row.currency)}</span>
                 {refundBadge(row)
                   ? <Badge tone={refundBadge(row)?.tone}>{refundBadge(row)?.label}{row.refund_amount ? ` · ${formatAmount(row.refund_amount, row.currency)}` : ''}</Badge>
                   : <Badge tone={PAYMENT_STATE_TONES[row.state]}>{PAYMENT_STATE_LABELS[row.state]}</Badge>}
@@ -241,7 +241,7 @@ export default function BusinessGrowSubscription() {
       )}
 
       {catalog?.config && (
-        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-slate-600">
+        <p className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-gris-600">
           <Info size={11} className="mt-0.5 shrink-0" />
           Renouvellement tous les {catalog.config.renewal_period_days ?? 30} jours.
           Marge cible SORAHNEX Grow : {catalog.config.target_margin_percent ?? '—'} %
@@ -253,7 +253,7 @@ export default function BusinessGrowSubscription() {
         <Link to="/app/business" className="inline-flex items-center gap-1 text-violet-300/80 hover:text-violet-200">
           Ouvrir SORAHNEX Grow <ArrowRight size={11} />
         </Link>
-        <Link to="/app/credits" className="inline-flex items-center gap-1 text-cyan-400/70 hover:text-cyan-300">
+        <Link to="/app/credits" className="inline-flex items-center gap-1 text-brand-400/70 hover:text-brand-300">
           <Sparkles size={11} /> Crédits SORAHNEX Studio (produit distinct)
         </Link>
       </div>

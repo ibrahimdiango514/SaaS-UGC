@@ -41,7 +41,7 @@ export function CardHeader({ title, description, action }: { title: ReactNode; d
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
       <div>
         <h2 className="text-base font-semibold text-white">{title}</h2>
-        {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
+        {description && <p className="mt-1 text-sm text-gris-400">{description}</p>}
       </div>
       {action}
     </div>
@@ -112,7 +112,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center justify-between gap-3 text-sm text-slate-200">
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex items-center justify-between gap-3 text-sm text-gris-200">
       <span>{label}</span>
       <span className={cn('relative h-6 w-11 rounded-full transition-colors', checked ? 'bg-brand-500' : 'bg-white/15')}>
         <span className={cn('absolute top-1 h-4 w-4 rounded-full bg-white transition-all', checked ? 'left-6' : 'left-1')} />
@@ -134,7 +134,7 @@ export function Spinner({ className }: { className?: string }) {
 
 export function LoadingState({ label = 'Chargement…' }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-16 text-slate-400">
+    <div className="flex flex-col items-center justify-center gap-3 py-16 text-gris-400">
       <Spinner />
       <p className="text-sm">{label}</p>
     </div>
@@ -150,7 +150,7 @@ export function EmptyState({ title, description, icon, action }: { title: string
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
       <div className="grid h-14 w-14 place-items-center rounded-2xl bg-white/5 text-brand-300">{icon ?? <Inbox size={24} />}</div>
       <h3 className="text-base font-semibold text-white">{title}</h3>
-      {description && <p className="max-w-md text-sm text-slate-400">{description}</p>}
+      {description && <p className="max-w-md text-sm text-gris-400">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );
@@ -172,7 +172,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
       <div>
         {eyebrow && <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-brand-300">{eyebrow}</p>}
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{title}</h1>
-        {description && <p className="mt-2 max-w-2xl text-sm text-slate-400">{description}</p>}
+        {description && <p className="mt-2 max-w-2xl text-sm text-gris-400">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -182,7 +182,7 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
 export function StatCard({ label, value, icon, hint, tone = 'brand' }: { label: string; value: ReactNode; icon?: ReactNode; hint?: string; tone?: 'brand' | 'cyan' | 'emerald' | 'amber' }) {
   const tones: Record<string, string> = {
     brand: 'from-brand-500/25 to-brand-700/5 text-brand-300',
-    cyan: 'from-cyan-400/20 to-cyan-600/5 text-cyan-300',
+    cyan: 'from-brand-400/20 to-brand-600/5 text-brand-300',
     emerald: 'from-emerald-400/20 to-emerald-600/5 text-emerald-300',
     amber: 'from-amber-400/20 to-amber-600/5 text-amber-300',
   };
@@ -191,9 +191,9 @@ export function StatCard({ label, value, icon, hint, tone = 'brand' }: { label: 
       <div className={cn('absolute -right-6 -top-8 h-28 w-28 rounded-full bg-gradient-to-br blur-2xl', tones[tone])} />
       <div className="relative flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">{label}</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-gris-400">{label}</p>
           <p className="mt-2 text-2xl font-bold text-white sm:text-3xl">{value}</p>
-          {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+          {hint && <p className="mt-1 text-xs text-gris-500">{hint}</p>}
         </div>
         {icon && <div className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br', tones[tone])}>{icon}</div>}
       </div>
@@ -204,7 +204,7 @@ export function StatCard({ label, value, icon, hint, tone = 'brand' }: { label: 
 export function ProgressBar({ value, max, tone = 'brand' }: { value: number; max: number; tone?: 'brand' | 'cyan' | 'emerald' | 'amber' }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   const colors: Record<string, string> = {
-    brand: 'bg-brand-500', cyan: 'bg-cyan-400', emerald: 'bg-emerald-400', amber: 'bg-amber-400',
+    brand: 'bg-brand-500', cyan: 'bg-brand-400', emerald: 'bg-emerald-400', amber: 'bg-amber-400',
   };
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
@@ -261,11 +261,11 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-semibold text-white">{title}</h2>
-            {description && <p className="mt-1 text-sm text-slate-400">{description}</p>}
+            {description && <p className="mt-1 text-sm text-gris-400">{description}</p>}
           </div>
           <button
             onClick={onClose}
-            className="cible-tactile -mr-2 shrink-0 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white"
+            className="cible-tactile -mr-2 shrink-0 rounded-lg text-gris-400 hover:bg-white/10 hover:text-white"
             aria-label="Fermer"
           >
             <X size={18} />
@@ -294,7 +294,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmer'
         <Button variant="ghost" onClick={onClose}>Annuler</Button>
         <Button variant={danger ? 'danger' : 'primary'} loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
       </>}>
-      <p className="text-sm leading-relaxed text-slate-300">{message}</p>
+      <p className="text-sm leading-relaxed text-gris-300">{message}</p>
     </Modal>
   );
 }
@@ -305,7 +305,7 @@ export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: st
       {tabs.map((t) => (
         <button key={t.id} onClick={() => onChange(t.id)}
           className={cn('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-            active === t.id ? 'bg-brand-500/20 text-brand-200' : 'text-slate-400 hover:bg-white/5 hover:text-white')}>
+            active === t.id ? 'bg-brand-500/20 text-brand-200' : 'text-gris-400 hover:bg-white/5 hover:text-white')}>
           {t.icon}{t.label}
         </button>
       ))}

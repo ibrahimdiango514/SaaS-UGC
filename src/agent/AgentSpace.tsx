@@ -93,7 +93,7 @@ function AgentSpaceLocked({ guidance }: { guidance: ReturnType<typeof accessGuid
             <h2 className="text-sm font-semibold text-white">
               {guidance?.title ?? 'Abonnement SORAHNEX Grow requis'}
             </h2>
-            <p className="mt-1 text-[12px] leading-relaxed text-slate-400">
+            <p className="mt-1 text-[12px] leading-relaxed text-gris-400">
               {guidance?.detail ?? 'L’espace Agent IA est inclus dans l’abonnement SORAHNEX Grow.'}
             </p>
             {guidance?.showSubscribe ? (
@@ -114,10 +114,10 @@ function AgentSpaceLocked({ guidance }: { guidance: ReturnType<typeof accessGuid
           {AGENT_SPACE_CAPABILITIES.map((item) => (
             <li key={item.titre} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
               <p className="flex items-center gap-1.5 text-[12px] font-medium text-white">
-                <CheckCircle2 size={13} className="text-cyan-300" aria-hidden />
+                <CheckCircle2 size={13} className="text-brand-300" aria-hidden />
                 {item.titre}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{item.detail}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-gris-400">{item.detail}</p>
             </li>
           ))}
         </ul>
@@ -158,10 +158,10 @@ function AgentSpaceCapabilities() {
           {AGENT_SPACE_CAPABILITIES.map((item) => (
             <li key={item.titre} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
               <p className="flex items-center gap-1.5 text-[12px] font-medium text-white">
-                <Sparkles size={13} className="text-cyan-300" aria-hidden />
+                <Sparkles size={13} className="text-brand-300" aria-hidden />
                 {item.titre}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{item.detail}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-gris-400">{item.detail}</p>
             </li>
           ))}
         </ul>
@@ -172,8 +172,8 @@ function AgentSpaceCapabilities() {
         <ul className="space-y-1.5">
           {sections.map((item) => (
             <li key={item.key} className="flex items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-3 py-2">
-              <span className="text-[12px] text-slate-200">{item.label}</span>
-              <Link to={item.path} className="text-[11px] text-cyan-300 underline">Ouvrir</Link>
+              <span className="text-[12px] text-gris-200">{item.label}</span>
+              <Link to={item.path} className="text-[11px] text-brand-300 underline">Ouvrir</Link>
             </li>
           ))}
         </ul>

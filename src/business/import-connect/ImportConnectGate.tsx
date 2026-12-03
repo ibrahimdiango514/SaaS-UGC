@@ -40,7 +40,7 @@ export interface ImportConnectGateProps {
 
 function Loading() {
   return (
-    <div className="flex items-center gap-2 p-5 text-xs text-slate-400">
+    <div className="flex items-center gap-2 p-5 text-xs text-gris-400">
       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
       Vérification de votre abonnement SORAHNEX Grow…
     </div>
@@ -64,10 +64,10 @@ function LockedView({ access, onRetry }: { access: ImportAccessState; onRetry: (
         </Banner>
 
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-gris-500">
             Réservé aux abonnés SORAHNEX Grow
           </p>
-          <ul className="mt-2 grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
+          <ul className="mt-2 grid gap-2 text-xs text-gris-300 sm:grid-cols-2">
             {[
               'Détection automatique de la plateforme (WooCommerce, PrestaShop, Shopify, OpenCart, Magento…)',
               'Import par URL, sitemap, flux XML/RSS, CSV, XLSX ou XML',
@@ -75,7 +75,7 @@ function LockedView({ access, onRetry }: { access: ImportAccessState; onRetry: (
               'Boutiques connectées, historique des imports et état des synchronisations',
             ].map((ligne) => (
               <li key={ligne} className="flex gap-2">
-                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300" aria-hidden />
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-300" aria-hidden />
                 <span>{ligne}</span>
               </li>
             ))}
@@ -91,13 +91,13 @@ function LockedView({ access, onRetry }: { access: ImportAccessState; onRetry: (
           {/* Toujours proposé : après un renouvellement confirmé côté serveur,
               l'utilisateur n'a pas à recharger la page pour retrouver l'accès. */}
           <Button variant="secondary" size="sm" onClick={onRetry}>Revérifier</Button>
-          <span className="text-[10px] text-slate-500">
+          <span className="text-[10px] text-gris-500">
             Aucune importation ni connexion n’a été lancée.
           </span>
         </div>
 
         {access.unknown && (
-          <p className="text-[10px] leading-relaxed text-slate-500">
+          <p className="text-[10px] leading-relaxed text-gris-500">
             Si vous venez de souscrire, le paiement doit être confirmé par le serveur avant
             l’ouverture de l’accès. Rouvrez cette page après confirmation.
           </p>
@@ -136,7 +136,7 @@ export function ImportAccessBanner({ access }: { access: ImportAccessState | nul
   const guide = accessGuidance(access);
   if (access.allowed) {
     return (
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-gris-400">
         <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" aria-hidden />
         <span>{guide.detail}</span>
       </div>

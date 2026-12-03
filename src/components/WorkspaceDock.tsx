@@ -20,16 +20,16 @@ const IDENTITY: Record<Exclude<DockScope, 'hub'>, {
   overviewLabel: string;
 }> = {
   studio: {
-    label: 'SORAHNEX Studio',
-    detail: 'Création & production UGC',
+    label: 'Studio',
+    detail: 'Vidéos',
     icon: Clapperboard,
     home: '/app/studio',
-    overview: '/app/studio/accueil',
-    overviewLabel: 'Tableau de bord',
+    overview: '/app/projets',
+    overviewLabel: 'Projets',
   },
   business: {
-    label: 'SORAHNEX Grow',
-    detail: 'Pilotage, revenus & opérations',
+    label: 'Grow',
+    detail: 'Pilotage',
     icon: Brain,
     home: '/app/business',
     overview: '/app/business',
@@ -54,13 +54,13 @@ export function WorkspaceDock({ scope, currentPath }: { scope: Exclude<DockScope
       <span className="vy-dock-mark" aria-hidden="true"><Icon size={15} /></span>
       <div className="min-w-0 flex-1">
         <p className="truncate font-display text-[12px] font-semibold tracking-[-0.01em] text-white">{identity.label}</p>
-        <p className="truncate text-[10px] text-slate-400">{identity.detail}</p>
+        <p className="truncate text-[10px] text-gris-400">{identity.detail}</p>
       </div>
       <nav aria-label="Sorties de l’espace" className="flex shrink-0 items-center gap-1">
         {currentPath !== identity.overview && scope !== 'admin' && (
           <Link
             to={identity.overview}
-            className="hidden min-h-9 items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[10.5px] font-medium text-slate-300 transition hover:border-white/20 hover:text-white sm:inline-flex"
+            className="hidden min-h-9 items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-2.5 text-[10.5px] font-medium text-gris-300 transition hover:border-white/20 hover:text-white sm:inline-flex"
           >
             {identity.overviewLabel}
           </Link>
@@ -70,7 +70,7 @@ export function WorkspaceDock({ scope, currentPath }: { scope: Exclude<DockScope
           title="Tous les espaces"
           aria-label="Tous les espaces"
           className={cn(
-            'grid h-9 w-9 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-slate-300 transition hover:border-white/20 hover:text-white',
+            'grid h-9 w-9 place-items-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-gris-300 transition hover:border-white/20 hover:text-white',
           )}
         >
           <ArrowLeftRight size={14} />

@@ -44,9 +44,19 @@ const navLabels = (groups: typeof STUDIO_NAV_GROUPS) => groups.flatMap((group) =
 ]);
 
 describe('Navigation SORAHNEX Studio', () => {
-  it('reste courte : cinq groupes au maximum', () => {
-    expect(STUDIO_NAV_GROUPS.length).toBeLessThanOrEqual(5);
-    expect(STUDIO_NAV_GROUPS.length).toBeGreaterThanOrEqual(4);
+  it('tient en deux groupes : créer, éditer', () => {
+    expect(STUDIO_NAV_GROUPS.map((group) => group.id)).toEqual(['creation', 'edition']);
+  });
+
+  it('n’expose aucun accès à l’agent IA', () => {
+    const items = STUDIO_NAV_GROUPS.flatMap((group) => group.items);
+    const textes = items.map((item) => `${item.label} ${item.description} ${item.to}`).join(' ').toLowerCase();
+    for (const interdit of ['agent', 'assistant', '/app/ai', '/app/agent']) {
+      expect(textes, `${interdit} ne doit pas figurer dans le Studio`).not.toContain(interdit);
+    }
+    const mobile = STUDIO_MOBILE_NAV.map((item) => `${item.label} ${item.to}`).join(' ').toLowerCase();
+    expect(mobile).not.toContain('assistant');
+    expect(mobile).not.toContain('/app/ai');
   });
 
   it('n’a aucun groupe vide ni aucune destination dupliquée', () => {
@@ -64,15 +74,18 @@ describe('Navigation SORAHNEX Studio', () => {
     }
   });
 
-  it('garde toutes les fonctionnalités historiques accessibles', () => {
+  it('garde exactement le périmètre demandé : monteur, projets, édition', () => {
     const paths = new Set(STUDIO_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.to)));
-    for (const path of [
-      '/app/studio', '/app/studio/accueil', '/app/studio/avance', '/app/studio/classique',
-      '/app/studio/montage', '/app/presets', '/app/avatars', '/app/scripts', '/app/prompts',
-      '/app/projets', '/app/bibliotheque', '/app/fichiers', '/app/historique',
-      '/app/ai', '/app/abonnement', '/app/credits', '/app/parametres',
+    for (const path of ['/app/studio', '/app/projets', '/app/studio/montage']) {
+      expect(paths.has(path), `${path} doit rester accessible`).toBe(true);
+    }
+    // Tout ce qui sort de ce périmètre est retiré du menu Studio…
+    for (const retire of [
+      '/app/studio/accueil', '/app/studio/avance', '/app/studio/classique', '/app/presets',
+      '/app/avatars', '/app/scripts', '/app/prompts', '/app/bibliotheque', '/app/fichiers',
+      '/app/historique', '/app/ai', '/app/abonnement', '/app/studio/scripts', '/app/credits',
     ]) {
-      expect(paths.has(path), `${path} a disparu de la navigation`).toBe(true);
+      expect(paths.has(retire), `${retire} ne doit plus figurer dans le menu Studio`).toBe(false);
     }
   });
 });

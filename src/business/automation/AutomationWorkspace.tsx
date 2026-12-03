@@ -167,7 +167,7 @@ export default function AutomationWorkspace({ workspaceId, onOpenContact }: { wo
           ['Ignorées', String(audit.ignored)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
-            <p className="text-[9.5px] uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-[9.5px] uppercase tracking-wide text-gris-500">{label}</p>
             <p className="mt-1 font-display text-[17px] font-semibold text-white">{value}</p>
           </div>
         ))}
@@ -181,7 +181,7 @@ export default function AutomationWorkspace({ workspaceId, onOpenContact }: { wo
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[12px] font-semibold text-white">Actions prioritaires</p>
-          <p className="text-[10px] text-slate-500">Aucune proposition n’est répétée : chaque couple règle + élément est journalisé.</p>
+          <p className="text-[10px] text-gris-500">Aucune proposition n’est répétée : chaque couple règle + élément est journalisé.</p>
         </div>
         <div className="flex gap-2">
           <Button size="sm" variant="ghost" icon={<RefreshCw size={13} />} onClick={() => void runsStore.reload()}>Rafraîchir</Button>
@@ -198,8 +198,8 @@ export default function AutomationWorkspace({ workspaceId, onOpenContact }: { wo
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[12px] font-medium text-white">{signal.label}</p>
-                  <p className="mt-0.5 text-[10.5px] text-slate-400">{signal.detail}</p>
-                  <p className="mt-1 text-[9.5px] text-slate-500">{rule.name} · {AUTOMATION_ACTIONS.find((entry) => entry.value === rule.action)?.label}</p>
+                  <p className="mt-0.5 text-[10.5px] text-gris-400">{signal.detail}</p>
+                  <p className="mt-1 text-[9.5px] text-gris-500">{rule.name} · {AUTOMATION_ACTIONS.find((entry) => entry.value === rule.action)?.label}</p>
                 </div>
                 <Badge tone={rule.trigger === 'creance_retard' || rule.trigger === 'facture_retard' ? 'danger' : 'warning'}>{AUTOMATION_TRIGGERS.find((entry) => entry.value === rule.trigger)?.label}</Badge>
               </div>
@@ -218,17 +218,17 @@ export default function AutomationWorkspace({ workspaceId, onOpenContact }: { wo
           <p className="text-[11px] font-semibold text-white">Automatisations configurées</p>
           <Button size="sm" variant="ghost" onClick={() => setPreview((value) => !value)}>{preview ? 'Masquer le journal' : 'Journal d’exécution'}</Button>
         </div>
-        {rules.length === 0 ? <p className="px-3 py-5 text-center text-[11px] text-slate-500">Aucune règle configurée.</p> : (
+        {rules.length === 0 ? <p className="px-3 py-5 text-center text-[11px] text-gris-500">Aucune règle configurée.</p> : (
           <div className="divide-y divide-white/[0.04]">
             {rules.map((rule) => (
               <div key={rule.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
                 <div className="min-w-0">
                   <button type="button" className="text-left text-[11.5px] font-medium text-white hover:text-violet-200" onClick={() => setEditor(rule)}>{rule.name}</button>
-                  <p className="text-[10px] text-slate-500">{AUTOMATION_TRIGGERS.find((entry) => entry.value === rule.trigger)?.label}{rule.thresholdDays ? ` · ${rule.thresholdDays} j` : ''} · {AUTOMATION_ACTIONS.find((entry) => entry.value === rule.action)?.label}</p>
+                  <p className="text-[10px] text-gris-500">{AUTOMATION_TRIGGERS.find((entry) => entry.value === rule.trigger)?.label}{rule.thresholdDays ? ` · ${rule.thresholdDays} j` : ''} · {AUTOMATION_ACTIONS.find((entry) => entry.value === rule.action)?.label}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge tone={rule.enabled ? 'success' : 'neutral'}>{rule.enabled ? 'Active' : 'Désactivée'}</Badge>
-                  <button type="button" onClick={() => void toggleRule(rule)} disabled={busy === rule.id} aria-label={rule.enabled ? `Désactiver ${rule.name}` : `Activer ${rule.name}`} className="text-slate-400 hover:text-white">
+                  <button type="button" onClick={() => void toggleRule(rule)} disabled={busy === rule.id} aria-label={rule.enabled ? `Désactiver ${rule.name}` : `Activer ${rule.name}`} className="text-gris-400 hover:text-white">
                     {rule.enabled ? <ToggleRight size={22} className="text-emerald-300" /> : <ToggleLeft size={22} />}
                   </button>
                   <Button size="sm" variant="ghost" onClick={() => setEditor(rule)}>Modifier</Button>
@@ -242,12 +242,12 @@ export default function AutomationWorkspace({ workspaceId, onOpenContact }: { wo
       {preview && (
         <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
           <p className="mb-2 text-[11px] font-semibold text-white">Journal d’exécution</p>
-          {runs.length === 0 ? <p className="text-[10.5px] text-slate-500">Aucune exécution enregistrée.</p> : (
+          {runs.length === 0 ? <p className="text-[10.5px] text-gris-500">Aucune exécution enregistrée.</p> : (
             <div className="space-y-1">
               {runs.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 30).map((run) => (
                 <div key={run.id} className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
-                  <span className="min-w-0 truncate text-slate-300">{run.label}</span>
-                  <span className="flex items-center gap-2"><Badge tone={run.status === 'confirme' ? 'success' : run.status === 'ignore' ? 'neutral' : 'warning'}>{{ propose: 'Proposé', confirme: 'Confirmé', ignore: 'Ignoré' }[run.status]}</Badge><span className="text-slate-500">{run.createdAt.slice(0, 10)}</span></span>
+                  <span className="min-w-0 truncate text-gris-300">{run.label}</span>
+                  <span className="flex items-center gap-2"><Badge tone={run.status === 'confirme' ? 'success' : run.status === 'ignore' ? 'neutral' : 'warning'}>{{ propose: 'Proposé', confirme: 'Confirmé', ignore: 'Ignoré' }[run.status]}</Badge><span className="text-gris-500">{run.createdAt.slice(0, 10)}</span></span>
                 </div>
               ))}
             </div>
@@ -342,7 +342,7 @@ function RuleForm({ open, initial, onClose, onSubmit, elementsParTrigger }: {
         {error && <p role="alert" className="rounded-lg border border-rose-400/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">{error}</p>}
         <div className="rounded-lg border border-violet-400/25 bg-violet-500/[0.06] p-2.5">
           <p className="text-[11px] font-semibold text-violet-100">Écrire la règle en une phrase</p>
-          <p className="mt-0.5 text-[10px] text-slate-400">
+          <p className="mt-0.5 text-[10px] text-gris-400">
             Exemple : « si une facture a 7 jours de retard, prépare la relance ». Si un élément manque, les questions s’affichent : rien n’est deviné.
           </p>
           <Textarea
@@ -364,7 +364,7 @@ function RuleForm({ open, initial, onClose, onSubmit, elementsParTrigger }: {
         <Select label="Déclencheur" value={trigger} onChange={(event) => setTrigger(event.target.value as AutomationTrigger)}>
           {AUTOMATION_TRIGGERS.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
         </Select>
-        <p className="-mt-2 text-[10px] text-slate-500">{AUTOMATION_TRIGGERS.find((entry) => entry.value === trigger)?.description}</p>
+        <p className="-mt-2 text-[10px] text-gris-500">{AUTOMATION_TRIGGERS.find((entry) => entry.value === trigger)?.description}</p>
         {['tache_retard', 'opportunite_stagnante', 'creance_retard', 'promesse_non_respectee', 'devis_sans_suivi', 'facture_retard'].includes(trigger) && (
           <Input label="Seuil (jours)" type="number" min={0} value={thresholdDays} onChange={(event) => setThresholdDays(event.target.value)} />
         )}
@@ -391,12 +391,12 @@ function RuleForm({ open, initial, onClose, onSubmit, elementsParTrigger }: {
           </Button>
           {apercu && (
             <div className="mt-2" data-testid="test-a-blanc">
-              <p className="text-[10.5px] text-slate-300">{apercu.message}</p>
+              <p className="text-[10.5px] text-gris-300">{apercu.message}</p>
               {apercu.declenchements.length > 0 && (
                 <ul className="mt-1.5 space-y-1">
                   {apercu.declenchements.slice(0, 5).map((element) => (
-                    <li key={element.cle} className="text-[10px] text-slate-400">
-                      <span className="text-slate-200">{element.label}</span> · {element.detail}
+                    <li key={element.cle} className="text-[10px] text-gris-400">
+                      <span className="text-gris-200">{element.label}</span> · {element.detail}
                     </li>
                   ))}
                 </ul>
@@ -404,7 +404,7 @@ function RuleForm({ open, initial, onClose, onSubmit, elementsParTrigger }: {
             </div>
           )}
         </div>
-        <label className="flex items-center gap-2 text-[11px] text-slate-300">
+        <label className="flex items-center gap-2 text-[11px] text-gris-300">
           <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /> Activer immédiatement
         </label>
       </div>

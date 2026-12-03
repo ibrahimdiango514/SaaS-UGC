@@ -228,11 +228,11 @@ export function FilesPanel({
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-lg text-white">Fichiers et médias</h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-gris-400">
               Images, vidéos, documents et tableurs. Stockage privé, isolé par entreprise.
             </p>
           </div>
-          <div className="text-right text-xs text-slate-500">
+          <div className="text-right text-xs text-gris-500">
             <div>{fichiers.length} fichier(s) · {formatSize(total)}</div>
             <div>Plafond par fichier : {Math.round(MAX_FILE_BYTES / 1024 / 1024)} Mo</div>
           </div>
@@ -251,7 +251,7 @@ export function FilesPanel({
         }}
         className={cn(
           'rounded-xl border border-dashed p-4 transition-colors',
-          glisser ? 'border-cyan-400/60 bg-cyan-400/5' : 'border-white/10 bg-white/[0.02]',
+          glisser ? 'border-brand-400/60 bg-brand-400/5' : 'border-white/10 bg-white/[0.02]',
         )}
       >
         <div className="flex flex-wrap items-center gap-3">
@@ -275,10 +275,10 @@ export function FilesPanel({
             }}
           />
           {allowProjectAttach && (
-            <label className="flex items-center gap-2 text-xs text-slate-400">
+            <label className="flex items-center gap-2 text-xs text-gris-400">
               Usage
               <select
-                className="rounded-md border border-white/10 bg-ink px-2 py-1 text-xs text-slate-200"
+                className="rounded-md border border-white/10 bg-ink px-2 py-1 text-xs text-gris-200"
                 value={role ?? ''}
                 onChange={(event) => setRole((event.target.value || null) as ReferenceRole | null)}
               >
@@ -290,7 +290,7 @@ export function FilesPanel({
               </select>
             </label>
           )}
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-gris-500">
             PNG, JPG, WEBP, MP4, MOV, PDF, DOCX, XLSX, CSV, TXT · 50 Mo max
           </span>
         </div>
@@ -308,11 +308,11 @@ export function FilesPanel({
             {envois.map((envoi) => (
               <li key={envoi.key} className="text-xs">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="truncate text-slate-300">{envoi.name}</span>
+                  <span className="truncate text-gris-300">{envoi.name}</span>
                   {envoi.error ? (
                     <Badge status="erreur">Échec</Badge>
                   ) : (
-                    <span className="tabular-nums text-slate-400">{envoi.percent} %</span>
+                    <span className="tabular-nums text-gris-400">{envoi.percent} %</span>
                   )}
                 </div>
                 <ProgressBar value={envoi.percent} max={100} tone={envoi.error ? 'amber' : 'cyan'} />
@@ -342,7 +342,7 @@ export function FilesPanel({
       )}
 
       {chargement ? (
-        <div className="flex items-center gap-2 text-sm text-slate-400">
+        <div className="flex items-center gap-2 text-sm text-gris-400">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Chargement des fichiers…
         </div>
       ) : fichiers.length === 0 ? (
@@ -357,14 +357,14 @@ export function FilesPanel({
             const Icone = iconFor(file.kind);
             return (
               <li key={file.id} className="flex flex-wrap items-center gap-3 p-3">
-                <Icone className="h-5 w-5 shrink-0 text-slate-400" aria-hidden />
+                <Icone className="h-5 w-5 shrink-0 text-gris-400" aria-hidden />
                 <button
                   type="button"
                   className="min-w-0 flex-1 text-left"
                   onClick={() => void ouvrirApercu(file)}
                 >
-                  <span className="block truncate text-sm text-slate-200">{file.original_name}</span>
-                  <span className="block text-xs text-slate-500">
+                  <span className="block truncate text-sm text-gris-200">{file.original_name}</span>
+                  <span className="block text-xs text-gris-500">
                     {file.mime_type} · {formatSize(Number(file.size_bytes))} · {formatDate(file.created_at)}
                     {file.reference_role ? ` · ${REFERENCE_ROLE_LABELS[file.reference_role]}` : ''}
                     {file.project_id ? ' · rattaché au projet' : ''}
@@ -393,7 +393,7 @@ export function FilesPanel({
 
                 {allowProjectAttach && projectId && file.kind !== 'document' && file.kind !== 'spreadsheet' && (
                   <select
-                    className="rounded-md border border-white/10 bg-ink px-2 py-1 text-xs text-slate-200"
+                    className="rounded-md border border-white/10 bg-ink px-2 py-1 text-xs text-gris-200"
                     value={file.reference_role ?? ''}
                     aria-label={`Usage de ${file.original_name}`}
                     onChange={(event) => {
@@ -431,15 +431,15 @@ export function FilesPanel({
             <div className="mb-3 flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="truncate text-sm text-white">{apercu.file.original_name}</h3>
-                <p className="text-xs text-slate-500">{apercu.file.mime_type}</p>
+                <p className="text-xs text-gris-500">{apercu.file.mime_type}</p>
               </div>
               <button type="button" aria-label="Fermer" onClick={() => setApercu(null)}>
-                <X className="h-4 w-4 text-slate-400" aria-hidden />
+                <X className="h-4 w-4 text-gris-400" aria-hidden />
               </button>
             </div>
 
             {apercu.loading && (
-              <div className="flex items-center gap-2 text-sm text-slate-400">
+              <div className="flex items-center gap-2 text-sm text-gris-400">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Préparation de l’aperçu…
               </div>
             )}
@@ -460,7 +460,7 @@ export function FilesPanel({
               <iframe src={apercu.url} title={apercu.file.original_name} className="h-[60vh] w-full rounded-lg" />
             )}
             {apercu.text && (
-              <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-lg bg-black/30 p-3 text-xs text-slate-300">
+              <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-lg bg-black/30 p-3 text-xs text-gris-300">
                 {apercu.text}
               </pre>
             )}
@@ -470,7 +470,7 @@ export function FilesPanel({
                 href={apercu.url}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 inline-flex items-center gap-2 text-xs text-cyan-300 underline"
+                className="mt-3 inline-flex items-center gap-2 text-xs text-brand-300 underline"
               >
                 <Download className="h-3.5 w-3.5" aria-hidden /> Ouvrir dans un onglet
               </a>

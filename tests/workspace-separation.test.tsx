@@ -51,9 +51,9 @@ describe('séparation des deux espaces', () => {
   it('affiche les deux cartes d’univers vers leurs tableaux de bord réels', () => {
     render(<MemoryRouter><Home /></MemoryRouter>);
     expect(screen.getByRole('link', { name: /Entrer dans Studio/ }).getAttribute('href')).toBe('/app/studio');
-    expect(screen.getByRole('link', { name: /Entrer dans SORAHNEX Grow/ }).getAttribute('href')).toBe('/app/business');
-    expect(screen.getByRole('heading', { name: 'SORAHNEX Studio' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'SORAHNEX Grow' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Entrer dans Grow/ }).getAttribute('href')).toBe('/app/business');
+    expect(screen.getByRole('heading', { name: 'Studio' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Grow' })).toBeTruthy();
   });
 
   it('n’expose que des destinations réellement déclarées', () => {
@@ -62,7 +62,8 @@ describe('séparation des deux espaces', () => {
     const hrefs = screen.getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => href.startsWith('/'));
-    expect(hrefs.length).toBeGreaterThan(10);
+    // Le sélecteur ne présente que deux univers : deux liens réels, pas un menu.
+    expect(hrefs.length).toBeGreaterThanOrEqual(2);
     for (const href of hrefs) {
       const path = href.split('?')[0];
       expect(matchesAnyRoute(routes, path), `lien mort dans l'accueil : ${href}`).toBe(true);
@@ -71,14 +72,15 @@ describe('séparation des deux espaces', () => {
 
   it('donne une identité distincte à chaque barre d’espace', () => {
     render(<MemoryRouter><WorkspaceDock scope="studio" currentPath="/app/studio" /></MemoryRouter>);
-    expect(screen.getByText('SORAHNEX Studio')).toBeTruthy();
-    expect(screen.getByText('Création & production UGC')).toBeTruthy();
+    // Libellés courts : rien ne doit être tronqué par les sorties de la barre.
+    expect(screen.getByText('Studio')).toBeTruthy();
+    expect(screen.getByText('Vidéos')).toBeTruthy();
     expect(screen.getByTestId('workspace-dock').getAttribute('data-scope')).toBe('studio');
     cleanup();
 
     render(<MemoryRouter><WorkspaceDock scope="business" currentPath="/app/business" /></MemoryRouter>);
-    expect(screen.getByText('SORAHNEX Grow')).toBeTruthy();
-    expect(screen.getByText('Pilotage, revenus & opérations')).toBeTruthy();
+    expect(screen.getByText('Grow')).toBeTruthy();
+    expect(screen.getByText('Pilotage')).toBeTruthy();
     expect(screen.getByTestId('workspace-dock').getAttribute('data-scope')).toBe('business');
   });
 

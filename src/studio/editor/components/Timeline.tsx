@@ -181,18 +181,18 @@ export function Timeline({
   const selectedSpeechSec = selected ? estimateSpeechDurationSeconds(selected.spokenText) : 0;
 
   return (
-    <div className="studio-v2 rounded-2xl border border-white/[0.08] bg-[#080d14]">
+    <div className="studio-v2 rounded-2xl border border-white/[0.08] bg-[#080410]">
       {/* Playback & editing transport */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.06] px-3 py-2.5">
         <button
           type="button"
           onClick={onTogglePlay}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-400 text-[#04121a]"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-400 text-[#0a0410]"
           aria-label={playing ? 'Pause' : 'Lecture'}
         >
           {playing ? <Pause size={15} /> : <Play size={15} />}
         </button>
-        <span className="font-mono text-[11px] text-cyan-200">{timeLabel(playhead)}</span>
+        <span className="font-mono text-[11px] text-brand-200">{timeLabel(playhead)}</span>
         <input
           type="range"
           min={0}
@@ -200,10 +200,10 @@ export function Timeline({
           step={0.1}
           value={Math.min(playhead, total)}
           onChange={(e) => onSeek(Number(e.target.value))}
-          className="h-1.5 min-w-[90px] flex-1 cursor-pointer appearance-none rounded-full bg-white/10 accent-cyan-400"
+          className="h-1.5 min-w-[90px] flex-1 cursor-pointer appearance-none rounded-full bg-white/10 accent-brand-400"
           aria-label="Position de lecture"
         />
-        <span className="font-mono text-[11px] text-slate-500">{timeLabel(total)}</span>
+        <span className="font-mono text-[11px] text-gris-500">{timeLabel(total)}</span>
 
         <div className="flex flex-wrap items-center gap-1">
           <button
@@ -290,23 +290,23 @@ export function Timeline({
             <span
               key={m}
               style={{ left: `${Math.min(96, (m / total) * 100)}%` }}
-              className="absolute top-1 -translate-x-1/2 font-mono text-[9px] text-slate-500"
+              className="absolute top-1 -translate-x-1/2 font-mono text-[9px] text-gris-500"
             >
               {m}s
             </span>
           ))}
           <div
             style={{ left: `${playheadPct}%` }}
-            className="pointer-events-none absolute inset-y-0 w-0.5 bg-cyan-300 shadow-[0_0_8px_rgba(34,211,238,0.8)]"
+            className="pointer-events-none absolute inset-y-0 w-0.5 bg-brand-300 shadow-[0_0_8px_rgba(139,43,255,0.8)]"
           >
-            <span className="absolute -left-1.5 -top-0.5 h-2.5 w-3.5 rounded-b bg-cyan-300" />
+            <span className="absolute -left-1.5 -top-0.5 h-2.5 w-3.5 rounded-b bg-brand-300" />
           </div>
         </div>
 
         {/* Track 1: Video */}
-        <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-slate-500">
+        <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-gris-500">
           <span className="flex items-center gap-2"><Film size={11} /> Piste vidéo ({project.scenes.length} plans · {total.toFixed(1)} s)</span>
-          <span className="hidden text-[9px] normal-case text-slate-600 sm:inline">Glisser pour réorganiser · poignée droite pour ajuster la durée</span>
+          <span className="hidden text-[9px] normal-case text-gris-600 sm:inline">Glisser pour réorganiser · poignée droite pour ajuster la durée</span>
         </div>
         <div
           ref={trackWrapRef}
@@ -316,7 +316,7 @@ export function Timeline({
         >
           {project.scenes.length === 0 && (
             <div className="m-auto flex flex-col items-center gap-2 py-2 text-center">
-              <p className="text-[11px] text-slate-500">Aucune scène dans la timeline.</p>
+              <p className="text-[11px] text-gris-500">Aucune scène dans la timeline.</p>
               <button type="button" onClick={onAddScene} className="studio-chip"><Plus size={11} /> Ajouter un plan</button>
             </div>
           )}
@@ -344,18 +344,18 @@ export function Timeline({
                 className={cn(
                   'group relative min-w-[64px] shrink-0 cursor-pointer overflow-hidden rounded-lg border p-2 pr-3 transition',
                   selected?.id === scene.id
-                    ? 'border-cyan-400/70 bg-cyan-400/[0.12]'
-                    : 'border-white/[0.09] bg-white/[0.03] hover:border-cyan-400/30',
+                    ? 'border-brand-400/70 bg-brand-400/[0.12]'
+                    : 'border-white/[0.09] bg-white/[0.03] hover:border-brand-400/30',
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
                   <span className="truncate text-[11px] font-semibold text-white">{i + 1}. {scene.label}</span>
-                  <GripVertical size={11} className="shrink-0 text-slate-600" />
+                  <GripVertical size={11} className="shrink-0 text-gris-600" />
                 </div>
-                <div className="mt-1 flex items-center gap-1 text-[9px] text-slate-400">
-                  <span className="rounded bg-white/[0.06] px-1 py-0.5 text-[8px] uppercase text-cyan-200">{roleLabel}</span>
+                <div className="mt-1 flex items-center gap-1 text-[9px] text-gris-400">
+                  <span className="rounded bg-white/[0.06] px-1 py-0.5 text-[8px] uppercase text-brand-200">{roleLabel}</span>
                   {scene.source.mediaWidth && scene.source.mediaHeight ? (
-                    <span className="truncate text-[8px] text-slate-500">{scene.source.mediaWidth}×{scene.source.mediaHeight}</span>
+                    <span className="truncate text-[8px] text-gris-500">{scene.source.mediaWidth}×{scene.source.mediaHeight}</span>
                   ) : null}
                 </div>
                 <div className={cn(
@@ -365,7 +365,7 @@ export function Timeline({
                   {hasMedia ? <Film size={9} /> : <Upload size={9} />}
                   <span className="truncate">{hasMedia ? scene.source.name.slice(0, 18) : 'Média manquant'}</span>
                 </div>
-                <div className="mt-1 flex items-center justify-between text-[9px] text-slate-500">
+                <div className="mt-1 flex items-center justify-between text-[9px] text-gris-500">
                   <span>{scene.duration.toFixed(1)} s{scene.trimStart > 0 ? ` · in ${scene.trimStart.toFixed(1)}s` : ''}</span>
                   <span>{scene.transition === 'cut' ? 'coupe' : scene.transition}</span>
                 </div>
@@ -375,7 +375,7 @@ export function Timeline({
                   onPointerDown={(e) => startTrimDrag(e, scene)}
                   aria-label={`Redimensionner la durée de ${scene.label}`}
                   title="Glisser pour ajuster la durée"
-                  className="absolute inset-y-1 right-0 w-2 cursor-ew-resize rounded-r bg-white/[0.04] opacity-40 transition hover:bg-cyan-400/50 group-hover:opacity-100"
+                  className="absolute inset-y-1 right-0 w-2 cursor-ew-resize rounded-r bg-white/[0.04] opacity-40 transition hover:bg-brand-400/50 group-hover:opacity-100"
                 />
               </div>
             );
@@ -383,12 +383,12 @@ export function Timeline({
         </div>
 
         {/* Track 2: Subtitles */}
-        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-slate-500">
+        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-gris-500">
           <Subtitles size={11} /> Piste sous-titres
         </div>
         <div className="no-scrollbar flex min-h-[42px] gap-1 overflow-x-auto rounded-xl border border-white/[0.06] bg-black/30 p-1.5">
-          {!project.subtitlesEnabled && <span className="m-auto text-[10px] text-slate-600">Sous-titres désactivés</span>}
-          {project.subtitlesEnabled && spans.length === 0 && <span className="m-auto text-[10px] text-slate-600">Aucun sous-titre saisi</span>}
+          {!project.subtitlesEnabled && <span className="m-auto text-[10px] text-gris-600">Sous-titres désactivés</span>}
+          {project.subtitlesEnabled && spans.length === 0 && <span className="m-auto text-[10px] text-gris-600">Aucun sous-titre saisi</span>}
           {project.subtitlesEnabled && spans.map((s) => (
             <button
               key={`${s.sceneId}-${s.start}`}
@@ -402,7 +402,7 @@ export function Timeline({
                 'min-w-[60px] shrink-0 truncate rounded border px-1.5 py-1 text-left text-[9px]',
                 s.text.length > 90
                   ? 'border-amber-400/35 bg-amber-400/[0.08] text-amber-100'
-                  : 'border-cyan-400/20 bg-cyan-400/[0.06] text-cyan-100',
+                  : 'border-brand-400/20 bg-brand-400/[0.06] text-brand-100',
               )}
               title={`${s.text} (${s.start.toFixed(1)}s → ${s.end.toFixed(1)}s)`}
             >
@@ -412,12 +412,12 @@ export function Timeline({
         </div>
 
         {/* Track 3: Dedicated Voiceover */}
-        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-slate-500">
+        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-gris-500">
           <Mic size={11} /> Piste voix off
         </div>
         <div className="flex min-h-[40px] flex-wrap items-center gap-2 rounded-xl border border-white/[0.06] bg-black/30 px-3 py-1.5 text-[10px]">
           {voiceover.kind === 'none' ? (
-            <span className="text-slate-500">Aucune voix off · importez un enregistrement ou utilisez le micro (aucun TTS IA connecté)</span>
+            <span className="text-gris-500">Aucune voix off · importez un enregistrement ou utilisez le micro (aucun TTS IA connecté)</span>
           ) : (
             <span className="flex items-center gap-1.5 text-emerald-200">
               <Mic size={11} /> {voiceover.name}
@@ -443,7 +443,7 @@ export function Timeline({
               </>
             )}
             {onOpenVoiceTab && (
-              <button type="button" onClick={onOpenVoiceTab} className="studio-chip text-cyan-200"><Mic size={11} /> Enregistrer / script</button>
+              <button type="button" onClick={onOpenVoiceTab} className="studio-chip text-brand-200"><Mic size={11} /> Enregistrer / script</button>
             )}
             {voiceover.kind !== 'none' && (
               <>
@@ -469,17 +469,17 @@ export function Timeline({
         </div>
 
         {/* Track 4: Background Music / Ambience */}
-        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-slate-500">
+        <div className="flex items-center gap-2 text-[10px] uppercase tracking-wide text-gris-500">
           <Music2 size={11} /> Piste musique / ambiance
         </div>
         <div className="flex min-h-[40px] flex-wrap items-center gap-2 rounded-xl border border-white/[0.06] bg-black/30 px-3 py-1.5 text-[10px]">
           {project.audio.kind === 'none' ? (
-            <span className="text-slate-600">Aucune musique · son des clips uniquement</span>
+            <span className="text-gris-600">Aucune musique · son des clips uniquement</span>
           ) : (
-            <span className="flex items-center gap-1.5 text-cyan-200">
+            <span className="flex items-center gap-1.5 text-brand-200">
               <Music2 size={11} /> {project.audio.name} · volume {Math.round(project.audio.volume * 100)} %
               {project.audioDucking && voiceover.kind !== 'none' && (
-                <span className="rounded bg-cyan-400/15 px-1.5 py-0.5 text-[9px] text-cyan-200">Ducking actif</span>
+                <span className="rounded bg-brand-400/15 px-1.5 py-0.5 text-[9px] text-brand-200">Ducking actif</span>
               )}
             </span>
           )}
@@ -503,7 +503,7 @@ export function Timeline({
               step={0.05}
               value={project.audio.volume}
               onChange={(e) => onChange({ ...project, audio: { ...project.audio, volume: Number(e.target.value) } })}
-              className="h-1 w-20 cursor-pointer appearance-none rounded-full bg-white/10 accent-cyan-400"
+              className="h-1 w-20 cursor-pointer appearance-none rounded-full bg-white/10 accent-brand-400"
               aria-label="Volume audio"
             />
             {project.audio.kind !== 'none' && (
@@ -525,9 +525,9 @@ export function Timeline({
         <div className="border-t border-white/[0.06] p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-              <Scissors size={13} className="text-cyan-300" /> Plan sélectionné · {selected.label}
+              <Scissors size={13} className="text-brand-300" /> Plan sélectionné · {selected.label}
               {selected.source.sourceDuration && (
-                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-normal text-slate-400">
+                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-normal text-gris-400">
                   clip réel : {selected.source.sourceDuration.toFixed(1)} s
                 </span>
               )}
@@ -550,7 +550,7 @@ export function Timeline({
           </div>
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-[10px] text-slate-400">Rôle UGC
+            <label className="text-[10px] text-gris-400">Rôle UGC
               <select
                 value={selected.role}
                 onChange={(e) => {
@@ -563,7 +563,7 @@ export function Timeline({
                 {SCENE_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
               </select>
             </label>
-            <label className="text-[10px] text-slate-400">Durée (s)
+            <label className="text-[10px] text-gris-400">Durée (s)
               <input
                 type="number"
                 min={0.5}
@@ -574,7 +574,7 @@ export function Timeline({
                 className="studio-number mt-1"
               />
             </label>
-            <label className="text-[10px] text-slate-400">Point d’entrée (s)
+            <label className="text-[10px] text-gris-400">Point d’entrée (s)
               <input
                 type="number"
                 min={0}
@@ -585,7 +585,7 @@ export function Timeline({
                 className="studio-number mt-1"
               />
             </label>
-            <label className="text-[10px] text-slate-400">Transition sortante
+            <label className="text-[10px] text-gris-400">Transition sortante
               <select
                 value={selected.transition}
                 onChange={(e) => patchSelected({ transition: e.target.value as EditorScene['transition'] })}
@@ -597,7 +597,7 @@ export function Timeline({
           </div>
 
           <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="text-[10px] text-slate-400">Cadrage média
+            <label className="text-[10px] text-gris-400">Cadrage média
               <select
                 value={selected.fitMode ?? 'cover'}
                 onChange={(e) => patchSelected({ fitMode: e.target.value as FitMode })}
@@ -607,7 +607,7 @@ export function Timeline({
                 <option value="contain">Image entière (contain)</option>
               </select>
             </label>
-            <label className="text-[10px] text-slate-400">Durée transition (s)
+            <label className="text-[10px] text-gris-400">Durée transition (s)
               <input
                 type="number"
                 min={0.15}
@@ -652,7 +652,7 @@ export function Timeline({
           </div>
 
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <label className="block text-[10px] text-slate-400">
+            <label className="block text-[10px] text-gris-400">
               Sous-titre du plan ({selected.subtitle.length} car.)
               <input
                 value={selected.subtitle}
@@ -661,7 +661,7 @@ export function Timeline({
                 placeholder="Texte affiché à l’écran…"
               />
             </label>
-            <label className="block text-[10px] text-slate-400">
+            <label className="block text-[10px] text-gris-400">
               Voix off / texte parlé ({selectedWordCount} mots · ~{selectedSpeechSec} s)
               <input
                 value={selected.spokenText}
@@ -670,7 +670,7 @@ export function Timeline({
                 placeholder="Contexte de synchronisation…"
               />
             </label>
-            <label className="block text-[10px] text-slate-400 sm:col-span-2">Instruction visuelle du plan
+            <label className="block text-[10px] text-gris-400 sm:col-span-2">Instruction visuelle du plan
               <textarea
                 value={selected.visualPrompt}
                 onChange={(e) => patchSelected({ visualPrompt: e.target.value.slice(0, 4000) })}
@@ -680,7 +680,7 @@ export function Timeline({
               />
             </label>
           </div>
-          <p className="mt-2 text-[10px] leading-relaxed text-slate-600">
+          <p className="mt-2 text-[10px] leading-relaxed text-gris-600">
             Glissez les blocs pour réordonner sur ordinateur ; utilisez les flèches sur mobile. Aucun média n’est fabriqué : un plan sans source reste explicitement vide.
           </p>
         </div>

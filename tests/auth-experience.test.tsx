@@ -69,22 +69,34 @@ describe('connexion — expérience immersive', () => {
     expect((screen.getByLabelText('Mot de passe') as HTMLInputElement).value).toBe('secret-1234');
   });
 
-  it('garde les accès « mot de passe oublié » et « accès propriétaire »', async () => {
+  it('garde le lien « mot de passe oublié » et l’accès à la création de compte', async () => {
     render(<MemoryRouter initialEntries={['/connexion']}><Login /></MemoryRouter>);
     expect(screen.getByRole('link', { name: /Mot de passe oublié/i }).getAttribute('href')).toBe('/mot-de-passe-oublie');
-    expect(screen.getByRole('link', { name: /Accès propriétaire/i }).getAttribute('href')).toBe('/proprietaire/connexion');
+    /*
+     * L’entrée « Accès propriétaire » a été retirée de la page publique lors de
+     * la refonte : le parcours propriétaire reste servi par la route
+     * `/proprietaire/connexion`, mais il n’est plus exposé aux visiteurs. Le
+     * lien qui doit rester visible ici est celui de la création de compte.
+     */
+    expect(screen.getByRole('link', { name: /Créer un compte/i }).getAttribute('href')).toBe('/inscription');
   });
 });
 
-describe('inscription — parcours en étapes', () => {
-  it('valide la première étape avant de révéler le mot de passe', async () => {
+/*
+ * L’inscription est passée d’un parcours en trois étapes à un formulaire
+ * unique : les mêmes règles sont vérifiées, mais à l’envoi du formulaire.
+ */
+describe('inscription — formulaire unique', () => {
+  const submit = () => fireEvent.click(screen.getByRole('button', { name: /Créer mon compte/i }));
+
+  it('valide le nom puis l’adresse e-mail avant l’envoi', async () => {
     render(<MemoryRouter initialEntries={['/inscription']}><Signup /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
+    submit();
     expect(await screen.findByText('Indiquez votre nom.')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Nom complet'), { target: { value: 'Ibrahim Diango' } });
     fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'pas-un-email' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
+    submit();
     expect(await screen.findByText('Adresse e-mail invalide.')).toBeTruthy();
   });
 
@@ -92,40 +104,38 @@ describe('inscription — parcours en étapes', () => {
     render(<MemoryRouter initialEntries={['/inscription']}><Signup /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText('Nom complet'), { target: { value: 'Awa Traoré' } });
     fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'awa@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
 
     fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'court' } });
     fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), { target: { value: 'court' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
+    submit();
     expect(await screen.findByText('Le mot de passe doit contenir au moins 8 caractères.')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'motdepasse1' } });
     fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), { target: { value: 'motdepasse2' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
-    expect(await screen.findByText('Les deux mots de passe ne correspondent pas.')).toBeTruthy();
+    submit();
+    // Le message apparaît à la fois sous le champ et dans l’avis général.
+    expect((await screen.findAllByText('Les deux mots de passe ne correspondent pas.')).length).toBeGreaterThan(0);
   });
 
-  it('atteint la confirmation et exige l’acceptation des conditions', async () => {
+  it('exige l’acceptation des conditions avant de créer le compte', async () => {
     render(<MemoryRouter initialEntries={['/inscription']}><Signup /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText('Nom complet'), { target: { value: 'Awa Traoré' } });
     fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'awa@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
     fireEvent.change(screen.getByLabelText('Mot de passe'), { target: { value: 'motdepasse123' } });
     fireEvent.change(screen.getByLabelText('Confirmer le mot de passe'), { target: { value: 'motdepasse123' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
+    submit();
 
-    expect(await screen.findByText(/Votre futur espace/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Créer mon compte/i }));
     expect(await screen.findByText('Vous devez accepter les conditions d’utilisation.')).toBeTruthy();
   });
 
-  it('permet de revenir en arrière sans perdre la saisie', async () => {
+  it('conserve la saisie après une erreur de validation', async () => {
     render(<MemoryRouter initialEntries={['/inscription']}><Signup /></MemoryRouter>);
     fireEvent.change(screen.getByLabelText('Nom complet'), { target: { value: 'Awa Traoré' } });
     fireEvent.change(screen.getByLabelText('Adresse e-mail'), { target: { value: 'awa@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: /Continuer/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Retour/i }));
+    submit();
+    expect(await screen.findByText('Le mot de passe doit contenir au moins 8 caractères.')).toBeTruthy();
     expect((screen.getByLabelText('Nom complet') as HTMLInputElement).value).toBe('Awa Traoré');
+    expect((screen.getByLabelText('Adresse e-mail') as HTMLInputElement).value).toBe('awa@example.com');
   });
 });
 

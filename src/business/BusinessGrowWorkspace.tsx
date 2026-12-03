@@ -111,7 +111,7 @@ function CompanyContextView({ workspace }: { workspace: Workspace | null }) {
           <p className="text-xs font-medium uppercase tracking-wide text-brand-200">Compte SORAHNEX partagé</p>
           <h2 className="mt-1 text-lg font-semibold text-white">{workspace?.name ?? 'Aucun espace de travail actif'}</h2>
           {workspace && (
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-gris-400">
               {workspace.country_code} · Langue par défaut : {workspace.default_language}
             </p>
           )}
@@ -137,7 +137,7 @@ function CompanyContextView({ workspace }: { workspace: Workspace | null }) {
             <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
               <div>
                 <h3 className="text-sm font-semibold text-white">Marques</h3>
-                <p className="mt-1 text-xs text-slate-500">{brands.length} enregistrée(s) dans l’espace commun</p>
+                <p className="mt-1 text-xs text-gris-500">{brands.length} enregistrée(s) dans l’espace commun</p>
               </div>
               <Building2 size={17} className="text-brand-300" />
             </div>
@@ -145,11 +145,11 @@ function CompanyContextView({ workspace }: { workspace: Workspace | null }) {
               <div className="divide-y divide-white/[0.06]">
                 {brands.map((brand) => (
                   <article key={brand.id} className="px-5 py-3.5">
-                    <h4 className="text-sm font-medium text-slate-100">{brand.name}</h4>
-                    <p className="mt-1 text-xs text-slate-400">{brand.industry || 'Secteur non renseigné'}</p>
-                    {brand.description && <p className="mt-2 text-xs leading-relaxed text-slate-500">{brand.description}</p>}
+                    <h4 className="text-sm font-medium text-gris-100">{brand.name}</h4>
+                    <p className="mt-1 text-xs text-gris-400">{brand.industry || 'Secteur non renseigné'}</p>
+                    {brand.description && <p className="mt-2 text-xs leading-relaxed text-gris-500">{brand.description}</p>}
                     {brand.voice_guidelines && (
-                      <p className="mt-2 rounded-lg bg-white/[0.03] p-2 text-xs text-slate-400">
+                      <p className="mt-2 rounded-lg bg-white/[0.03] p-2 text-xs text-gris-400">
                         Ton : {brand.voice_guidelines}
                       </p>
                     )}
@@ -165,18 +165,18 @@ function CompanyContextView({ workspace }: { workspace: Workspace | null }) {
             <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
               <div>
                 <h3 className="text-sm font-semibold text-white">Produits et services</h3>
-                <p className="mt-1 text-xs text-slate-500">{products.length} enregistré(s) dans l’espace commun</p>
+                <p className="mt-1 text-xs text-gris-500">{products.length} enregistré(s) dans l’espace commun</p>
               </div>
-              <Package size={17} className="text-cyan-300" />
+              <Package size={17} className="text-brand-300" />
             </div>
             {products.length ? (
               <div className="divide-y divide-white/[0.06]">
                 {products.map((product) => (
                   <article key={product.id} className="px-5 py-3.5">
-                    <h4 className="text-sm font-medium text-slate-100">{product.name}</h4>
-                    {product.description && <p className="mt-1 text-xs leading-relaxed text-slate-400">{product.description}</p>}
+                    <h4 className="text-sm font-medium text-gris-100">{product.name}</h4>
+                    {product.description && <p className="mt-1 text-xs leading-relaxed text-gris-400">{product.description}</p>}
                     {product.key_benefits.length > 0 && (
-                      <p className="mt-2 text-xs text-slate-500">Bénéfices : {product.key_benefits.join(' · ')}</p>
+                      <p className="mt-2 text-xs text-gris-500">Bénéfices : {product.key_benefits.join(' · ')}</p>
                     )}
                   </article>
                 ))}
@@ -189,7 +189,7 @@ function CompanyContextView({ workspace }: { workspace: Workspace | null }) {
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-4 py-3">
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-gris-400">
           Ces données proviennent de l’espace SORAHNEX partagé. Elles ne sont pas copiées dans la mémoire IA.
         </p>
         <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} onClick={() => void load()} disabled={loading || !workspace}>
@@ -381,8 +381,8 @@ function ProviderStatusList({ statuses, compact: _compact = false, loading = fal
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-slate-200">Assistant IA SORAHNEX</p>
-        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+        <p className="text-sm font-medium text-gris-200">Assistant IA SORAHNEX</p>
+        <p className="mt-0.5 text-[11px] leading-relaxed text-gris-500">
           {loading
             ? 'Le contrôle de disponibilité est en cours.'
             : statuses === null
@@ -520,26 +520,26 @@ function AssistantView({
               <Sparkles size={12} />
               AI Director
             </span>
-            <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <label className="flex items-center gap-1.5 text-[11px] text-gris-400">
               <span>Rôle</span>
               <select
                 aria-label="Rôle de la tâche IA"
                 value={roleKey}
                 onChange={(event) => onChangeRole(event.target.value as BusinessRoleKey)}
-                className="min-h-11 rounded-lg border border-white/10 bg-[#0c111b] px-2 text-xs text-slate-200 outline-none focus:border-violet-300/40 sm:min-h-8"
+                className="min-h-11 rounded-lg border border-white/10 bg-[#0b0612] px-2 text-xs text-gris-200 outline-none focus:border-violet-300/40 sm:min-h-8"
               >
                 {BUSINESS_ROLES.map((role) => (
                   <option key={role.roleKey} value={role.roleKey}>{role.label}</option>
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <label className="flex items-center gap-1.5 text-[11px] text-gris-400">
               <span>Routage</span>
               <select
                 aria-label="Mode de routage"
                 value={routingMode}
                 onChange={(event) => onChangeRoutingMode(event.target.value as RoutingSelectionMode)}
-                className="min-h-11 rounded-lg border border-white/10 bg-[#0c111b] px-2 text-xs text-slate-200 outline-none focus:border-violet-300/40 sm:min-h-8"
+                className="min-h-11 rounded-lg border border-white/10 bg-[#0b0612] px-2 text-xs text-gris-200 outline-none focus:border-violet-300/40 sm:min-h-8"
               >
                 <option value="auto">Automatique</option>
                 <option value="manual">Manuel</option>
@@ -547,13 +547,13 @@ function AssistantView({
             </label>
             {routingMode === 'manual' && (
               <>
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                <label className="flex items-center gap-1.5 text-[11px] text-gris-400">
                   <span>Service</span>
                   <select
                     aria-label="Service IA manuel"
                     value={preferredProviderKey}
                     onChange={(event) => onChangePreferredProvider(event.target.value)}
-                    className="max-w-[9rem] rounded-lg border border-white/10 bg-[#0c111b] px-2 py-1 text-xs text-slate-200 outline-none focus:border-violet-300/40"
+                    className="max-w-[9rem] rounded-lg border border-white/10 bg-[#0b0612] px-2 py-1 text-xs text-gris-200 outline-none focus:border-violet-300/40"
                   >
                     <option value="">Sélectionner…</option>
                     {availableProviders.map((provider) => (
@@ -562,13 +562,13 @@ function AssistantView({
                   </select>
                 </label>
                 {verifiedModels.length > 0 && (
-                  <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <label className="flex items-center gap-1.5 text-[11px] text-gris-400">
                     <span>Modèle</span>
                     <select
                       aria-label="Modèle manuel"
                       value={preferredModelKey}
                       onChange={(event) => onChangePreferredModel(event.target.value)}
-                      className="max-w-[10rem] rounded-lg border border-white/10 bg-[#0c111b] px-2 py-1 text-xs text-slate-200 outline-none focus:border-violet-300/40"
+                      className="max-w-[10rem] rounded-lg border border-white/10 bg-[#0b0612] px-2 py-1 text-xs text-gris-200 outline-none focus:border-violet-300/40"
                     >
                       <option value="">Modèle par défaut</option>
                       {verifiedModels
@@ -579,7 +579,7 @@ function AssistantView({
                     </select>
                   </label>
                 )}
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                <label className="flex items-center gap-1.5 text-[11px] text-gris-400">
                   <span>Secours auto</span>
                   <input
                     type="checkbox"
@@ -590,8 +590,8 @@ function AssistantView({
                 </label>
               </>
             )}
-            <span className="ml-auto flex items-center gap-1 text-[11px] text-slate-500" data-testid="business-quota-pill">
-              <Gauge size={12} className="text-cyan-300" />
+            <span className="ml-auto flex items-center gap-1 text-[11px] text-gris-500" data-testid="business-quota-pill">
+              <Gauge size={12} className="text-brand-300" />
               {quota ? `${quota.available_units ?? 0} unités` : 'quota indisponible'}
             </span>
           </div>
@@ -627,7 +627,7 @@ function AssistantView({
                   key={label}
                   type="button"
                   onClick={() => onReportDraft(text)}
-                  className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-1.5 text-[11px] text-slate-300 transition hover:border-violet-200/25 hover:bg-violet-300/[0.05] hover:text-white"
+                  className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-2.5 py-1.5 text-[11px] text-gris-300 transition hover:border-violet-200/25 hover:bg-violet-300/[0.05] hover:text-white"
                 >
                   <Icon size={12} className="text-violet-200" />
                   {label}
@@ -685,12 +685,12 @@ function AssistantView({
           <div className="space-y-2 rounded-xl border border-brand-400/20 bg-brand-500/[0.05] p-3" data-testid="business-tool-proposals">
             <p className="text-xs font-semibold text-brand-100">Actions assistées en attente d’approbation</p>
             {pendingTools.map((tool) => (
-              <div key={tool.id} className="rounded-lg border border-white/[0.08] bg-[#0c111b] p-3 text-xs">
+              <div key={tool.id} className="rounded-lg border border-white/[0.08] bg-[#0b0612] p-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium text-white">{TOOL_LABELS[tool.tool_name] ?? tool.tool_name}</span>
                   <Badge tone="neutral">{tool.risk_level === 'write_requires_approval' ? 'Validation requise' : 'Publication bloquée'}</Badge>
                 </div>
-                <p className="mt-1.5 text-[11px] text-slate-400">
+                <p className="mt-1.5 text-[11px] text-gris-400">
                   {typeof tool.input_args?.summary === 'string'
                     ? tool.input_args.summary
                     : tool.tool_name === 'propose_business_action' && typeof tool.input_args?.resume === 'string'
@@ -698,12 +698,12 @@ function AssistantView({
                       : JSON.stringify(tool.input_args)}
                 </p>
                 {tool.tool_name === 'propose_business_action' && (
-                  <div className="mt-2 rounded-lg border border-white/[0.07] bg-black/20 p-2.5 text-[11px] leading-relaxed text-slate-300">
+                  <div className="mt-2 rounded-lg border border-white/[0.07] bg-black/20 p-2.5 text-[11px] leading-relaxed text-gris-300">
                     <p>
                       Action : {LIBELLES_OUTIL_METIER[String(tool.input_args?.outil ?? '')]
                         ?? String(tool.input_args?.outil ?? 'à préciser')}
                     </p>
-                    <p className="mt-1 text-slate-400">
+                    <p className="mt-1 text-gris-400">
                       Approuver ne crée rien : la proposition est déposée dans l’historique de l’agent,
                       où vous pourrez l’exécuter ou l’annuler. Aucun client n’est contacté, aucun argent n’est engagé.
                     </p>
@@ -713,9 +713,9 @@ function AssistantView({
                   </div>
                 )}
                 {tool.tool_name === 'create_follow_up_task' && Boolean(tool.input_args?.task) && typeof tool.input_args.task === 'object' && (
-                  <div className="mt-2 rounded-lg border border-white/[0.07] bg-black/20 p-2.5 text-[11px] leading-relaxed text-slate-300">
+                  <div className="mt-2 rounded-lg border border-white/[0.07] bg-black/20 p-2.5 text-[11px] leading-relaxed text-gris-300">
                     <p>Priorité : {String((tool.input_args.task as Record<string, unknown>).priority ?? 'à préciser')} · Échéance : {String((tool.input_args.task as Record<string, unknown>).dueDate ?? 'à préciser')}</p>
-                    <p className="mt-1 text-slate-400">La confirmation crée une tâche interne ; aucun message ni action externe ne sera envoyé.</p>
+                    <p className="mt-1 text-gris-400">La confirmation crée une tâche interne ; aucun message ni action externe ne sera envoyé.</p>
                   </div>
                 )}
                 <div className="mt-2.5 flex flex-wrap gap-2">
@@ -770,7 +770,7 @@ function AssistantView({
 
         {resolvedOtherTools.length > 0 && (
           <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-xs" data-testid="business-tools-history">
-            <p className="font-semibold text-slate-300">Historique des actions traitées</p>
+            <p className="font-semibold text-gris-300">Historique des actions traitées</p>
             {resolvedOtherTools.slice(0, 4).map((tool) => {
               const statusBadge = tool.status === 'executed'
                 ? 'Exécutée'
@@ -780,8 +780,8 @@ function AssistantView({
                     ? 'Échec'
                     : 'Approuvée';
               return (
-                <div key={tool.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#0c111b] px-2.5 py-2">
-                  <span className="text-slate-200">{TOOL_LABELS[tool.tool_name] ?? tool.tool_name}</span>
+                <div key={tool.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#0b0612] px-2.5 py-2">
+                  <span className="text-gris-200">{TOOL_LABELS[tool.tool_name] ?? tool.tool_name}</span>
                   {tool.tool_name === 'create_follow_up_task' && tool.status === 'executed' && typeof tool.output_result?.taskId === 'string' && (
                     <Link to="/app/business/modules/operations-manager" className="text-violet-200 underline">Voir la tâche</Link>
                   )}
@@ -804,11 +804,11 @@ function AssistantView({
       <aside className="space-y-4">
         <section className="vy-surface p-4">
           <div className="mb-3 flex items-center gap-2">
-            <Zap size={15} className="text-cyan-300" />
+            <Zap size={15} className="text-brand-300" />
             <h2 className="text-sm font-semibold text-white">Services IA SORAHNEX</h2>
           </div>
           <ProviderStatusList statuses={providers} compact loading={backendLoading} />
-          <p className="mt-3 text-[10px] leading-relaxed text-slate-600">
+          <p className="mt-3 text-[10px] leading-relaxed text-gris-600">
             {backendLoading
               ? 'Vérification en cours.'
               : providers === null
@@ -824,7 +824,7 @@ function AssistantView({
             <ShieldCheck size={15} className="text-emerald-300" />
             <h2 className="text-sm font-semibold text-white">Données privées</h2>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500">
+          <p className="mt-2 text-xs leading-relaxed text-gris-500">
             À l’envoi, la conversation, le contexte d’entreprise et la mémoire consentie peuvent être transmis au fournisseur IA sélectionné. Évitez les données sensibles ; aucune action externe n’est exécutée automatiquement.
           </p>
         </section>
@@ -834,7 +834,7 @@ function AssistantView({
             <MessageSquare size={15} className="text-violet-300" />
             <h2 className="text-sm font-semibold text-white">Historique</h2>
           </div>
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-gris-500">
             {/* L'état vide est rendu par la sidebar de l'assistant, qui liste
                 réellement les conversations : le dupliquer ici afficherait deux
                 fois la même information. */}
@@ -847,7 +847,7 @@ function AssistantView({
                 : 'Historique indisponible'}
           </p>
           {contextReport && (
-            <p className="mt-2 text-[10px] leading-relaxed text-slate-600">
+            <p className="mt-2 text-[10px] leading-relaxed text-gris-600">
               Contexte métier analysé : {contextReport.coverage.filter((c) => c.status === 'available').length} source(s) disponible(s).
             </p>
           )}
@@ -932,7 +932,7 @@ function MemoryView({
     <section className="vy-surface p-5 sm:p-7">
       <div className="max-w-2xl">
         <h2 className="text-lg font-semibold text-white">Mémoire métier privée</h2>
-        <p className="mt-2 text-sm leading-relaxed text-slate-400">
+        <p className="mt-2 text-sm leading-relaxed text-gris-400">
           Cette mémoire est privée pour votre compte et l’entreprise active. La révocation supprime uniquement les éléments de cette mémoire ; les tâches, rapports et conversations enregistrés restent conservés et peuvent contenir des informations copiées.
         </p>
       </div>
@@ -941,12 +941,12 @@ function MemoryView({
           <span>{error}</span><button type="button" className="underline" onClick={onRetry}>Réessayer</button>
         </div>
       )}
-      {loading ? <p className="mt-6 text-sm text-slate-400">Chargement de votre mémoire…</p> : !memory ? <p className="mt-6 text-sm text-amber-200">État de la mémoire indisponible. Rechargez avant de modifier le consentement.</p> : (
+      {loading ? <p className="mt-6 text-sm text-gris-400">Chargement de votre mémoire…</p> : !memory ? <p className="mt-6 text-sm text-amber-200">État de la mémoire indisponible. Rechargez avant de modifier le consentement.</p> : (
         <>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.07] bg-white/[0.02] p-4">
             <div>
               <p className="text-sm font-medium text-white">Consentement mémoire</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-gris-500">
                 {memory?.consent ? 'La mémoire métier peut être enregistrée.' : 'La mémoire est désactivée et reste vide.'}
               </p>
             </div>
@@ -957,7 +957,7 @@ function MemoryView({
             <p>La désactivation supprimera les notes, le profil, les prospects et les plans de cette mémoire. Les tâches, rapports et conversations déjà enregistrés restent conservés et peuvent contenir des informations copiées.</p>
             <div className="mt-2 flex gap-2"><Button size="sm" disabled={busy} onClick={() => { setConfirmRevoke(false); void onConsent(false); }}>Confirmer la désactivation et la suppression</Button><Button size="sm" variant="ghost" onClick={() => setConfirmRevoke(false)}>Annuler</Button></div>
           </div>}
-          {workspaceId && memory?.consent && <div className="mt-3 rounded-xl border border-white/[0.07] p-3 text-xs text-slate-400">
+          {workspaceId && memory?.consent && <div className="mt-3 rounded-xl border border-white/[0.07] p-3 text-xs text-gris-400">
             <p>L’ancienne mémoire personnelle reste séparée. Vous pouvez la copier explicitement dans cette entreprise, sans écraser le profil existant.</p>
             {!confirmImport ? <button type="button" className="mt-2 text-violet-200 underline" onClick={() => setConfirmImport(true)}>Importer l’ancienne mémoire personnelle</button> :
               <div className="mt-2 flex flex-wrap items-center gap-2"><span>Confirmer la copie dans l’entreprise active ?</span><Button size="sm" disabled={busy} onClick={() => void importLegacy()}>Confirmer l’import</Button><Button size="sm" variant="ghost" onClick={() => setConfirmImport(false)}>Annuler</Button></div>}
@@ -966,13 +966,13 @@ function MemoryView({
           {memory?.consent && (
             <div className="mt-5 grid gap-5 lg:grid-cols-2">
               <div className="space-y-3">
-                <label className="block text-xs font-medium text-slate-300" htmlFor="business-memory-profile">Profil et objectifs (JSON)</label>
+                <label className="block text-xs font-medium text-gris-300" htmlFor="business-memory-profile">Profil et objectifs (JSON)</label>
                 <textarea
                   id="business-memory-profile"
                   value={profileDraft}
                   onChange={(event) => setProfileDraft(event.target.value)}
                   rows={9}
-                  className="w-full rounded-xl border border-white/10 bg-[#0c111b] p-3 font-mono text-xs text-slate-200 outline-none focus:border-brand-400/40"
+                  className="w-full rounded-xl border border-white/10 bg-[#0b0612] p-3 font-mono text-xs text-gris-200 outline-none focus:border-brand-400/40"
                 />
                 {formError && <p className="text-xs text-rose-300" role="alert">{formError}</p>}
                 <Button onClick={() => { void saveProfile(); }} disabled={busy} loading={busy}>Enregistrer le profil</Button>
@@ -980,10 +980,10 @@ function MemoryView({
               <div className="space-y-3">
                 <h3 className="text-sm font-medium text-white">Notes métier</h3>
                 <div className="flex gap-2">
-                  <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Catégorie mémoire" className="w-36 rounded-lg border border-white/10 bg-[#0c111b] px-2 py-2 text-xs text-white">
+                  <select value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Catégorie mémoire" className="w-36 rounded-lg border border-white/10 bg-[#0b0612] px-2 py-2 text-xs text-white">
                     <option value="business_context">Contexte</option><option value="sector">Secteur</option><option value="goals">Objectifs</option><option value="preferences">Préférences</option><option value="information">Informations</option><option value="decisions">Décisions</option><option value="plans">Plans</option>
                   </select>
-                  <input value={itemDraft} onChange={(event) => setItemDraft(event.target.value)} aria-label="Note mémoire" placeholder="Contexte utile…" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0c111b] px-3 py-2 text-xs text-white" />
+                  <input value={itemDraft} onChange={(event) => setItemDraft(event.target.value)} aria-label="Note mémoire" placeholder="Contexte utile…" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0b0612] px-3 py-2 text-xs text-white" />
                   <Button size="sm" onClick={() => { void addItem(); }} disabled={busy || !itemDraft.trim()}>Ajouter</Button>
                 </div>
                 <div className="max-h-64 space-y-2 overflow-y-auto">
@@ -992,16 +992,16 @@ function MemoryView({
                       <div className="min-w-0 flex-1">
                         <p className="text-[10px] uppercase tracking-wide text-brand-200">{item.category}</p>
                         {editingItem === item.id ? <div className="mt-2 space-y-2">
-                          <textarea aria-label="Contenu de la note (JSON)" value={editingDraft} onChange={(event) => setEditingDraft(event.target.value)} rows={4} className="w-full rounded-lg border border-white/10 bg-[#080d15] p-2 font-mono text-xs text-white" />
+                          <textarea aria-label="Contenu de la note (JSON)" value={editingDraft} onChange={(event) => setEditingDraft(event.target.value)} rows={4} className="w-full rounded-lg border border-white/10 bg-[#080411] p-2 font-mono text-xs text-white" />
                           {formError && <p className="text-rose-300" role="alert">{formError}</p>}
                           <div className="flex gap-2"><Button size="sm" disabled={busy} onClick={() => void saveItem(item.category, item.id)}>Enregistrer la note</Button><Button size="sm" variant="ghost" onClick={() => { setEditingItem(null); setFormError(null); }}>Annuler</Button></div>
-                        </div> : <p className="mt-1 break-words text-xs text-slate-300">{typeof item.content === 'object' && item.content !== null && 'text' in item.content ? String((item.content as { text: unknown }).text) : JSON.stringify(item.content)}</p>}
+                        </div> : <p className="mt-1 break-words text-xs text-gris-300">{typeof item.content === 'object' && item.content !== null && 'text' in item.content ? String((item.content as { text: unknown }).text) : JSON.stringify(item.content)}</p>}
                       </div>
-                      <button type="button" onClick={() => { setEditingItem(item.id); setEditingDraft(JSON.stringify(item.content, null, 2)); setFormError(null); }} disabled={busy} aria-label="Modifier la note" className="text-slate-500 hover:text-violet-300 disabled:opacity-50"><Pencil size={14} /></button>
-                      <button type="button" onClick={() => { void onDeleteItem(item.id).catch(() => undefined); }} disabled={busy} aria-label="Supprimer la note" className="text-slate-500 hover:text-rose-300 disabled:opacity-50"><Trash2 size={14} /></button>
+                      <button type="button" onClick={() => { setEditingItem(item.id); setEditingDraft(JSON.stringify(item.content, null, 2)); setFormError(null); }} disabled={busy} aria-label="Modifier la note" className="text-gris-500 hover:text-violet-300 disabled:opacity-50"><Pencil size={14} /></button>
+                      <button type="button" onClick={() => { void onDeleteItem(item.id).catch(() => undefined); }} disabled={busy} aria-label="Supprimer la note" className="text-gris-500 hover:text-rose-300 disabled:opacity-50"><Trash2 size={14} /></button>
                     </article>
                   ))}
-                  {!memory?.items.length && <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-slate-500">Aucune note enregistrée.</p>}
+                  {!memory?.items.length && <p className="rounded-xl border border-dashed border-white/10 p-4 text-center text-xs text-gris-500">Aucune note enregistrée.</p>}
                 </div>
               </div>
             </div>
@@ -1074,14 +1074,14 @@ function ProvidersView({
         <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <h2 className="text-lg font-semibold text-white">Services IA SORAHNEX</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-gris-400">
               L’AI Director sélectionne automatiquement le service adapté selon sa disponibilité réelle. Les détails techniques restent internes à SORAHNEX.
             </p>
           </div>
           {quota && quota.available_units !== null && (
-            <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-2.5 text-xs text-slate-300">
+            <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-2.5 text-xs text-gris-300">
               <p className="font-semibold text-white">Quota Business isolé</p>
-              <p className="mt-0.5 text-slate-400">{quota.available_units} unité(s) · Studio UGC intact ({quota.studio_ugc_untouched ? 'oui' : 'non'})</p>
+              <p className="mt-0.5 text-gris-400">{quota.available_units} unité(s) · Studio UGC intact ({quota.studio_ugc_untouched ? 'oui' : 'non'})</p>
             </div>
           )}
         </div>
@@ -1102,13 +1102,13 @@ function ProvidersView({
           </div>
         )}
         {!backendReady && backendLoading && (
-          <div className="mb-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-xs text-slate-400" role="status">
+          <div className="mb-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-xs text-gris-400" role="status">
             Connexion au registre des fournisseurs…
           </div>
         )}
         <div className="space-y-3">
           {(statuses ?? []).length === 0 ? (
-            <p className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 text-xs text-slate-400" role="status">
+            <p className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5 text-xs text-gris-400" role="status">
               Aucun service IA n’est encore déclaré. L’administrateur peut en ajouter depuis l’espace Admin ; ils
               apparaîtront ici dès qu’ils seront configurés.
             </p>
@@ -1121,7 +1121,7 @@ function ProvidersView({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="font-semibold text-white">{provider.display_name || provider.provider_key}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-400">{status.label === 'Vérifié' ? 'Disponibilité confirmée.' : 'Disponibilité non confirmée.'}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-gris-400">{status.label === 'Vérifié' ? 'Disponibilité confirmée.' : 'Disponibilité non confirmée.'}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={status.tone}>{status.label}</Badge>
@@ -1162,7 +1162,7 @@ function ProvidersView({
                               ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/20'
                               : model.verification_status === 'unavailable'
                                 ? 'border-rose-400/25 bg-rose-400/10 text-rose-200 hover:bg-rose-400/20'
-                                : 'border-white/10 bg-white/[0.02] text-slate-400 hover:bg-white/[0.08]',
+                                : 'border-white/10 bg-white/[0.02] text-gris-400 hover:bg-white/[0.08]',
                             (!canProbe || Boolean(verifyingKey)) && 'cursor-default opacity-80',
                           )}
                         >
@@ -1184,7 +1184,7 @@ function ProvidersView({
           <SlidersHorizontal size={16} className="text-brand-300" />
           <h3 className="text-sm font-semibold text-white">Comment SORAHNEX choisit un service IA</h3>
         </div>
-        <p className="text-xs leading-relaxed text-slate-400">
+        <p className="text-xs leading-relaxed text-gris-400">
           Le catalogue des services n’est pas figé : la plateforme lit le registre central, qui décrit pour chaque
           fournisseur son protocole, son URL et le nom de son secret. Un service ajouté par l’administrateur apparaît
           donc dans cette liste sans mise à jour de l’application — et n’est utilisé qu’après une vérification réelle.
@@ -1199,7 +1199,7 @@ function ProvidersView({
               aria-label="Rôle routage"
               value={routingRole}
               onChange={(event) => handleSelectRoutingRole(event.target.value as BusinessRoleKey)}
-              className="rounded-lg border border-white/10 bg-[#0c111b] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-white/10 bg-[#0b0612] px-3 py-2 text-xs text-white"
             >
               {BUSINESS_ROLES.map((role) => (
                 <option key={role.roleKey} value={role.roleKey}>{role.label}</option>
@@ -1213,7 +1213,7 @@ function ProvidersView({
                 setRoutingMode(nextMode);
                 if (nextMode === 'auto') setRoutingAllowFallback(true);
               }}
-              className="rounded-lg border border-white/10 bg-[#0c111b] px-3 py-2 text-xs text-white"
+              className="rounded-lg border border-white/10 bg-[#0b0612] px-3 py-2 text-xs text-white"
             >
               <option value="auto">Automatique</option>
               <option value="manual">Manuel</option>
@@ -1227,7 +1227,7 @@ function ProvidersView({
                     setRoutingProvider(event.target.value);
                     setRoutingModel('');
                   }}
-                  className="rounded-lg border border-white/10 bg-[#0c111b] px-3 py-2 text-xs text-white"
+                  className="rounded-lg border border-white/10 bg-[#0b0612] px-3 py-2 text-xs text-white"
                 >
                   <option value="">Service IA…</option>
                   {configurableProviders.length === 0 ? (
@@ -1242,7 +1242,7 @@ function ProvidersView({
                   aria-label="Modèle préféré"
                   value={routingModel}
                   onChange={(event) => setRoutingModel(event.target.value)}
-                  className="max-w-[240px] truncate rounded-lg border border-white/10 bg-[#0c111b] px-3 py-2 text-xs text-white"
+                  className="max-w-[240px] truncate rounded-lg border border-white/10 bg-[#0b0612] px-3 py-2 text-xs text-white"
                 >
                   <option value="">Modèle par défaut</option>
                   {modelsForSelectedProvider.map((model) => (
@@ -1251,7 +1251,7 @@ function ProvidersView({
                     </option>
                   ))}
                 </select>
-                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#0c111b] px-2.5 py-2 text-xs text-slate-300">
+                <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-[#0b0612] px-2.5 py-2 text-xs text-gris-300">
                   <input
                     type="checkbox"
                     checked={routingAllowFallback}
@@ -1281,7 +1281,7 @@ function ProvidersView({
           {savedRouting.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1.5" data-testid="saved-routing-rules">
               {savedRouting.map((pref) => (
-                <span key={String(pref.role_key)} className="rounded-lg border border-white/[0.08] bg-black/20 px-2.5 py-1 text-[11px] text-slate-300">
+                <span key={String(pref.role_key)} className="rounded-lg border border-white/[0.08] bg-black/20 px-2.5 py-1 text-[11px] text-gris-300">
                   {String(pref.role_key)} : {String(pref.selection_mode)}
                   {pref.preferred_provider_key ? ' · moteur personnalisé' : ''}
                   {pref.preferred_model_key ? ' / modèle personnalisé' : ''}
@@ -1292,14 +1292,14 @@ function ProvidersView({
           )}
           {requests.length > 0 && (
             <div className="mt-5">
-              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-300">
-                <Activity size={14} className="text-cyan-300" /> Exécutions récentes ({requests.length})
+              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-gris-300">
+                <Activity size={14} className="text-brand-300" /> Exécutions récentes ({requests.length})
               </div>
               <div className="space-y-1.5 text-[11px]">
                 {requests.slice(0, 6).map((req) => (
-                  <div key={String(req.id)} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-slate-300">
+                  <div key={String(req.id)} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-gris-300">
                     <span>{String(req.role_key ?? req.task_role_key ?? 'business_advisor')} · traitement IA SORAHNEX</span>
-                    <span className="text-slate-500">
+                    <span className="text-gris-500">
                       {String(req.status ?? '')}
                       {req.latency_ms ? ` · ${String(req.latency_ms)} ms` : ''}
                     </span>
@@ -1384,19 +1384,19 @@ function AiControlCenterView({
         <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <h2 className="text-lg font-semibold text-white">Mémoire de l’agent</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-gris-400">
               Les éléments que SORAHNEX retient de vous pour personnaliser ses réponses : votre entreprise, vos décisions, vos préférences.
               Seules vos déclarations explicites sont mémorisées. Vous décidez, vous vérifiez, vous effacez.
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-black/20 px-4 py-2.5">
-            <p className="mb-1.5 text-[11px] font-medium text-slate-400">Mémoire activée</p>
+            <p className="mb-1.5 text-[11px] font-medium text-gris-400">Mémoire activée</p>
             <Toggle
               checked={consent}
               onChange={(next) => { if (!consentBusy) void onToggleConsent(next); }}
               label={consent ? 'Mémoriser mes déclarations' : 'Ne rien mémoriser'}
             />
-            {consentBusy && <p className="mt-1.5 text-[10px] text-slate-500" role="status">Enregistrement…</p>}
+            {consentBusy && <p className="mt-1.5 text-[10px] text-gris-500" role="status">Enregistrement…</p>}
           </div>
         </div>
 
@@ -1407,7 +1407,7 @@ function AiControlCenterView({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Rechercher dans la mémoire (ex. « savon », « prix »)…"
             aria-label="Rechercher dans la mémoire de l’agent"
-            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0c111b] px-3 py-2 text-xs text-white placeholder:text-slate-600"
+            className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#0b0612] px-3 py-2 text-xs text-white placeholder:text-gris-600"
           />
           <Button size="sm" variant="outline" loading={searching} type="submit">
             Rechercher
@@ -1444,10 +1444,10 @@ function AiControlCenterView({
                       <Badge tone={memory.confidence === 'fact' ? 'success' : 'neutral'}>
                         {memory.confidence === 'fact' ? 'Vérifié' : memory.confidence === 'hypothesis' ? 'À confirmer' : 'Incertitude'}
                       </Badge>
-                      {memory.created_at && <span className="text-[11px] text-slate-500">{formatDate(memory.created_at)}</span>}
+                      {memory.created_at && <span className="text-[11px] text-gris-500">{formatDate(memory.created_at)}</span>}
                     </div>
                     <p className="mt-2 text-sm font-medium text-white">{memory.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-400">{memory.content}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-gris-400">{memory.content}</p>
                   </div>
                   <Button
                     size="sm"
@@ -1477,18 +1477,18 @@ function AiControlCenterView({
             Configurer <ArrowUpRight size={13} />
           </Button>
         </div>
-        <p className="mb-3 text-xs leading-relaxed text-slate-400">
+        <p className="mb-3 text-xs leading-relaxed text-gris-400">
           Par défaut, SORAHNEX sélectionne automatiquement le service adapté et le modèle le plus fiable.
           Vous pouvez imposer un moteur précis par rôle d’assistant.
         </p>
         {savedRouting.length === 0 ? (
-          <p className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2.5 text-xs text-slate-500">
+          <p className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2.5 text-xs text-gris-500">
             Aucune règle personnalisée — routage automatique actif pour tous les rôles.
           </p>
         ) : (
           <ul className="flex flex-wrap gap-1.5" data-testid="ai-routing-rules">
             {savedRouting.map((pref) => (
-              <li key={String(pref.role_key)} className="rounded-lg border border-white/[0.08] bg-black/20 px-2.5 py-1.5 text-[11px] text-slate-300">
+              <li key={String(pref.role_key)} className="rounded-lg border border-white/[0.08] bg-black/20 px-2.5 py-1.5 text-[11px] text-gris-300">
                 {String(pref.role_key)} · {String(pref.selection_mode) === 'manual' ? 'moteur imposé' : 'auto'}
                 {pref.preferred_model_key ? ' / modèle imposé' : ''}
                 {pref.allow_fallback === false ? ' (sans secours)' : ''}
@@ -1501,11 +1501,11 @@ function AiControlCenterView({
       {/* Activité IA récente */}
       <section className="vy-surface p-5 sm:p-7" data-testid="ai-activity-panel">
         <div className="mb-4 flex items-center gap-2">
-          <Activity size={16} className="text-cyan-300" />
+          <Activity size={16} className="text-brand-300" />
           <h3 className="text-sm font-semibold text-white">Activité IA récente</h3>
         </div>
         {requests.length === 0 ? (
-          <p className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2.5 text-xs text-slate-500">
+          <p className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2.5 text-xs text-gris-500">
             Aucune exécution IA enregistrée pour l’instant.
           </p>
         ) : (
@@ -1514,9 +1514,9 @@ function AiControlCenterView({
               const inputTokens = typeof req.input_tokens === 'number' ? req.input_tokens : null;
               const outputTokens = typeof req.output_tokens === 'number' ? req.output_tokens : null;
               return (
-                <li key={String(req.id)} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-slate-300">
+                <li key={String(req.id)} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2 text-gris-300">
                   <span>{String(req.role_key ?? 'business_advisor')} · réponse IA</span>
-                  <span className="text-slate-500">
+                  <span className="text-gris-500">
                     {String(req.status ?? '')}
                     {req.latency_ms ? ` · ${String(req.latency_ms)} ms` : ''}
                     {inputTokens !== null || outputTokens !== null ? ` · ${inputTokens ?? 0}→${outputTokens ?? 0} jetons` : ''}
@@ -2449,10 +2449,10 @@ function ScopedBusinessGrowWorkspace() {
       <section
         aria-label="État des services IA"
         data-testid="business-overall-status"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[10.5px] text-slate-300"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[10.5px] text-gris-300"
       >
         <span className="inline-flex items-center gap-1.5">
-          <span className={cn('h-1.5 w-1.5 rounded-full', backendLoading ? 'bg-slate-500' : providers === null ? 'bg-slate-500' : availableProviderCount ? 'bg-emerald-300' : 'bg-amber-300')} />
+          <span className={cn('h-1.5 w-1.5 rounded-full', backendLoading ? 'bg-gris-500' : providers === null ? 'bg-gris-500' : availableProviderCount ? 'bg-emerald-300' : 'bg-amber-300')} />
           {backendLoading
             ? 'Connexion…'
             : providers === null
@@ -2461,7 +2461,7 @@ function ScopedBusinessGrowWorkspace() {
                 ? `${availableProviderCount} service(s) IA vérifié(s)`
                 : 'IA non disponible'}
         </span>
-        <Link to="/app/business/providers" className="inline-flex min-h-11 items-center rounded-lg px-2 text-slate-400 transition hover:bg-white/[0.04] hover:text-violet-200">
+        <Link to="/app/business/providers" className="inline-flex min-h-11 items-center rounded-lg px-2 text-gris-400 transition hover:bg-white/[0.04] hover:text-violet-200">
           Gérer les services IA
         </Link>
       </section>
@@ -2471,7 +2471,7 @@ function ScopedBusinessGrowWorkspace() {
             'flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 text-[11.5px] leading-relaxed',
             noVerifiedProvider
               ? 'border-amber-400/25 bg-amber-400/[0.06] text-amber-100'
-              : 'border-white/[0.08] bg-white/[0.02] text-slate-300',
+              : 'border-white/[0.08] bg-white/[0.02] text-gris-300',
           )}
           role="status"
           data-testid="business-stale-providers"

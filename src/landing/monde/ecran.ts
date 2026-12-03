@@ -19,7 +19,7 @@ const POLICE = "'Space Grotesk', 'DM Sans', system-ui, -apple-system, sans-serif
 const MAGENTA = '#F0389E';
 const ROSE = '#FB7185';
 const ORANGE = '#FF8A3D';
-const VIOLET = '#7C3AED';
+const VIOLET = '#8b2bff';
 const TEXTE = '#F7F2FA';
 const TEXTE_DOUX = '#B9AFC7';
 const INK = '#05030A';
@@ -705,7 +705,7 @@ export function dessinerPanneauScript(
   ctx.fillRect(0, 0, largeur, hauteur);
   const g = ctx.createLinearGradient(0, 0, largeur, hauteur);
   g.addColorStop(0, 'rgba(240,56,158,0.18)');
-  g.addColorStop(1, 'rgba(124,58,237,0.08)');
+  g.addColorStop(1, 'rgba(139,43,255,0.08)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, largeur, hauteur);
 

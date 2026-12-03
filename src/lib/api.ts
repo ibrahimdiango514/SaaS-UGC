@@ -70,6 +70,16 @@ export interface UniversalAdminModel {
   provider_model_id: string; provider_key: string; display_name: string; category: string;
   public_catalog_present: boolean; account_access: string; integration_status: string;
   studio_enabled: boolean; adapter_key: string | null; detail_status: string | null; detail_http_status: number | null;
+  /** Prix catalogue lu chez le fournisseur (null = prix non publié, jamais estimé). */
+  cost_usd?: number | string | null; cost_currency?: string | null; price_read_at?: string | null;
+  dynamic_pricing?: boolean | null; coming_soon?: boolean | null; last_seen_at?: string | null;
+  /** Motifs serveur d'indisponibilité (codes), affichés avec ce qu'il faut faire. */
+  blockers?: string[] | null; integration_detail_status?: string | null;
+  /** Devis vérifié (journal des estimate-cost) et test réel. */
+  quoted_amount_usd?: number | string | null; quoted_at?: string | null; tested?: boolean | null;
+  credits?: number | null; max_cost_usd?: number | string | null; verified_at?: string | null;
+  /** Action attendue par ligne, décidée côté serveur. */
+  action_key?: string | null; action_label?: string | null;
 }
 export interface UniversalAdminModelDetail extends UniversalAdminModel {
   description: string | null; input_fields: string[]; required_fields: string[];
@@ -1118,6 +1128,53 @@ export async function adminSetVideoPricing(config: {
     p_markup_percent: config.markup_percent,
     p_additional_cost_usd: config.additional_cost_usd,
     p_enabled: config.enabled,
+  });
+}
+
+export interface StudioModelCreditChange {
+  at: string;
+  actor_email: string | null;
+  previous_credits: number | null;
+  new_credits: number;
+}
+
+export interface StudioAdminModelCredit {
+  provider_model_id: string;
+  display_name: string;
+  category: string;
+  cost_usd: number | null;
+  /** Faux : le modèle reste « Prix non publié » et n'a aucun crédit. */
+  price_published: boolean;
+  credits: number | null;
+  updated_at: string | null;
+  last_change: StudioModelCreditChange | null;
+}
+
+export interface StudioAdminModelCreditsPage {
+  total: number;
+  items: StudioAdminModelCredit[];
+  next_cursor: string | null;
+}
+
+/** Crédits par modèle : lecture administrateur (prix publié ou non, auteur). */
+export function getStudioAdminModelCredits(filters: {
+  query: string; after: string;
+}): Promise<StudioAdminModelCreditsPage> {
+  return rpc<StudioAdminModelCreditsPage>('studio_admin_model_credits', {
+    p_query: filters.query, p_after: filters.after, p_limit: 50,
+  });
+}
+
+/**
+ * Fixe les crédits d'une génération pour un modèle. Le serveur refuse
+ * `price_unpublished` tant qu'aucun prix n'est publié, et journalise la date et
+ * l'auteur de chaque modification.
+ */
+export function setStudioAdminModelCredits(
+  providerModelId: string, credits: number, note: string,
+): Promise<{ provider_model_id: string; previous_credits: number | null; credits: number; changed_at: string; actor_email: string | null }> {
+  return rpc('studio_admin_set_model_credits', {
+    p_provider_model_id: providerModelId, p_credits: credits, p_note: note.trim() === '' ? null : note.trim(),
   });
 }
 

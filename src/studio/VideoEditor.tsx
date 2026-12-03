@@ -748,14 +748,14 @@ export default function VideoEditor() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-white">AI Video Editor</h1>
+            <h1 className="text-xl font-semibold text-white">Montage manuel</h1>
             {project.demo && (
               <span className="rounded-lg border border-amber-400/25 bg-amber-400/[0.07] px-2 py-1 text-[10px] font-semibold text-amber-200">
                 Projet de démonstration · sans média réel
               </span>
             )}
             {dirty && (
-              <span className="rounded-lg border border-cyan-400/25 bg-cyan-400/10 px-2 py-1 text-[10px] font-medium text-cyan-200">
+              <span className="rounded-lg border border-brand-400/25 bg-brand-400/10 px-2 py-1 text-[10px] font-medium text-brand-200">
                 Modifications locales non enregistrées
               </span>
             )}
@@ -765,9 +765,7 @@ export default function VideoEditor() {
               </span>
             )}
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Montage multi-pistes, assistant UGC local, sous-titres & voix off, sauvegarde sans perte et rendu navigateur réel.
-          </p>
+
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -801,7 +799,7 @@ export default function VideoEditor() {
       </div>
 
       {recoverableDraft && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/30 bg-cyan-400/[0.07] px-3 py-2 text-xs text-cyan-100">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-400/30 bg-brand-400/[0.07] px-3 py-2 text-xs text-brand-100">
           <span>Un brouillon local plus récent ({new Date(recoverableDraft.updatedAt).toLocaleTimeString('fr-FR')}) existe pour ce projet.</span>
           <div className="flex gap-2">
             <Button size="sm" onClick={() => { setProject(recoverableDraft); setBrief(recoverableDraft.prompt); setRecoverableDraft(null); setDirty(true); }}>
@@ -816,7 +814,7 @@ export default function VideoEditor() {
       <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 lg:hidden" role="tablist" aria-label="Vues mobile de l’éditeur">
         {([
           { id: 'timeline', label: 'Timeline', icon: Scissors },
-          { id: 'assist', label: 'Assistant', icon: Sparkles },
+          { id: 'assist', label: 'Suggestions', icon: Sparkles },
           { id: 'voice', label: 'Voix & Titres', icon: Mic },
           { id: 'media', label: `Médias (${projectVideosCount})`, icon: FolderOpen },
           { id: 'export', label: 'Export', icon: Film },
@@ -830,8 +828,8 @@ export default function VideoEditor() {
             className={cn(
               'flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium',
               mobileSection === tab.id
-                ? 'border-cyan-400/50 bg-cyan-400/15 text-white'
-                : 'border-white/[0.08] bg-white/[0.02] text-slate-400',
+                ? 'border-brand-400/50 bg-brand-400/15 text-white'
+                : 'border-white/[0.08] bg-white/[0.02] text-gris-400',
             )}
           >
             <tab.icon size={13} /> {tab.label}
@@ -867,21 +865,21 @@ export default function VideoEditor() {
                   key={r}
                   type="button"
                   onClick={() => setPlaybackRate(r)}
-                  className={cn('rounded-md px-2 py-1', playbackRate === r ? 'bg-cyan-400/20 text-cyan-200' : 'text-slate-400')}
+                  className={cn('rounded-md px-2 py-1', playbackRate === r ? 'bg-brand-400/20 text-brand-200' : 'text-gris-400')}
                 >
                   {r}×
                 </button>
               ))}
             </div>
-            <span className="ml-auto text-[10px] text-slate-400">
+            <span className="ml-auto text-[10px] text-gris-400">
               {missingCount === 0 ? 'Tous les plans ont un média' : `${missingCount} plan(s) sans média`}
             </span>
           </div>
 
           {projectVideosCount > 0 && missingCount > 0 && (
-            <div className="rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] p-3 text-[11px] text-cyan-100">
+            <div className="rounded-xl border border-brand-400/25 bg-brand-400/[0.06] p-3 text-[11px] text-brand-100">
               <p className="font-semibold">Médias réels disponibles ({projectVideosCount})</p>
-              <p className="mt-0.5 text-[10px] text-slate-300">
+              <p className="mt-0.5 text-[10px] text-gris-300">
                 Pré-assemblez automatiquement vos médias du projet dans les plans vides.
               </p>
               <Button size="sm" variant="outline" className="mt-2" icon={<Wand2 size={12} />} onClick={onAutoAssembleProjectMedia}>
@@ -891,9 +889,9 @@ export default function VideoEditor() {
           )}
 
           {/* Output Format & Title */}
-          <section className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4">
             <p className="text-xs font-semibold text-white">Projet & format de sortie</p>
-            <label className="mt-2 block text-[10px] text-slate-400">Titre du montage
+            <label className="mt-2 block text-[10px] text-gris-400">Titre du montage
               <input
                 value={project.title}
                 onChange={(e) => commitChange({ ...project, title: e.target.value.slice(0, 120) })}
@@ -906,7 +904,7 @@ export default function VideoEditor() {
                   <option key={key} value={key}>{ASPECT_PRESETS[key].label}</option>
                 ))}
               </Select>
-              <div className="rounded-xl border border-white/[0.07] bg-black/20 px-3 py-2 text-[10px] text-slate-400">
+              <div className="rounded-xl border border-white/[0.07] bg-black/20 px-3 py-2 text-[10px] text-gris-400">
                 <p className="text-white">{ASPECT_PRESETS[project.aspect].width} × {ASPECT_PRESETS[project.aspect].height} px</p>
                 <p className="mt-1">{ASPECT_PRESETS[project.aspect].platforms}</p>
               </div>
@@ -914,11 +912,11 @@ export default function VideoEditor() {
           </section>
 
           {/* General Brief Replanner */}
-          <section className="hidden rounded-2xl border border-white/[0.08] bg-[#080d14] p-4 lg:block">
+          <section className="hidden rounded-2xl border border-white/[0.08] bg-[#080410] p-4 lg:block">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-              <Sparkles size={13} className="text-cyan-300" /> Recalculer la structure narrative
+              <Sparkles size={13} className="text-brand-300" /> Recalculer la structure narrative
             </p>
-            <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+            <p className="mt-1 text-[10px] leading-relaxed text-gris-500">
               Recalcule les scènes depuis votre brief tout en conservant vos médias réels par position.
             </p>
             <textarea value={brief} onChange={(e) => setBrief(e.target.value.slice(0, 4000))} rows={3} className="studio-input mt-2 resize-none" />
@@ -931,7 +929,7 @@ export default function VideoEditor() {
               </Button>
             </div>
             {health?.ai === false && <p className="mt-2 text-[10px] text-amber-300">Assistance IA indisponible pour le moment.</p>}
-            {planMessage && <p className="mt-2 text-[11px] leading-relaxed text-slate-300">{planMessage}</p>}
+            {planMessage && <p className="mt-2 text-[11px] leading-relaxed text-gris-300">{planMessage}</p>}
           </section>
         </div>
 
@@ -960,9 +958,9 @@ export default function VideoEditor() {
           </div>
 
           {/* Desktop Workspace Tabs */}
-          <div className="hidden flex-wrap gap-1.5 rounded-xl border border-white/[0.08] bg-[#080d14] p-1.5 lg:flex" role="tablist" aria-label="Modules de montage intelligent">
+          <div className="hidden flex-wrap gap-1.5 rounded-xl border border-white/[0.08] bg-[#080410] p-1.5 lg:flex" role="tablist" aria-label="Modules de montage intelligent">
             {([
-              { id: 'assist', label: 'Assistant intelligent', icon: Sparkles },
+              { id: 'assist', label: 'Suggestions de montage', icon: Sparkles },
               { id: 'voice', label: 'Sous-titres & Voix off', icon: Subtitles },
               { id: 'media', label: `Médias du projet (${mediaItems.length})`, icon: FolderOpen },
               { id: 'export', label: 'Export & Rendu réel', icon: Film },
@@ -976,11 +974,11 @@ export default function VideoEditor() {
                 className={cn(
                   'flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition',
                   activeTab === tab.id
-                    ? 'bg-cyan-400/15 text-white ring-1 ring-inset ring-cyan-400/35'
-                    : 'text-slate-400 hover:bg-white/[0.04] hover:text-white',
+                    ? 'bg-brand-400/15 text-white ring-1 ring-inset ring-brand-400/35'
+                    : 'text-gris-400 hover:bg-white/[0.04] hover:text-white',
                 )}
               >
-                <tab.icon size={13} className={activeTab === tab.id ? 'text-cyan-300' : ''} />
+                <tab.icon size={13} className={activeTab === tab.id ? 'text-brand-300' : ''} />
                 {tab.label}
               </button>
             ))}
@@ -1019,13 +1017,13 @@ export default function VideoEditor() {
 
           {/* Module 3: Project Media Bin */}
           <div className={cn(mobileSection === 'media' ? 'block' : 'hidden', activeTab === 'media' ? 'lg:block' : 'lg:hidden')}>
-            <section className="rounded-2xl border border-white/[0.08] bg-[#080d14] p-4" aria-label="Médias du projet">
+            <section className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4" aria-label="Médias du projet">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-                    <FolderOpen size={13} className="text-cyan-300" /> Médiathèque du projet & bibliothèque
+                    <FolderOpen size={13} className="text-brand-300" /> Médiathèque du projet & bibliothèque
                   </p>
-                  <p className="mt-1 text-[10px] text-slate-400">
+                  <p className="mt-1 text-[10px] text-gris-400">
                     Médias réellement stockés ou importés pour ce montage. Cliquez pour attacher au plan {selected ? `« ${selected.label} »` : '1'}.
                   </p>
                 </div>
@@ -1042,8 +1040,8 @@ export default function VideoEditor() {
               </div>
 
               {mediaItems.length === 0 ? (
-                <div className="mt-3 rounded-xl border border-white/[0.07] bg-black/25 p-5 text-center text-xs text-slate-400">
-                  <Upload size={20} className="mx-auto mb-2 text-slate-600" />
+                <div className="mt-3 rounded-xl border border-white/[0.07] bg-black/25 p-5 text-center text-xs text-gris-400">
+                  <Upload size={20} className="mx-auto mb-2 text-gris-600" />
                   Aucun média réel dans ce projet pour l’instant. Importez un clip dans un plan de la timeline ou générez une création depuis le Video Studio.
                 </div>
               ) : (
@@ -1060,14 +1058,14 @@ export default function VideoEditor() {
                             item.origin === 'project-asset'
                               ? 'bg-emerald-400/15 text-emerald-200'
                               : item.origin === 'local-upload'
-                                ? 'bg-cyan-400/15 text-cyan-200'
-                                : 'bg-white/10 text-slate-300',
+                                ? 'bg-brand-400/15 text-brand-200'
+                                : 'bg-white/10 text-gris-300',
                           )}>
                             {item.origin === 'project-asset' ? 'Projet' : item.origin === 'local-upload' ? 'Import session' : 'Bibliothèque'}
                           </span>
                           <span className="truncate text-xs font-medium text-white">{item.name}</span>
                         </div>
-                        <p className="mt-1 text-[10px] text-slate-500">
+                        <p className="mt-1 text-[10px] text-gris-500">
                           {item.mediaType === 'audio' ? 'Audio' : 'Vidéo'}
                           {item.sourceDuration ? ` · ${item.sourceDuration.toFixed(1)} s` : ''}
                           {item.width && item.height ? ` · ${item.width}×${item.height}` : ''}
@@ -1121,8 +1119,8 @@ export default function VideoEditor() {
         description="Seuls les médias réels stockés dans votre espace privé peuvent être attachés à un plan."
       >
         {libraryBusy ? <LoadingState label="Chargement des médias du projet…" /> : mediaItems.length === 0 ? (
-          <div className="rounded-xl border border-white/[0.08] bg-black/20 p-5 text-center text-xs text-slate-400">
-            <Upload size={20} className="mx-auto mb-2 text-slate-600" />
+          <div className="rounded-xl border border-white/[0.08] bg-black/20 p-5 text-center text-xs text-gris-400">
+            <Upload size={20} className="mx-auto mb-2 text-gris-600" />
             Aucune vidéo ou média disponible. Lancez une création vidéo ou importez un clip local dans un plan.
           </div>
         ) : (
@@ -1133,21 +1131,21 @@ export default function VideoEditor() {
                 type="button"
                 disabled={!m.url}
                 onClick={() => attachMediaItemToScene(m, selected?.id)}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-left hover:border-cyan-400/40 disabled:opacity-45"
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-left hover:border-brand-400/40 disabled:opacity-45"
               >
                 <span className="min-w-0">
                   <span className="flex items-center gap-1.5">
-                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-slate-300">
+                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] text-gris-300">
                       {m.origin === 'project-asset' ? 'Projet' : m.origin === 'local-upload' ? 'Session' : 'Bibliothèque'}
                     </span>
                     <span className="truncate text-xs font-medium text-white">{m.name}</span>
                   </span>
-                  <span className="mt-1 block text-[10px] text-slate-500">
+                  <span className="mt-1 block text-[10px] text-gris-500">
                     {m.createdAt ? new Date(m.createdAt).toLocaleString('fr-FR') : 'Session locale'} · {m.mimeType ?? m.mediaType}
                   </span>
                   {m.urlError && <span className="mt-1 block text-[10px] text-rose-300" role="alert">{m.urlError}</span>}
                 </span>
-                <span className="shrink-0 text-[10px] text-cyan-300">
+                <span className="shrink-0 text-[10px] text-brand-300">
                   {m.mediaType === 'audio'
                     ? 'Attacher en voix off'
                     : `Attacher au plan ${selected ? project.scenes.findIndex((s) => s.id === selected.id) + 1 : 1}`}

@@ -42,7 +42,7 @@ const BLOCKED_LABELS: Record<string, string> = {
 function PreviewSummary({ preview }: { preview: RefundPreview }) {
   if (preview.product === 'studio') {
     return (
-      <ul className="space-y-1 text-[12.5px] text-slate-300" data-testid="refund-preview">
+      <ul className="space-y-1 text-[12.5px] text-gris-300" data-testid="refund-preview">
         <li>Crédits livrés par cet achat : <strong className="text-white">{preview.credits_granted ?? '—'}</strong></li>
         <li>Crédits encore disponibles sur le compte : <strong className="text-white">{preview.wallet_available ?? '—'}</strong></li>
         <li>Crédits qui seront repris : <strong className="text-white">{preview.credits_recoverable ?? '—'}</strong></li>
@@ -54,7 +54,7 @@ function PreviewSummary({ preview }: { preview: RefundPreview }) {
   }
   if (preview.undelivered) {
     return (
-      <ul className="space-y-1 text-[12.5px] text-slate-300" data-testid="refund-preview">
+      <ul className="space-y-1 text-[12.5px] text-gris-300" data-testid="refund-preview">
         <li className="text-amber-200">Ce paiement a été encaissé mais <strong>n’a jamais été appliqué</strong> : l’abonnement du client ne le permettait pas.</li>
         <li>Rien n’a été livré, il n’y a donc rien à reprendre : l’abonnement en cours et son quota restent inchangés.</li>
         <li>Le remboursement est <strong className="text-white">intégral</strong> : le montant encaissé, ni plus ni moins.</li>
@@ -62,7 +62,7 @@ function PreviewSummary({ preview }: { preview: RefundPreview }) {
     );
   }
   return (
-    <ul className="space-y-1 text-[12.5px] text-slate-300" data-testid="refund-preview">
+    <ul className="space-y-1 text-[12.5px] text-gris-300" data-testid="refund-preview">
       <li>Période payée : <strong className="text-white">{preview.period_days ?? '—'} jours</strong></li>
       <li>Jours restants qui seront retirés : <strong className="text-white">{preview.days_recoverable ?? '—'}</strong></li>
       <li>
@@ -148,7 +148,7 @@ export function RefundDialog({ order, onClose, onDone }: {
         {preview && preview.refundable && (
           <>
             <PreviewSummary preview={preview} />
-            <p className="text-[12.5px] text-slate-300">
+            <p className="text-[12.5px] text-gris-300">
               Montant maximal à rendre : <strong className="text-white" data-testid="refund-max">{xof(preview.max_refund_xof)}</strong>
               {preview.needs_partial && <> sur {xof(preview.price_xof)} payés (au prorata de ce qui est repris)</>}.
             </p>
@@ -212,7 +212,7 @@ export function SettleRefundDialog({ order, onClose, onDone }: {
       )}
     >
       <div className="space-y-4">
-        <p className="text-[12.5px] leading-relaxed text-slate-300">
+        <p className="text-[12.5px] leading-relaxed text-gris-300">
           À remplir <strong className="text-white">après</strong> avoir rendu l’argent au client (transfert Mobile Money, décaissement
           depuis le tableau de bord SasPay…). SORAHNEX ne vérifie pas ce versement : la référence saisie fait foi et ne pourra plus être changée.
         </p>
@@ -255,7 +255,7 @@ function ResolveAnomalyDialog({ anomaly, onClose, onDone }: {
       )}
     >
       <div className="space-y-4">
-        <p className="text-[12.5px] leading-relaxed text-slate-300">
+        <p className="text-[12.5px] leading-relaxed text-gris-300">
           Classer une anomalie ne modifie aucun paiement : cela consigne ce que vous avez fait. Si le problème persiste, elle réapparaîtra.
         </p>
         <Textarea label="Ce qui a été fait" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} hint="5 caractères minimum. Conservé dans le journal d’audit." />
@@ -397,13 +397,13 @@ function UnconfirmedPayments({ lines, onChanged }: { lines: UnconfirmedPayment[]
 
   return (
     <div data-testid="saspay-unconfirmed">
-      <h3 className="flex items-center gap-1.5 text-xs font-semibold text-slate-300"><ShieldAlert size={12} /> Paiements sans réponse</h3>
+      <h3 className="flex items-center gap-1.5 text-xs font-semibold text-gris-300"><ShieldAlert size={12} /> Paiements sans réponse</h3>
       {done && <p className="mt-1 text-[12px] text-emerald-200" role="status">{done}</p>}
       {lines.length === 0 ? (
-        <p className="mt-1 text-[12px] text-slate-500">Aucune demande de paiement n’est restée sans réponse.</p>
+        <p className="mt-1 text-[12px] text-gris-500">Aucune demande de paiement n’est restée sans réponse.</p>
       ) : (
         <>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-400">
+          <p className="mt-1 text-[11.5px] leading-relaxed text-gris-400">
             La demande Mobile Money est partie, mais SasPay n’a pas répondu : on ignore si le client a été débité. Rien n’est livré,
             et le client ne peut lancer aucun autre paiement tant que la commande n’est pas tranchée.
           </p>
@@ -416,13 +416,13 @@ function UnconfirmedPayments({ lines, onChanged }: { lines: UnconfirmedPayment[]
                       {formatAmount(String(line.amount), line.currency)} · {line.product === 'business' ? 'SORAHNEX Grow' : 'Studio'}
                       {' · '}{line.user_email ?? 'Utilisateur inconnu'}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-gris-400">
                       <span className="font-mono">{line.internal_reference}</span>
                       {line.network && <> · {line.network}</>}
                       {line.payer_msisdn_masked && <> · {line.payer_msisdn_masked}</>}
                       {' · '}{line.attempts} envoi(s), le premier le {formatDate(line.first_attempt_at, true)}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-gris-400">
                       {line.last_search_at
                         ? `Dernière recherche chez SasPay : ${formatDate(line.last_search_at, true)}.`
                         : 'Pas encore de recherche chez SasPay.'}
@@ -435,11 +435,11 @@ function UnconfirmedPayments({ lines, onChanged }: { lines: UnconfirmedPayment[]
                 </div>
 
                 {line.candidates.length === 0 ? (
-                  <p className="mt-2 text-[11.5px] text-slate-400">Aucune transaction ressemblante trouvée chez SasPay pour l’instant.</p>
+                  <p className="mt-2 text-[11.5px] text-gris-400">Aucune transaction ressemblante trouvée chez SasPay pour l’instant.</p>
                 ) : (
                   <ul className="mt-2 space-y-1">
                     {line.candidates.map((c) => (
-                      <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-2.5 py-1.5 text-[11px] text-slate-300" data-testid="saspay-candidate">
+                      <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/[0.06] px-2.5 py-1.5 text-[11px] text-gris-300" data-testid="saspay-candidate">
                         <span className="min-w-0">
                           Transaction ressemblante <span className="font-mono">{c.id}</span>
                           {' · '}{formatAmount(c.amount ?? null, c.currency ?? line.currency)}
@@ -457,7 +457,7 @@ function UnconfirmedPayments({ lines, onChanged }: { lines: UnconfirmedPayment[]
 
                 <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
                   {!line.in_review && (
-                    <span className="mr-auto text-[11px] text-slate-500">
+                    <span className="mr-auto text-[11px] text-gris-500">
                       Le client peut encore relancer sa demande ; la clôture sans encaissement ne s’ouvre qu’après ce délai.
                     </span>
                   )}
@@ -508,7 +508,7 @@ export function PaymentHealthCard({ health, error, busy, onReload, onOrdersChang
         )}
         {health && (
           <>
-            <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-300">
+            <div className="flex flex-wrap items-center gap-2 text-[12px] text-gris-300">
               <Badge tone={scheduled ? 'success' : 'danger'}>
                 {scheduled ? `Vérification automatique active (${health.cron.schedule ?? '—'})` : 'Vérification automatique inactive'}
               </Badge>
@@ -549,11 +549,11 @@ export function PaymentHealthCard({ health, error, busy, onReload, onOrdersChang
             <UnconfirmedPayments lines={health.unconfirmed ?? []} onChanged={() => { onReload(); onOrdersChanged?.(); }} />
 
             <div>
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-slate-300"><Activity size={12} /> Dernières vérifications</h3>
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-gris-300"><Activity size={12} /> Dernières vérifications</h3>
               {lastRun === null ? (
-                <p className="mt-1 text-[12px] text-slate-500">Aucune exécution enregistrée. La tâche ne contacte SasPay que s’il y a un paiement à vérifier.</p>
+                <p className="mt-1 text-[12px] text-gris-500">Aucune exécution enregistrée. La tâche ne contacte SasPay que s’il y a un paiement à vérifier.</p>
               ) : (
-                <ul className="mt-1 divide-y divide-white/[0.05] text-[11.5px] text-slate-400">
+                <ul className="mt-1 divide-y divide-white/[0.05] text-[11.5px] text-gris-400">
                   {health.runs.slice(0, 5).map((run) => (
                     <li key={run.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5" data-testid="saspay-run">
                       <span>{formatDate(run.started_at, true)}</span>
@@ -572,9 +572,9 @@ export function PaymentHealthCard({ health, error, busy, onReload, onOrdersChang
             </div>
 
             <div>
-              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-slate-300"><AlertTriangle size={12} /> Anomalies à traiter</h3>
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-gris-300"><AlertTriangle size={12} /> Anomalies à traiter</h3>
               {health.anomalies.length === 0 ? (
-                <p className="mt-1 text-[12px] text-slate-500">Aucune anomalie ouverte.</p>
+                <p className="mt-1 text-[12px] text-gris-500">Aucune anomalie ouverte.</p>
               ) : (
                 <ul className="mt-1 space-y-2">
                   {health.anomalies.map((a) => (
@@ -582,13 +582,13 @@ export function PaymentHealthCard({ health, error, busy, onReload, onOrdersChang
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-[12.5px] font-semibold text-amber-100">{ANOMALY_LABELS[a.kind] ?? a.kind}</p>
-                          <p className="text-[11px] text-slate-400">
+                          <p className="text-[11px] text-gris-400">
                             {a.product === 'business' ? 'SORAHNEX Grow' : a.product === 'studio' ? 'Studio' : 'Produit inconnu'}
                             {a.internal_reference && <> · <span className="font-mono">{a.internal_reference}</span></>}
                             {a.provider_payment_id && <> · transaction <span className="font-mono">{a.provider_payment_id}</span></>}
                             {' · '}vue {a.seen_count} fois, dernière le {formatDate(a.last_seen_at, true)}
                           </p>
-                          {ANOMALY_ADVICE[a.kind] && <p className="mt-1 text-[11.5px] text-slate-300">{ANOMALY_ADVICE[a.kind]}</p>}
+                          {ANOMALY_ADVICE[a.kind] && <p className="mt-1 text-[11.5px] text-gris-300">{ANOMALY_ADVICE[a.kind]}</p>}
                         </div>
                         {DECISION_ANOMALIES.includes(a.kind)
                           ? <Badge tone="warning">À trancher ci-dessus</Badge>

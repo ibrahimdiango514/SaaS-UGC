@@ -83,10 +83,10 @@ export default function Subscription() {
               return (
                 <Card key={p.plan_key} className={`flex flex-col p-5 ${current ? 'border-brand-400/50 ring-1 ring-brand-400/20' : ''}`}>
                   <div className="flex items-start justify-between gap-2"><h3 className="text-base font-bold text-white">{p.display_name}</h3>{current && <Badge tone="success">Actuelle</Badge>}</div>
-                  <p className="mt-1 text-xs text-slate-500">{p.tagline}</p>
-                  <p className="mt-4 text-xl font-bold text-white">{formatMoney(p.monthly_price_minor, p.currency)}<span className="text-xs font-normal text-slate-500"> / mois</span></p>
-                  <ul className="mt-4 flex-1 space-y-2">{p.features.map((f) => <li key={f} className="flex items-start gap-2 text-xs text-slate-300"><Check size={13} className="mt-0.5 shrink-0 text-emerald-400" /> {f}</li>)}</ul>
-                  <div className="mt-4 space-y-2 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-gris-500">{p.tagline}</p>
+                  <p className="mt-4 text-xl font-bold text-white">{formatMoney(p.monthly_price_minor, p.currency)}<span className="text-xs font-normal text-gris-500"> / mois</span></p>
+                  <ul className="mt-4 flex-1 space-y-2">{p.features.map((f) => <li key={f} className="flex items-start gap-2 text-xs text-gris-300"><Check size={13} className="mt-0.5 shrink-0 text-emerald-400" /> {f}</li>)}</ul>
+                  <div className="mt-4 space-y-2 text-xs text-gris-400">
                     <div className="flex justify-between"><span>Projets</span><span className="text-white">{p.max_projects}</span></div>
                     <div className="flex justify-between"><span>Vidéos / mois</span><span className="text-white">{p.max_videos_per_month}</span></div>
                     <div className="flex justify-between"><span>Scripts / mois</span><span className="text-white">{p.max_scripts_per_month}</span></div>
@@ -106,7 +106,7 @@ export default function Subscription() {
                   <option value="ML">Mali · XOF</option><option value="FR">France · EUR</option>
                 </Select>
                 <Input label={`Montant (${country === 'ML' ? 'XOF' : 'EUR'})`} type="number" min={country === 'ML' ? 100000 : 500} max={country === 'ML' ? 50000000 : 500000} step={100} value={amount} onChange={(e) => setAmount(Number(e.target.value))} hint="Montant en unités majeures. Limites : 100 000 – 50 000 000 XOF ou 5 – 5 000 EUR." />
-                <div className="rounded-xl border border-line bg-white/[0.03] px-4 py-3 text-xs text-slate-400">Crédits estimés : <span className="font-semibold text-amber-300">{Math.floor((country === 'ML' ? amount / 1000 * 0.2 : amount / 1000 * 0.5))} crédits</span> (à confirmer à la validation).</div>
+                <div className="rounded-xl border border-line bg-white/[0.03] px-4 py-3 text-xs text-gris-400">Crédits estimés : <span className="font-semibold text-amber-300">{Math.floor((country === 'ML' ? amount / 1000 * 0.2 : amount / 1000 * 0.5))} crédits</span> (à confirmer à la validation).</div>
                 <Button type="submit" className="w-full" loading={busy === 'recharge'} icon={<CreditCard size={15} />}>Créer une commande de recharge</Button>
               </form>
             </Card>
@@ -117,12 +117,12 @@ export default function Subscription() {
                 <Button type="submit" variant="outline" className="w-full" loading={busy === 'promo'} icon={<Gift size={15} />}>Appliquer le code</Button>
               </form>
               <div className="border-t border-line p-5">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Quotas du mois</p>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gris-500">Quotas du mois</p>
                 {[
                   { label: 'Vidéos', used: quota?.usage?.video ?? 0, max: quota?.plan?.max_videos_per_month ?? 0 },
                   { label: 'Scripts IA', used: quota?.usage?.script ?? 0, max: quota?.plan?.max_scripts_per_month ?? 0 },
                   { label: 'Prompts IA', used: quota?.usage?.prompt ?? 0, max: quota?.plan?.max_prompts_per_month ?? 0 },
-                ].map((x) => <div key={x.label} className="mb-3"><div className="mb-1 flex justify-between text-xs"><span className="text-slate-400">{x.label}</span><span className="text-white">{x.used}/{x.max}</span></div><ProgressBar value={x.used} max={x.max} /></div>)}
+                ].map((x) => <div key={x.label} className="mb-3"><div className="mb-1 flex justify-between text-xs"><span className="text-gris-400">{x.label}</span><span className="text-white">{x.used}/{x.max}</span></div><ProgressBar value={x.used} max={x.max} /></div>)}
               </div>
             </Card>
           </div>
@@ -137,7 +137,7 @@ export default function Subscription() {
             <Card><CardHeader title="Derniers mouvements de crédits" action={<Link to="/app/historique" className="text-xs font-semibold text-brand-300">Tout voir</Link>} />
               {ledger.length === 0 ? <EmptyState icon={<Coins size={22} />} title="Aucun mouvement" /> : (
                 <div className="divide-y divide-white/[0.06]">{ledger.slice(0, 8).map((l) => (
-                  <div key={l.id} className="flex items-center justify-between gap-3 px-5 py-3"><div><p className="text-sm text-white">{ledgerOperationLabel(l.operation_type)}</p><p className="text-[11px] text-slate-500">{formatDate(l.created_at, true)}</p></div><span className={`text-sm font-semibold ${l.available_delta > 0 ? 'text-emerald-300' : l.available_delta < 0 ? 'text-rose-300' : 'text-slate-400'}`}>{l.available_delta > 0 ? '+' : ''}{l.available_delta}</span></div>
+                  <div key={l.id} className="flex items-center justify-between gap-3 px-5 py-3"><div><p className="text-sm text-white">{ledgerOperationLabel(l.operation_type)}</p><p className="text-[11px] text-gris-500">{formatDate(l.created_at, true)}</p></div><span className={`text-sm font-semibold ${l.available_delta > 0 ? 'text-emerald-300' : l.available_delta < 0 ? 'text-rose-300' : 'text-gris-400'}`}>{l.available_delta > 0 ? '+' : ''}{l.available_delta}</span></div>
                 ))}</div>
               )}
             </Card>

@@ -170,8 +170,8 @@ describe('pages de tarifs — prix final', () => {
   const grid = {
     credit_value_xof: 100,
     packs: [
-      { pack_key: 'creator', label: 'Creator', price_xof: 5000, credits: 27 },
-      { pack_key: 'pro_creator', label: 'Pro Creator', price_xof: 15000, credits: 95, recommended: true },
+      { pack_key: 'creator', label: 'Creator', price_xof: 5000, credits: 50 },
+      { pack_key: 'pro_creator', label: 'Pro Creator', price_xof: 15000, credits: 150, recommended: true },
     ],
     custom_recharge: { min_xof: 5000, max_xof: 350000, step_xof: 1000 },
     examples: [], target_margin_percent: 60, updated_at: '2026-11-12T10:00:00Z',
@@ -187,7 +187,7 @@ describe('pages de tarifs — prix final', () => {
     expect(screen.getByTestId('pack-price-pro_creator').textContent).toBe(FCFA('16 000'));
     expect(screen.getByText(/Prix finals, frais de paiement inclus/)).toBeTruthy();
     expect(screen.getByText('Valeur de la recharge (FCFA)')).toBeTruthy();
-    expect(screen.getByText('95 crédits')).toBeTruthy();
+    expect(screen.getByText('50 crédits')).toBeTruthy();
   });
 
   it('Studio : paiement en ligne indisponible → prix de la grille, parcours historique', async () => {

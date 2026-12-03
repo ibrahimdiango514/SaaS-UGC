@@ -93,7 +93,7 @@ function dessinerEcran(ctx: CanvasRenderingContext2D, taille: number, progress: 
     // 3. La vidéo s'allume : halo chaud qui monte, puis barre de lecture.
     const lueur = ctx.createRadialGradient(l / 2, h * 0.42, l * 0.05, l / 2, h * 0.42, l * 0.85);
     lueur.addColorStop(0, `rgba(251,113,133,${0.55 * Math.min(1, local * 2)})`);
-    lueur.addColorStop(1, 'rgba(124,58,237,0)');
+    lueur.addColorStop(1, 'rgba(139,43,255,0)');
     ctx.fillStyle = lueur;
     ctx.fillRect(0, 0, l, h);
 
@@ -274,7 +274,7 @@ export default function HeroPhoneScene() {
       <pointLight position={[2.6, -0.6, 1.8]} intensity={16} color={PALETTE.rose} distance={9} />
       <pointLight position={[0, 2.6, 1.2]} intensity={8} color={PALETTE.orange} distance={7} />
 
-      <Nebuleuse teinte="rgba(124,58,237,0.55)" position={[-1.5, 0.7, -3]} echelle={5.4} vitesse={1} />
+      <Nebuleuse teinte="rgba(139,43,255,0.55)" position={[-1.5, 0.7, -3]} echelle={5.4} vitesse={1} />
       <Nebuleuse teinte="rgba(240,56,158,0.42)" position={[1.8, -0.9, -3.4]} echelle={4.6} vitesse={1.4} />
 
       <Float speed={1.6} rotationIntensity={0.18} floatIntensity={0.55}>
@@ -284,7 +284,7 @@ export default function HeroPhoneScene() {
       <Etiquette texte="Studio" couleur={PALETTE.magenta} rayon={1.65} vitesse={0.42} phase={0} />
       <Etiquette texte="Grow" couleur={PALETTE.rose} rayon={1.7} vitesse={0.36} phase={Math.PI} />
 
-      <Sparkles count={70} scale={[6, 4, 3]} size={1.6} speed={0.3} color="#E9D5FF" opacity={0.5} />
+      <Sparkles count={70} scale={[6, 4, 3]} size={1.6} speed={0.3} color="#e9d6ff" opacity={0.5} />
     </Canvas>
   );
 }

@@ -100,7 +100,7 @@ function ExpenseForm({ open, initial, onClose, onSubmit }: {
           </Select>
           <Input label="Référence" value={form.reference} onChange={(event) => set({ reference: event.target.value })} />
         </div>
-        {next && <p className="text-[11px] text-slate-400">Prochaine occurrence prévue le {next}. Aucune dépense n’est créée automatiquement.</p>}
+        {next && <p className="text-[11px] text-gris-400">Prochaine occurrence prévue le {next}. Aucune dépense n’est créée automatiquement.</p>}
         <Textarea label="Notes" value={form.notes} onChange={(event) => set({ notes: event.target.value })} />
       </div>
     </Modal>
@@ -256,9 +256,9 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
           ['Marge de trésorerie', money(summary.collected - summary.paidExpenses), 'Avant engagements'],
         ].map(([label, value, hint]) => (
           <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2.5">
-            <p className="text-[9.5px] uppercase tracking-wide text-slate-500">{label}</p>
+            <p className="text-[9.5px] uppercase tracking-wide text-gris-500">{label}</p>
             <p className="mt-1 font-display text-[16px] font-semibold text-white">{value}</p>
-            <p className="text-[9.5px] text-slate-500">{hint}</p>
+            <p className="text-[9.5px] text-gris-500">{hint}</p>
           </div>
         ))}
       </div>
@@ -272,7 +272,7 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <p className="text-[11px] font-semibold text-white">Prévision de trésorerie</p>
-            <p className="text-[10px] text-slate-500">
+            <p className="text-[10px] text-gris-500">
               Créances attendues et dépenses connues, pondérées par l’ancienneté du retard. Ce sont des hypothèses, pas des garanties.
             </p>
           </div>
@@ -292,7 +292,7 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
         </div>
 
         {prevision.projection.vide ? (
-          <p className="mt-3 rounded-lg border border-white/[0.06] px-3 py-2 text-[11px] text-slate-400">
+          <p className="mt-3 rounded-lg border border-white/[0.06] px-3 py-2 text-[11px] text-gris-400">
             Aucune créance ni dépense exploitable : la prévision ne peut rien affirmer. Enregistrez une créance ou une dépense pour la voir apparaître.
           </p>
         ) : (
@@ -302,13 +302,13 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
                 <li key={semaine.semaine} className="flex items-center justify-between gap-2 px-3 py-2">
                   <div className="min-w-0">
                     <p className="text-[12px] font-medium text-white">Semaine {semaine.semaine}</p>
-                    <p className="truncate text-[10px] text-slate-500">jusqu’au {semaine.fin}</p>
+                    <p className="truncate text-[10px] text-gris-500">jusqu’au {semaine.fin}</p>
                   </div>
                   <div className="shrink-0 text-right">
                     <p className={cn('text-[12px] font-semibold', semaine.cumul < 0 ? 'text-rose-300' : 'text-white')}>
                       {money(semaine.cumul)}
                     </p>
-                    <p className="text-[9.5px] text-slate-500">
+                    <p className="text-[9.5px] text-gris-500">
                       +{money(semaine.entrees)} / −{money(semaine.sorties)}
                     </p>
                   </div>
@@ -318,14 +318,14 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
 
             {prevision.creancesProjetees.length > 0 && (
               <details className="rounded-lg border border-white/[0.06] px-3 py-2" data-testid="cash-prevision-creances">
-                <summary className="cursor-pointer text-[10.5px] text-slate-400">
+                <summary className="cursor-pointer text-[10.5px] text-gris-400">
                   Créances prises en compte ({prevision.creancesProjetees.length})
                 </summary>
                 <ul className="mt-2 space-y-1.5">
                   {prevision.creancesProjetees.map((creance) => (
                     <li key={creance.id} className="flex items-baseline justify-between gap-2 text-[10.5px]">
-                      <span className="min-w-0 truncate text-slate-300">{creance.reference || 'Sans référence'}</span>
-                      <span className="shrink-0 text-slate-400">
+                      <span className="min-w-0 truncate text-gris-300">{creance.reference || 'Sans référence'}</span>
+                      <span className="shrink-0 text-gris-400">
                         {money(creance.solde)} · attendu {money(creance.attendu)} ({Math.round(creance.probabilite * 100)} %)
                       </span>
                     </li>
@@ -347,21 +347,21 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
                 </p>
                 <ul className="mt-2 space-y-1.5">
                   {prevision.actions.map((action) => (
-                    <li key={action.label} className="text-[10.5px] text-slate-300">
+                    <li key={action.label} className="text-[10.5px] text-gris-300">
                       <span className="font-medium text-white">{action.label}</span> · effet estimé {money(action.effet)}
-                      <span className="block text-[9.5px] text-slate-500">{action.fondement}</span>
+                      <span className="block text-[9.5px] text-gris-500">{action.fondement}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[9.5px] text-slate-500">
+                <p className="mt-2 text-[9.5px] text-gris-500">
                   Estimation automatique, à relire : elle ne garantit aucun résultat.
                 </p>
               </div>
             )}
 
             <details className="rounded-lg border border-white/[0.06] px-3 py-2">
-              <summary className="cursor-pointer text-[10.5px] text-slate-400">Comment l’encaissement est pondéré</summary>
-              <ul className="mt-2 space-y-1 text-[10px] text-slate-500">
+              <summary className="cursor-pointer text-[10.5px] text-gris-400">Comment l’encaissement est pondéré</summary>
+              <ul className="mt-2 space-y-1 text-[10px] text-gris-500">
                 {[0, 7, 15, 30, 60, 90].map((jours) => (
                   <li key={jours}>Retard de {jours} jour(s) : {Math.round(probabiliteEncaissement(jours) * 100)} % attendu</li>
                 ))}
@@ -376,7 +376,7 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] font-semibold text-white">Flux de trésorerie — 6 mois</p>
-              <p className="text-[10px] text-slate-500">Encaissements réels et dépenses payées uniquement.</p>
+              <p className="text-[10px] text-gris-500">Encaissements réels et dépenses payées uniquement.</p>
             </div>
             <Button size="sm" variant="ghost" onClick={() => setMonthlyOpen(true)}>Détail mensuel</Button>
           </div>
@@ -391,20 +391,20 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
                     <div className="w-full rounded-t bg-rose-400/60" style={{ height: `${Math.max(1, (point.expense / maxFlow) * 100)}%` }} />
                   </div>
                 </div>
-                <span className="text-[9px] text-slate-500">{point.month.slice(5)}</span>
+                <span className="text-[9px] text-gris-500">{point.month.slice(5)}</span>
               </div>
             ))}
           </div>
-          <div className="mt-2 flex gap-3 text-[10px] text-slate-400"><span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-emerald-400/70" /> Encaissé</span><span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-rose-400/60" /> Dépensé</span></div>
+          <div className="mt-2 flex gap-3 text-[10px] text-gris-400"><span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-emerald-400/70" /> Encaissé</span><span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-rose-400/60" /> Dépensé</span></div>
         </div>
 
         <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
           <p className="text-[11px] font-semibold text-white">Dépenses par catégorie</p>
-          {categories.length === 0 ? <p className="mt-3 text-[11px] text-slate-500">Aucune dépense enregistrée.</p> : (
+          {categories.length === 0 ? <p className="mt-3 text-[11px] text-gris-500">Aucune dépense enregistrée.</p> : (
             <div className="mt-3 space-y-2">
               {categories.slice(0, 6).map((category) => (
                 <div key={category.category}>
-                  <div className="flex items-center justify-between text-[10.5px]"><span className="text-slate-300">{category.category}</span><span className="text-slate-400">{money(category.amount)}</span></div>
+                  <div className="flex items-center justify-between text-[10.5px]"><span className="text-gris-300">{category.category}</span><span className="text-gris-400">{money(category.amount)}</span></div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/[0.06]"><div className="h-full rounded-full bg-amber-300/70" style={{ width: `${category.amount / Math.max(1, summary.paidExpenses) * 100}%` }} /></div>
                 </div>
               ))}
@@ -426,7 +426,7 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">
           {['tous', 'encaissement', 'depense'].map((entry) => (
-            <button key={entry} type="button" onClick={() => setFilter(entry)} className={cn('rounded-lg px-3 py-1.5 text-[11px] font-medium', filter === entry ? 'bg-violet-400/15 text-white' : 'text-slate-400 hover:text-white')}>
+            <button key={entry} type="button" onClick={() => setFilter(entry)} className={cn('rounded-lg px-3 py-1.5 text-[11px] font-medium', filter === entry ? 'bg-violet-400/15 text-white' : 'text-gris-400 hover:text-white')}>
               {entry === 'tous' ? 'Tout' : entry === 'encaissement' ? 'Encaissements' : 'Dépenses'}
             </button>
           ))}
@@ -453,14 +453,14 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
         <div className="overflow-hidden rounded-xl border border-white/[0.07]">
           {filteredMovements.map((movement) => (
             <div key={movement.id} className="grid gap-1 border-b border-white/[0.04] px-3 py-2.5 text-[11.5px] last:border-0 hover:bg-white/[0.02] md:grid-cols-[90px_1.6fr_1fr_0.8fr_1fr] md:items-center">
-              <span className="text-slate-500">{movement.date}</span>
+              <span className="text-gris-500">{movement.date}</span>
               <span className="inline-flex min-w-0 items-center gap-1.5 text-white">{movement.kind === 'encaissement' ? <ArrowDownLeft size={13} className="text-emerald-300" /> : <ArrowUpRight size={13} className="text-rose-300" />}<span className="truncate">{movement.label}</span></span>
-              <span className="text-slate-400">{movement.category}</span>
-              <span className="text-slate-500">{PAYMENT_METHODS.find((entry) => entry.value === movement.method)?.label}</span>
+              <span className="text-gris-400">{movement.category}</span>
+              <span className="text-gris-500">{PAYMENT_METHODS.find((entry) => entry.value === movement.method)?.label}</span>
               <span className={cn('font-medium', movement.kind === 'encaissement' ? 'text-emerald-200' : 'text-rose-200')}>{movement.kind === 'encaissement' ? '+' : '−'}{money(movement.amount)}</span>
             </div>
           ))}
-          {filteredMovements.length === 0 && <p className="px-3 py-6 text-center text-[11px] text-slate-500">Aucun mouvement pour ce filtre.</p>}
+          {filteredMovements.length === 0 && <p className="px-3 py-6 text-center text-[11px] text-gris-500">Aucun mouvement pour ce filtre.</p>}
         </div>
       )}
 
@@ -470,8 +470,8 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
           <div className="space-y-1">
             {expenses.slice().sort((a, b) => b.incurredAt.localeCompare(a.incurredAt)).slice(0, 8).map((expense) => (
               <button key={expense.id} type="button" onClick={() => setEditor(expense)} className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] hover:bg-white/[0.03]">
-                <span className="text-slate-300">{expense.label} · {expense.category}</span>
-                <span className="flex items-center gap-2"><Badge tone={expense.status === 'payee' ? 'success' : expense.status === 'engagee' ? 'warning' : 'neutral'}>{EXPENSE_STATUSES.find((entry) => entry.value === expense.status)?.label}</Badge><span className="text-slate-200">{money(expense.amount)}</span></span>
+                <span className="text-gris-300">{expense.label} · {expense.category}</span>
+                <span className="flex items-center gap-2"><Badge tone={expense.status === 'payee' ? 'success' : expense.status === 'engagee' ? 'warning' : 'neutral'}>{EXPENSE_STATUSES.find((entry) => entry.value === expense.status)?.label}</Badge><span className="text-gris-200">{money(expense.amount)}</span></span>
               </button>
             ))}
           </div>
@@ -504,7 +504,7 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
         )}
         {importDepenses && (
           <>
-            <p className="mb-2 text-[11px] text-slate-400">
+            <p className="mb-2 text-[11px] text-gris-400">
               {(importDepenses.filter((ligne) => ligne.depense !== null)).length} ligne(s) valide(s),
               {' '}{(importDepenses.filter((ligne) => ligne.depense === null)).length} refusée(s).
               Les lignes refusées ne sont PAS importées et restent visibles ci-dessous avec leur raison.
@@ -512,14 +512,14 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
             <ul className="max-h-72 space-y-1 overflow-auto">
               {importDepenses.map((ligne) => (
                 <li key={ligne.ligne} className={cn('rounded-lg border px-2 py-1.5 text-[11px]',
-                  ligne.depense ? 'border-white/[0.06] bg-white/[0.02] text-slate-300' : 'border-rose-500/25 bg-rose-500/[0.04] text-rose-100/90')}>
+                  ligne.depense ? 'border-white/[0.06] bg-white/[0.02] text-gris-300' : 'border-rose-500/25 bg-rose-500/[0.04] text-rose-100/90')}>
                   <span className="font-semibold">Ligne {ligne.ligne}</span>
                   {' · '}{ligne.brut.libelle || '(sans libellé)'}{' · '}{ligne.brut.montant || '—'}{' · '}{ligne.brut.date || '—'}
                   {ligne.erreurs.length > 0 && <span className="block text-[10.5px] text-rose-200/80">Refusée : {ligne.erreurs.join(' ')}</span>}
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-[10px] text-slate-500">
+            <p className="mt-2 text-[10px] text-gris-500">
               Colonnes reconnues : date, libelle, categorie, fournisseur, montant, payee_le, moyen, statut, reference, notes.
             </p>
           </>
@@ -547,11 +547,11 @@ export default function CashWorkspace({ workspaceId, onOpenFinance }: { workspac
         </ul>}
         {grandEcran && <div className="table-defile">
             <table className="w-full text-left text-[11.5px]">
-              <thead className="bg-white/[0.03] text-[9.5px] uppercase text-slate-500"><tr><th className="px-2 py-2">Mois</th><th>Encaissements</th><th>Dépenses</th><th>Net</th></tr></thead>
+              <thead className="bg-white/[0.03] text-[9.5px] uppercase text-gris-500"><tr><th className="px-2 py-2">Mois</th><th>Encaissements</th><th>Dépenses</th><th>Net</th></tr></thead>
               <tbody>{flow.map((point) => <tr key={point.month} className="border-t border-white/[0.05]"><td className="px-2 py-2">{point.month}</td><td className="text-emerald-200">{money(point.income)}</td><td className="text-rose-200">{money(point.expense)}</td><td className={point.net >= 0 ? 'text-emerald-200' : 'text-rose-200'}>{money(point.net)}</td></tr>)}</tbody>
             </table>
           </div>}
-        <p className="mt-3 text-[10px] text-slate-500"><Banknote size={11} className="mr-1 inline" />Le solde de trésorerie ne représente pas le chiffre d’affaires facturé. <Receipt size={11} className="mx-1 inline" />Les factures impayées restent dans Finance.</p>
+        <p className="mt-3 text-[10px] text-gris-500"><Banknote size={11} className="mr-1 inline" />Le solde de trésorerie ne représente pas le chiffre d’affaires facturé. <Receipt size={11} className="mx-1 inline" />Les factures impayées restent dans Finance.</p>
       </Modal>
     </div>
   );

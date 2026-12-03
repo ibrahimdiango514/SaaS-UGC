@@ -60,26 +60,26 @@ export function AgentSpaceLayout({
           className={cn(
             'flex min-h-11 flex-col justify-center rounded-xl px-2.5 py-1.5 text-[12.5px] transition',
             item.key === active
-              ? 'bg-gradient-to-r from-cyan-400/20 to-transparent font-semibold text-white shadow-[inset_0_0_0_1px_rgba(34,211,238,0.2)]'
-              : 'text-slate-400 hover:bg-white/[0.04] hover:text-white',
+              ? 'bg-gradient-to-r from-brand-400/20 to-transparent font-semibold text-white shadow-[inset_0_0_0_1px_rgba(139,43,255,0.2)]'
+              : 'text-gris-400 hover:bg-white/[0.04] hover:text-white',
           )}
         >
           <span className="truncate">{item.label}</span>
-          <span className="truncate text-[10px] font-normal text-slate-500">{item.description}</span>
+          <span className="truncate text-[10px] font-normal text-gris-500">{item.description}</span>
         </Link>
       ))}
       <div className="mt-3 space-y-0.5 border-t border-white/[0.07] pt-3">
         <Link
           to="/app/business"
           onClick={onNavigate}
-          className="flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[12px] text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
+          className="flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[12px] text-gris-400 transition hover:bg-white/[0.04] hover:text-white"
         >
           SORAHNEX Grow
         </Link>
         <Link
           to="/app/business/abonnement"
           onClick={onNavigate}
-          className="flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[12px] text-slate-400 transition hover:bg-white/[0.04] hover:text-white"
+          className="flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[12px] text-gris-400 transition hover:bg-white/[0.04] hover:text-white"
         >
           Formule SORAHNEX Grow
         </Link>
@@ -90,12 +90,12 @@ export function AgentSpaceLayout({
   return (
     <div className="animate-fadeUp min-w-0" data-testid="agent-space" data-section={active}>
       {/* Barre mobile : identité de l'espace + accès au panneau. */}
-      <div className="sticky top-16 z-20 -mx-1 mb-3 flex items-center gap-2 rounded-2xl border border-white/[0.07] bg-[#070c13]/95 px-3 py-2.5 backdrop-blur-xl md:hidden">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-400/15 text-cyan-200 ring-1 ring-cyan-300/25">
+      <div className="sticky top-16 z-20 -mx-1 mb-3 flex items-center gap-2 rounded-2xl border border-white/[0.07] bg-[#070310]/95 px-3 py-2.5 backdrop-blur-xl md:hidden">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-400/15 text-brand-200 ring-1 ring-brand-300/25">
           <Sparkles size={15} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-cyan-200/80">SORAHNEX Agent IA</p>
+          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-brand-200/80">SORAHNEX Agent IA</p>
           <p className="truncate text-[13px] font-semibold text-white">
             {AGENT_SPACE_NAV.find((item) => item.key === active)?.label ?? 'Conversation'}
           </p>
@@ -105,7 +105,7 @@ export function AgentSpaceLayout({
           onClick={() => setMenuOpen(true)}
           aria-label="Ouvrir le menu de l’espace Agent"
           aria-expanded={menuOpen}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-medium text-slate-200"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[11px] font-medium text-gris-200"
         >
           <Menu size={14} /> Menu
         </button>
@@ -125,18 +125,18 @@ export function AgentSpaceLayout({
               className="absolute inset-0 bg-black/70 backdrop-blur-sm"
               onClick={() => setMenuOpen(false)}
             />
-            <div className="relative flex h-full w-[min(86vw,320px)] max-w-full flex-col overflow-y-auto overscroll-contain bg-[#070c13] px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-[calc(env(safe-area-inset-top)+1rem)] shadow-2xl">
+            <div className="relative flex h-full w-[min(86vw,320px)] max-w-full flex-col overflow-y-auto overscroll-contain bg-[#070310] px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-[calc(env(safe-area-inset-top)+1rem)] shadow-2xl">
               <div className="mb-4 flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-cyan-200/80">SORAHNEX</p>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-brand-200/80">SORAHNEX</p>
                   <p className="text-sm font-semibold text-white">Agent IA</p>
-                  <p className="mt-0.5 truncate text-[10px] text-slate-500">{workspaceName ?? 'Aucune entreprise active'}</p>
+                  <p className="mt-0.5 truncate text-[10px] text-gris-500">{workspaceName ?? 'Aucune entreprise active'}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Fermer"
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-white/10 p-2 text-slate-300"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-white/10 p-2 text-gris-300"
                 >
                   <X size={16} />
                 </button>
@@ -150,11 +150,11 @@ export function AgentSpaceLayout({
 
       <div className="grid gap-4 md:grid-cols-[212px_minmax(0,1fr)] lg:grid-cols-[230px_minmax(0,1fr)]">
         <aside className="hidden min-w-0 md:block">
-          <div className="sticky top-[4.5rem] max-h-[calc(100vh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/[0.07] bg-[#070c13]/85 p-3 backdrop-blur-xl no-scrollbar">
+          <div className="sticky top-[4.5rem] max-h-[calc(100vh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-white/[0.07] bg-[#070310]/85 p-3 backdrop-blur-xl no-scrollbar">
             <div className="mb-4 px-1">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-cyan-200/80">SORAHNEX</p>
+              <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-brand-200/80">SORAHNEX</p>
               <p className="mt-0.5 font-display text-[15px] font-semibold text-white">Agent IA</p>
-              <p className="mt-0.5 truncate text-[10px] text-slate-500">{workspaceName ?? 'Aucune entreprise active'}</p>
+              <p className="mt-0.5 truncate text-[10px] text-gris-500">{workspaceName ?? 'Aucune entreprise active'}</p>
             </div>
             <div className="mb-4"><SpaceSwitcher scope="agent" compact /></div>
             {navigation()}
@@ -162,18 +162,18 @@ export function AgentSpaceLayout({
         </aside>
 
         <main className="min-w-0 overflow-x-hidden">
-          <header className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#080a12] px-4 py-4 sm:px-5">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-44 w-44 rounded-full bg-cyan-400/15 blur-[70px]" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/40 to-transparent" />
+          <header className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#080411] px-4 py-4 sm:px-5">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-44 w-44 rounded-full bg-brand-400/15 blur-[70px]" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-300/40 to-transparent" />
             <div className="relative flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-cyan-200/85">
+                <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-brand-200/85">
                   SORAHNEX Agent IA · {AGENT_SPACE_NAV.find((item) => item.key === active)?.label}
                 </p>
                 <h1 className="mt-1 font-display text-[1.35rem] font-semibold leading-tight text-white sm:text-[1.6rem]">
                   {AGENT_SPACE_NAV.find((item) => item.key === active)?.label}
                 </h1>
-                <p className="mt-1 max-w-2xl text-[11.5px] leading-relaxed text-slate-400">
+                <p className="mt-1 max-w-2xl text-[11.5px] leading-relaxed text-gris-400">
                   {AGENT_SPACE_NAV.find((item) => item.key === active)?.description}
                 </p>
               </div>
@@ -209,7 +209,7 @@ export function AgentSpaceTabs({ active }: { active: AgentSpaceSection }) {
           aria-current={item.key === active ? 'page' : undefined}
           className={cn(
             'flex min-h-11 flex-1 items-center justify-center rounded-lg px-1 text-center text-[11px] font-medium transition',
-            item.key === active ? 'bg-cyan-400/[0.14] text-cyan-100' : 'text-slate-400',
+            item.key === active ? 'bg-brand-400/[0.14] text-brand-100' : 'text-gris-400',
           )}
         >
           {item.shortLabel}

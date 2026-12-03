@@ -171,7 +171,7 @@ function drawSubtitle(
     ctx.roundRect(w * 0.08, boxY, w * 0.84, boxH, cfg.style === 'pill' ? 999 : 14);
     ctx.fill();
     if (cfg.style === 'pill') {
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+      ctx.strokeStyle = 'rgba(139,43,255, 0.45)';
       ctx.lineWidth = Math.max(2, Math.round(w * 0.003));
       ctx.stroke();
     }

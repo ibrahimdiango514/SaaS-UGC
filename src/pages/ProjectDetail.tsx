@@ -108,7 +108,7 @@ export default function ProjectDetail() {
 
   return (
     <>
-      <div className="mb-4"><Link to="/app/projets" className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white"><ArrowLeft size={14} /> Tous les projets</Link></div>
+      <div className="mb-4"><Link to="/app/projets" className="inline-flex items-center gap-1.5 text-xs text-gris-400 hover:text-white"><ArrowLeft size={14} /> Tous les projets</Link></div>
       <PageHeader eyebrow="Projet" title={project.title} description={`Créé le ${formatDate(project.created_at)} · ${project.platform ?? 'Multi-plateforme'} · ${project.aspect_ratio}`}
         actions={<>
           <Badge status={project.status}>{statusLabel(project.status)}</Badge>
@@ -143,7 +143,7 @@ export default function ProjectDetail() {
                   ['Brief', project.brief], ['Objectif', project.campaign_objective], ['Audience', project.target_audience],
                   ['Marché', project.target_market], ['Plateforme', project.platform], ['Langue', project.language?.toUpperCase()],
                 ].map(([label, value]) => (
-                  <div key={label}><dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</dt><dd className="mt-1 text-sm text-slate-200">{value || '—'}</dd></div>
+                  <div key={label}><dt className="text-xs font-semibold uppercase tracking-wide text-gris-500">{label}</dt><dd className="mt-1 text-sm text-gris-200">{value || '—'}</dd></div>
                 ))}
               </dl>
             )}
@@ -154,7 +154,7 @@ export default function ProjectDetail() {
               {[
                 ['Scripts', scripts.length], ['Scènes', scenes.length], ['Générations', jobs.length],
                 ['Vidéos réussies', jobs.filter((j) => j.status === 'succeeded').length],
-              ].map(([label, value]) => <div key={String(label)} className="flex justify-between border-b border-white/[0.06] pb-3"><span className="text-slate-400">{label}</span><span className="font-semibold text-white">{value}</span></div>)}
+              ].map(([label, value]) => <div key={String(label)} className="flex justify-between border-b border-white/[0.06] pb-3"><span className="text-gris-400">{label}</span><span className="font-semibold text-white">{value}</span></div>)}
               <Link to={`/app/scripts?projet=${project.id}`} className="btn btn-outline btn-sm w-full"><FileText size={14} /> Générer un script</Link>
             </div>
           </Card>
@@ -167,9 +167,9 @@ export default function ProjectDetail() {
           {scripts.length === 0 ? <EmptyState icon={<FileText size={22} />} title="Aucun script" description="Générez un script IA pour ce projet." /> : (
             <div className="divide-y divide-white/[0.06]">{scripts.map((s) => (
               <div key={s.id} className="px-5 py-4">
-                <div className="flex flex-wrap items-center gap-2"><Badge status={s.status}>{statusLabel(s.status)}</Badge><span className="text-xs text-slate-500">v{s.version} · {formatDate(s.created_at, true)}</span></div>
+                <div className="flex flex-wrap items-center gap-2"><Badge status={s.status}>{statusLabel(s.status)}</Badge><span className="text-xs text-gris-500">v{s.version} · {formatDate(s.created_at, true)}</span></div>
                 {s.hook && <p className="mt-3 text-sm font-semibold text-brand-200">{s.hook}</p>}
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-300">{truncate(s.script_text, 700)}</p>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gris-300">{truncate(s.script_text, 700)}</p>
                 {s.call_to_action && <p className="mt-2 text-xs text-emerald-300">CTA : {s.call_to_action}</p>}
               </div>
             ))}</div>
@@ -183,9 +183,9 @@ export default function ProjectDetail() {
           {scenes.length === 0 ? <EmptyState icon={<Layers size={22} />} title="Aucune scène" description="Générez un script avec scènes depuis l’onglet Scripts." /> : (
             <div className="grid gap-3 p-5 sm:grid-cols-2">{scenes.map((s) => (
               <div key={s.id} className="rounded-xl border border-line bg-white/[0.025] p-4">
-                <div className="flex items-center justify-between"><Badge tone="info">{s.scene_type}</Badge><span className="text-xs text-slate-500">#{s.scene_order} · {s.duration_seconds}s</span></div>
+                <div className="flex items-center justify-between"><Badge tone="info">{s.scene_type}</Badge><span className="text-xs text-gris-500">#{s.scene_order} · {s.duration_seconds}s</span></div>
                 <p className="mt-3 text-sm text-white">{s.spoken_text || s.subtitle_text || '—'}</p>
-                {s.visual_prompt && <p className="mt-2 text-xs leading-relaxed text-slate-500">{truncate(s.visual_prompt, 180)}</p>}
+                {s.visual_prompt && <p className="mt-2 text-xs leading-relaxed text-gris-500">{truncate(s.visual_prompt, 180)}</p>}
               </div>
             ))}</div>
           )}

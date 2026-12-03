@@ -35,7 +35,7 @@ export default function PartageDocument() {
       <div className="mx-auto max-w-xl p-6">
         <Card>
           <h1 className="text-lg font-semibold text-white">Lien incomplet</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-gris-400">
             Ce lien ne contient aucun document lisible. Il a peut-être été tronqué par
             la messagerie qui l’a transmis : demandez à votre interlocuteur de le renvoyer
             en entier, ou de vous envoyer le document en PDF.
@@ -55,7 +55,7 @@ export default function PartageDocument() {
             <h1 className="text-lg font-semibold text-white">
               {document.kind === 'facture' ? 'Facture' : document.kind === 'devis' ? 'Devis' : 'Commande'} {document.number}
             </h1>
-            <p className="text-[11px] text-slate-400">{document.entreprise}</p>
+            <p className="text-[11px] text-gris-400">{document.entreprise}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge tone="neutral">Document partagé</Badge>
@@ -91,7 +91,7 @@ export default function PartageDocument() {
           dangerouslySetInnerHTML={{ __html: html }}
         />
 
-        <p className="mt-2 text-[10px] text-slate-500">
+        <p className="mt-2 text-[10px] text-gris-500">
           Ce document est contenu dans le lien lui-même : il n’est pas stocké sur un serveur
           de partage et n’ouvre l’accès à aucune autre donnée.
         </p>

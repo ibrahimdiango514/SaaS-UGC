@@ -44,7 +44,7 @@ export function BarreActions({
       data-testid="barre-actions"
       className={cn(
         // Collant : l'action reste accessible quand on fait défiler une liste.
-        'sticky top-0 z-20 -mx-4 mb-4 border-b border-white/[0.06] bg-[#05080e]/92 px-4 py-2.5',
+        'sticky top-0 z-20 -mx-4 mb-4 border-b border-white/[0.06] bg-[#050208]/92 px-4 py-2.5',
         'backdrop-blur-xl sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none',
       )}
     >
@@ -56,7 +56,7 @@ export function BarreActions({
             {!grandEcran && (
             <details className="relative" data-testid="barre-actions-repli">
               <summary
-                className="cible-tactile cursor-pointer list-none rounded-xl border border-white/[0.09] bg-white/[0.03] px-3 text-[12px] font-semibold text-slate-300 [&::-webkit-details-marker]:hidden"
+                className="cible-tactile cursor-pointer list-none rounded-xl border border-white/[0.09] bg-white/[0.03] px-3 text-[12px] font-semibold text-gris-300 [&::-webkit-details-marker]:hidden"
                 aria-label={libelleSecondaires}
               >
                 •••

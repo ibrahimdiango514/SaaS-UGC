@@ -32,15 +32,15 @@ export default function Legal({ kind }: { kind: 'confidentialite' | 'conditions'
       <header className="border-b border-line">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2"><Clapperboard size={18} className="text-brand-400" /><span className="font-bold tracking-[0.12em] text-white">SORAHNEX</span></Link>
-          <Link to="/" className="text-xs text-slate-400 hover:text-white">Retour à l’accueil</Link>
+          <Link to="/" className="text-xs text-gris-400 hover:text-white">Retour à l’accueil</Link>
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-12">
         <h1 className="text-3xl font-bold text-white">{doc.title}</h1>
-        <p className="mt-2 text-sm text-slate-500">Dernière mise à jour : {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</p>
+        <p className="mt-2 text-sm text-gris-500">Dernière mise à jour : {new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date())}</p>
         <Card className="mt-8 space-y-7 p-7">
           {doc.sections.map((s) => (
-            <section key={s.h}><h2 className="text-base font-semibold text-white">{s.h}</h2><p className="mt-2 text-sm leading-relaxed text-slate-400">{s.p}</p></section>
+            <section key={s.h}><h2 className="text-base font-semibold text-white">{s.h}</h2><p className="mt-2 text-sm leading-relaxed text-gris-400">{s.p}</p></section>
           ))}
         </Card>
       </main>

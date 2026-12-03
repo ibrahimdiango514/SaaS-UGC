@@ -419,7 +419,7 @@ export function IntegrationsCenter({
             <>
               <Link
                 to="/app/ai"
-                className="mb-3 inline-flex items-center gap-1.5 text-xs text-slate-400 transition hover:text-white"
+                className="mb-3 inline-flex items-center gap-1.5 text-xs text-gris-400 transition hover:text-white"
               >
                 <ArrowLeft size={13} />
                 Retour à l’assistant
@@ -432,7 +432,7 @@ export function IntegrationsCenter({
               SORAHNEX Integrations
             </span>
             {connections !== null && (
-              <span className="text-[0.7rem] text-slate-500">
+              <span className="text-[0.7rem] text-gris-500">
                 {compte.connected} connectée{compte.connected > 1 ? 's' : ''} · {INTEGRATIONS.length} fournisseurs au catalogue
               </span>
             )}
@@ -441,7 +441,7 @@ export function IntegrationsCenter({
           <h1 className="font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
             Connectez vos outils à SORAHNEX
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gris-400">
             Chaque fiche indique ce que la connexion permettra réellement, les
             permissions demandées et l’état actuel. Aucun accès n’est simulé :
             un fournisseur sans connecteur affiche son prérequis.
@@ -541,7 +541,7 @@ export function IntegrationsCenter({
         {/* Comptes réellement connectés */}
         {accounts.length > 0 && (
           <section className="mb-7">
-            <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-gris-500">
               Vos connexions actives
             </h2>
             <div className="grid gap-2.5 sm:grid-cols-2">
@@ -554,7 +554,7 @@ export function IntegrationsCenter({
                     <p className="truncate text-sm font-medium text-white">
                       {compteActif.displayName || compteActif.email || compteActif.provider}
                     </p>
-                    <p className="truncate text-[0.7rem] text-slate-500">
+                    <p className="truncate text-[0.7rem] text-gris-500">
                       {compteActif.email || compteActif.provider}
                       {compteActif.capabilities.length > 0 && ` · ${compteActif.capabilities.length} permission(s)`}
                     </p>
@@ -595,17 +595,17 @@ export function IntegrationsCenter({
         {/* Recherche + filtres */}
         <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris-500" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Rechercher un outil, une capacité… (ex. stocks, publier, commandes)"
               aria-label="Rechercher une intégration"
-              className="w-full rounded-xl border border-line bg-white/[0.04] py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-slate-500 outline-none transition focus:border-brand-400/50 focus:bg-white/[0.06]"
+              className="w-full rounded-xl border border-line bg-white/[0.04] py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-gris-500 outline-none transition focus:border-brand-400/50 focus:bg-white/[0.06]"
             />
           </div>
-          <span className="text-[0.7rem] text-slate-500">
+          <span className="text-[0.7rem] text-gris-500">
             {resultats.length} résultat{resultats.length > 1 ? 's' : ''}
           </span>
         </div>
@@ -627,10 +627,10 @@ export function IntegrationsCenter({
 
         {/* Grille */}
         {connections === null && indetermine.kind === 'loading' ? (
-          <p role="status" className="mb-4 text-xs text-slate-400">Chargement des intégrations…</p>
+          <p role="status" className="mb-4 text-xs text-gris-400">Chargement des intégrations…</p>
         ) : resultats.length === 0 ? (
           <div className="rounded-2xl border border-line bg-white/[0.02] px-6 py-10 text-center">
-            <p className="text-sm text-slate-400">Aucune intégration ne correspond à cette recherche.</p>
+            <p className="text-sm text-gris-400">Aucune intégration ne correspond à cette recherche.</p>
             <Button variant="ghost" size="sm" className="mt-3" onClick={() => { setQuery(''); setCategorie('all'); }}>
               Réinitialiser les filtres
             </Button>
@@ -652,17 +652,17 @@ export function IntegrationsCenter({
         {/* Journal */}
         {audit.length > 0 && (
           <section className="mt-9">
-            <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+            <h2 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-gris-500">
               Journal des actions
             </h2>
             <Card className="divide-y divide-line/60">
               {audit.slice(0, 12).map((ligne) => (
                 <div key={ligne.id} className="flex items-center gap-3 px-4 py-2.5 text-xs">
-                  <Clock size={12} className="shrink-0 text-slate-600" />
-                  <span className="shrink-0 text-slate-500">{formaterDate(ligne.createdAt)}</span>
-                  <span className="font-medium text-slate-300">{ligne.action}</span>
-                  {ligne.provider && <span className="text-slate-500">· {ligne.provider}</span>}
-                  {ligne.detail && <span className="truncate text-slate-600">· {ligne.detail}</span>}
+                  <Clock size={12} className="shrink-0 text-gris-600" />
+                  <span className="shrink-0 text-gris-500">{formaterDate(ligne.createdAt)}</span>
+                  <span className="font-medium text-gris-300">{ligne.action}</span>
+                  {ligne.provider && <span className="text-gris-500">· {ligne.provider}</span>}
+                  {ligne.detail && <span className="truncate text-gris-600">· {ligne.detail}</span>}
                   <span className="ml-auto shrink-0">
                     <Badge tone={ligne.outcome === 'ok' ? 'success' : 'danger'}>{ligne.outcome}</Badge>
                   </span>
@@ -708,8 +708,8 @@ export function IntegrationsCenter({
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
           <Card className="w-full max-w-md p-5">
             <h3 className="font-display text-base font-semibold text-white">Révoquer cette connexion ?</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              SORAHNEX cessera d’utiliser <strong className="text-slate-200">{confirmation.displayName || confirmation.email || confirmation.provider}</strong>.
+            <p className="mt-2 text-sm leading-relaxed text-gris-400">
+              SORAHNEX cessera d’utiliser <strong className="text-gris-200">{confirmation.displayName || confirmation.email || confirmation.provider}</strong>.
               Une tentative de révocation sera faite chez le fournisseur. Vos données déjà importées ne sont pas supprimées.
             </p>
             <div className="mt-4 flex justify-end gap-2">
@@ -759,7 +759,7 @@ function Filtre({
         'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition',
         actif
           ? 'border-brand-400/50 bg-brand-500/15 text-brand-100'
-          : 'border-line bg-white/[0.03] text-slate-400 hover:border-white/20 hover:text-slate-200',
+          : 'border-line bg-white/[0.03] text-gris-400 hover:border-white/20 hover:text-gris-200',
       )}
     >
       {icon}
@@ -795,21 +795,21 @@ function Carte({
         <Logo entry={entry} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-white">{entry.name}</p>
-          <p className="text-[0.68rem] text-slate-500">{CATEGORY_LABELS[entry.category]}</p>
+          <p className="text-[0.68rem] text-gris-500">{CATEGORY_LABELS[entry.category]}</p>
         </div>
         <Badge tone={statut === null ? indetermine.tone : STATUS_TONE[statut]}>
           {statut === null ? indetermine.label : STATUS_LABELS[statut]}
         </Badge>
       </div>
-      <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-400">{entry.description}</p>
+      <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-gris-400">{entry.description}</p>
       <div className="mt-2.5 flex flex-wrap gap-1">
         {entry.capabilities.slice(0, 3).map((c) => (
-          <span key={c} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[0.62rem] text-slate-400">
+          <span key={c} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[0.62rem] text-gris-400">
             {CAPABILITY_LABELS[c]}
           </span>
         ))}
         {entry.capabilities.length > 3 && (
-          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[0.62rem] text-slate-500">
+          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[0.62rem] text-gris-500">
             +{entry.capabilities.length - 3}
           </span>
         )}
@@ -822,7 +822,7 @@ function Logo({ entry }: { entry: IntegrationEntry }) {
   // Initiales colorées plutôt que des logos tiers : aucune dépendance, aucune
   // image à charger, et aucune ambiguïté sur une marque non autorisée.
   const teinte: Record<CatalogCategory, string> = {
-    social: 'from-sky-400/25 to-cyan-500/15 text-sky-200',
+    social: 'from-rose-400/25 to-brand-500/15 text-rose-200',
     commerce: 'from-emerald-400/25 to-teal-500/15 text-emerald-200',
     productivity: 'from-amber-400/25 to-orange-500/15 text-amber-200',
     business: 'from-violet-400/25 to-fuchsia-500/15 text-violet-200',
@@ -889,14 +889,14 @@ function FicheDetail({
           <Logo entry={entry} />
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-display text-lg font-semibold text-white">{entry.name}</h2>
-            <p className="text-[0.7rem] text-slate-500">{CATEGORY_LABELS[entry.category]}</p>
+            <p className="text-[0.7rem] text-gris-500">{CATEGORY_LABELS[entry.category]}</p>
           </div>
           <Badge tone={statut === null ? indetermine.tone : STATUS_TONE[statut]}>
             {statut === null ? indetermine.label : STATUS_LABELS[statut]}
           </Badge>
         </div>
 
-        <p className="text-sm leading-relaxed text-slate-300">{entry.description}</p>
+        <p className="text-sm leading-relaxed text-gris-300">{entry.description}</p>
 
         {statut === null && indetermine.kind === 'subscription' && (
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-violet-300/25 bg-violet-400/[0.08] px-3 py-2 text-xs text-violet-100">
@@ -923,12 +923,12 @@ function FicheDetail({
               <ShieldCheck size={13} /> Compte connecté
             </p>
             <p className="mt-1 text-sm text-white">{compte.displayName || compte.email || compte.provider}</p>
-            {compte.email && compte.displayName && <p className="text-[0.7rem] text-slate-400">{compte.email}</p>}
-            <p className="mt-1 text-[0.7rem] text-slate-400">
+            {compte.email && compte.displayName && <p className="text-[0.7rem] text-gris-400">{compte.email}</p>}
+            <p className="mt-1 text-[0.7rem] text-gris-400">
               Permissions réellement accordées : {compte.capabilities.length > 0 ? compte.capabilities.join(', ') : 'aucune enregistrée'}
             </p>
             {compte.lastVerifiedAt && (
-              <p className="text-[0.68rem] text-slate-500">Vérifié le {formaterDate(compte.lastVerifiedAt)}</p>
+              <p className="text-[0.68rem] text-gris-500">Vérifié le {formaterDate(compte.lastVerifiedAt)}</p>
             )}
             <Button variant="danger" size="sm" className="mt-2.5" onClick={() => onRevoke(compte)} icon={<Unplug size={13} />}>
               Révoquer l’accès
@@ -938,14 +938,14 @@ function FicheDetail({
 
         {/* Capacités */}
         <section className="mt-5">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-gris-500">
             Ce que la connexion permettra
           </h3>
           <ul className="space-y-1.5">
             {entry.capabilities.map((c) => {
               const manquante = manquantes.includes(c);
               return (
-                <li key={c} className="flex items-start gap-2 text-xs text-slate-300">
+                <li key={c} className="flex items-start gap-2 text-xs text-gris-300">
                   {manquante ? (
                     <AlertCircle size={13} className="mt-0.5 shrink-0 text-amber-400" />
                   ) : (
@@ -963,17 +963,17 @@ function FicheDetail({
 
         {/* Permissions / modes */}
         <section className="mt-5">
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-gris-500">
             Connexion et permissions
           </h3>
           <ul className="space-y-2">
             {entry.auth.map((mode, i) => (
               <li key={`${mode.mode}-${i}`} className="rounded-lg border border-line bg-white/[0.03] px-3 py-2">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-slate-200">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-gris-200">
                   <ModeIcon mode={mode.mode} />
                   {libelleMode(mode.mode)}
                 </p>
-                <p className="mt-0.5 text-[0.7rem] leading-relaxed text-slate-400">{mode.label}</p>
+                <p className="mt-0.5 text-[0.7rem] leading-relaxed text-gris-400">{mode.label}</p>
                 {mode.externalApproval && (
                   <p className="mt-1 flex items-start gap-1 text-[0.68rem] text-amber-300/90">
                     <ShieldAlert size={11} className="mt-0.5 shrink-0" />
@@ -1053,14 +1053,14 @@ function FicheDetail({
                  * d'activation, quand le serveur l'accepte, s'ajoute en dessous —
                  * c'est une trace réelle, pas une connexion simulée.
                  */
-                <div className="rounded-lg border border-line bg-white/[0.03] px-3.5 py-3 text-xs leading-relaxed text-slate-400">
+                <div className="rounded-lg border border-line bg-white/[0.03] px-3.5 py-3 text-xs leading-relaxed text-gris-400">
                   {expliquerIndisponibilite(statut, entry)}
                 </div>
               )}
 
               {demandePossible && (
                 <div className="rounded-lg border border-brand-400/25 bg-brand-500/[0.08] px-3.5 py-3">
-                  <p className="text-xs leading-relaxed text-slate-300">
+                  <p className="text-xs leading-relaxed text-gris-300">
                     Vous pouvez enregistrer une demande d’activation pour {entry.name}.
                     Elle sera traitée lorsque le connecteur officiel sera implémenté.
                     Aucun service externe n’est connecté par cette action.
@@ -1101,7 +1101,7 @@ function FicheDetail({
 
               {associationLocale && (
                 <div className="rounded-lg border border-line bg-white/[0.03] px-3.5 py-3">
-                  <p className="text-xs leading-relaxed text-slate-400">
+                  <p className="text-xs leading-relaxed text-gris-400">
                     Retirer l’association locale détache SORAHNEX de ce fournisseur pour
                     cette entreprise. Aucune révocation n’est effectuée chez le
                     fournisseur.
@@ -1178,7 +1178,7 @@ export function expliquerIndisponibilite(statut: IntegrationStatus, entry: Integ
 function ModeIcon({ mode }: { mode: string }) {
   if (mode === 'oauth2') return <ShieldCheck size={11} className="text-brand-300" />;
   if (mode === 'api-key') return <ShieldAlert size={11} className="text-amber-300" />;
-  return <Plug size={11} className="text-slate-400" />;
+  return <Plug size={11} className="text-gris-400" />;
 }
 
 function libelleMode(mode: string): string {

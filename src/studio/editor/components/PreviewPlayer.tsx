@@ -200,7 +200,7 @@ export function PreviewPlayer({
       ? 'top-1/2 -translate-y-1/2'
       : 'bottom-[7%]';
   const subStyleCls = subCfg.style === 'pill'
-    ? 'rounded-full border border-cyan-400/45 bg-[#082d3a]/85 px-4 py-1.5 shadow-lg'
+    ? 'rounded-full border border-brand-400/45 bg-[#082d3a]/85 px-4 py-1.5 shadow-lg'
     : subCfg.style === 'outline'
       ? 'bg-transparent px-2 py-1 drop-shadow-[0_2px_3px_rgba(0,0,0,0.95)]'
       : 'rounded-xl bg-black/75 px-3 py-2';
@@ -248,9 +248,9 @@ export function PreviewPlayer({
       ) : (
         <div className="grid h-full min-h-[240px] place-items-center px-6 text-center">
           <div>
-            <Film size={30} className="mx-auto text-slate-600" />
-            <p className="mt-2 text-sm text-slate-300">Aucun média réel pour ce plan</p>
-            <p className="mx-auto mt-1 max-w-xs text-[11px] leading-relaxed text-slate-500">
+            <Film size={30} className="mx-auto text-gris-600" />
+            <p className="mt-2 text-sm text-gris-300">Aucun média réel pour ce plan</p>
+            <p className="mx-auto mt-1 max-w-xs text-[11px] leading-relaxed text-gris-500">
               La prévisualisation n’affiche pas de vidéo fictive. Importez un clip ou attachez une création du projet.
             </p>
           </div>
@@ -296,8 +296,8 @@ export function PreviewPlayer({
         </div>
       )}
 
-      <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-lg bg-black/70 px-2 py-1 text-[10px] text-cyan-200 backdrop-blur">
-        {playing ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" /> : <Play size={10} />}
+      <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-lg bg-black/70 px-2 py-1 text-[10px] text-brand-200 backdrop-blur">
+        {playing ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-300" /> : <Play size={10} />}
         <span>Plan {index + 1}/{Math.max(1, project.scenes.length)} · {scene?.label ?? '—'}</span>
       </div>
 
@@ -312,7 +312,7 @@ export function PreviewPlayer({
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? 'Réactiver le son de prévisualisation' : 'Couper le son de prévisualisation'}
-            className="grid h-7 w-7 place-items-center rounded-lg bg-black/70 text-slate-200 backdrop-blur hover:text-white"
+            className="grid h-7 w-7 place-items-center rounded-lg bg-black/70 text-gris-200 backdrop-blur hover:text-white"
           >
             {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
           </button>

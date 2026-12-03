@@ -16,9 +16,9 @@ import {
 import { assessServerRenderNeed } from '../serverRenderSpec';
 
 const PHASE_META: Record<ExportPhase, { label: string; badgeCls: string }> = {
-  idle: { label: 'Prêt', badgeCls: 'border-white/10 bg-white/[0.04] text-slate-300' },
-  preparing: { label: 'Préparation', badgeCls: 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200' },
-  rendering: { label: 'Rendu en cours', badgeCls: 'border-cyan-400/40 bg-cyan-400/15 text-cyan-100' },
+  idle: { label: 'Prêt', badgeCls: 'border-white/10 bg-white/[0.04] text-gris-300' },
+  preparing: { label: 'Préparation', badgeCls: 'border-brand-400/30 bg-brand-400/10 text-brand-200' },
+  rendering: { label: 'Rendu en cours', badgeCls: 'border-brand-400/40 bg-brand-400/15 text-brand-100' },
   finalizing: { label: 'Finalisation', badgeCls: 'border-indigo-400/35 bg-indigo-400/15 text-indigo-200' },
   succeeded: { label: 'Réussi · vérifié', badgeCls: 'border-emerald-400/35 bg-emerald-400/15 text-emerald-200' },
   cancelled: { label: 'Annulé', badgeCls: 'border-amber-400/35 bg-amber-400/10 text-amber-200' },
@@ -92,16 +92,16 @@ export function ExportPanel({
 
   return (
     <section
-      className="rounded-2xl border border-cyan-400/20 bg-[#080d14] p-4"
+      className="rounded-2xl border border-brand-400/20 bg-[#080410] p-4"
       aria-label="Export et rendu vidéo professionnel"
     >
       {/* Header + state badge */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-            <Film size={13} className="text-cyan-300" /> Moteur d’export vidéo professionnel
+            <Film size={13} className="text-brand-300" /> Moteur d’export vidéo professionnel
           </p>
-          <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+          <p className="mt-1 text-[10px] leading-relaxed text-gris-400">
             Rendu réel navigateur (WebCodecs MP4/WebM + mixage audio haute précision ou MediaRecorder). Gratuit : 0 crédit UGC.
           </p>
         </div>
@@ -128,7 +128,7 @@ export function ExportPanel({
 
       {/* Format ratio selector */}
       <div className="mt-3">
-        <p className="mb-1.5 flex items-center gap-1 text-[10px] font-medium text-slate-400">
+        <p className="mb-1.5 flex items-center gap-1 text-[10px] font-medium text-gris-400">
           <SlidersHorizontal size={11} /> Format vidéo (ratio)
         </p>
         <div className="grid grid-cols-3 gap-1.5">
@@ -144,12 +144,12 @@ export function ExportPanel({
                 className={cn(
                   'rounded-xl border px-2.5 py-2 text-left transition disabled:opacity-50',
                   active
-                    ? 'border-cyan-400/50 bg-cyan-400/12 text-white'
-                    : 'border-white/[0.08] bg-black/25 text-slate-300 hover:border-white/20',
+                    ? 'border-brand-400/50 bg-brand-400/12 text-white'
+                    : 'border-white/[0.08] bg-black/25 text-gris-300 hover:border-white/20',
                 )}
               >
                 <p className="text-[11px] font-semibold">{ratio}</p>
-                <p className="truncate text-[9px] text-slate-400">{p.platforms}</p>
+                <p className="truncate text-[9px] text-gris-400">{p.platforms}</p>
               </button>
             );
           })}
@@ -158,7 +158,7 @@ export function ExportPanel({
 
       {/* Resolution selector (strictly gated per actual browser capability) */}
       <div className="mt-3">
-        <p className="mb-1.5 text-[10px] font-medium text-slate-400">
+        <p className="mb-1.5 text-[10px] font-medium text-gris-400">
           Résolution (capacités réelles vérifiées)
         </p>
         <div className="grid gap-1.5 sm:grid-cols-3">
@@ -176,8 +176,8 @@ export function ExportPanel({
                 className={cn(
                   'rounded-xl border px-2.5 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-45',
                   active && sup.supported
-                    ? 'border-cyan-400/50 bg-cyan-400/12 text-white'
-                    : 'border-white/[0.08] bg-black/25 text-slate-300 hover:border-white/20',
+                    ? 'border-brand-400/50 bg-brand-400/12 text-white'
+                    : 'border-white/[0.08] bg-black/25 text-gris-300 hover:border-white/20',
                 )}
               >
                 <div className="flex items-center justify-between gap-1">
@@ -189,7 +189,7 @@ export function ExportPanel({
                     {sup.supported ? (sup.engine === 'webcodecs' ? 'WebCodecs' : 'Temps réel') : 'Indisponible'}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[10px] text-slate-400">
+                <p className="mt-0.5 text-[10px] text-gris-400">
                   {sup.width} × {sup.height} px
                 </p>
                 {!sup.supported && sup.reason && (
@@ -203,7 +203,7 @@ export function ExportPanel({
 
       {/* Quality, Container & FPS controls */}
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
-        <label className="block text-[10px] text-slate-400">
+        <label className="block text-[10px] text-gris-400">
           Qualité / débit
           <select
             aria-label="Qualité d’export"
@@ -218,7 +218,7 @@ export function ExportPanel({
           </select>
         </label>
 
-        <label className="block text-[10px] text-slate-400">
+        <label className="block text-[10px] text-gris-400">
           Conteneur
           <select
             aria-label="Conteneur vidéo"
@@ -237,7 +237,7 @@ export function ExportPanel({
           </select>
         </label>
 
-        <label className="block text-[10px] text-slate-400">
+        <label className="block text-[10px] text-gris-400">
           Cadence (FPS)
           <select
             aria-label="Images par seconde"
@@ -255,19 +255,19 @@ export function ExportPanel({
       {/* Technical capability & pre-export estimate */}
       <div className="mt-3 grid gap-2 sm:grid-cols-4 text-[10px]">
         <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-2">
-          <span className="text-slate-500">Dimensions sortie</span>
+          <span className="text-gris-500">Dimensions sortie</span>
           <p className="font-semibold text-white">{estimate.width}×{estimate.height}</p>
         </div>
         <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-2">
-          <span className="text-slate-500">Durée montage</span>
+          <span className="text-gris-500">Durée montage</span>
           <p className="font-semibold text-white">{estimate.durationSeconds.toFixed(1)} s · {settings.fps} ips</p>
         </div>
         <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-2">
-          <span className="text-slate-500">Taille estimée</span>
-          <p className="font-semibold text-cyan-200">~{estimate.estimatedSizeMb.toFixed(1)} Mo</p>
+          <span className="text-gris-500">Taille estimée</span>
+          <p className="font-semibold text-brand-200">~{estimate.estimatedSizeMb.toFixed(1)} Mo</p>
         </div>
         <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-2">
-          <span className="text-slate-500">Temps estimé</span>
+          <span className="text-gris-500">Temps estimé</span>
           <p className="font-semibold text-white">
             {plan.allowed
               ? `${estimate.estimatedRenderMinSeconds}–${estimate.estimatedRenderMaxSeconds} s`
@@ -279,19 +279,19 @@ export function ExportPanel({
       {/* Technical capability diagnostics */}
       <div className="mt-2 grid gap-2 sm:grid-cols-3 text-[10px]">
         <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-1.5">
-          <span className="text-slate-500">WebCodecs MP4/WebM</span>
-          <p className={caps.mp4Profile.supported || caps.webmProfile.supported ? 'text-emerald-300' : 'text-slate-400'}>
+          <span className="text-gris-500">WebCodecs MP4/WebM</span>
+          <p className={caps.mp4Profile.supported || caps.webmProfile.supported ? 'text-emerald-300' : 'text-gris-400'}>
             {caps.mp4Profile.supported ? 'MP4 H.264 actif' : caps.webmProfile.supported ? 'WebM VP9 actif' : 'Absent / non supporté'}
           </p>
         </div>
         <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-1.5">
-          <span className="text-slate-500">MediaRecorder + Capture</span>
+          <span className="text-gris-500">MediaRecorder + Capture</span>
           <p className={caps.hasMediaRecorder && caps.hasCaptureStream ? 'text-emerald-300' : 'text-rose-300'}>
             {caps.hasMediaRecorder && caps.hasCaptureStream ? 'Disponible' : 'Indisponible'}
           </p>
         </div>
         <div className="rounded-lg border border-white/[0.07] bg-black/25 px-2.5 py-1.5">
-          <span className="text-slate-500">Mixage Audio (Ducking)</span>
+          <span className="text-gris-500">Mixage Audio (Ducking)</span>
           <p className={caps.hasOfflineAudioContext || caps.hasAudioContext ? 'text-emerald-300' : 'text-amber-300'}>
             {caps.hasOfflineAudioContext ? 'OfflineAudioContext' : caps.hasAudioContext ? 'Web Audio temps réel' : 'Vidéo seule'}
           </p>
@@ -327,14 +327,14 @@ export function ExportPanel({
 
       {/* Real Progress Bar */}
       {isBusy && (
-        <div className="mt-3 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.05] p-3">
-          <div className="flex items-center justify-between text-[10px] text-cyan-100">
+        <div className="mt-3 rounded-xl border border-brand-400/25 bg-brand-400/[0.05] p-3">
+          <div className="flex items-center justify-between text-[10px] text-brand-100">
             <span className="font-medium">{progressLabel || phaseUi.label}</span>
             <span className="font-mono">{Math.round(progress * 100)} %</span>
           </div>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/[0.08]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-emerald-300 transition-all"
+              className="h-full rounded-full bg-gradient-to-r from-brand-400 to-emerald-300 transition-all"
               style={{ width: `${Math.round(progress * 100)}%` }}
             />
           </div>
@@ -355,7 +355,7 @@ export function ExportPanel({
               {result.engine === 'webcodecs' ? 'WebCodecs' : 'MediaRecorder'} · {result.container.toUpperCase()}
             </span>
           </div>
-          <p className="mt-1 text-[10px] text-slate-300">
+          <p className="mt-1 text-[10px] text-gris-300">
             {(result.blob.size / 1024 / 1024).toFixed(2)} Mo · {result.mimeType} · audio mixé : {result.audioMixed ? 'oui' : 'non'}
           </p>
           {result.diagnostics.length > 0 && (
@@ -429,21 +429,21 @@ export function ExportPanel({
       </div>
 
       {/* Explicit Server Render Study & Limitations */}
-      <details className="mt-3 rounded-xl border border-white/[0.07] bg-black/20 p-3 text-[10px] text-slate-400">
-        <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-slate-300">
+      <details className="mt-3 rounded-xl border border-white/[0.07] bg-black/20 p-3 text-[10px] text-gris-400">
+        <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-gris-300">
           <Server size={11} /> Capacités techniques & architecture de rendu serveur (non activée)
         </summary>
         <ul className="mt-2 list-disc space-y-1 pl-4 leading-relaxed">
           {RENDER_LIMITATIONS.map((l) => <li key={l}>{l}</li>)}
         </ul>
         <div className="mt-2 rounded-lg border border-white/[0.07] bg-black/30 p-2.5 leading-relaxed">
-          <p className="font-semibold text-slate-300">
+          <p className="font-semibold text-gris-300">
             Rendu serveur FFmpeg : non déployé (export local gratuit = 0 crédit)
           </p>
           {serverAssess.reasons.length > 0 && (
             <p className="mt-1 text-amber-200">{serverAssess.reasons.join(' ')}</p>
           )}
-          <p className="mt-1 flex items-start gap-1.5 text-slate-400">
+          <p className="mt-1 flex items-start gap-1.5 text-gris-400">
             <Info size={10} className="mt-0.5 shrink-0" />
             Une file FFmpeg serveur nécessiterait un worker dédié + secrets serveur + validation explicite si facturée en crédits. Aucune fonction Edge n’est déployée automatiquement.
           </p>

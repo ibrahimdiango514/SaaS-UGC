@@ -100,16 +100,16 @@ export function RentabiliteWorkspace({ workspaceId, onOpenCatalog }: { workspace
             <li key={produit.productId} className="flex items-start justify-between gap-2 px-3 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12.5px] font-semibold text-white">{produit.nom}</p>
-                <p className="mt-0.5 text-[10.5px] text-slate-400">
+                <p className="mt-0.5 text-[10.5px] text-gris-400">
                   {produit.quantiteVendue} vendu(s) · revenu {money(produit.revenu, devise)}
                   {produit.cout !== null ? ` · coût ${money(produit.cout, devise)}` : ' · coût d’achat inconnu'}
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className={cn('text-[12.5px] font-semibold', produit.marge === null ? 'text-slate-500' : produit.marge < 0 ? 'text-rose-300' : 'text-white')}>
+                <p className={cn('text-[12.5px] font-semibold', produit.marge === null ? 'text-gris-500' : produit.marge < 0 ? 'text-rose-300' : 'text-white')}>
                   {money(produit.marge, devise)}
                 </p>
-                {produit.tauxMarge !== null && <p className="text-[10px] text-slate-500">{produit.tauxMarge} %</p>}
+                {produit.tauxMarge !== null && <p className="text-[10px] text-gris-500">{produit.tauxMarge} %</p>}
                 {produit.venteAPerte && <Badge tone="danger">à perte</Badge>}
               </div>
             </li>
@@ -133,8 +133,8 @@ export function RentabiliteWorkspace({ workspaceId, onOpenCatalog }: { workspace
                   <p className="min-w-0 flex-1 text-[12px] font-semibold text-white">{fuite.label}</p>
                   <Badge tone={TON_FUITE[fuite.type]}>{fuite.type === 'vente_a_perte' ? 'perte' : fuite.type === 'produit_sans_cout' ? 'coût manquant' : 'à vérifier'}</Badge>
                 </div>
-                <p className="mt-0.5 text-[10.5px] text-slate-400">{fuite.detail}</p>
-                {fuite.montant !== null && <p className="mt-0.5 text-[10.5px] text-slate-300">Impact : {money(fuite.montant, devise)}</p>}
+                <p className="mt-0.5 text-[10.5px] text-gris-400">{fuite.detail}</p>
+                {fuite.montant !== null && <p className="mt-0.5 text-[10.5px] text-gris-300">Impact : {money(fuite.montant, devise)}</p>}
               </li>
             ))}
           </ul>

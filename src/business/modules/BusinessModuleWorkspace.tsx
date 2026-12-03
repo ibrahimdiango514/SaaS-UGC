@@ -22,7 +22,7 @@ import {
 } from './registry';
 
 const ACCENTS: Record<ModuleDefinition['accent'], { tile: string; ring: string; text: string; glow: string }> = {
-  cyan: { tile: 'bg-cyan-400/10 text-cyan-300', ring: 'ring-cyan-400/20', text: 'text-cyan-200', glow: 'bg-cyan-400/10' },
+  cyan: { tile: 'bg-brand-400/10 text-brand-300', ring: 'ring-brand-400/20', text: 'text-brand-200', glow: 'bg-brand-400/10' },
   violet: { tile: 'bg-violet-400/10 text-violet-300', ring: 'ring-violet-400/20', text: 'text-violet-200', glow: 'bg-violet-400/10' },
   amber: { tile: 'bg-amber-400/10 text-amber-300', ring: 'ring-amber-400/20', text: 'text-amber-200', glow: 'bg-amber-400/10' },
   emerald: { tile: 'bg-emerald-400/10 text-emerald-300', ring: 'ring-emerald-400/20', text: 'text-emerald-200', glow: 'bg-emerald-400/10' },
@@ -228,7 +228,7 @@ function ScopedModuleWorkspace() {
     return (
       <div className="space-y-6">
         <PageHeader eyebrow="SORAHNEX Grow" title="Module introuvable" description="Ce module n’existe pas ou n’est pas encore disponible dans votre espace." />
-        <Link to="/app/business/modules" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 text-sm text-slate-200 hover:bg-white/5">
+        <Link to="/app/business/modules" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 text-sm text-gris-200 hover:bg-white/5">
           <ArrowLeft size={16} /> Revenir aux modules
         </Link>
       </div>
@@ -466,13 +466,13 @@ function ScopedModuleWorkspace() {
   return (
     <div className="space-y-5 pb-8" data-testid="business-module-workspace">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <Link to="/app/business" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-slate-400 hover:text-white">
+        <Link to="/app/business" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-gris-400 hover:text-white">
           <ArrowLeft size={15} /> SORAHNEX Grow
         </Link>
-        <span className="text-slate-600">/</span>
-        <Link to="/app/business/modules" className="inline-flex min-h-11 items-center rounded-lg px-2 text-slate-400 hover:text-white">Modules</Link>
-        <span className="hidden text-slate-600 sm:inline">/</span>
-        <span className="hidden min-h-11 items-center px-2 text-slate-300 sm:inline-flex">{definition.title}</span>
+        <span className="text-gris-600">/</span>
+        <Link to="/app/business/modules" className="inline-flex min-h-11 items-center rounded-lg px-2 text-gris-400 hover:text-white">Modules</Link>
+        <span className="hidden text-gris-600 sm:inline">/</span>
+        <span className="hidden min-h-11 items-center px-2 text-gris-300 sm:inline-flex">{definition.title}</span>
       </div>
 
       <section className="relative isolate overflow-hidden rounded-2xl border border-line bg-panel px-5 py-5 sm:px-6">
@@ -485,7 +485,7 @@ function ScopedModuleWorkspace() {
             <div className="min-w-0">
               <p className={cn('text-[11px] font-semibold uppercase tracking-[0.18em]', accent.text)}>{groups?.label ?? 'SORAHNEX Grow'}</p>
               <h1 className="mt-1 text-2xl font-bold tracking-tight text-white">{definition.title}</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">{definition.description}</p>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gris-400">{definition.description}</p>
             </div>
           </div>
           {/* Sur téléphone, l'action principale passe au-dessus : le pouce
@@ -498,14 +498,14 @@ function ScopedModuleWorkspace() {
             <Button onClick={openCreate} disabled={!workspaceId} icon={<Plus size={16} />} className="min-h-11">Nouvel enregistrement</Button>
           </div>
         </div>
-        <div className="relative mt-4 hidden gap-2 border-t border-line pt-4 text-xs text-slate-500 sm:grid sm:grid-cols-2">
+        <div className="relative mt-4 hidden gap-2 border-t border-line pt-4 text-xs text-gris-500 sm:grid sm:grid-cols-2">
           <span className="inline-flex items-start gap-2"><ShieldCheck size={14} className="mt-0.5 shrink-0 text-emerald-400" /> Données SORAHNEX Grow isolées, aucun crédit Studio consommé.</span>
           <span className="inline-flex items-start gap-2"><Database size={14} className="mt-0.5 shrink-0 text-brand-300" /> Le brouillon agent contient des indicateurs, pas les noms ni messages clients. Relisez-le avant envoi au fournisseur IA.</span>
         </div>
         {/* Sur téléphone, ces garanties restent accessibles mais ne poussent plus
             les enregistrements sous la ligne de flottaison. */}
-        <details className="relative mt-4 border-t border-line pt-3 text-xs text-slate-500 sm:hidden">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[11.5px] font-medium text-slate-400">
+        <details className="relative mt-4 border-t border-line pt-3 text-xs text-gris-500 sm:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[11.5px] font-medium text-gris-400">
             <ShieldCheck size={14} className="shrink-0 text-emerald-400" /> Données isolées · ce que fait l’agent
           </summary>
           <div className="space-y-2 pb-1 pt-1 leading-relaxed">
@@ -518,16 +518,16 @@ function ScopedModuleWorkspace() {
       <div className="grid gap-3 sm:grid-cols-3">
         {displayKpis.map((kpi) => (
           <Card key={kpi.label} className="p-4">
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">{kpi.label}</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-gris-500">{kpi.label}</p>
             <p className="mt-1.5 text-2xl font-bold tracking-tight text-white">{kpi.value}</p>
-            {kpi.hint && <p className="mt-1 text-xs leading-relaxed text-slate-500">{kpi.hint}</p>}
+            {kpi.hint && <p className="mt-1 text-xs leading-relaxed text-gris-500">{kpi.hint}</p>}
           </Card>
         ))}
       </div>
 
-      <Card className="p-4 text-sm text-slate-400">
+      <Card className="p-4 text-sm text-gris-400">
         <div className="flex items-start gap-3">
-          <CircleHelp size={17} className="mt-0.5 shrink-0 text-slate-500" />
+          <CircleHelp size={17} className="mt-0.5 shrink-0 text-gris-500" />
           <p className="leading-relaxed">{definition.purpose}</p>
         </div>
       </Card>
@@ -548,7 +548,7 @@ function ScopedModuleWorkspace() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Zap size={17} className="text-violet-300" /> Exécution des automatisations</h2>
-              <p className="mt-1 text-sm leading-relaxed text-slate-400">
+              <p className="mt-1 text-sm leading-relaxed text-gris-400">
                 Préparez un aperçu des tâches issues des règles et enregistrements actuels. Après confirmation, jusqu’à 25 tâches sont créées dans Operations Manager, sans envoi externe. Chaque source est revérifiée avant sa création.
               </p>
             </div>
@@ -572,16 +572,16 @@ function ScopedModuleWorkspace() {
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Sparkles size={17} className="text-emerald-300" /> Détecteur transversal</h2>
-              <p className="mt-1 text-sm text-slate-400">Calculé en direct à partir de vos factures, leads, clients, paniers, stocks et litiges.</p>
+              <p className="mt-1 text-sm text-gris-400">Calculé en direct à partir de vos factures, leads, clients, paniers, stocks et litiges.</p>
             </div>
             <Button variant="ghost" size="sm" className="min-h-11" onClick={() => void loadLeaks()} loading={leaksLoading} icon={<RefreshCw size={14} />}>Recalculer</Button>
           </div>
           {leaksError ? (
             <p className="px-5 py-4 text-sm text-rose-200">{leaksError}</p>
           ) : leaksLoading ? (
-            <div className="flex items-center gap-2 px-5 py-6 text-sm text-slate-400"><Loader2 size={16} className="animate-spin" /> Analyse des modules…</div>
+            <div className="flex items-center gap-2 px-5 py-6 text-sm text-gris-400"><Loader2 size={16} className="animate-spin" /> Analyse des modules…</div>
           ) : leaks.length === 0 ? (
-            <p className="px-5 py-6 text-sm text-slate-400">Aucune alerte détectée parmi les données disponibles. Les modules vides ne permettent pas de conclure à une absence de risque.</p>
+            <p className="px-5 py-6 text-sm text-gris-400">Aucune alerte détectée parmi les données disponibles. Les modules vides ne permettent pas de conclure à une absence de risque.</p>
           ) : (
             <ul className="divide-y divide-line">
               {leaks.map((leak) => (
@@ -591,8 +591,8 @@ function ScopedModuleWorkspace() {
                       <p className="font-medium text-white">{leak.title}</p>
                       <Badge tone={leak.severity === 'haute' ? 'danger' : 'warning'}>{leak.severity === 'haute' ? 'Priorité haute' : 'À surveiller'}</Badge>
                     </div>
-                    <p className="mt-1 text-sm text-slate-400">{leak.detail}</p>
-                    <p className="mt-1 text-xs text-slate-500">Source : {leak.moduleTitle}</p>
+                    <p className="mt-1 text-sm text-gris-400">{leak.detail}</p>
+                    <p className="mt-1 text-xs text-gris-500">Source : {leak.moduleTitle}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     <span className="text-sm font-semibold text-white">{leak.amount === null ? 'Montant inconnu' : leak.id === 'leak-customers' ? `Valeur historique : ${formatModuleMoney(leak.amount)}` : formatModuleMoney(leak.amount)}</span>
@@ -610,14 +610,14 @@ function ScopedModuleWorkspace() {
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h2 className="text-base font-semibold text-white">Enregistrements</h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm text-gris-400">
                 {loading ? 'Chargement…' : `${filtered.length} sur ${records.length} enregistrement(s)`}
               </p>
             </div>
             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
               <label className="relative block">
                 <span className="sr-only">Rechercher</span>
-                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gris-500" />
                 <input
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
@@ -670,7 +670,7 @@ function ScopedModuleWorkspace() {
                         <p className="break-words text-base font-semibold text-white">
                           {textFrom(record.data[definition.primaryField]) || 'Sans titre'}
                         </p>
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="mt-0.5 text-xs text-gris-500">
                           Mis à jour le {new Date(record.updatedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
                         </p>
                       </div>
@@ -680,14 +680,14 @@ function ScopedModuleWorkspace() {
                     <dl className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                       {columns.map((field) => (
                         <div key={field.key} className="min-w-0 rounded-lg border border-white/[0.05] bg-white/[0.02] px-3 py-2">
-                          <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-500">{field.label}</dt>
-                          <dd className="mt-0.5 break-words text-sm text-slate-200">{displayFieldValue(definition, record, field)}</dd>
+                          <dt className="text-[11px] font-medium uppercase tracking-wider text-gris-500">{field.label}</dt>
+                          <dd className="mt-0.5 break-words text-sm text-gris-200">{displayFieldValue(definition, record, field)}</dd>
                         </div>
                       ))}
                     </dl>
 
                     {textFrom(record.data.notes) && (
-                      <p className="mt-3 whitespace-pre-line break-words rounded-lg bg-white/[0.02] px-3 py-2 text-sm leading-relaxed text-slate-400">{textFrom(record.data.notes)}</p>
+                      <p className="mt-3 whitespace-pre-line break-words rounded-lg bg-white/[0.02] px-3 py-2 text-sm leading-relaxed text-gris-400">{textFrom(record.data.notes)}</p>
                     )}
 
                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -709,10 +709,10 @@ function ScopedModuleWorkspace() {
                         </Button>
                       )}
                       <div className="ml-auto flex items-center gap-1">
-                        <button onClick={() => openEdit(record)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-white/5 hover:text-white" aria-label={`Modifier ${textFrom(record.data[definition.primaryField]) || 'l’enregistrement'}`}>
+                        <button onClick={() => openEdit(record)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-gris-400 hover:bg-white/5 hover:text-white" aria-label={`Modifier ${textFrom(record.data[definition.primaryField]) || 'l’enregistrement'}`}>
                           <Pencil size={15} />
                         </button>
-                        <button onClick={() => setDeleting(record)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-500/10 hover:text-rose-200" aria-label={`Supprimer ${textFrom(record.data[definition.primaryField]) || 'l’enregistrement'}`}>
+                        <button onClick={() => setDeleting(record)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-gris-400 hover:bg-rose-500/10 hover:text-rose-200" aria-label={`Supprimer ${textFrom(record.data[definition.primaryField]) || 'l’enregistrement'}`}>
                           <Trash2 size={15} />
                         </button>
                       </div>
@@ -733,8 +733,8 @@ function ScopedModuleWorkspace() {
       </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/60 px-4 py-3 text-sm">
-        <span className="text-slate-500">Chaque action est enregistrée dans votre espace SORAHNEX Grow.</span>
-        <Link to="/app/business/modules" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-slate-300 hover:text-white">
+        <span className="text-gris-500">Chaque action est enregistrée dans votre espace SORAHNEX Grow.</span>
+        <Link to="/app/business/modules" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-gris-300 hover:text-white">
           Tous les modules <ArrowUpRight size={14} />
         </Link>
       </div>
@@ -772,7 +772,7 @@ function ScopedModuleWorkspace() {
               {definition.statuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
             </Select>
           </div>
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-gris-500">
             Les champs marqués d’un astérisque sont obligatoires. Les montants sont exprimés en FCFA et restent modifiables.
           </p>
         </div>
@@ -790,10 +790,10 @@ function ScopedModuleWorkspace() {
         </>}
       >
         {automationPreview && <div className="space-y-4">
-          <p className="text-sm leading-relaxed text-slate-300">
+          <p className="text-sm leading-relaxed text-gris-300">
             {automationPreview.items.length} tâche(s) à créer ou à retrouver si elles ont été créées entre-temps. Date de l’aperçu : {automationPreview.day} UTC. Aucun message ni action externe ne sera envoyé.
           </p>
-          <p className="text-sm leading-relaxed text-slate-400">
+          <p className="text-sm leading-relaxed text-gris-400">
             La capacité estimée peut changer avant la confirmation. Les tâches sont créées une par une : en cas d’interruption, celles déjà créées restent enregistrées.
           </p>
           {(automationPreview.already > 0 || automationPreview.remaining > 0 || automationPreview.capacity < 25 || automationPreview.atLimit) && <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 px-3 py-2 text-sm text-amber-100">
@@ -805,11 +805,11 @@ function ScopedModuleWorkspace() {
           <ul className="space-y-2" aria-label="Tâches proposées">
             {automationPreview.items.map(({ draft }) => <li key={`${draft.sourcePlaybookId}:${draft.sourceRecordId}`} className="rounded-xl border border-line bg-white/[0.02] px-4 py-3">
               <p className="break-words font-medium text-white">{draft.title}</p>
-              <p className="mt-1 text-sm text-slate-300">Échéance : {draft.dueDate} · Priorité : {draft.priority === 'haute' ? 'haute' : 'moyenne'} · À faire · Non assignée</p>
-              <p className="mt-1 break-words text-xs text-slate-400">{draft.notes}</p>
+              <p className="mt-1 text-sm text-gris-300">Échéance : {draft.dueDate} · Priorité : {draft.priority === 'haute' ? 'haute' : 'moyenne'} · À faire · Non assignée</p>
+              <p className="mt-1 break-words text-xs text-gris-400">{draft.notes}</p>
             </li>)}
           </ul>
-          <p className="text-xs leading-relaxed text-slate-400">Les créations sont séquentielles, pas atomiques en lot : si une règle ou sa source change, l’exécution s’arrête et les tâches déjà créées restent enregistrées.</p>
+          <p className="text-xs leading-relaxed text-gris-400">Les créations sont séquentielles, pas atomiques en lot : si une règle ou sa source change, l’exécution s’arrête et les tâches déjà créées restent enregistrées.</p>
         </div>}
       </Modal>
       <ConfirmDialog

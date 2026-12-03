@@ -111,26 +111,26 @@ export function PilotePanel({
                 <div className="flex items-start justify-between gap-2">
                   <button type="button" onClick={() => onOpenContact(prospect.contact.id)} className="min-w-0 flex-1 text-left">
                     <p className="truncate text-[12.5px] font-semibold text-white">{nom}</p>
-                    <p className="truncate text-[10.5px] text-slate-400">{prospect.contact.company || 'Sans entreprise'}</p>
+                    <p className="truncate text-[10.5px] text-gris-400">{prospect.contact.company || 'Sans entreprise'}</p>
                   </button>
                   <div className="shrink-0 text-right">
                     {score && <Badge tone={TON_PRIORITE[score.priority] ?? 'neutral'}>{score.score}</Badge>}
                     {prospect.montantEnJeu !== null && (
-                      <p className="mt-0.5 text-[10px] text-slate-400">
+                      <p className="mt-0.5 text-[10px] text-gris-400">
                         {new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(prospect.montantEnJeu)} FCFA
                       </p>
                     )}
                   </div>
                 </div>
 
-                <p className="mt-1 text-[10.5px] text-slate-300">
-                  <span className={due ? 'text-amber-200' : 'text-slate-400'}>
+                <p className="mt-1 text-[10.5px] text-gris-300">
+                  <span className={due ? 'text-amber-200' : 'text-gris-400'}>
                     {due ? 'À faire' : 'Prévu'} le {prospect.action.quand}
                   </span>
                   {' · '}{prospect.action.libelle}
-                  {!prospect.action.dejaPlanifiee && <span className="text-slate-500"> (proposé par l’agent)</span>}
+                  {!prospect.action.dejaPlanifiee && <span className="text-gris-500"> (proposé par l’agent)</span>}
                 </p>
-                <p className="text-[10px] text-slate-500">{prospect.action.pourquoi}</p>
+                <p className="text-[10px] text-gris-500">{prospect.action.pourquoi}</p>
 
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <Button size="sm" variant="outline" icon={<Gauge size={12} />} onClick={() => onEdit(prospect.contact)}>Planifier</Button>
@@ -146,7 +146,7 @@ export function PilotePanel({
           })}
         </ul>
       )}
-      <p className="mt-2 text-[10px] text-slate-500">
+      <p className="mt-2 text-[10px] text-gris-500">
         Le score est celui du CRM, avec ses raisons détaillées sur la fiche du contact. Aucun chiffre n’est ajouté ici.
       </p>
     </Card>

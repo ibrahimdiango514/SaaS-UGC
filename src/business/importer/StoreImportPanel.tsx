@@ -487,18 +487,18 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
   };
 
   return (
-    <div className="rounded-2xl border border-cyan-300/20 bg-cyan-400/[0.03] p-4" data-testid="store-importer">
+    <div className="rounded-2xl border border-brand-300/20 bg-brand-400/[0.03] p-4" data-testid="store-importer">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-cyan-100">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-100">
             <Package size={14} /> Importer un catalogue
           </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+          <p className="mt-1 text-[11px] leading-relaxed text-gris-400">
             Rien n’est enregistré avant votre confirmation. Les prix, images et
             catégories sont vérifiés avant l’aperçu.
           </p>
         </div>
-        <button type="button" onClick={onClose} className="text-slate-500 transition hover:text-white" aria-label="Fermer l’import">
+        <button type="button" onClick={onClose} className="text-gris-500 transition hover:text-white" aria-label="Fermer l’import">
           <X size={16} />
         </button>
       </div>
@@ -521,12 +521,12 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
             onDrop={(e) => void surDépôt(e)}
             className={cn(
               'rounded-xl border border-dashed px-4 py-6 text-center transition',
-              glisser ? 'border-cyan-300/60 bg-cyan-400/[0.08]' : 'border-white/15 bg-black/20',
+              glisser ? 'border-brand-300/60 bg-brand-400/[0.08]' : 'border-white/15 bg-black/20',
             )}
           >
-            <FileSpreadsheet size={22} className="mx-auto text-cyan-300/80" />
-            <p className="mt-2 text-xs text-slate-300">Déposez un fichier CSV, XLSX ou XML</p>
-            <p className="mt-0.5 text-[10px] text-slate-500">8 Mio maximum · aucune formule n’est évaluée</p>
+            <FileSpreadsheet size={22} className="mx-auto text-brand-300/80" />
+            <p className="mt-2 text-xs text-gris-300">Déposez un fichier CSV, XLSX ou XML</p>
+            <p className="mt-0.5 text-[10px] text-gris-500">8 Mio maximum · aucune formule n’est évaluée</p>
             <input
               ref={fichierInput}
               type="file"
@@ -551,10 +551,10 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
 
           {/* Connexion PrestaShop — la clé part au serveur, jamais l'inverse */}
           <div className="rounded-xl border border-white/[0.07] bg-black/20 px-3 py-2.5" data-testid="store-connect">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300">
-              <KeyRound size={13} className="text-slate-500" /> Boutique PrestaShop (clé Webservice)
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-gris-300">
+              <KeyRound size={13} className="text-gris-500" /> Boutique PrestaShop (clé Webservice)
             </p>
-            <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+            <p className="mt-1 text-[10px] leading-relaxed text-gris-500">
               La clé est vérifiée par le serveur, puis rangée dans un coffre chiffré.
               Elle ne revient jamais dans le navigateur, et n’apparaît ni dans les
               journaux ni dans les réponses.
@@ -563,13 +563,13 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
             {connexion?.status === 'connected' ? (
               <div className="mt-2 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.05] px-2.5 py-2 text-[10px] text-emerald-100" data-testid="store-connect-connected">
                 <p className="flex items-center gap-1.5 font-semibold"><Check size={11} /> Boutique connectée</p>
-                {connexion.shopName && <p className="mt-0.5 text-slate-300">{connexion.shopName}{connexion.version ? ` · ${connexion.version}` : ''}</p>}
+                {connexion.shopName && <p className="mt-0.5 text-gris-300">{connexion.shopName}{connexion.version ? ` · ${connexion.version}` : ''}</p>}
                 {connexion.totalProducts !== null && (
-                  <p className="text-slate-400">{connexion.totalProducts} produit(s) annoncé(s) par l’API</p>
+                  <p className="text-gris-400">{connexion.totalProducts} produit(s) annoncé(s) par l’API</p>
                 )}
                 {connexion.connectedTo && (
                   // Preuve du contrôle SSRF : l'adresse réellement contactée.
-                  <p className="text-slate-500">adresse contrôlée : {connexion.connectedTo}</p>
+                  <p className="text-gris-500">adresse contrôlée : {connexion.connectedTo}</p>
                 )}
                 <Button
                   size="sm"
@@ -594,7 +594,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                     placeholder="https://ma-boutique.com"
                     aria-label="Adresse de la boutique PrestaShop"
                     disabled={connexionEnCours || !workspaceId}
-                    className="rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-300/40 focus:outline-none disabled:opacity-50"
+                    className="rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
                     data-testid="store-connect-url"
                   />
                   {/* `type="password"` : la clé ne doit pas rester lisible à l'écran. */}
@@ -606,7 +606,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                     aria-label="Clé Webservice PrestaShop"
                     autoComplete="off"
                     disabled={connexionEnCours || !workspaceId}
-                    className="rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-300/40 focus:outline-none disabled:opacity-50"
+                    className="rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
                     data-testid="store-connect-key"
                   />
                 </div>
@@ -639,8 +639,8 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
             className="rounded-xl border border-white/[0.07] bg-black/20 px-3 py-2.5"
             data-testid="store-chariow-block"
           >
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300">
-              <KeyRound size={13} className="text-slate-500" /> Boutique Chariow (clé API)
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-gris-300">
+              <KeyRound size={13} className="text-gris-500" /> Boutique Chariow (clé API)
             </p>
 
             {connexionChariow?.connected ? (
@@ -674,7 +674,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
               </>
             ) : (
               <>
-                <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+                <p className="mt-1 text-[10px] leading-relaxed text-gris-500">
                   Clé créée dans app.chariow.com → Settings → API Keys, avec les scopes
                   « products.read » et « store.read ». Le serveur la vérifie en lisant réellement
                   votre boutique, puis la range dans le coffre. Elle n’est jamais renvoyée au navigateur.
@@ -695,7 +695,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                     autoComplete="off"
                     spellCheck={false}
                     disabled={connexionChariowEnCours || !workspaceId}
-                    className="min-w-0 flex-1 rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 font-mono text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-300/40 focus:outline-none disabled:opacity-50"
+                    className="min-w-0 flex-1 rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 font-mono text-[11px] text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
                     data-testid="store-chariow-key"
                   />
                   <Button
@@ -721,10 +721,10 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
           </div>
 
           <div className="rounded-xl border border-white/[0.07] bg-black/20 px-3 py-2.5">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300">
-              <Globe size={13} className="text-slate-500" /> Importer depuis une URL de boutique
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-gris-300">
+              <Globe size={13} className="text-gris-500" /> Importer depuis une URL de boutique
             </p>
-            <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+            <p className="mt-1 text-[10px] leading-relaxed text-gris-500">
               Lecture effectuée par le serveur SORAHNEX : vérification DNS, refus des
               adresses internes et connexion épinglée sur l’adresse contrôlée.
               Votre navigateur ne contacte jamais la boutique.
@@ -744,7 +744,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                 placeholder="https://ma-boutique.com"
                 aria-label="Adresse de la boutique"
                 disabled={chargement || !workspaceId || !relaisDisponible}
-                className="min-w-0 flex-1 rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-300/40 focus:outline-none disabled:opacity-50"
+                className="min-w-0 flex-1 rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
                 data-testid="store-url-input"
               />
               <Button
@@ -775,12 +775,12 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
           data-testid={apercuServeur.origin.kind === 'file' ? 'store-file-preview-panel' : 'store-url-preview-panel'}
         >
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="rounded-full border border-cyan-300/25 bg-cyan-400/10 px-2 py-0.5 text-cyan-100">
+            <span className="rounded-full border border-brand-300/25 bg-brand-400/10 px-2 py-0.5 text-brand-100">
               {apercuServeur.origin.kind === 'file'
                 ? apercuServeur.origin.reference
                 : PLATFORM_LABELS[apercuServeur.origin.platform]}
             </span>
-            <span className="text-slate-400">{apercuServeur.summary.total} produit(s) détecté(s)</span>
+            <span className="text-gris-400">{apercuServeur.summary.total} produit(s) détecté(s)</span>
             {apercuServeur.summary.duplicateInBatch > 0 && (
               <span className="text-amber-200">{apercuServeur.summary.duplicateInBatch} doublon(s) dans la source</span>
             )}
@@ -788,7 +788,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
               <span className="text-amber-200">{apercuServeur.summary.duplicateExisting} déjà dans votre catalogue</span>
             )}
             {apercuServeur.summary.unpriced > 0 && (
-              <span className="text-slate-500">{apercuServeur.summary.unpriced} sans prix (à compléter)</span>
+              <span className="text-gris-500">{apercuServeur.summary.unpriced} sans prix (à compléter)</span>
             )}
           </div>
 
@@ -819,7 +819,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                   ? 'border-rose-400/25 bg-rose-400/[0.06] text-rose-100'
                   : validité.state === 'expiring'
                     ? 'border-amber-400/25 bg-amber-400/[0.06] text-amber-100'
-                    : 'border-white/[0.07] bg-black/20 text-slate-400',
+                    : 'border-white/[0.07] bg-black/20 text-gris-400',
               )}
               data-testid="preview-validity"
               data-state={validité.state}
@@ -831,7 +831,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                 {validité.label}
               </p>
               {validité.state === 'expired' && (
-                <p className="mt-1 text-slate-400">
+                <p className="mt-1 text-gris-400">
                   Rien n’a été enregistré. Relancez l’analyse pour obtenir un nouvel
                   aperçu — vous n’avez pas à redéposer le fichier.
                 </p>
@@ -839,7 +839,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
             </div>
           )}
 
-          <p className="mt-2 text-[10px] text-slate-500">
+          <p className="mt-2 text-[10px] text-gris-500">
             Aucun produit n’a été créé à cette étape. L’import n’a lieu qu’après votre
             confirmation, et l’aperçu expire au bout de dix minutes.
           </p>
@@ -881,14 +881,14 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium text-white">{produit.name}</p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
-                    <span className="text-slate-300">{produit.price}</span>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-gris-500">
+                    <span className="text-gris-300">{produit.price}</span>
                     {produit.productUrl && (
                       <a
                         href={produit.productUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 text-cyan-300/80 underline underline-offset-2"
+                        className="inline-flex items-center gap-0.5 text-brand-300/80 underline underline-offset-2"
                       >
                         <Link2 size={9} /> fiche
                       </a>
@@ -907,7 +907,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                       {produit.variants!.slice(0, 8).map((variante, position) => (
                         <li
                           key={`${variante.name}-${position}`}
-                          className="rounded border border-cyan-300/20 bg-cyan-400/[0.05] px-1.5 py-0.5 text-[9px] text-cyan-100/90"
+                          className="rounded border border-brand-300/20 bg-brand-400/[0.05] px-1.5 py-0.5 text-[9px] text-brand-100/90"
                         >
                           {variante.attributeName ? `${variante.attributeName} ` : ''}
                           {variante.name}
@@ -917,7 +917,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                         </li>
                       ))}
                       {(produit.variants?.length ?? 0) > 8 && (
-                        <li className="text-[9px] text-slate-500">+{(produit.variants?.length ?? 0) - 8} autre(s)</li>
+                        <li className="text-[9px] text-gris-500">+{(produit.variants?.length ?? 0) - 8} autre(s)</li>
                       )}
                     </ul>
                   )}
@@ -933,7 +933,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
             ))}
           </ul>
           {apercuServeur.products.length > 40 && (
-            <p className="mt-1 text-[10px] text-slate-500">
+            <p className="mt-1 text-[10px] text-gris-500">
               Aperçu limité à 40 produits sur {apercuServeur.summary.total}. Tous les produits
               importables seront écrits.
             </p>
@@ -979,7 +979,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
 
       {/* Étape 3 — écriture */}
       {étape === 'ecriture' && (
-        <div className="mt-3 flex items-center gap-2 text-xs text-slate-300">
+        <div className="mt-3 flex items-center gap-2 text-xs text-gris-300">
           {écriture ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} className="text-emerald-400" />}
           {écriture ? 'Import en cours…' : 'Import terminé.'}
         </div>

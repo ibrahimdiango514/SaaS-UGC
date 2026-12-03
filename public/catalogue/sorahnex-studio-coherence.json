@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-12-03T03:35:02.484Z",
+  "source": {
+    "listing": "https://api.muapi.ai/api/v1/models",
+    "detail": "https://api.muapi.ai/api/v1/models/{name}",
+    "scope": "public, sans clé, sans génération, sans écriture en base",
+    "apiTotal": 878
+  },
+  "totalMuapi": 878,
+  "totalStored": 878,
+  "totalClassified": 878,
+  "totalAutres": 0,
+  "missingDetail": 0,
+  "sanitizedDescriptions": 73,
+  "withDurationRange": 289,
+  "withDurationSelect": 70,
+  "withoutDuration": 519,
+  "modelsWithoutRequiredField": 30,
+  "syntheticRequiredFields": 0,
+  "arrayParams": 398,
+  "intParams": 701,
+  "byCategory": {
+    "t2i": 85,
+    "t2v": 124,
+    "i2v": 209,
+    "v2v": 93,
+    "retouche": 92,
+    "montage": 57,
+    "outils-video": 22,
+    "audio": 34,
+    "troisd": 10,
+    "llm": 172,
+    "effets": 10,
+    "avatars": 23,
+    "donnees": 33,
+    "seo": 30,
+    "social": 10,
+    "lora": 30,
+    "moderation": 3,
+    "code": 9
+  }
+}

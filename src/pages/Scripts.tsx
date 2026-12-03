@@ -189,19 +189,19 @@ export default function Scripts() {
             ) : (
               <div className="space-y-5 p-5">
                 {result.hook && <div className="rounded-xl border border-brand-400/25 bg-brand-500/10 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-brand-300">Accroche</p><p className="mt-1 text-base font-semibold text-white">{result.hook}</p></div>}
-                <div><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Script</p><p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-200">{result.script_text}</p></div>
+                <div><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gris-500">Script</p><p className="whitespace-pre-wrap text-sm leading-relaxed text-gris-200">{result.script_text}</p></div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-line bg-white/[0.025] p-3"><p className="text-xs text-slate-500">Appel à l’action</p><p className="mt-1 text-sm text-emerald-300">{result.call_to_action || '—'}</p></div>
-                  <div className="rounded-xl border border-line bg-white/[0.025] p-3"><p className="text-xs text-slate-500">Angle marketing</p><p className="mt-1 text-sm text-white">{result.marketing_angle || '—'}</p></div>
+                  <div className="rounded-xl border border-line bg-white/[0.025] p-3"><p className="text-xs text-gris-500">Appel à l’action</p><p className="mt-1 text-sm text-emerald-300">{result.call_to_action || '—'}</p></div>
+                  <div className="rounded-xl border border-line bg-white/[0.025] p-3"><p className="text-xs text-gris-500">Angle marketing</p><p className="mt-1 text-sm text-white">{result.marketing_angle || '—'}</p></div>
                 </div>
                 {(result.claims_to_avoid?.length ?? 0) > 0 && <Banner tone="warning" title="Allégations à éviter"><ul className="list-inside list-disc">{result.claims_to_avoid.map((c, i) => <li key={i}>{c}</li>)}</ul></Banner>}
                 {(result.scenes?.length ?? 0) > 0 && (
-                  <div><p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500"><Layers size={13} /> Storyboard ({result.scenes.length} scènes)</p>
+                  <div><p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gris-500"><Layers size={13} /> Storyboard ({result.scenes.length} scènes)</p>
                     <div className="space-y-2">{result.scenes.map((s, i) => (
                       <div key={i} className="rounded-xl border border-line bg-white/[0.025] p-3">
-                        <div className="flex items-center justify-between text-xs"><Badge tone="info">{s.scene_type}</Badge><span className="text-slate-500">{s.duration_seconds}s</span></div>
+                        <div className="flex items-center justify-between text-xs"><Badge tone="info">{s.scene_type}</Badge><span className="text-gris-500">{s.duration_seconds}s</span></div>
                         <p className="mt-2 text-sm text-white">{s.spoken_text || s.subtitle_text}</p>
-                        {s.visual_prompt && <p className="mt-1 text-xs text-slate-500">{truncate(s.visual_prompt, 160)}</p>}
+                        {s.visual_prompt && <p className="mt-1 text-xs text-gris-500">{truncate(s.visual_prompt, 160)}</p>}
                       </div>
                     ))}</div>
                   </div>
@@ -213,8 +213,8 @@ export default function Scripts() {
                 </div>
               </div>
             )}
-            {hooks.length > 0 && <div className="border-t border-line p-5"><p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Accroches proposées</p>
-              <div className="space-y-2">{hooks.map((h, i) => <button key={i} onClick={() => void onCopy(h)} className="flex w-full items-start gap-2 rounded-lg border border-line bg-white/[0.025] px-3 py-2 text-left text-sm text-slate-200 hover:border-brand-400/30"><span className="text-brand-300">{i + 1}.</span><span className="flex-1">{h}</span><Copy size={13} className="mt-0.5 text-slate-500" /></button>)}</div>
+            {hooks.length > 0 && <div className="border-t border-line p-5"><p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gris-500">Accroches proposées</p>
+              <div className="space-y-2">{hooks.map((h, i) => <button key={i} onClick={() => void onCopy(h)} className="flex w-full items-start gap-2 rounded-lg border border-line bg-white/[0.025] px-3 py-2 text-left text-sm text-gris-200 hover:border-brand-400/30"><span className="text-brand-300">{i + 1}.</span><span className="flex-1">{h}</span><Copy size={13} className="mt-0.5 text-gris-500" /></button>)}</div>
             </div>}
           </Card>
         </div>
@@ -226,9 +226,9 @@ export default function Scripts() {
             <>
               <div className="divide-y divide-white/[0.06]">{scripts.map((s) => (
               <div key={s.id} className="px-5 py-4">
-                <div className="flex flex-wrap items-center gap-2"><Badge status={s.status}>{statusLabel(s.status)}</Badge><span className="text-xs text-slate-500">v{s.version} · {formatDate(s.created_at, true)}</span></div>
+                <div className="flex flex-wrap items-center gap-2"><Badge status={s.status}>{statusLabel(s.status)}</Badge><span className="text-xs text-gris-500">v{s.version} · {formatDate(s.created_at, true)}</span></div>
                 {s.hook && <p className="mt-2 text-sm font-semibold text-brand-200">{s.hook}</p>}
-                <p className="mt-2 whitespace-pre-wrap text-sm text-slate-300">{truncate(s.script_text, 500)}</p>
+                <p className="mt-2 whitespace-pre-wrap text-sm text-gris-300">{truncate(s.script_text, 500)}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {s.status !== 'approved' && <Button size="sm" variant="outline" icon={<Check size={13} />} onClick={() => void onApprove(s)}>Approuver</Button>}
                   <Button size="sm" variant="ghost" icon={<Copy size={13} />} onClick={() => void onCopy(s.script_text)}>Copier</Button>

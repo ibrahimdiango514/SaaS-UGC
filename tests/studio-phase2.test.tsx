@@ -209,7 +209,7 @@ describe('Phase 2 · devis opaques et crédits SORAHNEX', () => {
     expect(read('supabase/config.toml')).toContain('verify_jwt = true');
     // Les deux parcours historiques demandent aussi un devis exact et bloquent
     // toute génération si le serveur n'a pas confirmé le prix.
-    for (const file of ['src/pages/Studio.tsx', 'src/studio/VideoStudio.tsx']) {
+    for (const file of ['src/studio/VideoStudio.tsx']) {
       const legacy = read(file);
       expect(legacy).toContain('creditSummary');
       expect(legacy).toContain('estimateVideo(serviceKey, modelId, {');

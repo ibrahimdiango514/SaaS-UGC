@@ -63,15 +63,15 @@ export function PromptComposer({ prompt, onPrompt, structure, onStructure, scrip
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-500/15 text-brand-200"><Sparkles size={15} /></span>
           <div>
             <h3 className="text-sm font-semibold text-white">Description de la scène</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">Écrivez, collez et modifiez librement. Ce texte guide la création vidéo.</p>
+            <p className="mt-0.5 text-[11px] text-gris-500">Écrivez, collez et modifiez librement. Ce texte guide la création vidéo.</p>
           </div>
         </div>
-        <span className="text-[11px] text-slate-500">{prompt.length} / 4000</span>
+        <span className="text-[11px] text-gris-500">{prompt.length} / 4000</span>
       </div>
 
       <Textarea id="studio-prompt" ref={promptRef} value={prompt} onChange={(e) => onPrompt(e.target.value.slice(0, 4000))} maxLength={4000}
         placeholder="Ex. Une créatrice présente un sérum dans une salle de bain lumineuse. Plan smartphone légèrement handheld, travelling avant lent, geste naturel, lumière dorée, style UGC authentique…"
-        className="min-h-[150px] border-white/10 bg-[#0a0d17] text-sm leading-relaxed sm:min-h-[175px]" />
+        className="min-h-[150px] border-white/10 bg-[#0a0514] text-sm leading-relaxed sm:min-h-[175px]" />
 
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="outline" size="sm" icon={<WandSparkles size={13} />} loading={busy === 'prompt'}
@@ -97,14 +97,14 @@ export function PromptComposer({ prompt, onPrompt, structure, onStructure, scrip
             ))}
           </div>
           <Button variant="secondary" size="sm" className="mt-3" icon={<Sparkles size={13} />} onClick={onCompose}>Ajouter la structure au prompt</Button>
-          <p className="mt-2 text-[10px] text-slate-600">Aucun contenu n’est inventé : seuls vos éléments sont assemblés dans le champ de description.</p>
+          <p className="mt-2 text-[10px] text-gris-600">Aucun contenu n’est inventé : seuls vos éléments sont assemblés dans le champ de description.</p>
         </div>
       )}
 
       <details className="group mt-4 rounded-xl border border-white/[0.07] bg-white/[0.01]">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-3 text-xs font-medium text-slate-300 hover:text-white">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-3 text-xs font-medium text-gris-300 hover:text-white">
           <span>Script voix off · IA</span>
-          <span className="text-[10px] font-normal text-slate-500">{scriptText ? 'Script présent' : 'Optionnel'}</span>
+          <span className="text-[10px] font-normal text-gris-500">{scriptText ? 'Script présent' : 'Optionnel'}</span>
         </summary>
         <div className="border-t border-white/[0.06] p-3.5">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -113,7 +113,7 @@ export function PromptComposer({ prompt, onPrompt, structure, onStructure, scrip
           </div>
           <Textarea label="Script (contexte UGC, non écrit à l’écran)" value={scriptText} onChange={(e) => onScript(e.target.value.slice(0, 4000))}
             placeholder="Collez ou générez un script. Il enrichit le contexte du prompt sans ajouter de texte à l’image."
-            className="mt-3 min-h-[100px] border-white/10 bg-[#0a0d17] text-xs" />
+            className="mt-3 min-h-[100px] border-white/10 bg-[#0a0514] text-xs" />
         </div>
       </details>
     </div>

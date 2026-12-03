@@ -198,7 +198,7 @@ export function PromptBar({
                 </select>
               ) : durationRange ? (
                 <label className="studio-pill !gap-1.5 !px-2.5">
-                  <span className="text-slate-500">Durée</span>
+                  <span className="text-gris-500">Durée</span>
                   <input
                     type="range"
                     min={durationRange.min}
@@ -206,10 +206,10 @@ export function PromptBar({
                     step={1}
                     value={Number(state.duration ?? durationRange.min)}
                     onChange={(e) => onPatch({ duration: Number(e.target.value) })}
-                    className="h-1 w-16 cursor-pointer appearance-none rounded-full bg-white/15 accent-cyan-400"
+                    className="h-1 w-16 cursor-pointer appearance-none rounded-full bg-white/15 accent-brand-400"
                     aria-label="Durée en secondes"
                   />
-                  <b className="min-w-[2rem] text-cyan-200">{clampToModelDuration(model, state.duration ?? 5) ?? '—'} s</b>
+                  <b className="min-w-[2rem] text-brand-200">{clampToModelDuration(model, state.duration ?? 5) ?? '—'} s</b>
                 </label>
               ) : (
                 <span className="studio-pill" title="Durée fixée par le modèle">Durée modèle</span>
@@ -254,7 +254,7 @@ export function PromptBar({
             <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
               <span
                 data-testid="studio-credit-summary"
-                className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-cyan-400/20 bg-cyan-400/[0.06] px-2.5 py-1.5 text-[11.5px] font-semibold text-cyan-200"
+                className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-brand-400/20 bg-brand-400/[0.06] px-2.5 py-1.5 text-[11.5px] font-semibold text-brand-200"
               >
                 <Coins size={12} />
                 <span>
@@ -286,7 +286,7 @@ export function PromptBar({
         </div>
 
         {/* Statut compact sous le composer — jamais au-dessus du canvas. */}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[10.5px] text-slate-500">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[10.5px] text-gris-500">
           {estimate && <span>Solde {balance} crédits</span>}
           {summary.quoteToConfirm && (
             <span data-testid="studio-quote-warning" className="font-medium text-amber-300">
@@ -303,18 +303,18 @@ export function PromptBar({
         {advanced && (
           <div className="animate-fadeUp mt-2 grid gap-3 rounded-2xl border border-white/[0.07] bg-[#0a0a0b] p-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3">
-              <p className="text-[10px] uppercase tracking-wide text-slate-500">Qualité & modèle</p>
+              <p className="text-[10px] uppercase tracking-wide text-gris-500">Qualité & modèle</p>
               <p className="mt-1 text-sm font-semibold text-white">{tier?.label}</p>
-              <p className="mt-0.5 text-[11px] leading-snug text-slate-400">{tier?.description}</p>
-              <p className="mt-2 text-[11px] text-cyan-200">
+              <p className="mt-0.5 text-[11px] leading-snug text-gris-400">{tier?.description}</p>
+              <p className="mt-2 text-[11px] text-brand-200">
                 Mode : {model ? MODE_LABELS[modelModes(model)[0]] ?? 'Vidéo' : 'Chargement du catalogue…'}
               </p>
-              <p className="mt-1 text-[10px] text-slate-500">{service ? 'Service actif' : 'Service indisponible'}</p>
+              <p className="mt-1 text-[10px] text-gris-500">{service ? 'Service actif' : 'Service indisponible'}</p>
             </div>
 
             {extras.length > 0 && (
               <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3">
-                <p className="mb-2 text-[10px] uppercase tracking-wide text-slate-500">Réglages compatibles</p>
+                <p className="mb-2 text-[10px] uppercase tracking-wide text-gris-500">Réglages compatibles</p>
                 <div className="space-y-2">
                   {extras.map(([key, def]) => {
                     const value = state.extras[key];
@@ -330,7 +330,7 @@ export function PromptBar({
                     }
                     if (def.type === 'number') {
                       return (
-                        <label key={key} className="block text-[11px] text-slate-300">
+                        <label key={key} className="block text-[11px] text-gris-300">
                           {def.label ?? paramLabel(key)}
                           <input
                             type="number"
@@ -345,7 +345,7 @@ export function PromptBar({
                     }
                     if (def.type === 'string') {
                       return (
-                        <label key={key} className="block text-[11px] text-slate-300">
+                        <label key={key} className="block text-[11px] text-gris-300">
                           {def.label ?? paramLabel(key)}
                           <input
                             value={String(value ?? '')}
@@ -372,7 +372,7 @@ export function PromptBar({
             )}
 
             <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3">
-              <p className="mb-2 text-[10px] uppercase tracking-wide text-slate-500">Sources & assistance</p>
+              <p className="mb-2 text-[10px] uppercase tracking-wide text-gris-500">Sources & assistance</p>
               {state.mode === 'script' && (
                 <textarea
                   value={state.script}
@@ -395,15 +395,15 @@ export function PromptBar({
                     <ImagePlus size={11} /> {state.referenceFile ? state.referenceFile.name.slice(0, 28) : 'Importer une image produit'}
                   </button>
                   {state.referenceFile && (
-                    <button type="button" onClick={() => onPatch({ referenceFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-rose-300">
+                    <button type="button" onClick={() => onPatch({ referenceFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-gris-500 hover:text-rose-300">
                       <X size={10} /> Retirer
                     </button>
                   )}
                 </div>
               )}
               {(modelAcceptsImage || modelAcceptsLastImage) && (
-                <div className="mb-2 space-y-2 rounded-lg border border-cyan-400/15 bg-cyan-400/[0.03] p-2.5">
-                  <p className="text-[10px] font-medium text-cyan-200">Références déclarées par le modèle</p>
+                <div className="mb-2 space-y-2 rounded-lg border border-brand-400/15 bg-brand-400/[0.03] p-2.5">
+                  <p className="text-[10px] font-medium text-brand-200">Références déclarées par le modèle</p>
                   {modelAcceptsImage && (
                     <div>
                       <input
@@ -418,7 +418,7 @@ export function PromptBar({
                         {state.referenceFile ? state.referenceFile.name.slice(0, 26) : `Image initiale${model?.required_fields.includes('image_url') ? ' *' : ''}`}
                       </button>
                       {state.referenceFile && (
-                        <button type="button" onClick={() => onPatch({ referenceFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-rose-300">
+                        <button type="button" onClick={() => onPatch({ referenceFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-gris-500 hover:text-rose-300">
                           <X size={10} /> Retirer
                         </button>
                       )}
@@ -438,13 +438,13 @@ export function PromptBar({
                         {state.lastReferenceFile ? state.lastReferenceFile.name.slice(0, 26) : 'Image finale (optionnelle)'}
                       </button>
                       {state.lastReferenceFile && (
-                        <button type="button" onClick={() => onPatch({ lastReferenceFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-rose-300">
+                        <button type="button" onClick={() => onPatch({ lastReferenceFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-gris-500 hover:text-rose-300">
                           <X size={10} /> Retirer
                         </button>
                       )}
                     </div>
                   )}
-                  <p className="text-[9px] leading-snug text-slate-600">
+                  <p className="text-[9px] leading-snug text-gris-600">
                     Fichiers réels dans le bucket privé <code>ugc-assets</code>, URL signées côté serveur au devis et à la génération.
                   </p>
                 </div>
@@ -473,7 +473,7 @@ export function PromptBar({
                           : `Vidéo source${requiresVideo ? ' *' : ''}`}
                       </button>
                       {state.sourceVideoFile && (
-                        <button type="button" onClick={() => onPatch({ sourceVideoFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-rose-300">
+                        <button type="button" onClick={() => onPatch({ sourceVideoFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-gris-500 hover:text-rose-300">
                           <X size={10} /> Retirer
                         </button>
                       )}
@@ -495,22 +495,22 @@ export function PromptBar({
                           : `Audio source${requiresAudio ? ' *' : ''}`}
                       </button>
                       {state.sourceAudioFile && (
-                        <button type="button" onClick={() => onPatch({ sourceAudioFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-rose-300">
+                        <button type="button" onClick={() => onPatch({ sourceAudioFile: null })} className="mt-1 inline-flex items-center gap-1 text-[10px] text-gris-500 hover:text-rose-300">
                           <X size={10} /> Retirer
                         </button>
                       )}
                     </div>
                   )}
-                  <p className="text-[9px] leading-snug text-slate-600">
+                  <p className="text-[9px] leading-snug text-gris-600">
                     Vidéo et audio importés dans votre bucket privé, signés côté serveur. Aucun média de démonstration n’est utilisé.
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.05] p-3 sm:col-span-2 lg:col-span-3">
+            <div className="rounded-xl border border-brand-400/20 bg-brand-400/[0.05] p-3 sm:col-span-2 lg:col-span-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-cyan-100">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-100">
                   <Sparkles size={12} /> Plan de production & assistance IA
                 </p>
                 <Button
@@ -540,7 +540,7 @@ export function PromptBar({
                   )}
                 </div>
               )}
-              {aiMessage && <p className="mt-2 text-[11px] text-slate-300">{aiMessage}</p>}
+              {aiMessage && <p className="mt-2 text-[11px] text-gris-300">{aiMessage}</p>}
             </div>
           </div>
         )}
