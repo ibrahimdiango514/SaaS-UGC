@@ -364,7 +364,7 @@ export default function MonteurCreation() {
     setSelectedId(id);
     setColonneOuverte(false);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      window.setTimeout(() => centreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+      window.setTimeout(() => centreRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 30);
     }
   };
 
@@ -372,7 +372,7 @@ export default function MonteurCreation() {
     setSubmitted(true);
     // Sur téléphone, le tiroir des catégories ne doit pas cacher le résultat.
     setColonneOuverte(false);
-    centreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    centreRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   };
 
   const nomParam = (key: string) => model?.params.find((param) => param.key === key)?.label ?? key;

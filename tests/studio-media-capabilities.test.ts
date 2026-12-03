@@ -86,8 +86,8 @@ describe('Navigation du Studio sans verrou trompeur', () => {
   it('chaque entrée de la barre pointe vers une route réelle, dans le périmètre', () => {
     const categorie = TOP_BAR.slice(TOP_BAR.indexOf('STUDIO_CATEGORIES'), TOP_BAR.indexOf('const SECONDARY'));
     const routes = [...categorie.matchAll(/to: '([^']+)'/g)].map((m) => m[1]);
-    // Périmètre réduit : créer, projets, crédits. Aucun mode hérité.
-    expect(routes).toEqual(['/app/studio', '/app/projets', '/app/credits']);
+    // Périmètre réduit : créer, projets. Aucun mode hérité, aucun onglet Crédits.
+    expect(routes).toEqual(['/app/studio', '/app/projets']);
     for (const route of routes) {
       expect(route.startsWith('/app/')).toBe(true);
     }
