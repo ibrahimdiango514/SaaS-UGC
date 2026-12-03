@@ -1131,6 +1131,53 @@ export async function adminSetVideoPricing(config: {
   });
 }
 
+export interface StudioModelCreditChange {
+  at: string;
+  actor_email: string | null;
+  previous_credits: number | null;
+  new_credits: number;
+}
+
+export interface StudioAdminModelCredit {
+  provider_model_id: string;
+  display_name: string;
+  category: string;
+  cost_usd: number | null;
+  /** Faux : le modèle reste « Prix non publié » et n'a aucun crédit. */
+  price_published: boolean;
+  credits: number | null;
+  updated_at: string | null;
+  last_change: StudioModelCreditChange | null;
+}
+
+export interface StudioAdminModelCreditsPage {
+  total: number;
+  items: StudioAdminModelCredit[];
+  next_cursor: string | null;
+}
+
+/** Crédits par modèle : lecture administrateur (prix publié ou non, auteur). */
+export function getStudioAdminModelCredits(filters: {
+  query: string; after: string;
+}): Promise<StudioAdminModelCreditsPage> {
+  return rpc<StudioAdminModelCreditsPage>('studio_admin_model_credits', {
+    p_query: filters.query, p_after: filters.after, p_limit: 50,
+  });
+}
+
+/**
+ * Fixe les crédits d'une génération pour un modèle. Le serveur refuse
+ * `price_unpublished` tant qu'aucun prix n'est publié, et journalise la date et
+ * l'auteur de chaque modification.
+ */
+export function setStudioAdminModelCredits(
+  providerModelId: string, credits: number, note: string,
+): Promise<{ provider_model_id: string; previous_credits: number | null; credits: number; changed_at: string; actor_email: string | null }> {
+  return rpc('studio_admin_set_model_credits', {
+    p_provider_model_id: providerModelId, p_credits: credits, p_note: note.trim() === '' ? null : note.trim(),
+  });
+}
+
 export function adminProviderSpendSummary(): Promise<AdminProviderSpendSummary> {
   return rpc<AdminProviderSpendSummary>('reelora_admin_provider_spend_summary');
 }

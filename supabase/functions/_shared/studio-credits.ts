@@ -1,8 +1,9 @@
 /**
  * Crédits Studio calculés côté serveur à partir du coût fournisseur en USD.
  *
- * Formule validée par le propriétaire (barème 100 FCFA / crédit) :
- *   crédits = plafond( (coût USD + 0,01) × 620 ÷ 0,30 ÷ 100 )
+ * Formule validée par le propriétaire le 2026-12-03 (barème 100 FCFA / crédit) :
+ *   crédits = plafond( (coût USD + 0,01) ÷ ((1 − 0,60) × 100 ÷ 620) )
+ * soit encore (coût + 0,01) × 620 ÷ 0,40 ÷ 100 : marge de 60 % sur le prix payé.
  *
  * Règles :
  *   - aucun prix fournisseur → aucun crédit (« Prix non publié »), valeur null ;
@@ -12,9 +13,11 @@
 
 export const CREDIT_GRID = {
   usdToXof: 620,
-  providerMarginDivisor: 0.3,
+  /** Part du prix qui reste après la marge de 60 % (1 − 0,60 = 0,40). */
+  providerMarginDivisor: 0.4,
   fixedProcessingUsd: 0.01,
   creditValueXof: 100,
+  targetMarginPercent: 60,
 } as const;
 
 /** Arrondi déterministe pour éviter les surprises flottantes du plafond. */
