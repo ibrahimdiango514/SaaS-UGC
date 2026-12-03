@@ -23,6 +23,7 @@ import {
   type FinanceLine, type FinanceReport, type FinanceStats, type PayoutSimulation, type PaymentProduct, type PriceSimulation,
   type PricingOverview, type PricingStrategy, type Tariff, type TariffInput,
 } from '../../lib/payments';
+import StudioRechargeMargins from './StudioRechargeMargins';
 
 const STRATEGY_LABELS: Record<PricingStrategy, string> = {
   cover_fees: 'Provision + couverture des frais (recommandé)',
@@ -671,6 +672,7 @@ export default function SasPayFinance() {
           <PolicyCard key={`policy-${version}`} overview={overview} onSaved={changed} />
           <TariffCard overview={overview} onChanged={changed} />
           <SimulatorCard key={`sim-${version}`} />
+          <StudioRechargeMargins />
           <ReportCard missing={overview.missing_reconciliations} onBackfilled={changed} />
         </>
       )}
