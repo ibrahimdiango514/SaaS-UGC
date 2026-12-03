@@ -64,7 +64,7 @@ function PrimaryCta({ compact = false }: { compact?: boolean }) {
   return (
     <Link
       to="/inscription"
-      className={`inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B2BFF] via-[#E0248F] to-[#FF5FA8] font-semibold text-white shadow-[0_18px_60px_rgba(224,36,143,.28)] transition hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[#FF5FA8] focus:ring-offset-2 focus:ring-offset-[#08030f] ${compact ? 'min-h-10 px-4 text-[13px]' : 'min-h-12 px-6 text-sm'}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gradient-to-r from-[#8B2BFF] via-[#E0248F] to-[#FF5FA8] font-semibold text-white shadow-[0_18px_60px_rgba(224,36,143,.28)] transition hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[#FF5FA8] focus:ring-offset-2 focus:ring-offset-[#08030f] ${compact ? 'min-h-10 px-4 text-[13px]' : 'min-h-12 px-6 text-sm'}`}
     >
       {CTA}
       <ArrowRight size={compact ? 14 : 16} />
@@ -78,10 +78,12 @@ export default function LandingPublic() {
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-black">Aller au contenu</a>
       <header className="fixed inset-x-0 top-0 z-50 border-b border-white/10 bg-[#08030f]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6">
-          <Link to="/" aria-label="SORAHNEX, accueil"><BrandLockup /></Link>
-          <div className="ml-auto flex items-center gap-2">
+          <Link to="/" aria-label="SORAHNEX, accueil" className="min-w-0 shrink"><BrandLockup /></Link>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <Link to="/connexion" className="hidden rounded-full px-4 py-2 text-sm text-white/70 transition hover:text-white sm:block">Connexion</Link>
-            <PrimaryCta compact />
+            {/* Écran étroit : le CTA du hero reste visible sans défiler, la barre
+                ne le répète pas pour ne jamais chevaucher le logo. */}
+            <div className="hidden sm:block"><PrimaryCta compact /></div>
           </div>
         </div>
       </header>

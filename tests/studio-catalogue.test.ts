@@ -44,10 +44,10 @@ function validValue(param: CatalogueParam): string | boolean | number | string[]
 }
 
 describe('catalogue du Studio — cohérence', () => {
-  it('classe les 874 modèles du catalogue public, sans « Autres »', () => {
-    expect(coherence.totalMuapi).toBe(874);
-    expect(coherence.totalStored).toBe(874);
-    expect(coherence.totalClassified).toBe(874);
+  it('classe les 878 modèles du catalogue public, sans « Autres »', () => {
+    expect(coherence.totalMuapi).toBe(878);
+    expect(coherence.totalStored).toBe(878);
+    expect(coherence.totalClassified).toBe(878);
     expect(coherence.totalAutres).toBe(0);
     expect(models).toHaveLength(coherence.totalStored);
     expect(models.every((model) => model.categories.length > 0)).toBe(true);
