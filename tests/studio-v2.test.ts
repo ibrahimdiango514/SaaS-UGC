@@ -295,7 +295,7 @@ describe('System prompt interne, routes et ressources de démonstration', () => 
     expect(app).toContain('path="studio/generation" element={<GenerationStudio />}');
     // Le montage passe par la zone d'édition, qui réunit montage et scripts.
     expect(app).toContain('path="studio/montage" element={<ZoneEdition />}');
-    expect(app).toContain('path="studio/scripts" element={<ZoneEdition />}');
+    expect(app).toContain('path="studio/scripts" element={<Navigate to="/app/studio/montage" replace />}');
     // Anciennes adresses retirées : plus de page dédiée, une redirection.
     for (const ancienne of ['studio/universel', 'studio/classique', 'studio/avance']) {
       expect(app).toContain(`path="${ancienne}" element={<Navigate to="/app/studio" replace />} />`);

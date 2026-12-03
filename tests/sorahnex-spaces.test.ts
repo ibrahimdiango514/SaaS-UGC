@@ -44,8 +44,8 @@ const navLabels = (groups: typeof STUDIO_NAV_GROUPS) => groups.flatMap((group) =
 ]);
 
 describe('Navigation SORAHNEX Studio', () => {
-  it('tient en trois groupes : créer, éditer, compte', () => {
-    expect(STUDIO_NAV_GROUPS.map((group) => group.id)).toEqual(['creation', 'edition', 'compte']);
+  it('tient en deux groupes : créer, éditer', () => {
+    expect(STUDIO_NAV_GROUPS.map((group) => group.id)).toEqual(['creation', 'edition']);
   });
 
   it('n’expose aucun accès à l’agent IA', () => {
@@ -76,14 +76,14 @@ describe('Navigation SORAHNEX Studio', () => {
 
   it('garde exactement le périmètre demandé : monteur, projets, édition', () => {
     const paths = new Set(STUDIO_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.to)));
-    for (const path of ['/app/studio', '/app/projets', '/app/studio/montage', '/app/studio/scripts']) {
+    for (const path of ['/app/studio', '/app/projets', '/app/studio/montage']) {
       expect(paths.has(path), `${path} doit rester accessible`).toBe(true);
     }
     // Tout ce qui sort de ce périmètre est retiré du menu Studio…
     for (const retire of [
       '/app/studio/accueil', '/app/studio/avance', '/app/studio/classique', '/app/presets',
       '/app/avatars', '/app/scripts', '/app/prompts', '/app/bibliotheque', '/app/fichiers',
-      '/app/historique', '/app/ai', '/app/abonnement',
+      '/app/historique', '/app/ai', '/app/abonnement', '/app/studio/scripts', '/app/credits',
     ]) {
       expect(paths.has(retire), `${retire} ne doit plus figurer dans le menu Studio`).toBe(false);
     }

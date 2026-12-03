@@ -12,10 +12,12 @@ const rendu = montage.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 describe('Montage manuel — parcours simple', () => {
   it('remplace l’éditeur technique dans l’onglet Montage manuel', () => {
     expect(zone).toContain("import MontageSimple from './MontageSimple'");
-    expect(zone).toContain("{onglet === 'montage' ? <MontageSimple /> : <Scripts />}");
+    expect(zone).toContain('<MontageSimple />');
     expect(zone).not.toContain('VideoEditor');
+    expect(zone).not.toContain('<Scripts');
     expect(app).toContain('path="studio/montage" element={<ZoneEdition />}');
-    expect(app).toContain('path="studio/scripts" element={<ZoneEdition />}');
+    // L’onglet « Scripts vidéo » est retiré : l’adresse redirige vers le montage.
+    expect(app).toContain('path="studio/scripts" element={<Navigate to="/app/studio/montage" replace />');
   });
 
   it('s’ouvre depuis une vidéo générée par un bouton « Modifier »', () => {

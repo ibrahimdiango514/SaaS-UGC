@@ -157,17 +157,16 @@ describe('Video Studio : frontière des secrets et espaces non opérationnels', 
     expect(frontend).not.toContain('x-api-key');
     expect(frontend).not.toContain('MUAPI_API_KEY=');
   });
-  it('la navigation marque explicitement les espaces préparés', () => {
+  it('la navigation ne déclare plus d’espace préparé ni de studio retiré', () => {
     const sections = read('src/studio/sections.ts');
-    // Ce qui n'a pas de moteur reste explicitement préparé, jamais présenté
-    // comme générable ; la fiche dédiée porte le libellé « non opérationnel ».
-    expect(sections).toContain("status: 'prepared'");
-    expect(read('src/studio/components/PreparedSpace.tsx')).toContain('non opérationnel');
-    // …et Video→Video n'est plus présenté comme verrouillé : il route vers le
-    // Studio réel (import vidéo source + devis serveur).
-    expect(sections).toContain("id: 'video-to-video'");
-    expect(sections).toMatch(/id: 'video-to-video'[\s\S]{0,200}status: 'live'/);
-    expect(sections).not.toMatch(/id: 'video-to-video'[\s\S]{0,200}status: 'prepared'/);
+    const app = read('src/App.tsx');
+    // Les espaces préparés et les studios hors périmètre ne sont plus déclarés.
+    expect(sections).not.toContain("status: 'prepared'");
+    expect(sections).not.toContain("id: 'video-to-video'");
+    expect(sections).not.toContain("id: 'lip-sync'");
+    // …et leurs anciennes adresses redirigent vers le Studio, sans 404.
+    expect(app).toContain('path="studio/espace/:section" element={<Navigate to="/app/studio" replace />}');
+    expect(app).toContain('path="avatars" element={<Navigate to="/app/studio" replace />}');
   });
 });
 

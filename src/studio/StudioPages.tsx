@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Clock3, Database, Layers3, ShieldCheck, Sparkles } from 'lucide-react';
 import { Card } from '../components/ui';
 import History from '../pages/History';
@@ -33,13 +33,50 @@ export function StudioGenerations() {
   );
 }
 
+/**
+ * Projets — point d’entrée unique pour retrouver son travail.
+ *
+ * Les anciennes vues « Mes générations » et « Mes créations enregistrées »
+ * sont désormais des onglets de cette même page : aucune vidéo n’est perdue,
+ * et un seul endroit suffit pour retrouver, relire et modifier.
+ */
 export function StudioProjects() {
+  const [params, setParams] = useSearchParams();
+  const vue = params.get('vue') === 'generations' ? 'generations' : params.get('vue') === 'creations' ? 'creations' : 'projets';
+
+  const onglets = [
+    { id: 'projets', label: 'Projets', icon: <Database size={14} /> },
+    { id: 'generations', label: 'Vidéos générées', icon: <Clock3 size={14} /> },
+    { id: 'creations', label: 'Créations enregistrées', icon: <ShieldCheck size={14} /> },
+  ];
+
   return (
-    <StudioShell title="Mes projets" actions={<Link to="/app/studio" className="btn btn-outline btn-sm"><Layers3 size={13} /> Créer une vidéo</Link>}>
-      <Intro icon={<Database size={18} />} title="Projets existants conservés" to="/app/bibliotheque" linkLabel="Voir les créations">
-        Scripts, scènes, statuts et vidéos restent dans les tables existantes, avec RLS et quotas inchangés. Une génération Studio UGC peut être rattachée à l’un de ces projets.
+    <StudioShell title="Projets" actions={<Link to="/app/studio" className="btn btn-primary btn-sm"><Sparkles size={13} /> Créer une vidéo</Link>}>
+      <Intro icon={<Layers3 size={18} />} title="Tout votre travail, au même endroit" to="/app/studio" linkLabel="Modifier une vidéo">
+        Vos projets, les vidéos réellement générées et les créations enregistrées sont réunis ici. Chaque vidéo s’ouvre sur « Modifier ».
       </Intro>
-      <Projects embedded />
+      <div role="tablist" aria-label="Vue Projets" className="mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+        {onglets.map(({ id, label, icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={vue === id}
+            data-testid={`projets-onglet-${id}`}
+            onClick={() => {
+              const next = new URLSearchParams(params);
+              if (id === 'projets') next.delete('vue'); else next.set('vue', id);
+              setParams(next);
+            }}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition ${vue === id ? 'bg-[#F0389E]/[0.16] text-white' : 'text-white/55 hover:text-white'}`}
+          >
+            {icon} {label}
+          </button>
+        ))}
+      </div>
+      {vue === 'projets' && <Projects embedded />}
+      {vue === 'generations' && <History embedded />}
+      {vue === 'creations' && <Library embedded />}
     </StudioShell>
   );
 }

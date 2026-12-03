@@ -18,26 +18,17 @@ const OwnerConfirmation = lazy(() => import('./pages/OwnerConfirmation'));
 const OwnerLogin = lazy(() => import('./pages/OwnerLogin'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Home = lazy(() => import('./pages/Home'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
-const Avatars = lazy(() => import('./pages/Avatars'));
-const Scripts = lazy(() => import('./pages/Scripts'));
-const Prompts = lazy(() => import('./pages/Prompts'));
-const Presets = lazy(() => import('./pages/Presets'));
 const Subscription = lazy(() => import('./pages/Subscription'));
 const StudioPricing = lazy(() => import('./pages/StudioPricing'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Admin = lazy(() => import('./pages/Admin'));
-const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
 const MonteurCreation = lazy(() => import('./studio/MonteurCreation'));
 const CatalogueComplet = lazy(() => import('./studio/CatalogueComplet'));
-const FilesPage = lazy(() => import('./pages/Files'));
+const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
 const ZoneEdition = lazy(() => import('./studio/ZoneEdition'));
-const PreparedSpace = lazy(() => import('./studio/components/PreparedSpace').then(({ PreparedSpace: component }) => ({ default: component })));
-const StudioGenerations = lazy(() => import('./studio/StudioPages').then(({ StudioGenerations: component }) => ({ default: component })));
 const StudioProjects = lazy(() => import('./studio/StudioPages').then(({ StudioProjects: component }) => ({ default: component })));
-const StudioSaved = lazy(() => import('./studio/StudioPages').then(({ StudioSaved: component }) => ({ default: component })));
 const Assistant = lazy(() => import('./pages/Assistant'));
 const Integrations = lazy(() => import('./integrations/CatalogPage'));
 const McpConnections = lazy(() => import('./integrations/McpConnectionsPage').then(({ McpConnectionsPage }) => ({ default: McpConnectionsPage })));
@@ -72,14 +63,26 @@ export default function App() {
                   <Route element={<Layout />}>
                     <Route path="/app">
                       <Route index element={<Home />} />
-                      <Route path="studio/accueil" element={<Dashboard />} />
+                      {/* Périmètre : créer une vidéo, la retrouver dans Projets, la modifier. */}
                       <Route path="projets" element={<StudioProjects />} />
                       <Route path="projets/:id" element={<ProjectDetail />} />
                       <Route path="studio" element={<MonteurCreation />} />
                       <Route path="studio/catalogue" element={<CatalogueComplet />} />
                       <Route path="studio/generation" element={<GenerationStudio />} />
-                      {/* Anciennes adresses retirées : redirigées vers le monteur unique. */}
+                      {/* Anciennes adresses retirées : redirigées, sans 404. */}
+                      <Route path="studio/accueil" element={<Navigate to="/app/studio" replace />} />
                       <Route path="studio/universel" element={<Navigate to="/app/studio" replace />} />
+                      <Route path="studio/espace/:section" element={<Navigate to="/app/studio" replace />} />
+                      <Route path="avatars" element={<Navigate to="/app/studio" replace />} />
+                      <Route path="scripts" element={<Navigate to="/app/studio" replace />} />
+                      <Route path="prompts" element={<Navigate to="/app/studio" replace />} />
+                      <Route path="presets" element={<Navigate to="/app/studio" replace />} />
+                      <Route path="fichiers" element={<Navigate to="/app/studio" replace />} />
+                      <Route path="historique" element={<Navigate to="/app/projets?vue=generations" replace />} />
+                      <Route path="bibliotheque" element={<Navigate to="/app/projets?vue=creations" replace />} />
+                      <Route path="studio/generations" element={<Navigate to="/app/projets?vue=generations" replace />} />
+                      <Route path="studio/saved" element={<Navigate to="/app/projets?vue=creations" replace />} />
+                      <Route path="studio/projects" element={<Navigate to="/app/projets" replace />} />
                       <Route path="business" element={<BusinessGrow />} />
                       <Route path="business/*" element={<BusinessGrow />} />
                       <Route path="business/modules" element={<BusinessModules />} />
@@ -87,19 +90,8 @@ export default function App() {
                       <Route path="business/abonnement" element={<BusinessGrowSubscription />} />
                       <Route path="studio/classique" element={<Navigate to="/app/studio" replace />} />
                       <Route path="studio/montage" element={<ZoneEdition />} />
-                      <Route path="studio/scripts" element={<ZoneEdition />} />
+                      <Route path="studio/scripts" element={<Navigate to="/app/studio/montage" replace />} />
                       <Route path="studio/avance" element={<Navigate to="/app/studio" replace />} />
-                      <Route path="studio/generations" element={<StudioGenerations />} />
-                      <Route path="studio/projects" element={<StudioProjects />} />
-                      <Route path="studio/saved" element={<StudioSaved />} />
-                      <Route path="studio/espace/:section" element={<PreparedSpace />} />
-                      <Route path="avatars" element={<Avatars />} />
-                      <Route path="scripts" element={<Scripts />} />
-                      <Route path="prompts" element={<Prompts />} />
-                      <Route path="presets" element={<Presets />} />
-                      <Route path="bibliotheque" element={<StudioSaved />} />
-                      <Route path="fichiers" element={<FilesPage />} />
-                      <Route path="historique" element={<StudioGenerations />} />
                       <Route path="abonnement" element={<Subscription />} />
                       <Route path="credits" element={<StudioPricing />} />
                       <Route path="paiement/retour" element={<PaymentReturn />} />

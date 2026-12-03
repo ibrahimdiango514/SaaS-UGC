@@ -95,30 +95,25 @@ describe('suivi professionnel', () => {
   });
 });
 
-describe('architecture modulaire et espaces préparés', () => {
-  it('déclare les espaces livrés et préparés sans ambiguity', () => {
-    const live = STUDIO_SECTIONS.filter((s) => s.status === 'live').map((s) => s.id);
-    expect(live).toEqual(expect.arrayContaining(['video', 'generations', 'projects', 'saved']));
-    // Video→Video et Lip Sync sont désormais livrés : leur capacité réelle
-    // existe côté fournisseur et le Studio les ouvre sur `?mode=`.
-    for (const id of ['video-to-video', 'lip-sync']) {
-      const section = STUDIO_SECTIONS.find((s) => s.id === id);
-      expect(section?.status).toBe('live');
-      expect(section?.route).toMatch(/^\/app\/studio\?mode=/);
+describe('architecture modulaire : un seul parcours', () => {
+  it('ne garde que créer, projets et montage', () => {
+    expect(STUDIO_SECTIONS.map((s) => s.id).sort()).toEqual(['projects', 'video']);
+    expect(STUDIO_SECTIONS.every((s) => s.status === 'live')).toBe(true);
+    expect(NAV_SECTIONS.length).toBe(2);
+    expect(ROADMAP_SECTIONS).toEqual([]);
+    // Les identifiants retirés n’existent plus, ni en « live » ni en « préparé ».
+    for (const id of ['image', 'avatar', 'audio', 'workflows', 'storyboarding', 'video-to-video', 'lip-sync', 'generations', 'saved']) {
+      expect(STUDIO_SECTIONS.find((s) => s.id === id)).toBeUndefined();
     }
-    // Ce qui n'a réellement aucun moteur connecté reste marqué « préparé ».
-    for (const id of ['image', 'avatar', 'audio', 'workflows', 'storyboarding']) {
-      expect(STUDIO_SECTIONS.find((s) => s.id === id)?.status).toBe('prepared');
-    }
-    expect(NAV_SECTIONS.every((s) => s.group !== 'roadmap')).toBe(true);
-    expect(ROADMAP_SECTIONS.every((s) => s.status === 'prepared')).toBe(true);
   });
 
-  it('n’affiche aucun bouton de génération dans les fiches préparées', () => {
-    const prepared = read('src/studio/components/PreparedSpace.tsx');
-    expect(prepared).toContain('Préparé · non opérationnel');
-    expect(prepared).toContain('Aucun bouton de génération');
-    expect(prepared).not.toMatch(/Générer|Generate/i);
+  it('les anciennes pages préparées sont retirées et leurs adresses redirigées', () => {
+    const sections = readFileSync(join(process.cwd(), 'src/studio/sections.ts'), 'utf8');
+    const app = readFileSync(join(process.cwd(), 'src/App.tsx'), 'utf8');
+    expect(sections).not.toContain("status: 'prepared'");
+    expect(app).toContain('path="studio/espace/:section" element={<Navigate to="/app/studio" replace />}');
+    expect(app).toContain('path="presets" element={<Navigate to="/app/studio" replace />}');
+    expect(app).toContain('path="scripts" element={<Navigate to="/app/studio" replace />}');
   });
 
   it('ne révèle pas les noms des services techniques dans les textes publics du Studio', () => {
