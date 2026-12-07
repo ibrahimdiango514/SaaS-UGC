@@ -50,6 +50,12 @@ function LandingCarteEspace({ espace }: { espace: EspacePresentation }) {
       }}
       niveau={3}
       className="bg-[#0d0715]"
+      image={espace.id === 'studio'
+        ? {
+          src: '/landing/visuels/creation-cuisine.webp',
+          alt: 'Flacon ambré posé sur un plan de travail de cuisine, près d’une bague lumineuse, dans la lumière du matin.',
+        }
+        : undefined}
     />
   );
 }
@@ -100,10 +106,10 @@ export default function LandingPublic() {
               <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-[#8B2BFF]/20 blur-3xl" />
               <div className="relative overflow-hidden rounded-[2rem] border border-white/12 bg-[#11091b]">
                 <img
-                  src="/landing/visuels/hero-studio-produit.jpg"
+                  src="/landing/visuels/equipe-tournage.webp"
                   alt="Téléphone sur trépied face à une bague lumineuse et un flacon de soin, éclairés de magenta et d’orange sur fond noir."
-                  width={1392}
-                  height={752}
+                  width={1280}
+                  height={720}
                   loading="eager"
                   decoding="async"
                   className="aspect-[4/5] w-full object-cover sm:aspect-[16/11]"
@@ -147,10 +153,10 @@ export default function LandingPublic() {
             </ol>
             <figure className="mx-auto mt-10 max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#11091b]">
               <img
-                src="/landing/visuels/studio-interface.jpg"
-                alt="Panneaux de montage translucides, miniatures de plans produit et ligne de temps magenta, dans une scène sombre."
-                width={1392}
-                height={752}
+                src="/landing/visuels/studio-telephone.webp"
+                alt="Téléphone debout sur une surface sombre, écran allumé sur une vidéo produit abstraite, liseré magenta et ambre."
+                width={1280}
+                height={720}
                 loading="lazy"
                 decoding="async"
                 className="aspect-[16/9] w-full object-cover"

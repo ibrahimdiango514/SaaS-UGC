@@ -1,10 +1,10 @@
 /**
  * Visuels d'ambiance de la landing publique.
  *
- * Photographies d'illustration, générées : aucune personne réelle identifiable,
- * aucun texte ni logo, aucune marque. Elles accompagnent le propos : elles ne
- * montrent aucun résultat client, aucune offre commerciale, aucun engagement. La mention « illustration
- * générée » est affichée avec chaque visuel qui représente une personne.
+ * Scènes d'illustration, générées : aucune personne, donc aucune personne réelle
+ * identifiable, aucun texte ni logo, aucune marque. Elles accompagnent le
+ * propos : elles ne montrent aucun résultat client, aucune offre commerciale,
+ * aucun engagement. La mention « illustration générée » reste affichée.
  */
 export type DossierVisuel = 'hero' | 'studio' | 'grow';
 
@@ -20,35 +20,35 @@ export const visualAssets: VisuelLanding[] = [
   {
     id: 'equipe-tournage',
     src: '/landing/visuels/equipe-tournage.webp',
-    alt: 'Deux personnes installant un appareil photo sur trépied et une lumière de studio autour d’une table de tournage.',
+    alt: 'Téléphone sur trépied face à une bague lumineuse et un flacon de soin, éclairés de magenta et d’orange sur fond noir.',
     mention: 'Illustration générée',
     dossier: 'hero',
   },
   {
     id: 'espace-studio',
     src: '/landing/visuels/espace-studio.webp',
-    alt: 'Téléphone sur un petit trépied face à une bague lumineuse, sur une table de tournage avec deux produits.',
+    alt: 'Panneaux de montage translucides, miniatures de plans produit et ligne de temps magenta dans une scène sombre.',
     mention: 'Illustration générée',
     dossier: 'studio',
   },
   {
     id: 'creation-cuisine',
     src: '/landing/visuels/creation-cuisine.webp',
-    alt: 'Une créatrice filme un petit flacon posé sur le plan de travail de sa cuisine, à la lumière du jour.',
+    alt: 'Flacon ambré posé sur un plan de travail de cuisine, près d’une bague lumineuse, dans la lumière du matin.',
     mention: 'Illustration générée',
     dossier: 'studio',
   },
   {
     id: 'studio-telephone',
     src: '/landing/visuels/studio-telephone.webp',
-    alt: 'Une main tient un téléphone qui lit une vidéo de produit, dans un intérieur clair et flou.',
+    alt: 'Téléphone debout sur une surface sombre, écran allumé sur une vidéo produit abstraite, liseré magenta et ambre.',
     mention: 'Illustration générée',
     dossier: 'studio',
   },
   {
     id: 'grow-commercant',
     src: '/landing/visuels/grow-commercant.webp',
-    alt: 'Un commerçant note ses chiffres dans un carnet, derrière le comptoir de sa boutique de quartier.',
+    alt: 'Comptoir de boutique en bois laqué, carnet fermé et balance de laiton sous une lumière violette et ambrée.',
     mention: 'Illustration générée',
     dossier: 'grow',
   },
