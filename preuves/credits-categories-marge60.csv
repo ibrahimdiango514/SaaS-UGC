@@ -1,0 +1,17 @@
+categorie,nombre_modeles,prix_publies,prix_non_publies,tarification_dynamique,prix_fixe,credits_min,credits_mediane,credits_max,credits_total
+Audio to Audio,1,1,0,1,0,2,2,2,2
+Audio to Video,17,17,0,17,0,1,5,21,104
+Image to 3D,7,7,0,7,0,4,8,27,87
+Image to Image,91,89,2,90,1,1,1,10,143
+Image to Video,209,209,0,207,2,2,12,146,4730
+Lora Support,17,17,0,17,0,1,1,3,23
+other,16,15,1,16,0,1,1,1,15
+Text to 3D,3,3,0,3,0,4,8,8,20
+Text to Audio,29,28,1,29,0,1,2,11,74
+Text to Image,85,85,0,83,2,1,1,3,106
+Text to Text,172,170,2,163,9,1,1,24,259
+Text to Video,124,124,0,123,1,1,10,146,2201
+Training,13,13,0,13,0,1,32,70,350
+Video to Audio,1,1,0,1,0,6,6,6,6
+Video to Video,93,92,1,93,0,1,12,146,2223
+TOTAL,878,871,7,863,15,1,3,146,10343
