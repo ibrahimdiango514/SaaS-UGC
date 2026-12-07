@@ -37,7 +37,7 @@ export const ESPACES: EspacePresentation[] = [
     phrase: 'Vos vidéos publicitaires, du modèle choisi au fichier reçu.',
     image: {
       src: '/landing/visuels/espace-studio.webp',
-      alt: 'Téléphone sur un petit trépied face à une bague lumineuse, sur une table de tournage avec deux produits.',
+      alt: 'Panneaux de montage translucides, miniatures de plans produit et ligne de temps magenta dans une scène sombre.',
     },
     entree: { to: '/app/studio', label: 'Entrer dans Studio' },
     accent: 'text-[#FFB3D6]',
@@ -50,7 +50,7 @@ export const ESPACES: EspacePresentation[] = [
     phrase: 'Votre activité, lue d’un seul regard, sans disperser vos données.',
     image: {
       src: '/landing/visuels/grow-commercant.webp',
-      alt: 'Un commerçant note ses chiffres dans un carnet, derrière le comptoir de sa boutique de quartier.',
+      alt: 'Comptoir de boutique en bois laqué, carnet fermé et balance de laiton sous une lumière violette et ambrée.',
     },
     entree: { to: '/app/business', label: 'Entrer dans Grow' },
     accent: 'text-[#CDB6FF]',
