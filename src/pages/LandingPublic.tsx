@@ -50,12 +50,6 @@ function LandingCarteEspace({ espace }: { espace: EspacePresentation }) {
       }}
       niveau={3}
       className="bg-[#0d0715]"
-      image={espace.id === 'studio'
-        ? {
-          src: '/landing/visuels/creation-cuisine.webp',
-          alt: 'Une créatrice filme un petit flacon posé sur le plan de travail de sa cuisine, à la lumière du jour.',
-        }
-        : undefined}
     />
   );
 }
@@ -92,13 +86,13 @@ export default function LandingPublic() {
         {/* Hero : titre, promesse honnête, CTA, emplacement visuel provisoire. */}
         <section className="relative isolate">
           <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_20%_10%,rgba(139,43,255,.28),transparent_35%),radial-gradient(circle_at_85%_30%,rgba(224,36,143,.20),transparent_32%),linear-gradient(#08030f,#0d0615)]" />
-          <div className="mx-auto grid min-h-[42rem] max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:py-24">
+          <div className="mx-auto grid min-h-[42rem] max-w-7xl items-center gap-10 px-4 py-8 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_.95fr] lg:py-24">
             <div className="max-w-3xl">
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#FF5FA8]/25 bg-[#FF5FA8]/10 px-3 py-1.5 text-xs font-semibold text-[#ffacd2]"><Sparkles size={13} /> Créer et piloter sans vous disperser</p>
-              <h1 className="font-display text-5xl font-semibold leading-[.98] tracking-[-.045em] sm:text-6xl lg:text-7xl">Vos vidéos publicitaires. <span className="bg-gradient-to-r from-[#b879ff] via-[#FF5FA8] to-[#FF8A3D] bg-clip-text text-transparent">Votre croissance.</span> Un seul endroit.</h1>
-              <p className="mt-7 max-w-2xl text-base leading-7 text-white/68 sm:text-lg">Produire des vidéos publicitaires coûte cher, prend du temps, et piloter son activité dans plusieurs outils fait perdre des opportunités. SORAHNEX réunit la création et le pilotage dans deux espaces spécialisés.</p>
-              <div className="mt-8"><PrimaryCta /></div>
-              <p className="mt-5 flex items-center gap-2 text-sm text-white/60"><Check size={15} className="text-[#FF5FA8]" /> Devis affiché avant chaque génération, aucun coût surprise</p>
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#FF5FA8]/25 bg-[#FF5FA8]/10 px-3 py-1.5 text-[11px] font-semibold text-[#ffacd2] sm:mb-5 sm:text-xs"><Sparkles size={13} /> Créer et piloter sans vous disperser</p>
+              <h1 className="font-display text-[2.05rem] font-semibold leading-[1.02] tracking-[-.04em] sm:text-6xl sm:leading-[.98] lg:text-7xl">Vos vidéos publicitaires. <span className="bg-gradient-to-r from-[#b879ff] via-[#FF5FA8] to-[#FF8A3D] bg-clip-text text-transparent">Votre croissance.</span> Un seul endroit.</h1>
+              <p className="mt-5 max-w-2xl text-[15px] leading-6 text-white/68 sm:mt-7 sm:text-lg sm:leading-7">Produire des vidéos publicitaires coûte cher, prend du temps, et piloter son activité dans plusieurs outils fait perdre des opportunités. SORAHNEX réunit la création et le pilotage dans deux espaces spécialisés.</p>
+              <div className="mt-6 sm:mt-8"><PrimaryCta /></div>
+              <p className="mt-4 flex items-center gap-2 text-[13px] text-white/60 sm:mt-5 sm:text-sm"><Check size={15} className="text-[#FF5FA8]" /> Devis affiché avant chaque génération, aucun coût surprise</p>
             </div>
 
             {/* Visuel d’ambiance : tournage en cours, sans promesse chiffrée. */}
@@ -106,10 +100,10 @@ export default function LandingPublic() {
               <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-[#8B2BFF]/20 blur-3xl" />
               <div className="relative overflow-hidden rounded-[2rem] border border-white/12 bg-[#11091b]">
                 <img
-                  src="/landing/visuels/equipe-tournage.webp"
-                  alt="Deux personnes installant un appareil photo sur trépied et une lumière de studio autour d’une table de tournage."
-                  width={1280}
-                  height={720}
+                  src="/landing/visuels/hero-studio-produit.jpg"
+                  alt="Téléphone sur trépied face à une bague lumineuse et un flacon de soin, éclairés de magenta et d’orange sur fond noir."
+                  width={1392}
+                  height={752}
                   loading="eager"
                   decoding="async"
                   className="aspect-[4/5] w-full object-cover sm:aspect-[16/11]"
@@ -153,10 +147,10 @@ export default function LandingPublic() {
             </ol>
             <figure className="mx-auto mt-10 max-w-2xl overflow-hidden rounded-3xl border border-white/10 bg-[#11091b]">
               <img
-                src="/landing/visuels/studio-telephone.webp"
-                alt="Une main tient un téléphone qui lit une vidéo de produit, dans un intérieur clair et flou."
-                width={1280}
-                height={720}
+                src="/landing/visuels/studio-interface.jpg"
+                alt="Panneaux de montage translucides, miniatures de plans produit et ligne de temps magenta, dans une scène sombre."
+                width={1392}
+                height={752}
                 loading="lazy"
                 decoding="async"
                 className="aspect-[16/9] w-full object-cover"
