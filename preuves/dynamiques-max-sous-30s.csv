@@ -1,0 +1,243 @@
+modele,categorie,type_duree,duree_min_s,duree_max_s,pas_s,durees_proposees
+ltx-2.5-fast-audio-to-video,Audio to Video,plage,2,20,1,
+ai-video-effects,Image to Video,liste,5,10,,5 ; 10
+flux-3-image-to-video,Image to Video,plage,5,20,1,
+flux-3-start-end-to-video,Image to Video,plage,5,20,1,
+gemini-omni-flash-1-1-image-to-video,Image to Video,liste,4,10,,4 ; 6 ; 8 ; 10
+gemini-omni-flash-1-1-reference-to-video,Image to Video,plage,3,10,1,
+gemini-omni-flash-1-2-image-to-video,Image to Video,plage,3,15,1,
+gemini-omni-flash-1-2-reference-to-video,Image to Video,plage,3,15,1,
+gemini-omni-image-to-video,Image to Video,liste,4,10,,4 ; 6 ; 8 ; 10
+grok-imagine-video-1-5-image-to-video,Image to Video,plage,1,15,1,
+grok-imagine-video-1-5-lite-image-to-video,Image to Video,plage,1,15,1,
+grok-imagine-video-1-5-preview,Image to Video,plage,1,15,1,
+grok-imagine-video-1-5-reference-to-video,Image to Video,plage,1,15,1,
+happy-horse-1-image-to-video,Image to Video,plage,3,15,1,
+happy-horse-1-image-to-video-1080p,Image to Video,plage,3,15,1,
+happy-horse-1-image-to-video-720p,Image to Video,plage,3,15,1,
+happy-horse-1-reference-to-video,Image to Video,plage,3,15,1,
+happy-horse-1-reference-to-video-1080p,Image to Video,plage,3,15,1,
+happy-horse-1-reference-to-video-720p,Image to Video,plage,3,15,1,
+happy-horse-1.1-image-to-video,Image to Video,plage,3,15,1,
+happy-horse-1.1-image-to-video-1080p,Image to Video,plage,3,15,1,
+happy-horse-1.1-image-to-video-720p,Image to Video,plage,3,15,1,
+happy-horse-1.1-reference-to-video,Image to Video,plage,3,15,1,
+happy-horse-1.1-reference-to-video-1080p,Image to Video,plage,3,15,1,
+happy-horse-1.1-reference-to-video-720p,Image to Video,plage,3,15,1,
+kling-4.0-flash-keyframe-to-video,Image to Video,plage,3,20,1,
+kling-4.0-flash-reference-to-video,Image to Video,plage,3,20,1,
+kling-o1-image-to-video,Image to Video,liste,5,10,,5 ; 10
+kling-o1-reference-to-video,Image to Video,plage,3,10,1,
+kling-o1-standard-image-to-video,Image to Video,liste,5,10,,5 ; 10
+kling-o1-standard-reference-to-video,Image to Video,liste,5,10,,5 ; 10
+kling-v2.1-master-i2v,Image to Video,plage,5,10,5,
+kling-v2.1-pro-i2v,Image to Video,plage,5,10,5,
+kling-v2.1-standard-i2v,Image to Video,plage,5,10,5,
+kling-v2.5-turbo-pro-i2v,Image to Video,plage,5,10,5,
+kling-v2.5-turbo-std-i2v,Image to Video,plage,5,10,5,
+kling-v2.6-pro-i2v,Image to Video,liste,5,10,,5 ; 10
+kling-v3-turbo-pro-image-to-video,Image to Video,plage,3,15,1,
+kling-v3-turbo-standard-image-to-video,Image to Video,plage,3,15,1,
+kling-v3.0-4k-image-to-video,Image to Video,plage,3,15,1,
+kling-v3.0-omni-4k-image-to-video,Image to Video,liste,3,15,,3 ; 4 ; 5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+kling-v3.0-omni-pro-image-to-video,Image to Video,liste,3,15,,3 ; 4 ; 5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+kling-v3.0-omni-standard-image-to-video,Image to Video,liste,3,15,,3 ; 4 ; 5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+kling-v3.0-pro-image-to-video,Image to Video,plage,3,15,1,
+kling-v3.0-standard-image-to-video,Image to Video,plage,3,15,1,
+ltx-2-19b-image-to-video,Image to Video,plage,5,20,1,
+ltx-2-fast-image-to-video,Image to Video,liste,6,20,,6 ; 8 ; 10 ; 12 ; 14 ; 16 ; 18 ; 20
+ltx-2-pro-image-to-video,Image to Video,liste,6,10,,6 ; 8 ; 10
+ltx-2.3-image-to-video,Image to Video,plage,5,20,1,
+ltx-2.5-fast-image-to-video,Image to Video,liste,6,20,,6 ; 8 ; 10 ; 12 ; 14 ; 16 ; 18 ; 20
+ltx-2.5-image-to-video,Image to Video,plage,5,20,1,
+ltx-2.5-pro-image-to-video,Image to Video,liste,6,10,,6 ; 8 ; 10
+minimax-h3-image-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-image-to-video-spicy,Image to Video,liste,3,15,,3 ; 4 ; 5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-image-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-reference-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-spicy-image-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-spicy-reference-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-turbo-image-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-turbo-spicy-image-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-open-image-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-open-reference-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-reference-to-video,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-reference-to-video-spicy,Image to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-hailuo-02-standard-i2v,Image to Video,liste,6,10,,6 ; 10
+minimax-hailuo-2.3-fast,Image to Video,liste,6,10,,6 ; 10
+minimax-hailuo-2.3-standard-i2v,Image to Video,liste,6,10,,6 ; 10
+motion-controls,Image to Video,liste,5,10,,5 ; 10
+openai-sora-2-image-to-video,Image to Video,liste,4,20,,4 ; 8 ; 12 ; 16 ; 20
+openai-sora-2-pro-image-to-video,Image to Video,liste,4,20,,4 ; 8 ; 12 ; 16 ; 20
+pixverse-v4.5-i2v,Image to Video,plage,5,8,3,
+pixverse-v5-i2v,Image to Video,plage,5,8,3,
+pixverse-v5.5-i2v,Image to Video,liste,5,10,,5 ; 8 ; 10
+pixverse-v6-i2v,Image to Video,plage,1,15,1,
+pixverse-v6-max-image-to-video,Image to Video,plage,1,15,1,
+pixverse-v6-transition,Image to Video,plage,1,15,1,
+runway-image-to-video,Image to Video,liste,5,8,,5 ; 8
+seedance-2-first-last-frame,Image to Video,plage,4,15,1,
+seedance-2-first-last-frame-fast,Image to Video,plage,4,15,1,
+seedance-2-i2v,Image to Video,liste,5,15,,5 ; 10 ; 15
+seedance-2-i2v-480p,Image to Video,plage,4,15,1,
+seedance-2-image-to-video,Image to Video,plage,4,15,1,
+seedance-2-image-to-video-fast,Image to Video,plage,4,15,1,
+seedance-2-mini-image-to-video,Image to Video,plage,4,15,1,
+seedance-2-mini-spicy-image-to-video,Image to Video,plage,4,15,1,
+seedance-2-omni-reference,Image to Video,plage,4,15,1,
+seedance-2-omni-reference-480p,Image to Video,plage,8,15,1,
+seedance-2-omni-reference-no-video,Image to Video,plage,4,15,1,
+seedance-2-omni-reference-no-video-fast,Image to Video,plage,4,15,1,
+seedance-2-spicy-image-to-video,Image to Video,plage,4,15,1,
+seedance-2-spicy-image-to-video-fast,Image to Video,plage,4,15,1,
+seedance-2-spicy-omni-reference,Image to Video,plage,4,15,1,
+seedance-2-spicy-omni-reference-fast,Image to Video,plage,4,15,1,
+seedance-2-vip-first-last-frame,Image to Video,plage,4,15,1,
+seedance-2-vip-first-last-frame-1080p,Image to Video,plage,4,15,1,
+seedance-2-vip-first-last-frame-4k,Image to Video,plage,4,15,1,
+seedance-2-vip-first-last-frame-fast,Image to Video,plage,4,15,1,
+seedance-2-vip-image-to-video,Image to Video,plage,4,15,1,
+seedance-2-vip-image-to-video-1080p,Image to Video,plage,4,15,1,
+seedance-2-vip-image-to-video-4k,Image to Video,plage,4,15,1,
+seedance-2-vip-image-to-video-fast,Image to Video,plage,4,15,1,
+seedance-2-vip-image-to-video-fast-1080p,Image to Video,plage,4,15,1,
+seedance-2-vip-omni-reference,Image to Video,plage,4,15,1,
+seedance-2-vip-omni-reference-1080p,Image to Video,plage,4,15,1,
+seedance-2-vip-omni-reference-4k,Image to Video,plage,4,15,1,
+seedance-2-vip-omni-reference-fast,Image to Video,plage,4,15,1,
+seedance-2-vip-omni-reference-fast-1080p,Image to Video,plage,4,15,1,
+seedance-2.5-spicy-image-to-video,Image to Video,plage,4,16,1,
+seedance-lite-i2v,Image to Video,plage,3,12,1,
+seedance-lite-reference-video,Image to Video,plage,3,12,1,
+seedance-pro-i2v,Image to Video,plage,3,12,1,
+seedance-pro-i2v-fast,Image to Video,plage,2,12,1,
+seedance-v1.5-pro-i2v,Image to Video,plage,4,12,1,
+seedance-v1.5-pro-i2v-fast,Image to Video,plage,4,12,1,
+vfx,Image to Video,liste,5,10,,5 ; 10
+vidu-q2-pro-image-to-video,Image to Video,plage,2,8,1,
+vidu-q2-pro-start-end-video,Image to Video,plage,1,8,1,
+vidu-q2-reference,Image to Video,plage,2,8,1,
+vidu-q2-turbo-image-to-video,Image to Video,plage,2,8,1,
+vidu-q2-turbo-start-end-video,Image to Video,plage,2,8,1,
+vidu-q3-pro-first-last-frames,Image to Video,plage,1,16,1,
+vidu-q3-pro-image-to-video,Image to Video,plage,1,16,1,
+vidu-q3-turbo-first-last-frames,Image to Video,plage,1,16,1,
+vidu-q3-turbo-image-to-video,Image to Video,plage,1,16,1,
+vidu-q4-image-to-video,Image to Video,plage,3,16,1,
+vidu-q4-reference-to-video,Image to Video,plage,3,16,1,
+wan2.1-image-to-video,Image to Video,plage,5,10,5,
+wan2.1-reference-video,Image to Video,plage,5,10,5,
+wan2.2-image-to-video,Image to Video,plage,5,8,3,
+wan2.2-spicy-image-to-video,Image to Video,liste,5,8,,5 ; 8
+wan2.5-image-to-video,Image to Video,plage,5,10,5,
+wan2.5-image-to-video-fast,Image to Video,plage,5,10,5,
+wan2.6-image-to-video,Image to Video,liste,5,15,,5 ; 10 ; 15
+wan2.6-image-to-video-spicy,Image to Video,liste,5,15,,5 ; 10 ; 15
+wan2.7-image-to-video,Image to Video,plage,2,15,1,
+wan2.7-image-to-video-spicy,Image to Video,liste,5,15,,5 ; 10 ; 15
+wan2.7-reference-to-video,Image to Video,plage,2,10,1,
+minimax-h3-image-to-video-lora,Lora Support,plage,3,15,1,
+minimax-h3-reference-to-video-lora,Lora Support,plage,3,15,1,
+minimax-h3-text-to-video-lora,Lora Support,plage,3,15,1,
+flux-3-text-to-video,Text to Video,plage,5,20,1,
+flux-3-text-to-video-draft,Text to Video,plage,5,20,1,
+gemini-omni-flash-1-1-text-to-video,Text to Video,liste,4,10,,4 ; 6 ; 8 ; 10
+gemini-omni-flash-1-2-text-to-video,Text to Video,plage,3,15,1,
+gemini-omni-text-to-video,Text to Video,liste,4,10,,4 ; 6 ; 8 ; 10
+grok-imagine-video-1-5-lite-text-to-video,Text to Video,plage,1,15,1,
+grok-imagine-video-1-5-text-to-video,Text to Video,plage,1,15,1,
+happy-horse-1-text-to-video,Text to Video,plage,3,15,1,
+happy-horse-1-text-to-video-1080p,Text to Video,plage,3,15,1,
+happy-horse-1-text-to-video-720p,Text to Video,plage,3,15,1,
+happy-horse-1.1-text-to-video,Text to Video,plage,3,15,1,
+happy-horse-1.1-text-to-video-1080p,Text to Video,plage,3,15,1,
+happy-horse-1.1-text-to-video-720p,Text to Video,plage,3,15,1,
+kling-4.0-flash-text-to-video,Text to Video,plage,3,20,1,
+kling-o1-text-to-video,Text to Video,liste,5,10,,5 ; 10
+kling-v2.1-master-t2v,Text to Video,plage,5,10,5,
+kling-v2.5-turbo-pro-t2v,Text to Video,plage,5,10,5,
+kling-v2.6-pro-t2v,Text to Video,liste,5,10,,5 ; 10
+kling-v3-turbo-pro-text-to-video,Text to Video,plage,3,15,1,
+kling-v3-turbo-standard-text-to-video,Text to Video,plage,3,15,1,
+kling-v3.0-4k-text-to-video,Text to Video,plage,3,15,1,
+kling-v3.0-omni-4k-text-to-video,Text to Video,liste,3,15,,3 ; 4 ; 5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+kling-v3.0-omni-pro-text-to-video,Text to Video,liste,3,15,,3 ; 4 ; 5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+kling-v3.0-omni-standard-text-to-video,Text to Video,liste,3,15,,3 ; 4 ; 5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+kling-v3.0-pro-text-to-video,Text to Video,plage,3,15,1,
+kling-v3.0-standard-text-to-video,Text to Video,plage,3,15,1,
+ltx-2-19b-text-to-video,Text to Video,plage,5,20,1,
+ltx-2-fast-text-to-video,Text to Video,liste,6,20,,6 ; 8 ; 10 ; 12 ; 14 ; 16 ; 18 ; 20
+ltx-2-pro-text-to-video,Text to Video,liste,6,10,,6 ; 8 ; 10
+ltx-2.3-text-to-video,Text to Video,plage,5,20,1,
+ltx-2.5-fast-text-to-video,Text to Video,liste,6,20,,6 ; 8 ; 10 ; 12 ; 14 ; 16 ; 18 ; 20
+ltx-2.5-pro-text-to-video,Text to Video,liste,6,10,,6 ; 8 ; 10
+ltx-2.5-text-to-video,Text to Video,plage,5,20,1,
+minimax-h3-max-spicy-text-to-video,Text to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-text-to-video,Text to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-turbo-spicy-text-to-video,Text to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-max-turbo-text-to-video,Text to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-open-text-to-video,Text to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-text-to-video,Text to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-h3-text-to-video-spicy,Text to Video,liste,5,15,,5 ; 6 ; 7 ; 8 ; 9 ; 10 ; 11 ; 12 ; 13 ; 14 ; 15
+minimax-hailuo-02-standard-t2v,Text to Video,liste,6,10,,6 ; 10
+minimax-hailuo-2.3-standard-t2v,Text to Video,liste,6,10,,6 ; 10
+openai-sora-2-pro-storyboard,Text to Video,liste,10,25,,10 ; 15 ; 25
+openai-sora-2-pro-text-to-video,Text to Video,liste,4,20,,4 ; 8 ; 12 ; 16 ; 20
+openai-sora-2-text-to-video,Text to Video,liste,4,20,,4 ; 8 ; 12 ; 16 ; 20
+pixverse-v4.5-t2v,Text to Video,plage,5,8,3,
+pixverse-v5-t2v,Text to Video,plage,5,8,3,
+pixverse-v5.5-t2v,Text to Video,liste,5,10,,5 ; 8 ; 10
+pixverse-v6-max-text-to-video,Text to Video,plage,1,15,1,
+pixverse-v6-t2v,Text to Video,plage,1,15,1,
+runway-text-to-video,Text to Video,liste,5,8,,5 ; 8
+seedance-2-extend,Text to Video,plage,4,15,1,
+seedance-2-mini-omni-reference,Text to Video,plage,4,15,1,
+seedance-2-mini-spicy-omni-reference,Text to Video,plage,4,15,1,
+seedance-2-mini-spicy-text-to-video,Text to Video,plage,4,15,1,
+seedance-2-mini-text-to-video,Text to Video,plage,4,15,1,
+seedance-2-spicy-text-to-video,Text to Video,plage,4,15,1,
+seedance-2-spicy-text-to-video-fast,Text to Video,plage,4,15,1,
+seedance-2-t2v,Text to Video,liste,5,15,,5 ; 10 ; 15
+seedance-2-t2v-480p,Text to Video,plage,4,15,1,
+seedance-2-text-to-video,Text to Video,plage,4,15,1,
+seedance-2-text-to-video-fast,Text to Video,plage,4,15,1,
+seedance-2-vip-extend,Text to Video,plage,4,15,1,
+seedance-2-vip-extend-1080p,Text to Video,plage,4,15,1,
+seedance-2-vip-text-to-video,Text to Video,plage,4,15,1,
+seedance-2-vip-text-to-video-1080p,Text to Video,plage,4,15,1,
+seedance-2-vip-text-to-video-4k,Text to Video,plage,4,15,1,
+seedance-2-vip-text-to-video-fast,Text to Video,plage,4,15,1,
+seedance-2-vip-text-to-video-fast-1080p,Text to Video,plage,4,15,1,
+seedance-2.5-spicy-text-to-video,Text to Video,plage,4,16,1,
+seedance-lite-t2v,Text to Video,plage,3,12,1,
+seedance-pro-t2v,Text to Video,plage,3,12,1,
+seedance-pro-t2v-fast,Text to Video,plage,2,12,1,
+seedance-v1.5-pro-t2v,Text to Video,plage,4,12,1,
+seedance-v1.5-pro-t2v-fast,Text to Video,plage,4,12,1,
+vidu-q2-pro-text-to-video,Text to Video,plage,2,8,1,
+vidu-q2-turbo-text-to-video,Text to Video,plage,2,8,1,
+vidu-q3-pro-text-to-video,Text to Video,plage,1,16,1,
+vidu-q3-turbo-text-to-video,Text to Video,plage,1,16,1,
+wan2.1-text-to-video,Text to Video,plage,5,10,5,
+wan2.2-text-to-video,Text to Video,plage,5,8,3,
+wan2.5-text-to-video,Text to Video,plage,5,10,5,
+wan2.5-text-to-video-fast,Text to Video,plage,5,10,5,
+wan2.6-text-to-video,Text to Video,liste,5,15,,5 ; 10 ; 15
+wan2.7-text-to-video,Text to Video,plage,2,15,1,
+wan2.1-lora-i2v,Training,plage,5,10,5,
+wan2.1-lora-t2v,Training,plage,5,10,5,
+flux-3-video-extend,Video to Video,plage,5,20,1,
+flux-3-video-extend-draft,Video to Video,plage,5,20,1,
+gemini-omni-flash-1-2-extend,Video to Video,plage,3,10,1,
+gemini-omni-video-edit,Video to Video,liste,4,10,,4 ; 6 ; 8 ; 10
+ltx-2.3-video-extend,Video to Video,plage,1,20,1,
+luma-flash-reframe,Video to Video,liste,5,10,,5 ; 8 ; 10
+pixverse-v6-extend,Video to Video,plage,1,15,1,
+seedance-2-motion-control,Video to Video,plage,4,15,1,
+seedance-2-spicy-motion-control,Video to Video,plage,4,15,1,
+seedance-2-video-edit,Video to Video,plage,4,15,1,
+seedance-v1.5-pro-video-extend,Video to Video,plage,4,12,1,
+seedance-v1.5-pro-video-extend-fast,Video to Video,plage,4,12,1,
+wan2.2-spicy-video-extend,Video to Video,liste,5,8,,5 ; 8
+wan2.7-video-edit,Video to Video,plage,0,10,1,
+wan2.7-video-extend,Video to Video,plage,5,15,1,

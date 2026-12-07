@@ -35,6 +35,7 @@ const VERIFIER = process.argv.includes('--verifier');
 const FICHIER_PRIX = join(ROOT, 'preuves/muapi-modeles-prix-usd.csv');
 const FICHIER_CATALOGUE = join(ROOT, 'artifacts/catalogue-modeles/modele-studio-prix-usd.csv');
 const FICHIER_GRILLE = join(ROOT, 'preuves/grille-credits-modeles-marge60.csv');
+const FICHIER_STUDIO = join(ROOT, 'public/catalogue/sorahnex-studio.json');
 const SORTIE_MODELES = join(ROOT, 'preuves/credits-modeles-marge60.csv');
 const SORTIE_CATEGORIES = join(ROOT, 'preuves/credits-categories-marge60.csv');
 
@@ -137,6 +138,8 @@ function formatNombre(valeur) {
 const prix = lireCsv(FICHIER_PRIX);
 const catalogue = new Map(lireCsv(FICHIER_CATALOGUE).map((rangee) => [rangee.modele_id, rangee]));
 const grille = new Map(lireCsv(FICHIER_GRILLE).map((rangee) => [rangee.modele, rangee]));
+// Fiche publique du catalogue : sert uniquement à savoir si un champ de durée est facturé.
+const fiches = new Map(JSON.parse(readFileSync(FICHIER_STUDIO, 'utf8')).models.map((modele) => [modele.id, modele]));
 
 const anomalies = [];
 if (prix.length !== 878) anomalies.push(`878 modèles attendus, ${prix.length} lus`);
@@ -158,6 +161,14 @@ const rangees = prix.map((rangee) => {
 
   const credits = montant === null ? null : creditsPour(montant);
   const statut = montant === null ? 'aucun crédit' : dynamique ? 'à confirmer' : 'ferme';
+  const duree = fiches.get(modele)?.duration ?? null;
+  const regime = montant === null
+    ? 'aucun crédit'
+    : !dynamique
+      ? 'ferme'
+      : duree
+        ? 'par seconde'
+        : 'forfait';
 
   const reference = grille.get(modele);
   if (!reference) anomalies.push(`modèle absent de la grille validée : ${modele}`);
@@ -184,11 +195,14 @@ const rangees = prix.map((rangee) => {
         : 'non déclaré — à confirmer',
     credits,
     statut,
+    regime,
     note: montant === null
       ? 'Prix non publié : aucun crédit calculé.'
-      : dynamique
-        ? 'Prix publié retenu comme base ; autres valeurs non chiffrées, aucun coût par seconde déduit — à confirmer par devis fournisseur.'
-        : 'Prix fixe publié : crédits fermes.',
+      : !dynamique
+        ? 'Prix fixe publié : crédits fermes.'
+        : regime === 'par seconde'
+          ? 'Prix publié retenu comme base ; la fiche déclare une durée facturée : crédits par seconde à établir par devis fournisseur (échantillon de 20).'
+          : 'Prix publié retenu comme base ; aucun champ de durée facturé : crédit forfaitaire par génération, pas de crédit par seconde.',
     lecture: rangee.lecture_utc ?? '',
   };
 });
@@ -204,7 +218,7 @@ rangees.sort((a, b) => a.categorie.localeCompare(b.categorie, 'fr') || a.modele.
 
 const colonnesModeles = [
   'modele', 'nom', 'categorie', 'prix_base_usd', 'prix_publie', 'tarification_dynamique',
-  'parametre_variation', 'champs_de_prix', 'cout_par_credit_usd', 'credits_par_generation',
+  'parametre_variation', 'champs_de_prix', 'regime_credits', 'cout_par_credit_usd', 'credits_par_generation',
   'statut_credits', 'marge_cible_pct', 'valeur_credit_xof', 'usd_xof', 'lecture_utc', 'regle', 'note',
 ];
 
@@ -219,6 +233,7 @@ const contenuModeles = [
     rangee.dynamique ? 'oui' : 'non',
     cellule(rangee.parametre),
     cellule(rangee.champs.join('; ')),
+    cellule(rangee.regime),
     COUT_PAR_CREDIT_USD.toFixed(10),
     rangee.credits === null ? '' : String(rangee.credits),
     cellule(rangee.statut),

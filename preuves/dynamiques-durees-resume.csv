@@ -1,0 +1,17 @@
+categorie,modeles_dynamiques,par_seconde,forfait,forfait_sans_parametre,duree_max_30_et_plus,duree_max_sous_30,duree_min_min,duree_max_max
+Audio to Audio,1,0,0,1,0,0,,
+Audio to Video,17,1,7,9,0,1,2,20
+Image to 3D,7,0,2,5,0,0,,
+Image to Image,90,0,46,44,0,0,,
+Image to Video,207,192,7,8,56,136,1,30
+Lora Support,17,3,1,13,0,3,3,15
+other,16,0,0,16,0,0,,
+Text to 3D,3,0,1,2,0,0,,
+Text to Audio,29,4,1,24,4,0,1,360
+Text to Image,83,0,58,25,0,0,,
+Text to Text,163,1,1,161,1,0,15,60
+Text to Video,123,107,9,7,22,85,1,30
+Training,13,2,2,9,0,2,5,10
+Video to Audio,1,0,0,1,0,0,,
+Video to Video,93,47,13,33,32,15,0,30
+TOTAL,863,357,148,358,115,242,0,360
