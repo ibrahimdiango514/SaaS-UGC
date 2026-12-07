@@ -103,7 +103,10 @@ export default function GenerationStudio() {
     // directement la capacité demandée (Video→Video, Audio→Video).
     const requestedMode = CREATION_MODES.find((m) => m.id === search.get('mode'))?.id;
     const withMode = requestedMode ? { ...base, mode: requestedMode } : base;
-    if (!handedOffBrief) return withMode;
+    // Arrivée depuis le Studio : le modèle et l'instruction choisis sont repris.
+    const instruction = search.get('prompt');
+    const withPrompt = instruction ? { ...withMode, prompt: instruction.slice(0, 1500) } : withMode;
+    if (!handedOffBrief) return withPrompt;
     const formattedPrompt = formatUgcPromptFromBrief(handedOffBrief);
     return {
       ...withMode,
@@ -119,8 +122,9 @@ export default function GenerationStudio() {
       ? handedOffBrief.suggestedSector as SectorId
       : 'cosmetique';
   });
-  const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
-  const [advancedMode, setAdvancedMode] = useState(false);
+  // `?model=` : modèle choisi dans le Studio, ouvert directement en mode avancé.
+  const [selectedModelId, setSelectedModelId] = useState<string | null>(() => search.get('model'));
+  const [advancedMode, setAdvancedMode] = useState(() => Boolean(search.get('model')));
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [quoteBusy, setQuoteBusy] = useState(false);

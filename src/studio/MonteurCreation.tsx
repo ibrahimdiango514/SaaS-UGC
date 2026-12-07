@@ -19,11 +19,15 @@
  * est un fichier statique généré par `scripts/build-studio-catalogue.mjs`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, Check, ChevronDown, Clapperboard, Clock3, Coins, ImagePlus,
-  Film, Loader2, Search, ShieldCheck, SlidersHorizontal, Sparkles, Wand2,
+  AlertTriangle, ArrowLeft, Check, ChevronDown, Clock3, Coins, CreditCard,
+  FileAudio, FileImage, FileText, FileVideo, ImagePlus, Film, Loader2,
+  Search, ShieldCheck, SlidersHorizontal, Sparkles, Upload, Wand2,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { uploadUniversalInput } from '../lib/api';
+import { validate as validateFile, upload as uploadFile } from '../files/api';
 import taxonomyData from './catalogue/taxonomy.json';
 import type {
   CatalogueDuration, CatalogueFile, CatalogueModel, CatalogueParam, TaxonomyEntry,
@@ -42,6 +46,49 @@ const TAXONOMY = taxonomyData as TaxonomyEntry[];
 
 /** Formats proposés quand aucun modèle n'est choisi : les quatre usuels. */
 const FORMATS_USUELS = ['16:9', '9:16', '1:1', '4:5'];
+
+/**
+ * Plafond d'affichage du Studio vidéo. Les modèles qui déclarent plus restent
+ * dans le catalogue, marqués « hors Studio vidéo » : aucun curseur ne dépasse
+ * 30 s ici, quelle que soit la borne de la fiche.
+ */
+const DUREE_STUDIO_MAX = 30;
+
+/**
+ * Modes de création vidéo, déduits des champs RÉELLEMENT déclarés par chaque
+ * fiche (aucun mode n'est inventé : un modèle n'apparaît dans un mode que s'il
+ * accepte l'entrée correspondante).
+ */
+interface ModeVideo {
+  id: string;
+  label: string;
+  test: (model: CatalogueModel) => boolean;
+}
+
+const MODES_VIDEO: ModeVideo[] = [
+  { id: 'tout', label: 'Tout', test: () => true },
+  {
+    id: 'animer', label: 'Animer une image',
+    test: (model) => model.params.some((param) => param.key === 'image_url') && !model.params.some((param) => param.key === 'last_image'),
+  },
+  {
+    id: 'debut-fin', label: 'Début et fin',
+    test: (model) => model.params.some((param) => param.key === 'last_image'),
+  },
+  {
+    id: 'reference', label: 'Utiliser une référence',
+    test: (model) => model.params.some((param) => ['images_list', 'image_urls', 'reference_images'].includes(param.key)),
+  },
+  {
+    id: 'modifier', label: 'Modifier une vidéo',
+    test: (model) => model.params.some((param) => ['video_url', 'input_video', 'mask_video_url'].includes(param.key))
+      && !/extend/i.test(model.id),
+  },
+  {
+    id: 'prolonger', label: 'Prolonger une vidéo',
+    test: (model) => /extend/i.test(model.id) || model.params.some((param) => /^extend(_times)?$/i.test(param.key)),
+  },
+];
 
 function categoryLabel(id: string): string {
   return TAXONOMY.find((entry) => entry.id === id)?.label ?? id;
@@ -211,15 +258,26 @@ function FieldInput({ param, value, error, onChange }: {
   );
 }
 
-/** Durée : le bloc n'apparaît que si la fiche en déclare une. */
+/**
+ * Durée : le bloc n'apparaît que si la fiche en déclare une.
+ *
+ * Le curseur suit la plage RÉELLE du modèle, plafonnée à 30 s : au-delà, la
+ * fiche reste dans le catalogue mais l'option n'est pas proposée dans le
+ * Studio vidéo. Aucune valeur n'est inventée entre deux options déclarées.
+ */
 function DurationStrip({ duration, value, onChange }: {
   duration: CatalogueDuration;
   value: FieldValue | undefined;
   onChange: (value: number) => void;
 }) {
-  const courant = typeof value === 'number' ? value : Number(value);
-  const sur = Number.isFinite(courant) ? courant : duration.default;
   const unite = duration.unit === 'images' ? 'images' : 's';
+  const plafonne = duration.kind === 'range' && (duration.max ?? 0) > DUREE_STUDIO_MAX;
+  const maxAffiche = duration.max !== undefined ? Math.min(duration.max, DUREE_STUDIO_MAX) : DUREE_STUDIO_MAX;
+  const optionsAffichees = (duration.options ?? []).filter((option) => option <= DUREE_STUDIO_MAX);
+  const courant = typeof value === 'number' ? value : Number(value);
+  const sur = Number.isFinite(courant)
+    ? Math.min(courant, maxAffiche)
+    : Math.min(duration.default, maxAffiche);
   return (
     <div data-testid="monteur-duration" className="min-w-0">
       <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-white/35">
@@ -229,14 +287,14 @@ function DurationStrip({ duration, value, onChange }: {
       {duration.kind === 'range' ? (
         <div className="mt-1 flex items-center gap-2">
           <input
-            aria-label={`${duration.label}, de ${duration.min} à ${duration.max}`}
+            aria-label={`${duration.label}, de ${duration.min} à ${maxAffiche}`}
             type="range"
             min={duration.min}
-            max={duration.max}
+            max={maxAffiche}
             step={duration.step ?? 1}
             value={sur}
             onChange={(event) => onChange(Number(event.target.value))}
-            className="h-1.5 w-24 cursor-pointer appearance-none rounded-full bg-white/15 accent-[#F0389E]"
+            className="studio-range h-1.5 w-28 cursor-pointer appearance-none rounded-full bg-white/15 accent-[#F0389E]"
           />
           <span className="rounded-md bg-[#F0389E]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#FFB3D6]">{durationValueLabel(duration, sur)}</span>
         </div>
@@ -247,11 +305,16 @@ function DurationStrip({ duration, value, onChange }: {
           onChange={(event) => onChange(Number(event.target.value))}
           className="mt-1 min-h-9 rounded-lg border border-white/12 bg-black/40 px-2 text-[12px] text-white outline-none focus:border-[#F0389E]/70"
         >
-          {(duration.options ?? []).map((option) => (
+          {optionsAffichees.map((option) => (
             <option key={option} value={option}>{option} {unite}</option>
           ))}
         </select>
       )}
+      {plafonne ? (
+        <p className="mt-1 text-[9.5px] leading-snug text-white/30">
+          Plage réelle {duration.min}–{duration.max} s · Studio limité à {DUREE_STUDIO_MAX} s.
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -259,6 +322,9 @@ function DurationStrip({ duration, value, onChange }: {
 /* -------------------------------------------------------------------- page */
 
 export default function MonteurCreation() {
+  const navigate = useNavigate();
+  const { workspaceId, quota } = useAuth();
+  const solde = quota?.credits ?? 0;
   const [models, setModels] = useState<CatalogueModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -270,7 +336,15 @@ export default function MonteurCreation() {
   const [submitted, setSubmitted] = useState(false);
   const [plusDeParams, setPlusDeParams] = useState(false);
   const [colonneOuverte, setColonneOuverte] = useState(false);
+  const [modeSelectionne, setModeSelectionne] = useState<string>('tout');
+  const [documents, setDocuments] = useState<{ name: string; path: string }[]>([]);
+  const [importEnCours, setImportEnCours] = useState(false);
+  const [importErreur, setImportErreur] = useState('');
+  const [survol, setSurvol] = useState(false);
   const centreRef = useRef<HTMLDivElement | null>(null);
+  const importRef = useRef<HTMLInputElement | null>(null);
+  /** Référence importée dans la zone vide, posée sur le champ du modèle choisi. */
+  const importEnAttente = useRef<{ cle: string; ref: string } | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -295,12 +369,15 @@ export default function MonteurCreation() {
     return () => controller.abort();
   }, [load]);
 
+  const modeActif = MODES_VIDEO.find((mode) => mode.id === modeSelectionne) ?? MODES_VIDEO[0];
+
   const modelsParCategorie = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('fr');
     const map = new Map<string, CatalogueModel[]>();
     for (const entry of TAXONOMY) {
       map.set(entry.id, models.filter((model) => {
         if (!model.categories.includes(entry.id)) return false;
+        if (!modeActif.test(model)) return false;
         if (!needle) return true;
         const haystack = `${model.name} ${model.description} ${model.id} ${model.categories.map(categoryLabel).join(' ')}`
           .toLocaleLowerCase('fr');
@@ -308,7 +385,7 @@ export default function MonteurCreation() {
       }));
     }
     return map;
-  }, [models, query]);
+  }, [models, query, modeActif]);
 
   const model = selectedId ? models.find((model) => model.id === selectedId) ?? null : null;
 
@@ -322,6 +399,12 @@ export default function MonteurCreation() {
     // premier ratio déclaré, sinon le portrait par défaut de la plateforme.
     const retenu = options.find((option) => option === format) ?? options[0] ?? format;
     if (ratio && retenu) base[ratio.key] = retenu;
+    // Fichier importé depuis la zone vide : il rejoint le champ RÉEL du modèle.
+    const attente = importEnAttente.current;
+    if (attente && model.params.some((parametre) => parametre.key === attente.cle)) {
+      base[attente.cle] = attente.ref;
+      importEnAttente.current = null;
+    }
     setFormat(retenu);
     setValues(base);
     setSubmitted(false);
@@ -373,6 +456,76 @@ export default function MonteurCreation() {
     // Sur téléphone, le tiroir des catégories ne doit pas cacher le résultat.
     setColonneOuverte(false);
     centreRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    // Configuration complète : le bouton ouvre la génération RÉELLE avec ce
+    // modèle et cette instruction, au lieu de s'arrêter sur un message.
+    if (!model || !validation.ok) return;
+    const instruction = promptParam ? String(values[promptParam.key] ?? '').trim() : '';
+    const requete = new URLSearchParams({ model: model.id });
+    if (instruction) requete.set('prompt', instruction.slice(0, 1500));
+    navigate(`/app/studio/generation?${requete.toString()}`);
+  };
+
+  /**
+   * Import universel de la zone de génération : image, vidéo, audio (stockage
+   * privé du Studio) et PDF (signature vérifiée puis enregistrement dans
+   * `vyora_files`). Le contenu d'un fichier n'est jamais lu comme une consigne.
+   */
+  const importerFichier = async (fichier: File) => {
+    setImportErreur('');
+    if (!workspaceId) {
+      setImportErreur('Espace de travail indisponible : reconnectez-vous puis réessayez.');
+      return;
+    }
+    if (fichier.size <= 0 || fichier.size > 50 * 1024 * 1024) {
+      setImportErreur('Fichier vide ou trop volumineux (50 Mo maximum).');
+      return;
+    }
+    setImportEnCours(true);
+    try {
+      const nom = fichier.name.toLowerCase();
+      if (fichier.type === 'application/pdf' || nom.endsWith('.pdf')) {
+        const valide = await validateFile(fichier);
+        const ligne = await uploadFile(workspaceId, valide);
+        setDocuments((liste) => [...liste, { name: ligne.original_name, path: ligne.storage_path }]);
+        return;
+      }
+      const genre = fichier.type.startsWith('image/') ? 'image'
+        : fichier.type.startsWith('video/') ? 'video'
+          : fichier.type.startsWith('audio/') ? 'audio' : null;
+      if (!genre) {
+        setImportErreur('Format non pris en charge : image, vidéo, audio ou PDF.');
+        return;
+      }
+      const cle = genre === 'image' ? 'image_url' : genre === 'video' ? 'video_url' : 'audio_url';
+      const cible = models.find((candidat) => candidat.availability.status === 'public'
+        && candidat.params.some((parametre) => parametre.key === cle)) ?? null;
+      if (!cible) {
+        setImportErreur('Aucun modèle disponible n’accepte ce type de fichier pour le moment.');
+        return;
+      }
+      const reference = await uploadUniversalInput(workspaceId, fichier);
+      importEnAttente.current = { cle, ref: reference };
+      setSelectedId(cible.id);
+      setModeSelectionne(genre === 'image' ? 'animer' : 'reference');
+    } catch {
+      setImportErreur('Import impossible. Vérifiez le format du fichier puis réessayez.');
+    } finally {
+      setImportEnCours(false);
+    }
+  };
+
+  const surDepot = (event: React.DragEvent) => {
+    event.preventDefault();
+    setSurvol(false);
+    const fichier = Array.from(event.dataTransfer.files)[0];
+    if (fichier) void importerFichier(fichier);
+  };
+
+  const surCollage = (event: React.ClipboardEvent) => {
+    const fichier = Array.from(event.clipboardData.files)[0];
+    if (!fichier) return;
+    event.preventDefault();
+    void importerFichier(fichier);
   };
 
   const nomParam = (key: string) => model?.params.find((param) => param.key === key)?.label ?? key;
@@ -381,19 +534,31 @@ export default function MonteurCreation() {
     <div data-testid="monteur-creation" className="min-h-[calc(100dvh-4rem)] bg-[#050106] pb-72 text-[#F7F2FA] lg:pb-32">
       <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_15%_-10%,rgba(240,56,158,.20),transparent_60%),radial-gradient(ellipse_at_90%_0%,rgba(139,43,255,.16),transparent_58%)]" />
 
-      <header className="mx-auto flex max-w-[1700px] flex-wrap items-center justify-between gap-3 px-3 pt-4 sm:px-5 lg:px-6">
+      <header className="mx-auto flex max-w-[1700px] flex-wrap items-end justify-between gap-3 px-3 pt-5 sm:px-5 lg:px-6">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#FF8A3D]">
-            <Sparkles size={12} /> Studio · création
+          <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FF8A3D]">
+            <Sparkles size={12} /> SORAHNEX · création
           </p>
-          <h1 className="mt-1 font-display text-xl font-semibold tracking-[-0.03em] text-white sm:text-2xl">
-            Créer une vidéo
+          <h1 className="mt-1 font-display text-[2.5rem] font-semibold leading-[0.92] tracking-[-0.05em] sm:text-[3.4rem]">
+            <span className="bg-gradient-to-r from-[#B879FF] via-[#E0248F] to-[#FF8A3D] bg-clip-text text-transparent">Studio</span>
           </h1>
+          <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed text-white/45">
+            Choisissez un mode, déposez vos fichiers, décrivez la scène. Le devis en crédits est arrêté par le serveur avant chaque génération.
+          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <p className="hidden rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/40 sm:block">
             {loading ? '…' : `${models.length} modèles`}
           </p>
+          <span data-testid="monteur-solde" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#F0389E]/30 bg-[#F0389E]/[0.08] px-3 text-[12px] font-semibold text-[#FFB3D6]">
+            <Coins size={13} /> {solde} crédits
+          </span>
+          <Link
+            to="/app/credits"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/12 px-3 text-[12px] text-white/75 transition hover:border-white/25 hover:text-white"
+          >
+            <CreditCard size={13} /> Recharger
+          </Link>
           <button
             type="button"
             data-testid="monteur-basculer-categories"
@@ -427,6 +592,33 @@ export default function MonteurCreation() {
               <ArrowLeft size={11} /> Aperçu
             </button>
           </div>
+          {/* Mode de création : chacun n'affiche que les modèles qui acceptent
+              réellement l'entrée correspondante. */}
+          <div className="mb-3 rounded-2xl border border-white/[0.09] bg-[#0A0512]/80 p-2.5">
+            <p className="px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#FF8A3D]">Mode</p>
+            <div className="mt-1.5 flex flex-col gap-0.5">
+              {MODES_VIDEO.map((mode) => (
+                <button
+                  key={mode.id}
+                  type="button"
+                  data-testid="monteur-mode"
+                  onClick={() => setModeSelectionne(mode.id)}
+                  aria-pressed={modeSelectionne === mode.id}
+                  className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-[12px] transition ${
+                    modeSelectionne === mode.id
+                      ? 'bg-[#F0389E]/[0.14] font-medium text-white'
+                      : 'text-white/60 hover:bg-white/[0.03] hover:text-white'
+                  }`}
+                >
+                  <span className="min-w-0 truncate">{mode.label}</span>
+                  <span className="shrink-0 text-[10px] text-white/30">
+                    {models.filter((candidat) => mode.test(candidat)).length}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="rounded-2xl border border-white/[0.09] bg-[#0A0512]/80 p-2.5">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-[10.5px] uppercase tracking-wide text-white/35">Modèles</span>
@@ -584,12 +776,88 @@ export default function MonteurCreation() {
                   </>
                 ) : (
                   <>
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/12 bg-white/[0.03] text-white/40"><Clapperboard size={22} /></span>
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/12 bg-white/[0.03] text-white/40">
+                      {importEnCours ? <Loader2 size={22} className="animate-spin" /> : <Upload size={22} />}
+                    </span>
                     <p className="text-[12.5px] font-semibold text-white">Choisissez un modèle</p>
+                    <p className="max-w-sm text-[11px] leading-5 text-white/40">
+                      ou déposez une image, une vidéo, un PDF ou un audio : le Studio sélectionne le modèle compatible.
+                    </p>
                   </>
                 )}
               </div>
             </div>
+
+            {/* Zone de génération vide : imports réels, aucun aperçu simulé. */}
+            {!model ? (
+              <div
+                className="border-t border-white/10 p-3"
+                onDragOver={(event) => { event.preventDefault(); setSurvol(true); }}
+                onDragLeave={() => setSurvol(false)}
+                onDrop={surDepot}
+                onPaste={surCollage}
+              >
+                <div
+                  data-testid="monteur-import-zone"
+                  className={`flex flex-col items-center gap-2 rounded-xl border border-dashed px-3 py-4 text-center transition ${
+                    survol ? 'border-[#F0389E]/70 bg-[#F0389E]/[0.06]' : 'border-white/12 bg-white/[0.02]'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {([
+                      { label: 'Image', icone: FileImage },
+                      { label: 'Vidéo', icone: FileVideo },
+                      { label: 'Audio', icone: FileAudio },
+                    ] as const).map(({ label, icone: Icone }) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => importRef.current?.click()}
+                        disabled={importEnCours}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/12 bg-black/30 px-2.5 text-[11.5px] text-white/70 transition hover:border-[#F0389E]/45 hover:text-white disabled:opacity-45"
+                      >
+                        <Icone size={12} /> {label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => importRef.current?.click()}
+                      disabled={importEnCours}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/12 bg-black/30 px-2.5 text-[11.5px] text-white/70 transition hover:border-[#F0389E]/45 hover:text-white disabled:opacity-45"
+                    >
+                      <FileText size={12} /> PDF
+                    </button>
+                  </div>
+                  <p className="text-[10.5px] leading-4 text-white/35">
+                    Glisser-déposer, bouton ou collage (Ctrl+V) · 50 Mo maximum · fichiers conservés dans votre espace privé.
+                  </p>
+                  <input
+                    ref={importRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,application/pdf"
+                    className="sr-only"
+                    onChange={(event) => {
+                      const fichier = event.target.files?.[0];
+                      event.target.value = '';
+                      if (fichier) void importerFichier(fichier);
+                    }}
+                  />
+                  {importEnCours ? <p className="text-[10.5px] text-[#FFB3D6]">Import en cours…</p> : null}
+                  {importErreur ? <p role="alert" className="text-[11px] text-[#FFC2CE]">{importErreur}</p> : null}
+                  {documents.length > 0 ? (
+                    <ul className="w-full space-y-1 pt-1 text-left">
+                      {documents.map((document) => (
+                        <li key={document.path} className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/25 px-2 py-1.5 text-[11px] text-white/65">
+                          <FileText size={12} className="shrink-0 text-[#FF8A3D]" />
+                          <span className="min-w-0 flex-1 truncate">{document.name}</span>
+                          <span className="shrink-0 text-[9.5px] uppercase tracking-wide text-white/30">PDF importé</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
 
             {/* Entrée média du modèle : aucune zone si le modèle n'en déclare pas. */}
             {model && mediaParams.length > 0 ? (
@@ -772,10 +1040,21 @@ export default function MonteurCreation() {
               </div>
             ) : null}
 
-            <p data-testid="monteur-credits" className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[10.5px] text-white/50">
-              <Coins size={11} className="text-[#FF8A3D]" />
-              {formatCredits(null) ?? 'Crédits confirmés au moment de générer'}
-            </p>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <span data-testid="monteur-solde-barre" className="inline-flex items-center gap-1.5 rounded-lg border border-[#F0389E]/25 bg-[#F0389E]/[0.07] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#FFB3D6]">
+                <Coins size={11} /> Solde {solde} crédits
+              </span>
+              <Link
+                to="/app/credits"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 px-2.5 py-1.5 text-[10.5px] text-white/65 transition hover:border-white/30 hover:text-white"
+              >
+                <CreditCard size={11} /> Recharger
+              </Link>
+              <p data-testid="monteur-credits" className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[10.5px] text-white/50">
+                <Coins size={11} className="text-[#FF8A3D]" />
+                {formatCredits(null) ?? 'Crédits confirmés au moment de générer'}
+              </p>
+            </div>
           </div>
 
           {submitted && model && requiredParams.length > 0 ? (
