@@ -1376,7 +1376,9 @@ export interface UniversalStudioQuote {quote_id:string;credits:number;expires_at
 export interface UniversalQuotaItem {family:string;display_name:string;generator:boolean;limit:number|null;used:number;remaining:number|null;policy:'active'|'pending_approval'|'disabled'|'missing'}
 export interface UniversalQuotas {plan:string;period:string;items:UniversalQuotaItem[]}
 export const universalRuntime = async <T>(action:string,body:Record<string,unknown>={}) => {
- const result=await invokeEdge<T>('studio-runtime',{...body,action});
+ // Nom résolu par l'identité technique unique (`platform-identity`) : le jour où
+ // la fonction est déployée sous son nom canonique, aucune ligne cliente ne change.
+ const result=await invokeEdge<T>(edgeFunctionName('studioRuntime'),{...body,action});
  if(action==='admin_limits'||action==='admin_reconcile'||action==='admin_config'&&body.config!=null)invalidateCatalog();
  return result;
 };

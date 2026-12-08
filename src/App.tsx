@@ -27,6 +27,17 @@ const Admin = lazy(() => import('./pages/Admin'));
 const MonteurCreation = lazy(() => import('./studio/MonteurCreation'));
 const CatalogueComplet = lazy(() => import('./studio/CatalogueComplet'));
 const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
+const StudioRuntimeGeneration = lazy(() => import('./studio/runtime/StudioRuntimeGeneration'));
+
+/**
+ * Moteur Studio unique : `studio-runtime`.
+ *
+ * L'ancien moteur (`reelora-video`) reste atteignable UNIQUEMENT par ce drapeau
+ * de retour arrière, le temps de la validation en production. Sans lui, son
+ * adresse redirige vers la génération du moteur unique. À supprimer avec le
+ * moteur lui-même une fois la bascule validée.
+ */
+const LEGACY_STUDIO_ENGINE = import.meta.env.VITE_STUDIO_LEGACY_ENGINE === '1';
 const ZoneEdition = lazy(() => import('./studio/ZoneEdition'));
 const StudioProjects = lazy(() => import('./studio/StudioPages').then(({ StudioProjects: component }) => ({ default: component })));
 const Assistant = lazy(() => import('./pages/Assistant'));
@@ -68,7 +79,12 @@ export default function App() {
                       <Route path="projets/:id" element={<ProjectDetail />} />
                       <Route path="studio" element={<MonteurCreation />} />
                       <Route path="studio/catalogue" element={<CatalogueComplet />} />
-                      <Route path="studio/generation" element={<GenerationStudio />} />
+                      <Route path="studio/generation" element={<StudioRuntimeGeneration />} />
+                      {/* Retour arrière temporaire, jamais actif par défaut. */}
+                      <Route
+                        path="studio/generation/classique"
+                        element={LEGACY_STUDIO_ENGINE ? <GenerationStudio /> : <Navigate to="/app/studio/generation" replace />}
+                      />
                       {/* Anciennes adresses retirées : redirigées, sans 404. */}
                       <Route path="studio/accueil" element={<Navigate to="/app/studio" replace />} />
                       <Route path="studio/universel" element={<Navigate to="/app/studio" replace />} />
