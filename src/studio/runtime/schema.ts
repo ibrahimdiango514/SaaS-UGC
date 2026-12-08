@@ -173,6 +173,13 @@ export function runtimeParams(fields: RuntimeField[], values: RuntimeValues): Re
   for (const field of fields) {
     const value = values[field.key];
     if (isEmpty(value)) continue;
+    // Un tableau saisi à la main (une valeur par ligne, ou séparée par des
+    // virgules) est envoyé comme tableau : le serveur refuse une chaîne.
+    if (field.type === 'array' && !field.media && typeof value === 'string') {
+      const items = value.split(/[\n,]/).map((item) => item.trim()).filter(Boolean);
+      if (items.length) params[field.key] = items;
+      continue;
+    }
     if ((field.type === 'number' || field.type === 'integer') && typeof value === 'string') {
       const parsed = Number(value);
       if (Number.isFinite(parsed)) params[field.key] = field.type === 'integer' ? Math.round(parsed) : parsed;

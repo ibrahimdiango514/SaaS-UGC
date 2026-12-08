@@ -4,6 +4,7 @@ import { validateMuapiInput,muapiDefaults,declaredExternalLink } from '../univer
 import { extractProviderCostUsd,extractProviderCurrency } from '../_shared/video-quote.ts';
 import { isHttpsInput } from '../universal-catalog/schema.ts';
 import { fetchMuapiCatalog } from '../universal-catalog/catalog.ts';
+import { attestAccountAccess,buildAccessAttestation } from './access.ts';
 import { fetchMuapiDetail } from '../universal-catalog/details.ts';
 import { MAX_BYTES } from './media.ts';
 export interface Dependencies {env:(name:string)=>string; fetcher:typeof fetch; download:(url:string)=>Promise<Uint8Array>}
@@ -176,6 +177,16 @@ export function createHandler(deps:Dependencies) {
   const expected=await rpc('reelora_worker_token');
   if(typeof expected!=='string'||!expected||!token||expected.length!==token.length) error('FORBIDDEN',403);
   let diff=0;for(let i=0;i<token.length;i++)diff|=token.charCodeAt(i)^expected.charCodeAt(i);if(diff)error('FORBIDDEN',403);
+  // Attestation d'accès : le catalogue AUTHENTIFIÉ est la seule preuve acceptée.
+  // Aucun modèle n'est activé ici, aucune configuration n'est touchée.
+  if(body.task==='access') {
+   const key=env('MUAPI_API_KEY');
+   if(!key) error('PROVIDER_NOT_CONFIGURED',503);
+   const snapshot=await fetchMuapiCatalog(fetcher,key);
+   const attestation=await buildAccessAttestation(snapshot);
+   const result=await attestAccountAccess((fn,args)=>rpc(fn,args),attestation);
+   return {...result,pages:snapshot.pages};
+  }
   if(body.task==='integrations') {
    const documentation=await fetcher('https://api.muapi.ai/openapi.json',{method:'GET',redirect:'error',signal:AbortSignal.timeout(30000)});
    if(!documentation.ok)error('OFFICIAL_CONTRACT_UNAVAILABLE',503);
@@ -243,6 +254,13 @@ export function createHandler(deps:Dependencies) {
    if(action==='admin_plan_approve')return reply({saved:await rpc('studio_approve_family_policy',{p_family:body!.family,p_approve_entitlements:body!.approve_entitlements===true,p_note:typeof body!.note==='string'?body!.note:null},jwt)});
    if(action==='admin_reconcile')return reply({saved:await rpc('studio_runtime_admin_reconcile',{p_job_id:body!.job_id,p_provider_id:body!.provider_id,p_reference:body!.reference},jwt)});
    if(action==='admin_limits')return reply({saved:await rpc('studio_runtime_admin_limits',{p_enabled:body!.enabled,p_daily_usd:body!.daily_usd},jwt)});
+   if(action==='admin_access')return reply(await rpc('studio_access_readiness',{},jwt));
+   if(action==='admin_access_list')return reply({models:await rpc('studio_access_list',{
+    p_access:typeof body!.access==='string'?body!.access:'available',
+    p_limit:Number(body!.limit)||100, p_after:typeof body!.after==='string'?body!.after:''},jwt)});
+   if(action==='admin_finance')return reply({
+    spend:await rpc('studio_runtime_spend_snapshot',{},jwt),
+    anomalies:await rpc('studio_runtime_financial_anomalies',{},jwt)});
    // Actions externes : le Edge ne fait que relayer les RPC de demande,
    // confirmation et annulation. Aucun appel fournisseur, aucun crédit, aucune
    // exécution — même après confirmation.

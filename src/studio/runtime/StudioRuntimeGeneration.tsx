@@ -156,6 +156,18 @@ function FieldControl({ field, value, workspaceId, disabled, onChange }: {
     );
   }
 
+  if (field.type === 'array' && !field.media) {
+    return (
+      <label className="block space-y-1" data-testid={`runtime-field-${field.key}`}>
+        <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">{field.label}{field.required ? ' *' : ''}</span>
+        <textarea className="studio-input min-h-16 w-full" disabled={disabled}
+          placeholder="Une valeur par ligne"
+          value={Array.isArray(value) ? value.join('\n') : typeof value === 'string' ? value : ''}
+          onChange={(event) => onChange(field.key, event.target.value)} />
+      </label>
+    );
+  }
+
   if (field.key === 'prompt') {
     return (
       <label className="block space-y-1" data-testid={`runtime-field-${field.key}`}>
@@ -199,7 +211,9 @@ export default function StudioRuntimeGeneration() {
   const [signed, setSigned] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<UniversalStudioJob[]>([]);
   const [quotaNote, setQuotaNote] = useState('');
+  const [now, setNow] = useState(() => Date.now());
   const pollRef = useRef<number | null>(null);
+  const launchingRef = useRef(false);
 
   const schema = useMemo(() => runtimeInputSchema(model?.schema), [model]);
   const missing = useMemo(() => (schema ? runtimeMissing(schema.fields, values) : []), [schema, values]);
@@ -252,7 +266,19 @@ export default function StudioRuntimeGeneration() {
 
   const apply = useCallback((key: string, value: string | number | boolean | string[]) => {
     setValues((previous) => ({ ...previous, [key]: value }));
+    // Un devis engage un coût précis : changer un paramètre l'annule au lieu de
+    // laisser croire que le prix affiché s'applique encore.
+    setQuote(null);
+    setRunError('');
   }, []);
+
+  useEffect(() => {
+    if (!quote) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, [quote]);
+
+  const quoteExpired = quote ? Date.parse(quote.expires_at) <= now : false;
 
   const askQuote = async () => {
     if (!model || !schema) return;
@@ -269,7 +295,8 @@ export default function StudioRuntimeGeneration() {
   };
 
   const launch = async () => {
-    if (!quote) return;
+    if (!quote || quoteExpired || launchingRef.current) return;
+    launchingRef.current = true;
     setStarting(true); setRunError(''); setErrorCode(null); setOutputs([]);
     try {
       const started = await startRuntimeJob(quote.quote_id, newRuntimeRequestKey());
@@ -300,6 +327,7 @@ export default function StudioRuntimeGeneration() {
     } catch (e) {
       setRunError(asAppError(e).message);
     } finally {
+      launchingRef.current = false;
       setStarting(false);
     }
   };
@@ -396,10 +424,13 @@ export default function StudioRuntimeGeneration() {
               {quoting ? 'Calcul du devis…' : 'Calculer le devis'}
             </Button>
             {missing.length > 0 && <span className="text-[11px] text-white/40">À renseigner : {missing.map((field) => field.label).join(', ')}</span>}
-            {quote && (
-              <Button onClick={() => void launch()} disabled={starting || active}>
+            {quote && !quoteExpired && (
+              <Button onClick={() => void launch()} disabled={starting || active || quote.balance < quote.credits}>
                 {starting ? 'Démarrage…' : `Générer · ${creditLabel(quote.credits)}`} <ArrowRight size={14} />
               </Button>
+            )}
+            {quote && quoteExpired && (
+              <span className="text-[11px] text-amber-200">Devis expiré : relancez le calcul pour obtenir un prix à jour.</span>
             )}
           </div>
         </Card>
@@ -415,6 +446,7 @@ export default function StudioRuntimeGeneration() {
                 <div className="flex items-center justify-between"><span className="text-white/45">Solde après génération</span><span className="text-white/80">{quote.balance - quote.credits} crédits</span></div>
                 <div className="flex items-center justify-between"><span className="text-white/45">Validité</span><span className="text-white/60">{new Date(quote.expires_at).toLocaleTimeString('fr-FR')}</span></div>
                 {quote.balance < quote.credits && <p className="text-[11px] text-amber-200">Solde insuffisant : rechargez avant de générer.</p>}
+                {quoteExpired && <p className="text-[11px] text-amber-200">Devis expiré : recalcul nécessaire.</p>}
               </div>
             )}
           </Card>
