@@ -8,6 +8,7 @@ déploiement, aucun cron ni secret modifié, `reelora-video` intact.
 | Sujet | Fichier | Effet |
 |---|---|---|
 | Structures de plans absentes | `supabase/migrations/20261208090000_studio_plan_family_restore.sql` | Crée les 5 tables, les règles, les quotas et toutes les RPC `studio_*plan*` attendues par le handler |
+| Offres payantes uniquement | `supabase/migrations/20261208100000_studio_paid_plans_only.sql` | Désactive `free`, supprime ses droits et les crédits offerts, prépare `allowed_plans` avec `studio`/`pro`/`enterprise` |
 | Attestation d'accès MuAPI | `supabase/migrations/20261208091000_studio_access_attestation.sql` + `supabase/functions/studio-runtime/access.ts` + tâche worker `access` | Décision par modèle à partir du catalogue **authentifié**, preuve conservée, aucun modèle vérifié sans preuve |
 | Protections financières | `supabase/migrations/20261208092000_studio_runtime_financial_guards.sql` | Verrou d'activation en base, bornes de budget, lectures de dépense et détection d'anomalies de grand livre |
 | Écran de génération | `src/studio/runtime/{schema,client,StudioRuntimeGeneration}.tsx` | Tableaux de paramètres, devis invalidé au moindre changement, expiration, anti double-clic, restitution correcte |
@@ -43,19 +44,64 @@ déploiement, aucun cron ni secret modifié, `reelora-video` intact.
 
 ## 3. Décisions qui nécessitent ton accord
 
-### 3.1 Correspondance des offres
+### 3.1 Offres réelles — aucun plan gratuit
 
-La production contient quatre plans : `free` (« Découverte »), `studio`, `pro`,
-`enterprise`. Les noms Starter / Pro / Business n'existent pas en base.
+**Règle commerciale définitive : SORAHNEX ne propose aucun plan gratuit.** La base
+contient trois offres payantes et un plan `free` hérité, qui n'est plus une offre
+depuis la migration `20261208100000_studio_paid_plans_only.sql`.
 
-| Ta nomenclature | Plan technique | Conséquence |
-|---|---|---|
-| Starter | `studio` (recommandé) ou `free` | `studio` : 120 crédits, 20 vidéos/mois. `free` : 9 crédits, 1 vidéo/mois |
-| Pro | `pro` | 400 crédits, 80 vidéos/mois |
-| Business | `enterprise` | 0 crédit inclus, 1000 vidéos/mois |
+| Offre | Clé technique | Prix | Crédits/mois | Vidéos/mois | Scripts/mois | Prompts/mois | Avatars | Projets |
+|---|---|---|---|---|---|---|---|---|
+| Studio | `studio` | 15 000 XOF | 120 | 20 | 80 | 60 | 5 | 15 |
+| Pro | `pro` | 45 000 XOF | 400 | 80 | 400 | 300 | 20 | 60 |
+| Entreprise | `enterprise` | sur devis (0 en base) | 0 inclus, sur mesure | 1000 | 5000 | 5000 | 100 | 500 |
 
-Décision attendue : Starter = `studio` ou `free` ? Le nom affiché peut rester
-« Starter » sans renommer la clé technique.
+`enterprise` n'est pas gratuit : son prix est `0` en base parce qu'il est établi
+sur devis. Aucun tarif, nom ou quota n'a été inventé ou modifié.
+
+**Packs de crédits** (`ugc_app_settings.studio_pricing_config`, affichés par
+`studio_credit_grid`) :
+
+| Pack | Clé technique | Prix | Crédits |
+|---|---|---|---|
+| Essentiel | `creator` | 5 000 XOF | 50 |
+| Créateur (recommandé) | `pro_creator` | 15 000 XOF | 150 |
+| Studio | `studio_business` | 35 000 XOF | 350 |
+
+Recharge libre : 5 000 à 350 000 XOF, pas de 1 000. Valeur : 100 XOF par crédit,
+marge cible 60 %, coût de traitement 0,01 USD, 620 XOF/USD. Ce sont les valeurs
+réelles de la configuration, pas de nouvelles propositions.
+
+**Matrice `allowed_plans`** : uniquement `studio`, `pro` et `enterprise`. Les
+droits sont dérivés des quotas déjà approuvés (`script`, `prompt`, `video`,
+`image`, `export`) ; les familles nouvelles restent `approved = false`. Les
+configurations existantes reçoivent ces trois clés, sans activation ni
+changement de validation.
+
+**Neutralisation du plan `free`** :
+
+- `ugc_plans.free` passe à `active = false` ; la ligne est conservée pour ne pas
+  casser les abonnements historiques et les audits ;
+- aucune ligne `free` dans `studio_plan_families` / `studio_plan_quotas`, et un
+  déclencheur refuse toute réinsertion (`free_plan_not_offered`) ;
+- le bonus d'inscription (`signup_bonus`, 9 crédits) est désactivé ; la valeur
+  reste en base pour l'historique ;
+- les replis `free` de `reelora_consume_quota`, `studio_runtime_quotas` et
+  `studio_runtime_access` sont supprimés : sans abonnement payant actif, la RPC
+  lève `subscription_required` ;
+- le bootstrap peut encore créer une ligne d'abonnement `free` pour compatibilité
+  interne, mais elle n'ouvre ni crédit, ni quota, ni accès Studio.
+
+**Impact à valider** : trois comptes ont aujourd'hui un abonnement `free` actif.
+Après application, ils perdent l'accès Studio et les quotas. Aucune conversion
+automatique vers une offre payante n'est faite : il faut soit les contacter pour
+souscrire, soit accepter qu'ils restent sans accès Studio.
+
+**Cohérence crédits / vidéos** : `studio` = 120 crédits pour 20 vidéos, soit 6
+crédits par vidéo en moyenne ; `pro` = 400 pour 80, soit 5. Les modèles coûtent
+de 1 à 189 crédits : le quota vidéo est un plafond, mais les crédits s'épuisent
+avant sur les modèles chers. Aucun prix ni quota n'a été changé ; c'est un point
+commercial à confirmer, pas une correction automatique.
 
 ### 3.2 Quotas des familles nouvelles
 

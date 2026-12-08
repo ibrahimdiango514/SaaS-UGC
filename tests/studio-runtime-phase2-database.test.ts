@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 const lire = (nom: string) => readFileSync(`supabase/migrations/${nom}.sql`, 'utf8');
 const MODEL = '11111111-1111-4111-8111-111111111111';
 const USER = '22222222-2222-4222-8222-222222222222';
+const FREE_USER = '44444444-4444-4444-8444-444444444444';
 
 async function basePrete(): Promise<PGlite> {
   const db = new PGlite();
@@ -22,7 +23,7 @@ async function basePrete(): Promise<PGlite> {
     create schema saas_ugc; create schema ugc_private; create schema auth;
     create role anon; create role authenticated; create role service_role;
     create table auth.users(id uuid primary key);
-    insert into auth.users values ('${USER}');
+    insert into auth.users values ('${USER}'), ('${FREE_USER}');
     create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
     create function auth.role() returns text language sql as $$select nullif(current_setting('test.role',true),'')$$;
     create function ugc_private.reelora_assert_admin() returns void language plpgsql as $$
@@ -36,12 +37,15 @@ async function basePrete(): Promise<PGlite> {
     create table saas_ugc.ugc_plans(
       plan_key text primary key, display_name text, active boolean default true, sort_order integer default 0,
       max_scripts_per_month integer default 0, max_prompts_per_month integer default 0,
-      max_videos_per_month integer default 0);
+      max_videos_per_month integer default 0, updated_at timestamptz default now());
     insert into saas_ugc.ugc_plans values
       ('free','Découverte',true,1,10,10,1), ('studio','Studio',true,2,100,100,20),
       ('pro','Pro',true,3,400,400,80), ('enterprise','Entreprise',true,4,1000,1000,1000);
     create table saas_ugc.ugc_subscriptions(user_id uuid, plan_key text, status text);
-    insert into saas_ugc.ugc_subscriptions values ('${USER}','pro','active');
+    insert into saas_ugc.ugc_subscriptions values ('${USER}','pro','active'), ('${FREE_USER}','free','active');
+    create function saas_ugc.ugc_ensure_my_workspace() returns uuid language sql as $$select auth.uid()$$;
+    create table saas_ugc.ugc_app_settings(setting_key text primary key, setting_value jsonb, updated_at timestamptz default now());
+    insert into saas_ugc.ugc_app_settings values ('signup_bonus','{"credits":9,"enabled":true}'::jsonb, now());
     create table saas_ugc.ugc_usage_events(
       id uuid default gen_random_uuid(), user_id uuid, event_kind text,
       reference_id uuid, quantity integer default 1, period_key text default '2026-12',
@@ -92,6 +96,7 @@ async function basePrete(): Promise<PGlite> {
 
 async function migrer(db: PGlite) {
   await db.exec(lire('20261208090000_studio_plan_family_restore'));
+  await db.exec(lire('20261208100000_studio_paid_plans_only'));
   await db.exec(lire('20261208091000_studio_access_attestation'));
   await db.exec(lire('20261208092000_studio_runtime_financial_guards'));
 }
@@ -145,7 +150,7 @@ describe('politique de plans', () => {
     await db.exec(`select public.studio_set_plan_family('pro','video',true,true)`);
     const config = await db.query<{ allowed_plans: string[]; enabled: boolean }>(
       `select allowed_plans, enabled from saas_ugc.studio_runtime_configs`);
-    expect(config.rows[0].allowed_plans).toEqual(['pro']);
+    expect(config.rows[0].allowed_plans).toEqual(['enterprise', 'pro', 'studio']);
     expect(config.rows[0].enabled).toBe(false);
     await db.close();
   });
@@ -235,7 +240,7 @@ describe('verrou d’activation', () => {
     await db.exec(`select public.studio_attest_account_access(array['veo-test']::text[], '${EVIDENCE(1)}'::jsonb)`);
     await db.exec(`update saas_ugc.studio_runtime_limits set enabled=true, daily_usd=20`);
     expect(await echec(db, `update saas_ugc.studio_runtime_configs set enabled=true`)).toContain('verification_required');
-    await db.exec(`update saas_ugc.studio_runtime_configs set verified_at=now(), verified_hash='hash-${MODEL}'`);
+    await db.exec(`update saas_ugc.studio_runtime_configs set verified_at=now(), verified_hash='hash-${MODEL}', allowed_plans='{}'`);
     expect(await echec(db, `update saas_ugc.studio_runtime_configs set enabled=true`)).toContain('plans_required');
     await db.close();
   });
@@ -248,6 +253,66 @@ describe('verrou d’activation', () => {
     await db.exec(`update saas_ugc.studio_runtime_limits set enabled=true, daily_usd=20`);
     await db.exec(`update saas_ugc.studio_runtime_configs set verified_at=now(), verified_hash='hash-${MODEL}'`);
     expect(await echec(db, `update saas_ugc.studio_runtime_configs set enabled=true`)).toContain('access_unconfirmed');
+    await db.close();
+  });
+});
+
+
+describe('offres payantes uniquement', () => {
+  it('désactive le plan gratuit et supprime tous ses droits Studio', async () => {
+    const db = await basePrete();
+    await migrer(db);
+    const plan = await db.query<{ active: boolean }>(`select active from saas_ugc.ugc_plans where plan_key='free'`);
+    expect(plan.rows[0].active).toBe(false);
+    const quotas = await db.query(`select * from saas_ugc.studio_plan_quotas where plan_key='free'`);
+    expect(quotas.rows).toHaveLength(0);
+    const families = await db.query(`select * from saas_ugc.studio_plan_families where plan_key='free'`);
+    expect(families.rows).toHaveLength(0);
+    await db.close();
+  });
+
+  it('ne accorde plus le bonus de crédits à l’inscription', async () => {
+    const db = await basePrete();
+    await migrer(db);
+    const setting = await db.query<{ setting_value: { enabled: boolean; credits: number } }>(
+      `select setting_value from saas_ugc.ugc_app_settings where setting_key='signup_bonus'`);
+    expect(setting.rows[0].setting_value.enabled).toBe(false);
+    expect(setting.rows[0].setting_value.credits).toBe(9);
+    await db.close();
+  });
+
+  it('refuse un abonné free sur les quotas et sur l’accès Studio', async () => {
+    const db = await basePrete();
+    await migrer(db);
+    await db.exec(`set test.uid='${FREE_USER}'`);
+    expect(await echec(db, `select public.reelora_consume_quota('video',null,'{}'::jsonb)`))
+      .toContain('subscription_required');
+    expect(await echec(db, `select public.studio_runtime_access()`))
+      .toContain('subscription_required');
+    await db.close();
+  });
+
+  it('accepte un abonné payant et prépare la matrice avec les seuls plans payants', async () => {
+    const db = await basePrete();
+    await migrer(db);
+    await db.exec(`set test.uid='${USER}'`);
+    const access = await db.query<{ studio_runtime_access: { plan: string } }>(`select public.studio_runtime_access()`);
+    expect(access.rows[0].studio_runtime_access.plan).toBe('pro');
+    const config = await db.query<{ allowed_plans: string[]; enabled: boolean }>(
+      `select allowed_plans, enabled from saas_ugc.studio_runtime_configs`);
+    expect(config.rows[0].allowed_plans).toEqual(['enterprise', 'pro', 'studio']);
+    expect(config.rows[0].allowed_plans).not.toContain('free');
+    expect(config.rows[0].enabled).toBe(false);
+    await db.close();
+  });
+
+  it('interdit de réattribuer le plan gratuit dans la matrice', async () => {
+    const db = await basePrete();
+    await migrer(db);
+    expect(await echec(db, `insert into saas_ugc.studio_plan_families(plan_key,family,allowed,approved)
+      values ('free','video',true,true)`)).toContain('free_plan_not_offered');
+    expect(await echec(db, `insert into saas_ugc.studio_plan_quotas(plan_key,family,monthly_limit,enabled,approved)
+      values ('free','video',10,true,true)`)).toContain('free_plan_not_offered');
     await db.close();
   });
 });

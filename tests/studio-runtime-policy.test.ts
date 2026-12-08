@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
 const policy = read('supabase/migrations/20261208090000_studio_plan_family_restore.sql');
 const guards = read('supabase/migrations/20261208092000_studio_runtime_financial_guards.sql');
+const paid = read('supabase/migrations/20261208100000_studio_paid_plans_only.sql');
 // On ne garde que les instructions exécutables : les commentaires expliquent
 // justement ce qui n'est PAS fait (« aucun enabled = true »).
 const code = (sql: string) => sql.split('\n').filter((line) => !line.trim().startsWith('--')).join('\n');
@@ -109,5 +110,36 @@ describe('verrou d’activation et protections financières', () => {
     expect(guards).not.toMatch(/insert into saas_ugc\.ugc_credit_ledger/i);
     expect(guards).not.toMatch(/update saas_ugc\.ugc_wallets/i);
     expect(guards).not.toContain('apply_wallet_delta');
+  });
+});
+
+describe('offres payantes uniquement', () => {
+  it('désactive le plan gratuit sans supprimer sa ligne', () => {
+    expect(paid).toContain("where plan_key = 'free' and active");
+    expect(paid).toContain('set active = false');
+    expect(paid).not.toContain('delete from saas_ugc.ugc_plans');
+  });
+
+  it('supprime les droits et quotas du plan gratuit', () => {
+    expect(paid).toContain("delete from saas_ugc.studio_plan_families where plan_key = 'free'");
+    expect(paid).toContain("delete from saas_ugc.studio_plan_quotas where plan_key = 'free'");
+    expect(paid).toContain("raise exception 'free_plan_not_offered'");
+  });
+
+  it('désactive le bonus de crédits automatique', () => {
+    expect(paid).toContain("setting_key = 'signup_bonus'");
+    expect(paid).toContain(`'{"enabled": false}'::jsonb`);
+  });
+
+  it('refuse tout quota ou accès sans abonnement payant', () => {
+    expect(paid.match(/p\.plan_key <> 'free'/g)?.length ?? 0).toBeGreaterThan(2);
+    expect(paid.match(/raise exception 'subscription_required'/g)?.length ?? 0).toBeGreaterThan(2);
+  });
+
+  it('prépare la matrice sans activer ni valider aucun modèle', () => {
+    expect(paid).toContain("c.plans_source = 'policy'");
+    expect(paid).toContain('allowed_plans = d.plans');
+    expect(paid).not.toMatch(/set[^;]*enabled\s*=\s*true/);
+    expect(paid).not.toMatch(/set[^;]*verified_(at|hash)\s*=/);
   });
 });

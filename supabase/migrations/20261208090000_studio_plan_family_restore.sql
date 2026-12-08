@@ -131,15 +131,15 @@ alter table saas_ugc.studio_plan_quotas enable row level security;
 
 -- Reprise exacte des colonnes existantes de `ugc_plans` : aucune valeur nouvelle.
 insert into saas_ugc.studio_plan_quotas(plan_key, family, monthly_limit, enabled, approved, source_note)
-select plan_key, 'script', max_scripts_per_month, true, true, 'politique existante max_scripts_per_month' from saas_ugc.ugc_plans
+select plan_key, 'script', max_scripts_per_month, true, true, 'politique existante max_scripts_per_month' from saas_ugc.ugc_plans where plan_key <> 'free'
 union all
-select plan_key, 'prompt', max_prompts_per_month, true, true, 'politique existante max_prompts_per_month' from saas_ugc.ugc_plans
+select plan_key, 'prompt', max_prompts_per_month, true, true, 'politique existante max_prompts_per_month' from saas_ugc.ugc_plans where plan_key <> 'free'
 union all
-select plan_key, 'video', max_videos_per_month, true, true, 'politique existante max_videos_per_month' from saas_ugc.ugc_plans
+select plan_key, 'video', max_videos_per_month, true, true, 'politique existante max_videos_per_month' from saas_ugc.ugc_plans where plan_key <> 'free'
 union all
-select plan_key, 'image', greatest(max_videos_per_month * 2, 1), true, true, 'politique existante : 2 images par vidéo autorisée' from saas_ugc.ugc_plans
+select plan_key, 'image', greatest(max_videos_per_month * 2, 1), true, true, 'politique existante : 2 images par vidéo autorisée' from saas_ugc.ugc_plans where plan_key <> 'free'
 union all
-select plan_key, 'export', 100, true, true, 'politique existante : plafond export fixé à 100' from saas_ugc.ugc_plans
+select plan_key, 'export', 100, true, true, 'politique existante : plafond export fixé à 100' from saas_ugc.ugc_plans where plan_key <> 'free'
 on conflict (plan_key, family) do nothing;
 
 -- Propositions non approuvées pour les familles nouvelles : visibles, mesurées,
@@ -152,7 +152,7 @@ select p.plan_key, v.family, v.monthly_limit, true, false, 'proposition de polit
     ('pro','audio',120),('pro','music',60),('pro','voice',120),('pro','model_3d',40),('pro','lora',40),('pro','tool',500),
     ('enterprise','audio',1000),('enterprise','music',500),('enterprise','voice',1000),('enterprise','model_3d',300),('enterprise','lora',300),('enterprise','tool',5000)
   ) as v(plan_key, family, monthly_limit)
-  join saas_ugc.ugc_plans p on p.plan_key = v.plan_key
+  join saas_ugc.ugc_plans p on p.plan_key = v.plan_key and p.plan_key <> 'free'
 on conflict (plan_key, family) do nothing;
 
 -- 4. Droits plan → famille ----------------------------------------------------
@@ -178,8 +178,13 @@ select p.plan_key, v.family, v.allowed, false
     ('enterprise','script',true),('enterprise','image',true),('enterprise','video',true),('enterprise','audio',true),('enterprise','voice',true),('enterprise','model_3d',true),
     ('enterprise','music',true),('enterprise','lora',true),('enterprise','tool',true)
   ) as v(plan_key, family, allowed)
-  join saas_ugc.ugc_plans p on p.plan_key = v.plan_key
+  join saas_ugc.ugc_plans p on p.plan_key = v.plan_key and p.plan_key <> 'free'
 on conflict (plan_key, family) do nothing;
+
+-- Aucune ligne de plan gratuit ne doit subsister, même sur une base où une
+-- version antérieure de ce fichier aurait déjà été appliquée.
+delete from saas_ugc.studio_plan_quotas where plan_key = 'free';
+delete from saas_ugc.studio_plan_families where plan_key = 'free';
 
 -- 5. Règles de dérivation des propositions ------------------------------------
 create table if not exists saas_ugc.studio_family_policy_rules (
@@ -311,7 +316,6 @@ begin
       join saas_ugc.studio_plan_families pf on pf.family = c.quota_kind
       join saas_ugc.ugc_plans p on p.plan_key = pf.plan_key and p.active
      where c.plans_source = 'policy'
-       and (p_plan_key is null or pf.plan_key = p_plan_key)
      group by c.model_id
   ), updated as (
     update saas_ugc.studio_runtime_configs c
