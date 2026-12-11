@@ -283,13 +283,20 @@ export function createHandler(deps:Dependencies) {
    const openapi=record(JSON.parse(documentationText));
    openapi.__document_sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(documentationText)))).map(b=>b.toString(16).padStart(2,'0')).join('');
    if(!record(openapi.paths)['/api/v1/predictions/{id}/result']?.get)error('OFFICIAL_CONTRACT_UNAVAILABLE',503);
-   let after='',assessed=0,prepared=0;
+   let after='',assessed=0,prepared=0,failed=0;
    let accountIds:Set<string>|null=null;
    if(env('MUAPI_API_KEY')) {try{const account=await fetchMuapiCatalog(fetcher,env('MUAPI_API_KEY'));accountIds=new Set(account.models.map(m=>m.provider_model_id));}catch{/* A public listing or failed account probe never proves model access. */}}
    for(let page=0;page<1000;page++) {
     const batch=await rpc('studio_runtime_models',{p_after:after,p_limit:100});
-    for(const model of batch.items) {const progress=integrationProgress(model,openapi);const report={...progress,stages:{...progress.stages,authenticated_catalog_visible:accountIds?.has(model.provider_model_id)??false}};if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})){assessed++;if(report.status==='integration_prepared')prepared++;}}
-    if(batch.items.length<100)return {assessed,prepared,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0};
+    for(const model of batch.items) {
+     // Une fiche qui échoue ne doit pas annuler l'analyse des 902 autres.
+     try {
+      const progress=integrationProgress(model,openapi);
+      const report={...progress,stages:{...progress.stages,authenticated_catalog_visible:accountIds?.has(model.provider_model_id)??false}};
+      if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})){assessed++;if(report.status==='integration_prepared')prepared++;}
+     } catch { failed++; }
+    }
+    if(batch.items.length<100)return {assessed,prepared,failed,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0};
     after=batch.items[batch.items.length-1].provider_model_id;
    }
    error('CATALOG_TOO_LARGE',503);
