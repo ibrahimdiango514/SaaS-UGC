@@ -42,6 +42,13 @@ const MESSAGES: Record<string,string> = {
   INPUT_STORAGE_FAILED: 'La copie du fichier vers l’espace de travail a échoué.',
   FILE_TYPE_INVALID: 'Le contenu du fichier ne correspond pas à son type annoncé.',
   FILE_SIZE_INVALID: 'Le fichier est vide ou dépasse la taille autorisée (50 Mo).',
+  CONFIRMATION_REQUIRED: 'Cette opération est payante. Cochez la confirmation avant de lancer la validation.',
+  VALIDATION_NOT_READY: 'Ce modèle n’a pas encore de fiche, de prix ou d’intégration prête pour une validation.',
+  VALIDATION_NOT_SUCCEEDED: 'La validation n’a pas réussi. Le modèle reste désactivé.',
+  VALIDATION_NO_OUTPUT: 'La validation n’a produit aucun fichier. Le modèle reste désactivé.',
+  NOT_A_VALIDATION_JOB: 'Cette tâche n’est pas une validation administrateur.',
+  COST_EXCEEDED: 'Le coût réel dépasse le plafond du modèle. Le modèle reste désactivé.',
+  ADMIN_REQUIRED: 'Cette action est réservée aux administrateurs.',
 };
 const MESSAGE_PAR_DEFAUT = 'La demande n’a pas pu être traitée. Consultez le statut avant de réessayer une génération.';
 const error=(code:string,status=400):never=>{throw new RuntimeError(code,status);};
@@ -53,7 +60,7 @@ export function createHandler(deps:Dependencies) {
   const res=await fetcher(`${base()}/rest/v1/rpc/${name}`,{method:'POST',headers:headers(jwt),body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
   if (!res.ok) {
    const raw=record(await res.json().catch(()=>({})));
-   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension'];
+   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed'];
    const message=String(raw.message??'');
    // Les refus de quota portent la famille et les compteurs (`quota_exceeded:audio:5:5`).
    const reason=allowed.find(code=>message===code||message.startsWith(code+':'));
@@ -364,6 +371,43 @@ export function createHandler(deps:Dependencies) {
     return reply({...config,assessment:model?{...assessment(model),fields:undefined}:null});
    }
    const ctx=await rpc('studio_runtime_access',{},jwt);
+   // --- Validation payante administrateur -----------------------------------
+   // Trois étapes distinctes : estimation (gratuite), démarrage (confirmé et
+   // payant), résultat (vérifie le modèle seulement après un vrai succès).
+   if(action==='admin_validation_candidates') {
+    return reply({models:await rpc('studio_admin_validation_candidates',{p_limit:Number(body!.limit)||200},jwt)});
+   }
+   if(action==='admin_validation_estimate') {
+    if(!UUID.test(body!.model_id??''))error('INVALID_REQUEST');
+    const model=await rpc('studio_runtime_model',{p_model_id:body!.model_id});
+    if(!model)error('MODEL_NOT_OPERATIONAL',409);
+    const params=await inputParams(model,body!.params??{},jwt,ctx);
+    const measured=await measuredCost(model,params,body!.refresh===true);
+    const quote=await rpc('studio_admin_validation_quote',{p_model_id:model.id,p_params:params,p_cost:measured.cost},jwt);
+    return reply({...quote,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits))});
+   }
+   if(action==='admin_validation_start') {
+    if(!UUID.test(body!.quote_id??'')||!UUID.test(body!.request_key??''))error('INVALID_REQUEST');
+    if(body!.confirm!==true)error('CONFIRMATION_REQUIRED',400);
+    if(!env('MUAPI_API_KEY'))error('PROVIDER_NOT_CONFIGURED',503);
+    const started=await rpc('studio_admin_validation_start',{p_quote_id:body!.quote_id,p_request_key:body!.request_key,p_confirm:true},jwt);
+    await submit(started,true);
+    return reply({job_id:started.id,status:'accepted',credits:started.credits,cost_usd:started.cost_usd});
+   }
+   if(action==='admin_validation_result') {
+    if(!UUID.test(body!.job_id??''))error('INVALID_REQUEST');
+    const job=await rpc('studio_runtime_job',{p_job_id:body!.job_id,p_user_id:user.id},jwt);
+    if(!job)error('JOB_NOT_FOUND',404);
+    const due=await rpc('studio_runtime_due',{p_job_id:job.id});
+    for(const j of due)try{await reconcile(j);}catch{/* La tâche reste interrogeable. */}
+    const updated=await rpc('studio_runtime_job',{p_job_id:job.id,p_user_id:user.id},jwt);
+    // Le modèle n'est activé que si la tâche est réellement terminée avec sortie.
+    const verified=updated.status==='succeeded'
+      ? await rpc('studio_admin_validation_verify',{p_job_id:job.id},jwt)
+      : null;
+    return reply({job_id:updated.id,status:updated.status,credits:updated.credits,
+      error_code:updated.error_code,actual_usd:updated.actual_usd,verified});
+   }
    if(action==='models') {
     const page=await rpc('studio_runtime_models',{p_after:typeof body!.after==='string'?body!.after:'',p_query:typeof body!.query==='string'?body!.query:'',p_category:typeof body!.category==='string'?body!.category:'',p_limit:50});
     return reply({total:page.total,categories:page.categories,items:page.items.map((m:Json)=>customerModel(m,ctx.plan)),next_cursor:page.items.length===50?page.items[49].provider_model_id:null,credits:ctx.credits,workspace_id:ctx.workspace_id,plan:ctx.plan});
@@ -401,12 +445,15 @@ export function createHandler(deps:Dependencies) {
    // Soumission fournisseur : une seule implémentation pour une génération et
    // pour une extension. Un échec marque la tâche `uncertain` ; elle n'est
    // jamais resoumise automatiquement.
-   async function submit(started:Json) {
+   async function submit(started:Json,adminValidation=false) {
     if(!started?.new) return;
     try {
      const job=await rpc('studio_runtime_job',{p_job_id:started.id,p_user_id:user.id});
      const model=await rpc('studio_runtime_model',{p_model_id:job.provider_model_id});
-     const a=assessment(model,ctx.plan);if(!a.operational||!a.endpoint.path)error('MODEL_NOT_OPERATIONAL',409);
+     const a=assessment(model,ctx.plan);
+     // Validation administrateur : le modèle n'est pas encore activé ni vérifié.
+     // On exige quand même un accès fournisseur confirmé et un endpoint résolu.
+     if(adminValidation?(!a.endpoint.path||model.account_access!=='available'):(!a.operational||!a.endpoint.path))error('MODEL_NOT_OPERATIONAL',409);
      const submitted=await provider(`/api/v1/${a.endpoint.path}`,job.params);
      const id=protocolBinding(model)?submissionId(submitted):predictionId(submitted);if(!id)error('SUBMISSION_UNCERTAIN',409);
      if(!await rpc('studio_runtime_submitted',{p_job_id:job.id,p_provider_id:id}))error('SUBMISSION_UNCERTAIN',409);

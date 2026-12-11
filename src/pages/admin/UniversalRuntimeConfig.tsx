@@ -21,5 +21,53 @@ export function UniversalRuntimeConfig({modelId}:{modelId:string}) {
   <Button size="sm" variant="outline" onClick={async()=>{try{setReport(await universalRuntime('admin_report'));}catch(e){setMessage(asAppError(e).message);}}}>Voir les synchronisations et tâches en erreur</Button>
   {report!==null&&<pre className="max-h-80 overflow-auto whitespace-pre-wrap text-xs">{JSON.stringify(report,null,2)}</pre>}
   {message&&<p role="status">{message}</p>}
+  <AdminValidation modelId={modelId}/>
  </section>;
+}
+
+interface ValidationEstimate {quote_id:string;credits:number;cost_usd:number;display_name:string;expires_at:string;balance:number;cost_xof?:number}
+interface ValidationResult {status:string;credits:number;error_code?:string|null;actual_usd?:number|null;verified?:{provider_model_id:string;enabled:boolean;outputs:number}|null}
+
+/**
+ * Validation payante d'un modèle depuis l'administration.
+ *
+ * Deux étapes gratuites (estimation et affichage du prix), puis une étape
+ * payante qui exige une case cochée. Le modèle n'est activé qu'après une
+ * génération réellement réussie, côté base.
+ */
+function AdminValidation({modelId}:{modelId:string}) {
+ const [params,setParams]=useState('{}');
+ const [estimate,setEstimate]=useState<ValidationEstimate|null>(null);
+ const [confirm,setConfirm]=useState(false);
+ const [jobId,setJobId]=useState<string|null>(null);
+ const [result,setResult]=useState<ValidationResult|null>(null);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const parsed=()=>{try{const v=JSON.parse(params);if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('objet');return v as Record<string,unknown>;}catch{throw new Error('Les paramètres doivent être un objet JSON, par exemple {}. ');}};
+ const run=async(fn:()=>Promise<void>)=>{setBusy(true);setError('');try{await fn();}catch(e){setError(asAppError(e).message);}finally{setBusy(false);}};
+ return <div className="space-y-2 border-t border-amber-400/30 pt-3">
+  <h5>Validation payante du modèle</h5>
+  <p className="text-xs text-white/60">Une validation réelle appelle MuAPI. Le coût est estimé avant. Aucun modèle n’est activé si la génération échoue.</p>
+  <label className="block">Paramètres réels (JSON)<textarea className="studio-input ml-2 w-full" rows={3} value={params} onChange={e=>{setParams(e.target.value);setEstimate(null);setConfirm(false);setJobId(null);setResult(null);}}/></label>
+  <Button size="sm" variant="outline" disabled={busy} onClick={()=>run(async()=>{
+   const data=await universalRuntime<ValidationEstimate>('admin_validation_estimate',{model_id:modelId,params:parsed()});
+   setEstimate({...data,cost_xof:Math.round(Number(data.credits)*100)});
+  })}>Estimer le coût (gratuit)</Button>
+  {estimate&&<div className="rounded border border-white/10 p-2 text-sm">
+   <p>{estimate.display_name} — <strong>{estimate.credits} crédits</strong> ({estimate.cost_xof} FCFA)</p>
+   <p className="text-xs text-white/60">Coût fournisseur estimé : {Number(estimate.cost_usd).toFixed(4)} USD · solde : {estimate.balance} crédits · devis valable jusqu’à {new Date(estimate.expires_at).toLocaleTimeString()}</p>
+  </div>}
+  {estimate&&<label className="flex gap-2 text-sm"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>Je confirme cette génération payante sur mon compte MuAPI</label>}
+  {estimate&&<Button size="sm" disabled={busy||!confirm} onClick={()=>run(async()=>{
+   const request_key=crypto.randomUUID();
+   const started=await universalRuntime<{job_id:string}>('admin_validation_start',{quote_id:estimate.quote_id,request_key,confirm:true});
+   setJobId(started.job_id);setConfirm(false);
+  })}>Lancer la validation payante</Button>}
+  {jobId&&<div className="space-y-2"><p className="text-xs">Tâche : {jobId}</p>
+   <Button size="sm" variant="outline" disabled={busy} onClick={()=>run(async()=>{
+    setResult(await universalRuntime<ValidationResult>('admin_validation_result',{job_id:jobId}));
+   })}>Actualiser le résultat</Button></div>}
+  {result&&<p className="text-sm">État : {result.status}{result.error_code?` — ${result.error_code}`:''}{result.verified?` · modèle ${result.verified.provider_model_id} activé (${result.verified.outputs} sortie(s))`:''}</p>}
+  {error&&<p role="alert" className="text-sm text-amber-300">{error}</p>}
+ </div>;
 }

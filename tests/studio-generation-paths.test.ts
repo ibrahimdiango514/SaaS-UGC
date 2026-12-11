@@ -18,6 +18,7 @@ const handler = read('supabase/functions/studio-runtime/handler.ts');
 const startSql = read('supabase/migrations/20261209120300_studio_dynamic_quote_cache.sql');
 const accessSql = read('supabase/migrations/20261209120000_studio_credits_access.sql');
 const extensionSql = read('supabase/migrations/20261209120200_studio_extension_jobs.sql');
+const adminSql = read('supabase/migrations/20261211140000_studio_admin_validation.sql');
 
 describe('un seul chemin de soumission', () => {
   it('le fournisseur n’est appelé qu’à un seul endroit pour générer', () => {
@@ -28,7 +29,8 @@ describe('un seul chemin de soumission', () => {
   it('seuls `start` et `extension_start` créent une tâche', () => {
     // Deux réponses normales et deux réponses de rejeu idempotent.
     const creations = handler.match(/job_id:\s*started\.id/g) ?? [];
-    expect(creations).toHaveLength(4);
+    // start, extension_start et validation administrateur.
+    expect(creations).toHaveLength(5);
     expect(handler.match(/await submit\(started\)/g) ?? []).toHaveLength(2);
     expect(handler).toContain("rpc('studio_runtime_start'");
     expect(handler).toContain("rpc('studio_extension_start'");
@@ -43,7 +45,7 @@ describe('un seul chemin de soumission', () => {
   });
 
   it('la soumission revalide le modèle une seconde fois', () => {
-    expect(handler).toContain("const a=assessment(model,ctx.plan);if(!a.operational||!a.endpoint.path)error('MODEL_NOT_OPERATIONAL',409)");
+    expect(handler).toContain("if(adminValidation?(!a.endpoint.path||model.account_access!=='available'):(!a.operational||!a.endpoint.path))error('MODEL_NOT_OPERATIONAL',409)");
   });
 });
 
@@ -90,6 +92,27 @@ describe('aucun plafond de dépense Studio dans la chaîne de génération', () 
     expect(accessSql).toContain("raise exception 'insufficient_credits'");
     expect(startSql).toContain('apply_wallet_delta');
     expect(startSql).toContain('p_request_key');
+  });
+});
+
+describe('validation payante administrateur', () => {
+  it('exige une confirmation explicite côté Edge et côté base', () => {
+    expect(handler).toContain("if(body!.confirm!==true)error('CONFIRMATION_REQUIRED',400)");
+    expect(adminSql).toContain("if p_confirm is not true then raise exception 'confirmation_required'; end if;");
+    expect(adminSql).toContain('perform ugc_private.reelora_assert_admin();');
+  });
+
+  it('n’active un modèle qu’après un succès réel et une sortie réelle', () => {
+    expect(adminSql).toContain("if j.status is distinct from 'succeeded' then raise exception 'validation_not_succeeded'; end if;");
+    expect(adminSql).toContain("raise exception 'validation_no_output'");
+    expect(adminSql).toContain('enabled = true');
+    expect(adminSql).toContain("verification_reference = 'admin-validation:'");
+  });
+
+  it('réserve les crédits et laisse la restitution aux RPC existantes', () => {
+    expect(adminSql).toContain("'studio:validation-reserve:'");
+    expect(adminSql).not.toContain("'capture'");
+    expect(adminSql).not.toContain("'release'");
   });
 });
 
