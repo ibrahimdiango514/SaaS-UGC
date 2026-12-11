@@ -1,11 +1,14 @@
 import { integrationProgress,protocolBinding,submissionId,familyResult,type Protocol } from './families.ts';
-import { assessment,customerModel,fileType,parsePrediction,predictionId,record,UUID,type Json } from './core.ts';
+import { assessment,customerModel,fileType,parsePrediction,predictionId,publishedModels,record,UUID,type Json } from './core.ts';
 import { validateMuapiInput,muapiDefaults,declaredExternalLink } from '../universal-catalog/schema.ts';
 import { extractProviderCostUsd,extractProviderCurrency } from '../_shared/video-quote.ts';
 import { isHttpsInput } from '../universal-catalog/schema.ts';
 import { fetchMuapiCatalog } from '../universal-catalog/catalog.ts';
+import { attestAccountAccess,buildAccessAttestation } from './access.ts';
 import { fetchMuapiDetail } from '../universal-catalog/details.ts';
 import { MAX_BYTES } from './media.ts';
+import { pricingFor } from './pricing.ts';
+import { quoteParamsFingerprint,QUOTE_CACHE_TTL_SECONDS } from './quote-cache.ts';
 export interface Dependencies {env:(name:string)=>string; fetcher:typeof fetch; download:(url:string)=>Promise<Uint8Array>}
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-reelora-worker-token','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
@@ -19,18 +22,33 @@ class RuntimeError extends Error {constructor(readonly code:string,readonly stat
  */
 const MESSAGES: Record<string,string> = {
   SUBSCRIPTION_REQUIRED: 'Studio est réservé aux abonnés actifs. Consultez votre offre pour continuer.',
+  INSUFFICIENT_CREDITS: 'Votre solde de crédits ne couvre pas cette génération. Rechargez votre portefeuille pour continuer.',
   ACCESS_OR_STATE_REJECTED: 'Cette action n’est pas disponible pour votre compte dans son état actuel.',
   UNAUTHENTICATED: 'Session SORAHNEX invalide ou expirée. Reconnectez-vous.',
   SERVER_NOT_CONFIGURED: 'Le service Studio n’est pas configuré sur ce serveur.',
-  MODEL_NOT_OPERATIONAL: 'Ce modèle n’est pas disponible pour votre offre.',
+  MODEL_NOT_OPERATIONAL: 'Ce modèle n’est pas disponible pour le moment.',
   QUOTA_EXCEEDED: 'Votre quota est épuisé pour cette famille de modèles.',
   RATE_LIMITED: 'Trop de demandes rapprochées. Patientez un instant avant de réessayer.',
-  DAILY_BUDGET_EXCEEDED: 'Le budget quotidien de Studio est atteint. Réessayez demain.',
   NOT_AUTHENTICATED: 'Session SORAHNEX invalide ou expirée. Reconnectez-vous.',
   ACCOUNT_NOT_ACTIVE: 'Votre compte n’est pas actif. Consultez votre offre.',
   VERIFICATION_REQUIRED: 'Une vérification est nécessaire avant de continuer.',
   INVALID_BODY: 'La demande est mal formée.',
   INVALID_REQUEST: 'La demande est incomplète.',
+  FILE_FORBIDDEN: 'Ce fichier n’est pas accessible depuis votre espace.',
+  FILE_NOT_FOUND: 'Ce fichier n’existe plus dans votre bibliothèque.',
+  SOURCE_NOT_VIDEO: 'L’extension demande une vidéo comme source.',
+  EXTENSION_NOT_SUPPORTED: 'Ce modèle ne permet pas de prolonger une vidéo.',
+  FILE_DELETE_FAILED: 'Le fichier a été retiré de la liste, mais son contenu n’a pas pu être effacé du stockage.',
+  INPUT_STORAGE_FAILED: 'La copie du fichier vers l’espace de travail a échoué.',
+  FILE_TYPE_INVALID: 'Le contenu du fichier ne correspond pas à son type annoncé.',
+  FILE_SIZE_INVALID: 'Le fichier est vide ou dépasse la taille autorisée (50 Mo).',
+  CONFIRMATION_REQUIRED: 'Cette opération est payante. Cochez la confirmation avant de lancer la validation.',
+  VALIDATION_NOT_READY: 'Ce modèle n’a pas encore de fiche, de prix ou d’intégration prête pour une validation.',
+  VALIDATION_NOT_SUCCEEDED: 'La validation n’a pas réussi. Le modèle reste désactivé.',
+  VALIDATION_NO_OUTPUT: 'La validation n’a produit aucun fichier. Le modèle reste désactivé.',
+  NOT_A_VALIDATION_JOB: 'Cette tâche n’est pas une validation administrateur.',
+  COST_EXCEEDED: 'Le coût réel dépasse le plafond du modèle. Le modèle reste désactivé.',
+  ADMIN_REQUIRED: 'Cette action est réservée aux administrateurs.',
 };
 const MESSAGE_PAR_DEFAUT = 'La demande n’a pas pu être traitée. Consultez le statut avant de réessayer une génération.';
 const error=(code:string,status=400):never=>{throw new RuntimeError(code,status);};
@@ -42,7 +60,7 @@ export function createHandler(deps:Dependencies) {
   const res=await fetcher(`${base()}/rest/v1/rpc/${name}`,{method:'POST',headers:headers(jwt),body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
   if (!res.ok) {
    const raw=record(await res.json().catch(()=>({})));
-   const allowed=['subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','daily_budget_exceeded','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required'];
+   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed'];
    const message=String(raw.message??'');
    // Les refus de quota portent la famille et les compteurs (`quota_exceeded:audio:5:5`).
    const reason=allowed.find(code=>message===code||message.startsWith(code+':'));
@@ -71,6 +89,29 @@ export function createHandler(deps:Dependencies) {
   // succès : le job reste réessayable, la soumission n'est pas rejouée.
   return record(parsed);
  }
+ // Coût fournisseur réellement mesuré pour CETTE configuration, avec cache.
+ // Le cache est une clé (modèle, fiche, révision, paramètres normalisés) et une
+ // durée de vie bornée ; il ne fixe aucun prix et ne remplace pas le devis.
+ async function costFromProvider(model:Json,params:Json):Promise<number> {
+  const estimated=await provider(model.runtime_config.estimate_path,params);
+  const cost=extractProviderCostUsd(estimated);
+  const free=model.runtime_config.billing==='free';
+  if(extractProviderCurrency(estimated,'')!=='USD'||cost===null||(free?cost!==0:cost<=0)||(!free&&cost>Number(model.runtime_config.max_cost_usd)))error('QUOTE_UNAVAILABLE',409);
+  return cost as number;
+ }
+ async function measuredCost(model:Json,params:Json,refresh:boolean):Promise<{cost:number;fingerprint:string;hit:boolean}> {
+  const config=record(model.runtime_config);
+  const fingerprint=await quoteParamsFingerprint(params);
+  if(!refresh) {
+   const cached=record(await rpc('studio_quote_cache_get',{p_model_id:model.id,p_params_hash:fingerprint,p_hash:model.spec_hash,p_revision:config.revision}));
+   const value=Number(cached.cost_usd);
+   const free=config.billing==='free';
+   if(Number.isFinite(value)&&(free?value===0:value>0)&&value<=Number(config.max_cost_usd))return {cost:value,fingerprint,hit:true};
+  }
+  const cost=await costFromProvider(model,params);
+  await rpc('studio_quote_cache_put',{p_model_id:model.id,p_params_hash:fingerprint,p_hash:model.spec_hash,p_revision:config.revision,p_cost:cost,p_ttl_seconds:QUOTE_CACHE_TTL_SECONDS});
+  return {cost,fingerprint,hit:false};
+ }
  async function sign(path:string) {
   const encoded=path.split('/').map(encodeURIComponent).join('/');
   const res=await fetcher(`${base()}/storage/v1/object/sign/ugc-assets/${encoded}`,{method:'POST',headers:headers(),body:JSON.stringify({expiresIn:7200}),signal:AbortSignal.timeout(15000)});
@@ -81,6 +122,45 @@ export function createHandler(deps:Dependencies) {
   const url=String(data.signedURL).startsWith('/object/')?base()+'/storage/v1'+data.signedURL:signed.toString();
   if(new URL(url).origin!==new URL(base()).origin) error('FILE_UNAVAILABLE',409);
   return url;
+ }
+ // Miniature d'image : le Storage redimensionne à la volée. Aucun fichier
+ // supplémentaire n'est stocké, et un échec renvoie `null` : l'écran retombe
+ // alors sur l'image d'origine au lieu d'afficher une vignette cassée.
+ async function signImage(path:string):Promise<string|null> {
+  const encoded=path.split('/').map(encodeURIComponent).join('/');
+  const res=await fetcher(`${base()}/storage/v1/object/sign/ugc-assets/${encoded}`,{method:'POST',headers:headers(),body:JSON.stringify({expiresIn:7200,transform:{width:480,height:270,resize:'cover',quality:70}}),signal:AbortSignal.timeout(15000)});
+  if(!res.ok) return null;
+  const data=record(await res.json().catch(()=>({})));
+  const raw=String(data.signedURL??'');
+  if(!raw) return null;
+  const url=raw.startsWith('/object/')?base()+'/storage/v1'+raw:new URL(raw,base()+'/storage/v1/').toString();
+  if(new URL(url).origin!==new URL(base()).origin) return null;
+  return url;
+ }
+ // Suppression d'objets Storage : l'API accepte une liste de chemins. Aucun
+ // chemin relatif n'est transmis, et un refus est signalé (jamais ignoré).
+ async function removeObjects(paths:string[]) {
+  const clean=paths.filter(p=>typeof p==='string'&&p.length>0&&!p.includes('..'));
+  if(!clean.length) return;
+  const res=await fetcher(`${base()}/storage/v1/object/ugc-assets`,{method:'DELETE',headers:headers(),body:JSON.stringify({prefixes:clean}),signal:AbortSignal.timeout(20000)});
+  if(!res.ok) error('FILE_DELETE_FAILED',409);
+ }
+ // Copie un fichier de la bibliothèque dans l'espace d'entrées du Studio.
+ // Une entrée de génération doit vivre sous `<workspace>/studio-inputs/` : on
+ // ne desserre pas cette règle pour réutiliser un résultat, on copie l'objet.
+ // Le type est relu sur les octets, jamais sur le type annoncé.
+ async function copyToInputs(ctx:Json,sourcePath:string,mime:string):Promise<string> {
+  if(typeof sourcePath!=='string'||!sourcePath.startsWith(ctx.workspace_id+'/')||sourcePath.includes('..')) error('FILE_FORBIDDEN',403);
+  const url=await sign(sourcePath);
+  const bytes=await deps.download(url);
+  if(!bytes.length||bytes.length>MAX_BYTES) error('FILE_SIZE_INVALID');
+  const detected=fileType(bytes);
+  if(!detected||detected.mime!==mime) error('FILE_TYPE_INVALID');
+  const type=detected as {mime:string;ext:string;kind:string};
+  const path=`${ctx.workspace_id}/studio-inputs/${crypto.randomUUID()}.${type.ext}`;
+  const res=await fetcher(`${base()}/storage/v1/object/ugc-assets/${path}`,{method:'POST',headers:{...headers(),'Content-Type':type.mime,'x-upsert':'false'},body:bytes as unknown as BodyInit,signal:AbortSignal.timeout(60000)});
+  if(!res.ok) error('INPUT_STORAGE_FAILED',503);
+  return path;
  }
  async function inputParams(model:Json,params:unknown,jwt:string,ctx:Json) {
   params=muapiDefaults(model.input_schema,params);
@@ -161,6 +241,15 @@ export function createHandler(deps:Dependencies) {
   const outputs:Json[]=[];
   if(parsed.text) outputs.push({kind:'text',text:parsed.text});
   for(let i=0;i<parsed.media.length;i++) outputs.push(await uploadResult(job,i,parsed.media[i]));
+  // Une génération n'est terminée que si chaque fichier est réellement stocké
+  // ET enregistré dans la bibliothèque. Si l'enregistrement échoue, on lève :
+  // la tâche reste en cours, le prochain passage réessaie, et la soumission
+  // fournisseur n'est jamais rejouée.
+  if(parsed.state==='succeeded') for(let i=0;i<outputs.length;i++) {
+   const output=outputs[i];
+   if(output.kind!=='file') continue;
+   await rpc('studio_library_register_result',{p_job_id:job.id,p_index:i,p_path:output.path,p_mime:output.mime,p_size:output.size});
+  }
   const actual=extractProviderCurrency(data,'')==='USD'?extractProviderCostUsd(data):null;
   await rpc('studio_runtime_finish',{p_job_id:job.id,p_status:parsed.state,p_outputs:outputs,p_actual_usd:actual});
  }
@@ -176,6 +265,16 @@ export function createHandler(deps:Dependencies) {
   const expected=await rpc('reelora_worker_token');
   if(typeof expected!=='string'||!expected||!token||expected.length!==token.length) error('FORBIDDEN',403);
   let diff=0;for(let i=0;i<token.length;i++)diff|=token.charCodeAt(i)^expected.charCodeAt(i);if(diff)error('FORBIDDEN',403);
+  // Attestation d'accès : le catalogue AUTHENTIFIÉ est la seule preuve acceptée.
+  // Aucun modèle n'est activé ici, aucune configuration n'est touchée.
+  if(body.task==='access') {
+   const key=env('MUAPI_API_KEY');
+   if(!key) error('PROVIDER_NOT_CONFIGURED',503);
+   const snapshot=await fetchMuapiCatalog(fetcher,key);
+   const attestation=await buildAccessAttestation(snapshot);
+   const result=await attestAccountAccess((fn,args)=>rpc(fn,args),attestation);
+   return {...result,pages:snapshot.pages};
+  }
   if(body.task==='integrations') {
    const documentation=await fetcher('https://api.muapi.ai/openapi.json',{method:'GET',redirect:'error',signal:AbortSignal.timeout(30000)});
    if(!documentation.ok)error('OFFICIAL_CONTRACT_UNAVAILABLE',503);
@@ -184,13 +283,20 @@ export function createHandler(deps:Dependencies) {
    const openapi=record(JSON.parse(documentationText));
    openapi.__document_sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(documentationText)))).map(b=>b.toString(16).padStart(2,'0')).join('');
    if(!record(openapi.paths)['/api/v1/predictions/{id}/result']?.get)error('OFFICIAL_CONTRACT_UNAVAILABLE',503);
-   let after='',assessed=0,prepared=0;
+   let after='',assessed=0,prepared=0,failed=0;
    let accountIds:Set<string>|null=null;
    if(env('MUAPI_API_KEY')) {try{const account=await fetchMuapiCatalog(fetcher,env('MUAPI_API_KEY'));accountIds=new Set(account.models.map(m=>m.provider_model_id));}catch{/* A public listing or failed account probe never proves model access. */}}
    for(let page=0;page<1000;page++) {
     const batch=await rpc('studio_runtime_models',{p_after:after,p_limit:100});
-    for(const model of batch.items) {const progress=integrationProgress(model,openapi);const report={...progress,stages:{...progress.stages,authenticated_catalog_visible:accountIds?.has(model.provider_model_id)??false}};if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})){assessed++;if(report.status==='integration_prepared')prepared++;}}
-    if(batch.items.length<100)return {assessed,prepared,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0};
+    for(const model of batch.items) {
+     // Une fiche qui échoue ne doit pas annuler l'analyse des 902 autres.
+     try {
+      const progress=integrationProgress(model,openapi);
+      const report={...progress,stages:{...progress.stages,authenticated_catalog_visible:accountIds?.has(model.provider_model_id)??false}};
+      if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})){assessed++;if(report.status==='integration_prepared')prepared++;}
+     } catch { failed++; }
+    }
+    if(batch.items.length<100)return {assessed,prepared,failed,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0};
     after=batch.items[batch.items.length-1].provider_model_id;
    }
    error('CATALOG_TOO_LARGE',503);
@@ -243,6 +349,13 @@ export function createHandler(deps:Dependencies) {
    if(action==='admin_plan_approve')return reply({saved:await rpc('studio_approve_family_policy',{p_family:body!.family,p_approve_entitlements:body!.approve_entitlements===true,p_note:typeof body!.note==='string'?body!.note:null},jwt)});
    if(action==='admin_reconcile')return reply({saved:await rpc('studio_runtime_admin_reconcile',{p_job_id:body!.job_id,p_provider_id:body!.provider_id,p_reference:body!.reference},jwt)});
    if(action==='admin_limits')return reply({saved:await rpc('studio_runtime_admin_limits',{p_enabled:body!.enabled,p_daily_usd:body!.daily_usd},jwt)});
+   if(action==='admin_access')return reply(await rpc('studio_access_readiness',{},jwt));
+   if(action==='admin_access_list')return reply({models:await rpc('studio_access_list',{
+    p_access:typeof body!.access==='string'?body!.access:'available',
+    p_limit:Number(body!.limit)||100, p_after:typeof body!.after==='string'?body!.after:''},jwt)});
+   if(action==='admin_finance')return reply({
+    spend:await rpc('studio_runtime_spend_snapshot',{},jwt),
+    anomalies:await rpc('studio_runtime_financial_anomalies',{},jwt)});
    // Actions externes : le Edge ne fait que relayer les RPC de demande,
    // confirmation et annulation. Aucun appel fournisseur, aucun crédit, aucune
    // exécution — même après confirmation.
@@ -265,9 +378,61 @@ export function createHandler(deps:Dependencies) {
     return reply({...config,assessment:model?{...assessment(model),fields:undefined}:null});
    }
    const ctx=await rpc('studio_runtime_access',{},jwt);
+   // --- Validation payante administrateur -----------------------------------
+   // Trois étapes distinctes : estimation (gratuite), démarrage (confirmé et
+   // payant), résultat (vérifie le modèle seulement après un vrai succès).
+   if(action==='admin_validation_candidates') {
+    return reply({models:await rpc('studio_admin_validation_candidates',{p_limit:Number(body!.limit)||200},jwt)});
+   }
+   if(action==='admin_validation_estimate') {
+    if(!UUID.test(body!.model_id??''))error('INVALID_REQUEST');
+    const model=await rpc('studio_runtime_model',{p_model_id:body!.model_id});
+    if(!model)error('MODEL_NOT_OPERATIONAL',409);
+    const params=await inputParams(model,body!.params??{},jwt,ctx);
+    const measured=await measuredCost(model,params,body!.refresh===true);
+    const quote=await rpc('studio_admin_validation_quote',{p_model_id:model.id,p_params:params,p_cost:measured.cost},jwt);
+    return reply({...quote,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits))});
+   }
+   if(action==='admin_validation_start') {
+    if(!UUID.test(body!.quote_id??'')||!UUID.test(body!.request_key??''))error('INVALID_REQUEST');
+    if(body!.confirm!==true)error('CONFIRMATION_REQUIRED',400);
+    if(!env('MUAPI_API_KEY'))error('PROVIDER_NOT_CONFIGURED',503);
+    const started=await rpc('studio_admin_validation_start',{p_quote_id:body!.quote_id,p_request_key:body!.request_key,p_confirm:true},jwt);
+    await submit(started,true);
+    return reply({job_id:started.id,status:'accepted',credits:started.credits,cost_usd:started.cost_usd});
+   }
+   if(action==='admin_validation_result') {
+    if(!UUID.test(body!.job_id??''))error('INVALID_REQUEST');
+    const job=await rpc('studio_runtime_job',{p_job_id:body!.job_id,p_user_id:user.id},jwt);
+    if(!job)error('JOB_NOT_FOUND',404);
+    const due=await rpc('studio_runtime_due',{p_job_id:job.id});
+    for(const j of due)try{await reconcile(j);}catch{/* La tâche reste interrogeable. */}
+    const updated=await rpc('studio_runtime_job',{p_job_id:job.id,p_user_id:user.id},jwt);
+    // Le modèle n'est activé que si la tâche est réellement terminée avec sortie.
+    const verified=updated.status==='succeeded'
+      ? await rpc('studio_admin_validation_verify',{p_job_id:job.id},jwt)
+      : null;
+    return reply({job_id:updated.id,status:updated.status,credits:updated.credits,
+      error_code:updated.error_code,actual_usd:updated.actual_usd,verified});
+   }
    if(action==='models') {
     const page=await rpc('studio_runtime_models',{p_after:typeof body!.after==='string'?body!.after:'',p_query:typeof body!.query==='string'?body!.query:'',p_category:typeof body!.category==='string'?body!.category:'',p_limit:50});
     return reply({total:page.total,categories:page.categories,items:page.items.map((m:Json)=>customerModel(m,ctx.plan)),next_cursor:page.items.length===50?page.items[49].provider_model_id:null,credits:ctx.credits,workspace_id:ctx.workspace_id,plan:ctx.plan});
+   }
+   // Liste de publication du sélecteur : les identifiants renvoyés ont passé la
+   // règle d'`assessment` (accès, schéma, devis, validation, activation). Une
+   // seule règle pour le serveur et pour l'écran, aucune liste codée en dur.
+   if(action==='catalog_published') {
+    const published:Array<{model_id:string;category:string}> = [];
+    let after=''; let scanned=0;
+    for(let page=0;page<20;page++) {
+     const batch=await rpc('studio_runtime_models',{p_after:after,p_limit:100});
+     scanned+=batch.items.length;
+     published.push(...publishedModels(batch.items,ctx.plan));
+     if(batch.items.length<100) break;
+     after=batch.items[batch.items.length-1].provider_model_id;
+    }
+    return reply({models:published,scanned,plan:ctx.plan});
    }
    if(action==='quotas')return reply(await rpc('studio_runtime_quotas',{},jwt));
    if(action==='history')return reply({jobs:await history(jwt,body!.before)});
@@ -276,29 +441,89 @@ export function createHandler(deps:Dependencies) {
     const model=await rpc('studio_runtime_model',{p_model_id:body!.model_id});
     if(!model||!assessment(model,ctx.plan).operational)error('MODEL_NOT_OPERATIONAL',409);
     const params=await inputParams(model,body!.params,jwt,ctx);
-    const estimated=await provider(model.runtime_config.estimate_path,params);
-    const cost=extractProviderCostUsd(estimated);
-    // Un modèle gratuit déclaré doit estimer 0 USD ; sinon le devis est refusé
-    // plutôt que de facturer un coût que la fiche officielle ne déclare pas.
-    const free=model.runtime_config.billing==='free';
-    if(extractProviderCurrency(estimated,'')!=='USD'||cost===null||(free?cost!==0:cost<=0)||(!free&&cost>Number(model.runtime_config.max_cost_usd)))error('QUOTE_UNAVAILABLE',409);
-    const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:params,p_cost:cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});
-    return reply({...quote,balance:ctx.credits});
+    // Coût mesuré pour la configuration exacte (durée, résolution, médias).
+    // `refresh: true` force une nouvelle mesure, sinon le cache borné s'applique.
+    const measured=await measuredCost(model,params,body!.refresh===true);
+    const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:params,p_cost:measured.cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});
+    // Les crédits sont calculés en base depuis ce coût, avec la formule unique.
+    // Le taux de frais de paiement n'est pas confirmé : marge nette `null`.
+    return reply({...quote,balance:ctx.credits,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits))});
+   }
+   // Soumission fournisseur : une seule implémentation pour une génération et
+   // pour une extension. Un échec marque la tâche `uncertain` ; elle n'est
+   // jamais resoumise automatiquement.
+   async function submit(started:Json,adminValidation=false) {
+    if(!started?.new) return;
+    try {
+     const job=await rpc('studio_runtime_job',{p_job_id:started.id,p_user_id:user.id});
+     const model=await rpc('studio_runtime_model',{p_model_id:job.provider_model_id});
+     const a=assessment(model,ctx.plan);
+     // Validation administrateur : le modèle n'est pas encore activé ni vérifié.
+     // On exige quand même un accès fournisseur confirmé et un endpoint résolu.
+     if(adminValidation?(!a.endpoint.path||model.account_access!=='available'):(!a.operational||!a.endpoint.path))error('MODEL_NOT_OPERATIONAL',409);
+     const submitted=await provider(`/api/v1/${a.endpoint.path}`,job.params);
+     const id=protocolBinding(model)?submissionId(submitted):predictionId(submitted);if(!id)error('SUBMISSION_UNCERTAIN',409);
+     if(!await rpc('studio_runtime_submitted',{p_job_id:job.id,p_provider_id:id}))error('SUBMISSION_UNCERTAIN',409);
+    } catch { await rpc('studio_runtime_uncertain',{p_job_id:started.id}); }
    }
    if(action==='start') {
     if(!UUID.test(body!.quote_id)||!UUID.test(body!.request_key))error('INVALID_REQUEST');
     if(!env('MUAPI_API_KEY'))error('PROVIDER_NOT_CONFIGURED',503);
     const started=await rpc('studio_runtime_start',{p_quote_id:body!.quote_id,p_request_key:body!.request_key},jwt);
-    if(started.new) {
-     try {
-      const job=await rpc('studio_runtime_job',{p_job_id:started.id,p_user_id:user.id});
-      const model=await rpc('studio_runtime_model',{p_model_id:job.provider_model_id});
-      const a=assessment(model,ctx.plan);if(!a.operational||!a.endpoint.path)error('MODEL_NOT_OPERATIONAL',409);
-      const submitted=await provider(`/api/v1/${a.endpoint.path}`,job.params);
-      const id=protocolBinding(model)?submissionId(submitted):predictionId(submitted);if(!id)error('SUBMISSION_UNCERTAIN',409);
-      if(!await rpc('studio_runtime_submitted',{p_job_id:job.id,p_provider_id:id}))error('SUBMISSION_UNCERTAIN',409);
-     } catch { await rpc('studio_runtime_uncertain',{p_job_id:started.id}); }
+    await submit(started);
+    return reply({job_id:started.id,status:'accepted'});
+   }
+   // --- Bibliothèque médias -------------------------------------------------
+   if(action==='library_list') {
+    const limit=Number(body!.limit)||30;
+    const rows=await rpc('studio_library_list',{p_kind:typeof body!.kind==='string'?body!.kind:null,p_origin:typeof body!.origin==='string'?body!.origin:null,p_project_id:body!.project_id??null,p_before:body!.before??null,p_limit:limit},jwt);
+    for(const row of rows) {
+     if(typeof row.storage_path!=='string'||!row.storage_path.startsWith(ctx.workspace_id+'/'))error('RESULT_FILE_INVALID',503);
+     row.url=await sign(row.storage_path);
+     if(typeof row.thumbnail_path==='string'&&row.thumbnail_path.startsWith(ctx.workspace_id+'/'))row.thumbnail_url=await sign(row.thumbnail_path);
+     else if(row.kind==='image')row.thumbnail_url=await signImage(row.storage_path);
     }
+    return reply({items:rows,next_cursor:rows.length===limit?rows[rows.length-1].created_at:null});
+   }
+   if(action==='library_reuse') {
+    if(!UUID.test(body!.file_id??''))error('INVALID_REQUEST');
+    const file=await rpc('studio_library_reuse',{p_file_id:body!.file_id},jwt);
+    if(!file)error('FILE_FORBIDDEN',403);
+    const path=await copyToInputs(ctx,file.storage_path,file.mime_type);
+    return reply({storage_ref:`storage://${path}`,kind:file.kind,mime_type:file.mime_type,size_bytes:file.size_bytes,original_name:file.original_name});
+   }
+   if(action==='library_delete') {
+    if(!UUID.test(body!.file_id??''))error('INVALID_REQUEST');
+    const removed=await rpc('studio_library_delete',{p_file_id:body!.file_id},jwt);
+    const paths=[removed.storage_path,removed.thumbnail_path].filter((p:unknown):p is string=>typeof p==='string');
+    await removeObjects(paths);
+    return reply({deleted:true,paths});
+   }
+   // --- Extension vidéo -----------------------------------------------------
+   if(action==='extension_candidates') return reply({models:await rpc('studio_extension_candidates',{},jwt)});
+   if(action==='extension_quote') {
+    if(!UUID.test(body!.source_file_id??'')||!UUID.test(body!.model_id??''))error('INVALID_REQUEST');
+    if(!await rpc('studio_runtime_rate',{p_user_id:user.id,p_action:'quote'}))error('RATE_LIMITED',429);
+    const prep=await rpc('studio_extension_prepare',{p_source_file_id:body!.source_file_id,p_model_id:body!.model_id},jwt);
+    const model=await rpc('studio_runtime_model',{p_model_id:body!.model_id});
+    if(!model||!assessment(model,ctx.plan).operational)error('MODEL_NOT_OPERATIONAL',409);
+    // La vidéo source est copiée dans l'espace d'entrées : le moteur n'accepte
+    // que `studio-inputs/`, et un résultat de bibliothèque n'y est pas.
+    const inputPath=await copyToInputs(ctx,prep.storage_path,prep.mime_type);
+    const params:Json={...record(body!.params)};
+    for(const field of prep.video_fields as string[]) params[field]=`storage://${inputPath}`;
+    if(prep.prompt_field&&typeof params[prep.prompt_field]!=='string')error('PROMPT_REQUIRED');
+    if(prep.duration_field&&body!.extension_seconds!==undefined)params[prep.duration_field]=body!.extension_seconds;
+    const resolved=await inputParams(model,params,jwt,ctx);
+    const measured=await measuredCost(model,resolved,body!.refresh===true);
+    const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:resolved,p_cost:measured.cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});
+    return reply({...quote,balance:ctx.credits,cache:{hit:measured.hit,fingerprint:measured.fingerprint},extension:{source_file_id:prep.file_id,extension_kind:prep.extension_kind,extension_seconds:body!.extension_seconds??null,max_extension_seconds:prep.max_extension_seconds},pricing:pricingFor(measured.cost,Number(quote.credits))});
+   }
+   if(action==='extension_start') {
+    if(!UUID.test(body!.quote_id)||!UUID.test(body!.request_key)||!UUID.test(body!.source_file_id))error('INVALID_REQUEST');
+    if(!env('MUAPI_API_KEY'))error('PROVIDER_NOT_CONFIGURED',503);
+    const started=await rpc('studio_extension_start',{p_quote_id:body!.quote_id,p_request_key:body!.request_key,p_source_file_id:body!.source_file_id,p_extension_seconds:body!.extension_seconds??null},jwt);
+    await submit(started);
     return reply({job_id:started.id,status:'accepted'});
    }
    if(action==='status') {

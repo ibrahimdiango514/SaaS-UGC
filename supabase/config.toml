@@ -85,3 +85,4 @@ verify_jwt = false
 # JWT client vérifié via Auth ; worker protégé par jeton Vault.
 [functions.studio-runtime]
 verify_jwt = false
+

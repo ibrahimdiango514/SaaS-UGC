@@ -28,6 +28,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { uploadUniversalInput } from '../lib/api';
 import { validate as validateFile, upload as uploadFile } from '../files/api';
+import { listPublishedModels } from './runtime/client';
 import taxonomyData from './catalogue/taxonomy.json';
 import type {
   CatalogueDuration, CatalogueFile, CatalogueModel, CatalogueParam, TaxonomyEntry,
@@ -328,6 +329,11 @@ export default function MonteurCreation() {
   const [models, setModels] = useState<CatalogueModel[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  // Identifiants publiés par le serveur, ou `null` tant que la liste n'est pas
+  // connue. Aucun modèle n'est affiché avant cette réponse : le catalogue
+  // statique sert de fiche, jamais d'autorisation.
+  const [publies, setPublies] = useState<Set<string> | null>(null);
+  const [publicationError, setPublicationError] = useState('');
   const [query, setQuery] = useState('');
   const [openCategory, setOpenCategory] = useState<string | null>(TAXONOMY[0]?.id ?? null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -363,11 +369,30 @@ export default function MonteurCreation() {
     }
   }, []);
 
+  const loadPublication = useCallback(async () => {
+    setPublicationError('');
+    try {
+      const list = await listPublishedModels();
+      setPublies(new Set(list.map((entry) => entry.model_id)));
+    } catch {
+      // Une liste inconnue n'autorise rien : sélecteur vide et message explicite.
+      setPublies(new Set());
+      setPublicationError('La liste des modèles validés n’a pas pu être chargée. Aucun modèle n’est proposé.');
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
+    void loadPublication();
     return () => controller.abort();
-  }, [load]);
+  }, [load, loadPublication]);
+
+  // Sélection stricte : catalogue statique ∩ modèles publiés par le serveur.
+  const modelsValides = useMemo(
+    () => (publies ? models.filter((model) => publies.has(model.id)) : []),
+    [models, publies],
+  );
 
   const modeActif = MODES_VIDEO.find((mode) => mode.id === modeSelectionne) ?? MODES_VIDEO[0];
 
@@ -375,7 +400,7 @@ export default function MonteurCreation() {
     const needle = query.trim().toLocaleLowerCase('fr');
     const map = new Map<string, CatalogueModel[]>();
     for (const entry of TAXONOMY) {
-      map.set(entry.id, models.filter((model) => {
+      map.set(entry.id, modelsValides.filter((model) => {
         if (!model.categories.includes(entry.id)) return false;
         if (!modeActif.test(model)) return false;
         if (!needle) return true;
@@ -385,9 +410,9 @@ export default function MonteurCreation() {
       }));
     }
     return map;
-  }, [models, query, modeActif]);
+  }, [modelsValides, query, modeActif]);
 
-  const model = selectedId ? models.find((model) => model.id === selectedId) ?? null : null;
+  const model = selectedId ? modelsValides.find((model) => model.id === selectedId) ?? null : null;
 
   // Changer de modèle réinitialise le brouillon et aligne le format déclaré.
   useEffect(() => {
@@ -497,8 +522,7 @@ export default function MonteurCreation() {
         return;
       }
       const cle = genre === 'image' ? 'image_url' : genre === 'video' ? 'video_url' : 'audio_url';
-      const cible = models.find((candidat) => candidat.availability.status === 'public'
-        && candidat.params.some((parametre) => parametre.key === cle)) ?? null;
+      const cible = modelsValides.find((candidat) => candidat.params.some((parametre) => parametre.key === cle)) ?? null;
       if (!cible) {
         setImportErreur('Aucun modèle disponible n’accepte ce type de fichier pour le moment.');
         return;
@@ -548,7 +572,7 @@ export default function MonteurCreation() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <p className="hidden rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/40 sm:block">
-            {loading ? '…' : `${models.length} modèles`}
+            {loading || publies === null ? '…' : `${modelsValides.length} modèles validés`}
           </p>
           <span data-testid="monteur-solde" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#F0389E]/30 bg-[#F0389E]/[0.08] px-3 text-[12px] font-semibold text-[#FFB3D6]">
             <Coins size={13} /> {solde} crédits
@@ -612,7 +636,7 @@ export default function MonteurCreation() {
                 >
                   <span className="min-w-0 truncate">{mode.label}</span>
                   <span className="shrink-0 text-[10px] text-white/30">
-                    {models.filter((candidat) => mode.test(candidat)).length}
+                    {modelsValides.filter((candidat) => mode.test(candidat)).length}
                   </span>
                 </button>
               ))}
@@ -622,7 +646,10 @@ export default function MonteurCreation() {
           <div className="rounded-2xl border border-white/[0.09] bg-[#0A0512]/80 p-2.5">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-[10.5px] uppercase tracking-wide text-white/35">Modèles</span>
-              <Link to="/app/studio/catalogue" className="text-[11px] text-[#FF8AC0] hover:text-white">Tout le catalogue</Link>
+              <span className="flex items-center gap-3">
+                <Link to="/app/studio/bibliotheque" className="text-[11px] text-white/50 hover:text-white">Bibliothèque</Link>
+                <Link to="/app/studio/catalogue" className="text-[11px] text-[#FF8AC0] hover:text-white">Tout le catalogue</Link>
+              </span>
             </div>
             <label htmlFor="monteur-recherche" className="relative block">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
@@ -635,10 +662,17 @@ export default function MonteurCreation() {
               />
             </label>
 
-            {loading ? (
+            {loading || publies === null ? (
               <div role="status" className="mt-2 space-y-1.5">
                 {[0, 1, 2, 3, 4].map((index) => <div key={index} className="h-9 animate-pulse rounded-lg bg-white/[0.04]" />)}
                 <p className="text-[11px] text-white/40">Chargement du catalogue…</p>
+              </div>
+            ) : publicationError ? (
+              <div role="alert" data-testid="monteur-publication-erreur" className="mt-2 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/[0.06] p-3 text-center">
+                <p className="text-[12px] text-[#FFC2CE]">{publicationError}</p>
+                <button type="button" onClick={() => void loadPublication()} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-[11.5px] text-white hover:border-white/30">
+                  <Loader2 size={12} /> Réessayer
+                </button>
               </div>
             ) : loadError ? (
               <div role="alert" className="mt-2 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/[0.06] p-3 text-center">
@@ -646,6 +680,14 @@ export default function MonteurCreation() {
                 <button type="button" onClick={() => void load()} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-[11.5px] text-white hover:border-white/30">
                   <Loader2 size={12} /> Réessayer
                 </button>
+              </div>
+            ) : modelsValides.length === 0 ? (
+              <div role="status" data-testid="monteur-catalogue-vide" className="mt-2 rounded-lg border border-[#FF8A3D]/25 bg-[#FF8A3D]/[0.06] p-3 text-center">
+                <p className="text-[12px] font-semibold text-[#FFD1B3]">Catalogue en préparation</p>
+                <p className="mt-1 text-[11px] leading-5 text-white/45">
+                  Aucun modèle n’a encore passé la validation d’accès, de paramètres et de devis.
+                  Un modèle n’apparaît ici qu’après cette vérification. Aucune génération n’est possible pour le moment.
+                </p>
               </div>
             ) : (
               <div className="mt-2 space-y-0.5">

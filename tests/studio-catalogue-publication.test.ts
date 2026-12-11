@@ -1,0 +1,93 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { assessment, publishedModels } from '../supabase/functions/studio-runtime/core';
+
+/**
+ * Filtrage strict du sélecteur.
+ *
+ * Prouve que la liste publiée vient de la MÊME règle que le moteur
+ * (`assessment`) : un modèle non vérifié, non activé, sans accès confirmé ou
+ * sans plafond de coût n'est jamais proposé. Aucune seconde liste n'existe.
+ */
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const handler = read('supabase/functions/studio-runtime/handler.ts');
+const monteur = read('src/studio/MonteurCreation.tsx');
+
+function modele(overrides: Record<string, unknown> = {}) {
+  return {
+    provider_model_id: 'modele-test',
+    display_name: 'Modèle test',
+    category: 'Text to Video',
+    provider_enabled: true,
+    coming_soon: false,
+    public_catalog_present: true,
+    account_access: 'available',
+    quota_resolved: true,
+    runtime_enabled: true,
+    spec_hash: 'hash-1',
+    input_schema: { schemas: { input_data: { type: 'object', properties: { prompt: { type: 'string' } } } } },
+    endpoint_evidence: { endpoint_url: 'modele-test' },
+    runtime_config: {
+      max_cost_usd: 1.2,
+      billing: 'metered',
+      quota_kind: 'video',
+      estimate_path: '/api/v1/models/modele-test/estimate-cost',
+      adapter: 'muapi_prediction_v1',
+      verified_at: '2026-12-10T00:00:00Z',
+      verified_hash: 'hash-1',
+      enabled: true,
+    },
+    ...overrides,
+  };
+}
+
+describe('catalogue — filtrage strict par la règle du moteur', () => {
+  it('publie un modèle pleinement vérifié', () => {
+    expect(assessment(modele(), 'credits').blockers).toEqual([]);
+    expect(publishedModels([modele()], 'credits')).toEqual([
+      { model_id: 'modele-test', category: 'Text to Video' },
+    ]);
+  });
+
+  it('ne publie pas un modèle sans validation payante', () => {
+    const m = modele({ runtime_config: { ...modele().runtime_config, verified_at: null } });
+    expect(publishedModels([m], 'credits')).toEqual([]);
+    expect(assessment(m, 'credits').blockers).toContain('PAID_VALIDATION_PENDING');
+  });
+
+  it('ne publie pas un modèle dont l’accès au compte n’est pas confirmé', () => {
+    expect(publishedModels([modele({ account_access: 'unconfirmed' })], 'credits')).toEqual([]);
+  });
+
+  it('ne publie pas un modèle désactivé ou sans plafond de coût', () => {
+    expect(publishedModels([modele({ runtime_config: { ...modele().runtime_config, enabled: false } })], 'credits')).toEqual([]);
+    expect(publishedModels([modele({ runtime_config: { ...modele().runtime_config, max_cost_usd: 0 } })], 'credits')).toEqual([]);
+  });
+
+  it('ne publie pas un modèle sans point de devis vérifié', () => {
+    const m = modele({ runtime_config: { ...modele().runtime_config, estimate_path: 'https://exemple.test/cost' } });
+    expect(publishedModels([m], 'credits')).toEqual([]);
+  });
+
+  it('ne publie rien quand l’exécution Studio est fermée', () => {
+    expect(publishedModels([modele({ runtime_enabled: false })], 'credits')).toEqual([]);
+  });
+});
+
+describe('catalogue — un seul chemin, aucun modèle non vérifié dans le sélecteur', () => {
+  it('le serveur expose la liste publiée par la règle unique', () => {
+    expect(handler).toContain("if(action==='catalog_published')");
+    expect(handler).toContain('published.push(...publishedModels(batch.items,ctx.plan))');
+  });
+
+  it('le monteur ne garde que les identifiants publiés', () => {
+    expect(monteur).toContain('modelsValides = useMemo');
+    expect(monteur).toContain('publies.has(model.id)');
+    expect(monteur).toContain("listPublishedModels()");
+    // Aucun repli sur le catalogue complet : une liste inconnue n'autorise rien.
+    expect(monteur).toContain('setPublies(new Set());');
+    expect(monteur).not.toMatch(/models\.filter\(\(model\) => \{\s*if \(!model\.categories/);
+    expect(monteur).toContain('data-testid="monteur-catalogue-vide"');
+  });
+});

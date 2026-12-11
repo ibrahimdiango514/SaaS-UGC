@@ -106,6 +106,8 @@ describe('un lien public n’est jamais ouvert par le serveur', () => {
       if (target.endsWith('/rpc/studio_runtime_rate')) return Response.json(true);
       if (target.endsWith('/rpc/studio_runtime_model')) return Response.json(model);
       if (target.endsWith('/estimate-cost')) return Response.json({ cost: 0.02, currency: 'USD' });
+      if (target.endsWith('/rpc/studio_quote_cache_get')) return Response.json(null);
+      if (target.endsWith('/rpc/studio_quote_cache_put')) return Response.json(true);
       if (target.endsWith('/rpc/studio_runtime_issue_quote')) return Response.json({ quote_id: QUOTE, credits: 5, expires_at: '2099-01-01T00:00:00Z' });
       throw new Error(`unexpected ${target}`);
     });

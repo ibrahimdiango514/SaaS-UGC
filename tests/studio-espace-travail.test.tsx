@@ -83,6 +83,16 @@ vi.mock('../src/context/AuthContext', () => ({
 }));
 
 vi.mock('../src/lib/api', () => ({
+  // Le sélecteur ne montre que les modèles publiés : on renvoie ceux du
+  // catalogue de test, comme le ferait l'Edge `studio-runtime`.
+  universalRuntime: async () => ({
+    models: [
+      { model_id: 'modele-texte', category: 'Text to Image' },
+      { model_id: 'modele-video', category: 'Video' },
+      { model_id: 'modele-video-seul', category: 'Video' },
+    ],
+    scanned: 3, plan: 'credits',
+  }),
   uploadUniversalInput: async (_workspaceId: string, file: File) => {
     uploaded.push(file.name);
     return 'storage://22222222-2222-4222-8222-222222222222/studio-inputs/99999999-9999-4999-8999-999999999999.mp4';
@@ -92,7 +102,18 @@ vi.mock('../src/lib/api', () => ({
 beforeEach(() => {
   uploaded.length = 0;
   window.sessionStorage.clear();
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(catalogue), { status: 200, headers: { 'Content-Type': 'application/json' } })));
+  vi.stubGlobal('fetch', vi.fn(async (_input: unknown, init?: RequestInit) => {
+    const body = typeof init?.body === 'string' ? init.body : '';
+    // Le monteur ne montre que les modèles publiés par le serveur : le harnais
+    // répond donc à `catalog_published` avec les modèles du catalogue de test.
+    if (body.includes('catalog_published')) {
+      return new Response(JSON.stringify({
+        models: catalogue.models.map((model) => ({ model_id: model.id, category: '' })),
+        scanned: catalogue.models.length, plan: 'credits',
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify(catalogue), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }));
   if (typeof URL.createObjectURL !== 'function') {
     Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:preview', writable: true });
     Object.defineProperty(URL, 'revokeObjectURL', { value: () => {}, writable: true });

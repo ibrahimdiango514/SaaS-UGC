@@ -17,6 +17,10 @@ function harness(){
   if(u.includes('/storage/v1/object/sign/')&&init?.method==='POST')return Response.json({signedURL:`/object/sign/ugc-assets/${workspace}/studio-inputs/picture.png?token=private`});
   if(u.includes('/storage/v1/object/sign/')||u.includes('?token=private'))return new Response(new Uint8Array([137,80,78,71,13,10,26,10]));
   if(u.endsWith('/estimate-cost'))return Response.json({cost:0.2,currency:'USD'});
+  // Cache de devis : absent au premier appel, puis écrit. Sans ces deux
+  // réponses, le handler échoue avant de produire un devis.
+  if(u.endsWith('/rpc/studio_quote_cache_get'))return Response.json(null);
+  if(u.endsWith('/rpc/studio_quote_cache_put'))return Response.json(true);
   if(u.endsWith('/rpc/studio_runtime_issue_quote'))return Response.json({quote_id:user,credits:4});
   throw new Error('Unexpected request '+u);
  });

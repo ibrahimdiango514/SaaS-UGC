@@ -13,7 +13,9 @@ describe('universal runtime safety without provider spending',()=>{
  it('projects only customer fields and never price/margin/endpoint metadata',()=>{
   const projected=JSON.stringify(customerModel({...model,internal_margin:99},'pro'));
   for(const secret of ['max_cost_usd','verified_hash','supplier cost secret','internal_margin','endpoint_url'])expect(projected).not.toContain(secret);
-  expect(JSON.parse(projected).credits).toBe(4);
+  // Le prix n'est plus un nombre figé par modèle : il vient du devis mesuré.
+  // Un modèle payant annonce donc « tarif au devis » (null), jamais 4 crédits.
+  expect(JSON.parse(projected).credits).toBeNull();
  });
  it('does not guess completion from arbitrary URLs or states',()=>{
   expect(predictionId({request_id:'../../metadata'})).toBeNull();
