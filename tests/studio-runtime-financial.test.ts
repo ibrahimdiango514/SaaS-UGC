@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
 const runtime = read('supabase/migrations/20261120035256_studio_runtime.sql');
 const guards = read('supabase/migrations/20261208092000_studio_runtime_financial_guards.sql');
+// Définition ACTIVE du démarrage : la dernière migration qui la remplace.
+const startActive = read('supabase/migrations/20261209120300_studio_dynamic_quote_cache.sql');
 
 describe('devis', () => {
   it('n’émet un devis que sur une configuration vérifiée, prix borné et runtime ouvert', () => {
@@ -49,8 +51,11 @@ describe('réservation et double réservation', () => {
     expect(runtime).toContain("status in ('submitting','processing','uncertain'))>=3 then raise exception 'concurrency_limit'");
   });
 
-  it('refuse un dépassement du budget quotidien avant tout débit', () => {
-    expect(runtime).toContain("used+q.estimated_usd>lim.daily_usd then raise exception 'daily_budget_exceeded'");
+  it('n’impose aucun budget de dépense global au démarrage', () => {
+    expect(startActive).not.toContain('daily_budget_exceeded');
+    expect(startActive).not.toContain('lim.daily_usd');
+    // Le plafond propre au modèle reste une borne de coût, pas un budget.
+    expect(startActive).toContain("q.estimated_usd > c.max_cost_usd then raise exception 'runtime_disabled'");
   });
 });
 
