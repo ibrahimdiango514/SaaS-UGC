@@ -210,6 +210,11 @@ async function loadVideoPricingConfig(): Promise<VideoPricingConfig | null> {
 /**
  * Calcule le nombre de crédits Studio d'une opération.
  *
+ * DÉPRÉCIÉ — formule de MAJORATION (coût × 1,6), remplacée par la marge cible
+ * de 60 % de `studio-runtime/pricing.ts` (`creditsForCost`, `quoteFromCost`).
+ * Marge réelle obtenue ici : 37,5 à 43 %, jamais 60 %. Conservée jusqu'à la
+ * bascule autorisée ; la source de vérité est le moteur de `studio-runtime`.
+ *
  * SEULE AUTORITÉ : ce calcul. Le client reçoit le résultat, il ne le propose
  * jamais. Si un seul paramètre est inconnu (coût fournisseur, change, valeur du
  * crédit, marge), la fonction renvoie `null` et l'appelant DOIT refuser

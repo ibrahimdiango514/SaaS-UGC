@@ -18,8 +18,11 @@ export function assessment(model: Json, plan?: string) {
   // (`billing = 'free'`) : c'est un prix prouvé, pas un prix manquant. Aucun
   // autre cas n'autorise 0 crédit.
   const free=c.billing==='free';
+  // Le prix d'une génération n'est plus un nombre figé par modèle : il vient du
+  // devis (`studio_runtime_issue_quote`). Ce qui doit être prêt ici, c'est le
+  // plafond de coût et, pour un modèle gratuit, l'absence de crédits.
   const priced=free ? c.credits===0 && Number(c.max_cost_usd)===0
-    : Number.isSafeInteger(c.credits) && c.credits>0 && Number(c.max_cost_usd)>0;
+    : Number(c.max_cost_usd)>0;
   if (!priced) blockers.push('PRICING_REQUIRED');
   // La famille de quota est tranchée par la BASE (`studio_runtime_model`), à
   // partir des règles `studio_family_rules` : aucun codage en dur par catégorie
@@ -35,7 +38,11 @@ export function assessment(model: Json, plan?: string) {
   // peut être prêt sans être inclus dans l'offre du client. On expose les deux
   // pour afficher « non inclus dans votre offre » sans le confondre avec une
   // panne ou une validation manquante.
-  const planAllowed = plan === undefined || (Array.isArray(c.allowed_plans) && c.allowed_plans.includes(plan));
+  // Mode crédits : l'accès ne dépend plus d'un plan. `credits` est le mode
+  // renvoyé par `studio_runtime_access` ; la liste de plans reste lue en mode
+  // abonnement uniquement.
+  const planAllowed = plan === undefined || plan === 'credits'
+    || (Array.isArray(c.allowed_plans) && c.allowed_plans.includes(plan));
   const technicalBlockers = [...blockers];
   if (!planAllowed) blockers.push('PLAN_UNAVAILABLE');
   return { operational: blockers.length === 0, blockers, technicalBlockers, planAllowed, endpoint, fields };
@@ -61,12 +68,25 @@ export function customerSchema(schema: unknown): unknown {
 export function customerModel(model: Json, plan: string) {
   const a=assessment(model,plan), c=record(model.runtime_config);
   return {model_id:model.provider_model_id,display_name:model.display_name,category:model.category,provider:'MuAPI',
-    schema:customerSchema(model.input_schema),credits:Number.isSafeInteger(c.credits)?c.credits:null,
+    schema:customerSchema(model.input_schema),
+    // Aucun tarif fixe n'est publié : un modèle payant affiche « tarif au devis ».
+    // Seul un modèle réellement gratuit annonce 0 crédit.
+    credits:c.billing==='free'?0:null,
     quota_family:typeof c.quota_kind==='string'?c.quota_kind:null,
     billing:c.billing==='free'?'free':'metered',
     operational:a.operational,plan_allowed:a.planAllowed,
     blockers:a.blockers,technical_blockers:a.technicalBlockers,
-    stages:{catalogued:true,endpoint_confirmed:a.endpoint.status==='declared',schema_validated:a.fields!==null,form_ready:a.fields!==null,adapter_ready:c.adapter==='muapi_prediction_v1'&&!!c.verified_at,access_confirmed:model.account_access==='available',pricing_configured:Number.isSafeInteger(c.credits)&&c.credits>0,technical_test_performed:!!c.verified_at&&c.verified_hash===model.spec_hash,enabled:c.enabled===true}};
+    stages:{catalogued:true,endpoint_confirmed:a.endpoint.status==='declared',schema_validated:a.fields!==null,form_ready:a.fields!==null,adapter_ready:c.adapter==='muapi_prediction_v1'&&!!c.verified_at,access_confirmed:model.account_access==='available',pricing_configured:Number(c.max_cost_usd)>0,technical_test_performed:!!c.verified_at&&c.verified_hash===model.spec_hash,enabled:c.enabled===true}};
+}
+/**
+ * Modèles réellement publiables : la règle est celle d'`assessment`, jamais une
+ * seconde liste. Un modèle non vérifié, sans accès confirmé, sans plafond de
+ * coût ou désactivé n'est pas publié, même s'il reste dans le catalogue MuAPI.
+ */
+export function publishedModels(models: Json[], plan: string): Array<{ model_id: string; category: string }> {
+  return models
+    .filter((model) => assessment(model, plan).operational)
+    .map((model) => ({ model_id: model.provider_model_id, category: model.category }));
 }
 export function predictionId(raw: unknown): string | null {
   const id=record(raw).request_id;

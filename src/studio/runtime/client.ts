@@ -11,10 +11,63 @@
 import {
   universalRuntime, uploadUniversalInput, signedStorageUrl,
   type UniversalStudioJob, type UniversalStudioModel, type UniversalStudioPage,
-  type UniversalStudioQuote, type UniversalQuotas,
+  type UniversalStudioPricing, type UniversalStudioQuote, type UniversalQuotas,
 } from '../../lib/api';
 
-export type { UniversalStudioJob, UniversalStudioModel, UniversalStudioPage, UniversalStudioQuote, UniversalQuotas };
+export type {
+  UniversalStudioJob, UniversalStudioModel, UniversalStudioPage, UniversalStudioPricing,
+  UniversalStudioQuote, UniversalQuotas,
+};
+
+/** Entrée de la bibliothèque média, telle que le serveur la renvoie. */
+export interface RuntimeLibraryItem {
+  id: string;
+  original_name: string | null;
+  display_name: string | null;
+  mime_type: string;
+  extension: string | null;
+  size_bytes: number | null;
+  kind: string;
+  origin: 'upload' | 'generation' | 'extension' | 'thumbnail';
+  job_id: string | null;
+  parent_file_id: string | null;
+  model_id: string | null;
+  output_index: number | null;
+  width: number | null;
+  height: number | null;
+  duration_s: number | null;
+  created_at: string;
+  storage_path: string;
+  thumbnail_path?: string | null;
+  url: string;
+  thumbnail_url?: string | null;
+}
+
+/** Modèle dont la capacité de continuation est prouvée en base. */
+export interface RuntimeExtensionModel {
+  model_id: string;
+  provider_model_id: string;
+  display_name: string;
+  category: string;
+  extension_kind: 'continuation' | 'scene_supplementaire' | 'reprise_derniere_image';
+  video_fields: string[];
+  prompt_field: string | null;
+  duration_field: string | null;
+  last_frame_fields: string[];
+  credits: number | null;
+  enabled: boolean;
+  access_confirmed: boolean;
+  observed_at: string;
+}
+
+export interface RuntimeExtensionQuote extends UniversalStudioQuote {
+  extension: {
+    source_file_id: string;
+    extension_kind: string;
+    extension_seconds: number | null;
+    max_extension_seconds: number;
+  };
+}
 
 export interface RuntimeJobState {
   job_id: string;
@@ -49,6 +102,16 @@ export function loadRuntimeModels(input: {
 }
 
 /**
+ * Modèles publiés pour le sélecteur : uniquement ceux que le serveur déclare
+ * opérationnels (accès, schéma, devis, validation technique, activation).
+ * Aucun filtrage n'est décidé dans le navigateur.
+ */
+export async function listPublishedModels(): Promise<Array<{ model_id: string; category: string }>> {
+  const data = await universalRuntime<{ models: Array<{ model_id: string; category: string }> }>('catalog_published');
+  return data.models ?? [];
+}
+
+/**
  * Un modèle précis, résolu par son identifiant fournisseur (`provider_model_id`),
  * c'est-à-dire exactement l'identifiant que le catalogue du monteur affiche.
  */
@@ -59,9 +122,9 @@ export async function loadRuntimeModel(modelId: string): Promise<UniversalStudio
 
 /** Devis réel : aucune génération, aucun débit. */
 export function requestRuntimeQuote(
-  modelId: string, params: Record<string, unknown>,
+  modelId: string, params: Record<string, unknown>, refresh = false,
 ): Promise<UniversalStudioQuote> {
-  return universalRuntime<UniversalStudioQuote>('quote', { model_id: modelId, params });
+  return universalRuntime<UniversalStudioQuote>('quote', { model_id: modelId, params, refresh });
 }
 
 /** Réservation des crédits puis soumission fournisseur, une seule fois. */
@@ -86,6 +149,64 @@ export async function listRuntimeJobs(before?: string): Promise<UniversalStudioJ
 
 export function readRuntimeQuotas(): Promise<UniversalQuotas> {
   return universalRuntime<UniversalQuotas>('quotas');
+}
+
+// --- Bibliothèque média -----------------------------------------------------
+
+/** Galerie paginée. `before` est le curseur renvoyé par l'appel précédent. */
+export async function listRuntimeLibrary(input: {
+  kind?: string; origin?: string; before?: string; limit?: number;
+} = {}): Promise<{ items: RuntimeLibraryItem[]; next_cursor: string | null }> {
+  return universalRuntime<{ items: RuntimeLibraryItem[]; next_cursor: string | null }>('library_list', {
+    kind: input.kind ?? null,
+    origin: input.origin ?? null,
+    before: input.before ?? null,
+    limit: input.limit ?? 30,
+  });
+}
+
+export function deleteRuntimeLibrary(fileId: string): Promise<{ deleted: boolean; paths: string[] }> {
+  return universalRuntime<{ deleted: boolean; paths: string[] }>('library_delete', { file_id: fileId });
+}
+
+/** Copie un média dans l'espace d'entrées privé et renvoie sa référence `storage://`. */
+export function reuseRuntimeLibrary(fileId: string): Promise<{
+  storage_ref: string; kind: string; mime_type: string; size_bytes: number | null;
+}> {
+  return universalRuntime('library_reuse', { file_id: fileId });
+}
+
+// --- Extension vidéo --------------------------------------------------------
+
+export async function listRuntimeExtensionModels(): Promise<RuntimeExtensionModel[]> {
+  const data = await universalRuntime<{ models: RuntimeExtensionModel[] }>('extension_candidates');
+  return data.models ?? [];
+}
+
+/** Devis d'extension : la vidéo source, le modèle et la durée ajoutée font le prix. */
+export function quoteRuntimeExtension(input: {
+  sourceFileId: string; modelId: string; extensionSeconds: number;
+  params?: Record<string, unknown>; refresh?: boolean;
+}): Promise<RuntimeExtensionQuote> {
+  return universalRuntime<RuntimeExtensionQuote>('extension_quote', {
+    source_file_id: input.sourceFileId,
+    model_id: input.modelId,
+    extension_seconds: input.extensionSeconds,
+    params: input.params ?? {},
+    refresh: input.refresh === true,
+  });
+}
+
+export async function startRuntimeExtension(input: {
+  quoteId: string; requestKey: string; sourceFileId: string; extensionSeconds: number;
+}): Promise<RuntimeJobState> {
+  const data = await universalRuntime<{ job_id: string; status: string }>('extension_start', {
+    quote_id: input.quoteId,
+    request_key: input.requestKey,
+    source_file_id: input.sourceFileId,
+    extension_seconds: input.extensionSeconds,
+  });
+  return { job_id: data.job_id, status: data.status, credits: 0, error_code: null };
 }
 
 /** Référence privée d'une entrée média : `storage://<workspace>/studio-inputs/…`. */

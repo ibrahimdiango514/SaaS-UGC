@@ -138,7 +138,7 @@ describe('paramètres et devis', () => {
     await flush();
     expect(mocked.requestRuntimeQuote).toHaveBeenCalledWith('veo-3-test', {
       prompt: 'Un produit posé sur une table', duration: 5, aspect_ratio: '9:16',
-    });
+    }, false);
     expect(screen.getByText('Générer · 10 crédits')).toBeTruthy();
   });
 
@@ -176,7 +176,7 @@ describe('paramètres et devis', () => {
     expect(mocked.uploadRuntimeInput).toHaveBeenCalledWith(WORKSPACE, file);
     expect(mocked.requestRuntimeQuote).toHaveBeenCalledWith('veo-3-test', expect.objectContaining({
       image_url: 'storage://ws/studio-inputs/x.png',
-    }));
+    }), false);
   });
 
   it('refuse un modèle non opérationnel et affiche les blocages serveur', async () => {

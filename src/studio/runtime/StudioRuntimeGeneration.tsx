@@ -12,6 +12,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ImagePlus, RefreshCw, Shiel
 import { Banner, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, ProgressBar } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
+import LibraryPicker from './LibraryPicker';
 import {
   isTerminalRuntimeStatus, listRuntimeJobs, loadRuntimeModels, newRuntimeRequestKey,
   readRuntimeJob, readRuntimeQuotas, requestRuntimeQuote, runtimeOutputUrl, runtimeOutputsOf,
@@ -51,7 +52,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function creditLabel(credits: number | null): string {
-  if (credits === null) return 'Tarif non publié';
+  if (credits === null) return 'tarif au devis';
   return `${credits} crédit${credits > 1 ? 's' : ''}`;
 }
 
@@ -62,12 +63,13 @@ function fieldAccept(field: RuntimeField): string {
   return 'image/*,video/*,audio/*,.zip';
 }
 
-function FieldControl({ field, value, workspaceId, disabled, onChange }: {
+function FieldControl({ field, value, workspaceId, disabled, onChange, onPickLibrary }: {
   field: RuntimeField;
   value: string | number | boolean | string[] | undefined;
   workspaceId: string | null;
   disabled: boolean;
   onChange: (key: string, value: string | number | boolean | string[]) => void;
+  onPickLibrary: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -104,12 +106,18 @@ function FieldControl({ field, value, workspaceId, disabled, onChange }: {
               onClick={() => onChange(field.key, field.multiple ? [] : '')}>retirer</button>
           )}
         </div>
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-white/15 px-3 text-[12px] text-white/60 hover:border-white/25 hover:text-white/80">
-          {busy ? <RefreshCw size={14} className="animate-spin" /> : <ImagePlus size={14} />}
-          {paths.length ? `${paths.length} fichier${paths.length > 1 ? 's' : ''} importé${paths.length > 1 ? 's' : ''} (privé)` : 'Importer un fichier privé'}
-          <input type="file" className="sr-only" accept={fieldAccept(field)} multiple={field.multiple} disabled={disabled || busy}
-            onChange={(event) => { void upload(event.target.files); event.target.value = ''; }} />
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-white/15 px-3 text-[12px] text-white/60 hover:border-white/25 hover:text-white/80">
+            {busy ? <RefreshCw size={14} className="animate-spin" /> : <ImagePlus size={14} />}
+            {paths.length ? `${paths.length} fichier${paths.length > 1 ? 's' : ''} importé${paths.length > 1 ? 's' : ''} (privé)` : 'Importer un fichier privé'}
+            <input type="file" className="sr-only" accept={fieldAccept(field)} multiple={field.multiple} disabled={disabled || busy}
+              onChange={(event) => { void upload(event.target.files); event.target.value = ''; }} />
+          </label>
+          <button type="button" onClick={onPickLibrary} disabled={disabled || busy}
+            className="min-h-11 rounded-lg border border-white/15 px-3 text-[11.5px] text-white/55 hover:border-white/30 hover:text-white/85 disabled:opacity-40">
+            Bibliothèque
+          </button>
+        </div>
         {error && <p className="text-[11px] text-rose-300">{error}</p>}
       </div>
     );
@@ -211,6 +219,7 @@ export default function StudioRuntimeGeneration() {
   const [signed, setSigned] = useState<Record<string, string>>({});
   const [history, setHistory] = useState<UniversalStudioJob[]>([]);
   const [quotaNote, setQuotaNote] = useState('');
+  const [pickField, setPickField] = useState<RuntimeField | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const pollRef = useRef<number | null>(null);
   const launchingRef = useRef(false);
@@ -280,11 +289,11 @@ export default function StudioRuntimeGeneration() {
 
   const quoteExpired = quote ? Date.parse(quote.expires_at) <= now : false;
 
-  const askQuote = async () => {
+  const askQuote = async (refresh = false) => {
     if (!model || !schema) return;
     setQuoting(true); setRunError(''); setQuote(null);
     try {
-      const result = await requestRuntimeQuote(model.model_id, runtimeParams(schema.fields, values));
+      const result = await requestRuntimeQuote(model.model_id, runtimeParams(schema.fields, values), refresh);
       setQuote(result);
       setBalance(result.balance);
     } catch (e) {
@@ -411,7 +420,8 @@ export default function StudioRuntimeGeneration() {
               {schema.fields.map((field) => (
                 <div key={field.key} className={field.key === 'prompt' || field.media ? 'sm:col-span-2' : ''}>
                   <FieldControl field={field} value={values[field.key]} workspaceId={workspaceId}
-                    disabled={!canGenerate || active || quoting || starting} onChange={apply} />
+                    disabled={!canGenerate || active || quoting || starting} onChange={apply}
+                    onPickLibrary={() => setPickField(field)} />
                 </div>
               ))}
             </div>
@@ -443,7 +453,15 @@ export default function StudioRuntimeGeneration() {
             ) : (
               <div className="space-y-2 text-[12.5px]">
                 <div className="flex items-center justify-between"><span className="text-white/45">Crédits</span><span className="font-semibold text-white">{creditLabel(quote.credits)}</span></div>
+                {quote.pricing && (
+                  <>
+                    <div className="flex items-center justify-between"><span className="text-white/45">Prix</span><span className="text-white/80">{quote.pricing.price_xof} FCFA</span></div>
+                    <div className="flex items-center justify-between"><span className="text-white/45">Coût fournisseur mesuré</span><span className="text-white/70">{quote.pricing.cost_usd.toFixed(4)} USD</span></div>
+                    <div className="flex items-center justify-between"><span className="text-white/45">Marge avant frais</span><span className="text-white/70">{(quote.pricing.margin.before_fees * 100).toFixed(1)} %</span></div>
+                  </>
+                )}
                 <div className="flex items-center justify-between"><span className="text-white/45">Solde après génération</span><span className="text-white/80">{quote.balance - quote.credits} crédits</span></div>
+                <div className="flex items-center justify-between"><span className="text-white/45">Source du devis</span><span className="text-white/60">{quote.cache?.hit ? 'cache fournisseur (moins de 5 min)' : 'mesure directe'}</span></div>
                 <div className="flex items-center justify-between"><span className="text-white/45">Validité</span><span className="text-white/60">{new Date(quote.expires_at).toLocaleTimeString('fr-FR')}</span></div>
                 {quote.balance < quote.credits && <p className="text-[11px] text-amber-200">Solde insuffisant : rechargez avant de générer.</p>}
                 {quoteExpired && <p className="text-[11px] text-amber-200">Devis expiré : recalcul nécessaire.</p>}
@@ -499,6 +517,19 @@ export default function StudioRuntimeGeneration() {
         </div>
       </div>
 
+      {pickField && (
+        <LibraryPicker
+          open
+          kind={(pickField.media === 'file' ? 'file' : pickField.media) as 'image' | 'video' | 'audio' | 'file'}
+          multiple={pickField.multiple}
+          onClose={() => setPickField(null)}
+          onPick={(references) => {
+            apply(pickField.key, pickField.multiple ? references : references[0]);
+            setPickField(null);
+          }}
+        />
+      )}
+
       <Card>
         <CardHeader title="Mes générations" description="Historique du compte dans le moteur Studio." action={
           <Button variant="outline" size="sm" onClick={() => void refreshHistory()}><RefreshCw size={12} /> Rafraîchir</Button>
@@ -531,7 +562,10 @@ export default function StudioRuntimeGeneration() {
 function PageTop() {
   return (
     <div className="flex items-center justify-between gap-2">
-      <Link to="/app/studio" className="inline-flex items-center gap-1 text-[12px] text-white/50 hover:text-white"><ArrowLeft size={13} /> Monteur</Link>
+      <div className="flex items-center gap-3">
+        <Link to="/app/studio" className="inline-flex items-center gap-1 text-[12px] text-white/50 hover:text-white"><ArrowLeft size={13} /> Monteur</Link>
+        <Link to="/app/studio/bibliotheque" className="text-[12px] text-white/45 hover:text-white">Bibliothèque</Link>
+      </div>
       <span className="inline-flex items-center gap-1 text-[10.5px] uppercase tracking-[0.16em] text-white/25"><Sparkles size={11} /> SORAHNEX Studio</span>
     </div>
   );

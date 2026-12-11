@@ -1372,7 +1372,17 @@ export interface UniversalStudioModel {
 }
 export interface UniversalStudioPage {total:number;categories:Record<string,number>;items:UniversalStudioModel[];next_cursor:string|null;credits:number;workspace_id:string;plan?:string}
 export interface UniversalStudioJob {id:string;status:string;credits:number;display_name:string;provider_model_id:string;created_at:string;error_code:string|null;outputs:{kind:'file'|'text';path?:string;url?:string;mime?:string;text?:string}[]}
-export interface UniversalStudioQuote {quote_id:string;credits:number;expires_at:string;balance:number}
+export interface UniversalStudioPricing {
+  cost_usd:number;cost_xof:number;credits:number;price_xof:number;
+  margin:{before_fees:number;after_fees:number|null;fee_rate:number|null};
+  scenarios:{fee_rate:number;after_fees:number}[];
+  scenario_label:'hypothese_non_confirmee';fee_source:'confirmed'|'unconfirmed';target_met:boolean;
+}
+export interface UniversalStudioQuote {
+  quote_id:string;credits:number;expires_at:string;balance:number;
+  cost_usd?:number;pricing_version?:string;pricing?:UniversalStudioPricing;
+  cache?:{hit:boolean;fingerprint:string};
+}
 export interface UniversalQuotaItem {family:string;display_name:string;generator:boolean;limit:number|null;used:number;remaining:number|null;policy:'active'|'pending_approval'|'disabled'|'missing'}
 export interface UniversalQuotas {plan:string;period:string;items:UniversalQuotaItem[]}
 export const universalRuntime = async <T>(action:string,body:Record<string,unknown>={}) => {
