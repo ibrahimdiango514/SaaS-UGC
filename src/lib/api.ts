@@ -1385,6 +1385,79 @@ export interface UniversalStudioQuote {
 }
 export interface UniversalQuotaItem {family:string;display_name:string;generator:boolean;limit:number|null;used:number;remaining:number|null;policy:'active'|'pending_approval'|'disabled'|'missing'}
 export interface UniversalQuotas {plan:string;period:string;items:UniversalQuotaItem[]}
+// --- Catalogue commercial SORAHNEX -----------------------------------------
+// Le client ne voit que les modèles choisis par l'administration.
+export interface ShopCategory {
+  category_key:string;label:string;description:string;icon:string;sort_order:number;
+  open:boolean;listed:number;generation_ready:number;
+}
+export type ShopAvailability = 'operational'|'validation_pending'|'soon';
+export interface ShopModel {
+  provider_model_id:string;display_name:string;category_key:string;
+  tier:'economy'|'standard'|'premium';description:string|null;
+  provider_category:string;output_kind:string|null;billing:string|null;
+  ready:boolean;availability:ShopAvailability;free:boolean;
+}
+export async function studioShopCategories():Promise<ShopCategory[]> {
+  const data=await universalRuntime<{categories:ShopCategory[]}>('shop_categories');
+  return Array.isArray(data.categories)?data.categories:[];
+}
+export async function studioShopModels(input:{category?:string;tier?:string;query?:string;limit?:number;offset?:number}={}):Promise<{items:ShopModel[];total:number;credits:number}> {
+  const data=await universalRuntime<{items:ShopModel[];total:number;credits:number}>('shop_models',{
+    category:input.category??'',tier:input.tier??'',query:input.query??'',
+    limit:input.limit??24,offset:input.offset??0,
+  });
+  return {items:Array.isArray(data.items)?data.items:[],total:Number(data.total)||0,credits:Number(data.credits)||0};
+}
+export interface AdminCatalogItem {
+  provider_model_id:string;display_name:string;provider_name:string;provider_category:string;
+  category_key:string;tier:'economy'|'standard'|'premium';
+  visibility:'draft'|'listed'|'published'|'hidden';description:string|null;
+  priced:boolean;verified:boolean;enabled:boolean;integration_prepared:boolean;
+  output_kind:string|null;billing:string|null;max_cost_usd:number|null;margin_target:number;
+}
+export interface AdminCatalogResponse {
+  items:AdminCatalogItem[];
+  counts:{draft:number;listed:number;published:number;hidden:number;operational:number;priced:number;total:number};
+  pricing:{margin_target:number;usd_to_xof:number;credit_value_xof:number;processing_cost_usd:number;updated_at:string};
+  categories:Array<{category_key:string;label:string;open:boolean}>;
+}
+export function adminCatalogList(input:{query?:string;category?:string;tier?:string;visibility?:string;after?:string;limit?:number}={}):Promise<AdminCatalogResponse> {
+  return universalRuntime<AdminCatalogResponse>('admin_catalog_list',{
+    query:input.query??'',category:input.category??'',tier:input.tier??'',
+    visibility:input.visibility??'',after:input.after??'',limit:input.limit??50,
+  });
+}
+export function adminCatalogSave(input:{
+  provider_model_id:string;category_key:string;tier:string;visibility:string;
+  commercial_name?:string|null;description?:string|null;sort_order?:number;
+}):Promise<{saved:boolean}> {
+  return universalRuntime<{saved:boolean}>('admin_catalog_save',input);
+}
+export function adminCatalogBulk(provider_model_ids:string[],visibility:'draft'|'listed'|'hidden'):Promise<{saved:number;skipped:number}> {
+  return universalRuntime<{saved:number;skipped:number}>('admin_catalog_bulk',{provider_model_ids,visibility});
+}
+export function adminCatalogHistory(provider_model_id:string):Promise<{history:Array<{action:string;before:Record<string,unknown>|null;after:Record<string,unknown>|null;actor:string|null;created_at:string}>}> {
+  return universalRuntime('admin_catalog_history',{provider_model_id,limit:30});
+}
+export function adminPricing():Promise<{
+  margin_target:number;usd_to_xof:number;credit_value_xof:number;processing_cost_usd:number;
+  updated_at:string;history:Array<Record<string,unknown>>;
+}> {
+  return universalRuntime('admin_pricing');
+}
+export function adminPricingSet(input:{margin_target:number;usd_to_xof:number;credit_value_xof:number;processing_cost_usd:number}) {
+  return universalRuntime<{margin_target:number}>('admin_pricing_set',input);
+}
+export interface PriceSimulation {
+  cost_usd:number;cost_xof:number;price_xof:number;credits:number;charged_xof:number;
+  margin_before_fees:number|null;margin_target:number;pricing_version:string;
+}
+/** Simulation officielle : la même fonction SQL que le devis réel. */
+export function adminPriceSimulation(cost_usd:number):Promise<PriceSimulation> {
+  return universalRuntime<PriceSimulation>('admin_price_simulation',{cost_usd});
+}
+
 export const universalRuntime = async <T>(action:string,body:Record<string,unknown>={}) => {
  // Nom résolu par l'identité technique unique (`platform-identity`) : le jour où
  // la fonction est déployée sous son nom canonique, aucune ligne cliente ne change.

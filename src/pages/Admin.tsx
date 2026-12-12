@@ -1,6 +1,8 @@
 import {UniversalCatalogHealth} from './admin/UniversalCatalogHealth';
+import CommercialCatalog from './admin/CommercialCatalog';
+import StudioPricingRules from './admin/StudioPricingRules';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Activity, Bot, Brain, Coins, Cpu, CreditCard, FileClock, RefreshCw, Settings2, Shield, Sparkles, TrendingUp, Users, Video, Zap } from 'lucide-react';
+import { Activity, Brain, Coins, CreditCard, FileClock, RefreshCw, Settings2, Shield, TrendingUp, Users, Video, Zap } from 'lucide-react';
 import { PageHeader, Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
 import { useToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
@@ -31,9 +33,36 @@ const formatUsd = (amount: number) => new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: 6,
 }).format(amount);
 
+/**
+ * Domaines de la console. Chaque onglet existe déjà et pointe vers une page
+ * réelle : la navigation par domaine ne crée aucun écran fictif.
+ */
+const ADMIN_DOMAINS: Array<{ id: string; label: string; tabs: Array<{ id: string; label: string }> }> = [
+  { id: 'general', label: 'Vue générale', tabs: [
+    { id: 'overview', label: 'Tableau de bord' }, { id: 'kpis', label: 'KPI & MRR' }] },
+  { id: 'users', label: 'Utilisateurs', tabs: [
+    { id: 'users', label: 'Utilisateurs & rôles' }] },
+  { id: 'studio', label: 'Studio', tabs: [
+    { id: 'studio-catalog', label: 'Catalogue commercial' },
+    { id: 'studio-pricing', label: 'Tarification' },
+    { id: 'models', label: 'Catalogue fournisseur' },
+    { id: 'studio-activity', label: 'Activité Studio' },
+    { id: 'video-pricing', label: 'Ancienne grille vidéo' }] },
+  { id: 'finance', label: 'Finances', tabs: [
+    { id: 'revenues', label: 'Revenus' }, { id: 'recharges', label: 'Recharges' },
+    { id: 'saspay', label: 'Paiements SasPay' }] },
+  { id: 'offers', label: 'Abonnements & offres', tabs: [
+    { id: 'growth-activity', label: 'Activité SORAHNEX Grow' }, { id: 'services', label: 'Services' }] },
+  { id: 'providers', label: 'Fournisseurs IA', tabs: [
+    { id: 'providers', label: 'État des fournisseurs' }, { id: 'ai-core', label: 'Contrôle IA' }] },
+  { id: 'system', label: 'Système', tabs: [
+    { id: 'settings', label: 'Paramètres' }, { id: 'audit', label: 'Journal d’audit' }] },
+];
+
 export default function Admin() {
   const toast = useToast();
   const [tab, setTab] = useState('overview');
+  const [domain, setDomain] = useState('general');
   const [settingsSection, setSettingsSection] = useState('provider-budget');
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -239,23 +268,18 @@ export default function Admin() {
     <>
       <PageHeader eyebrow="Administration" title="Console d’administration" description="Utilisateurs, rôles, formules, crédits, services et journal d’audit."
         actions={<Button variant="ghost" size="sm" onClick={() => void load()}>Actualiser</Button>} />
-      <Tabs active={tab} onChange={setTab} tabs={[
-        { id: 'overview', label: 'Vue d’ensemble', icon: <Activity size={14} /> },
-        { id: 'revenues', label: 'Revenus', icon: <CreditCard size={14} /> },
-        { id: 'kpis', label: 'KPI & MRR', icon: <TrendingUp size={14} /> },
-        { id: 'users', label: `Utilisateurs (${users.length})`, icon: <Users size={14} /> },
-        { id: 'recharges', label: 'Recharges', icon: <CreditCard size={14} /> },
-        { id: 'saspay', label: 'Paiements SasPay', icon: <Coins size={14} /> },
-        { id: 'services', label: 'Services', icon: <Zap size={14} /> },
-        { id: 'models', label: 'Catalogue MuAPI', icon: <Video size={14} /> },
-        { id: 'providers', label: 'Fournisseurs IA', icon: <Bot size={14} /> },
-        { id: 'ai-core', label: 'Contrôle IA', icon: <Cpu size={14} /> },
-        { id: 'studio-activity', label: 'Activité Studio', icon: <Video size={14} /> },
-        { id: 'growth-activity', label: 'Activité SORAHNEX Grow', icon: <Sparkles size={14} /> },
-        { id: 'video-pricing', label: 'Tarifs vidéo', icon: <Video size={14} /> },
-        { id: 'settings', label: 'Paramètres', icon: <Settings2 size={14} /> },
-        { id: 'audit', label: 'Journal', icon: <FileClock size={14} /> },
-      ]} />
+      <Tabs active={domain} onChange={(next) => {
+        setDomain(next);
+        const first = ADMIN_DOMAINS.find((d) => d.id === next)?.tabs[0];
+        if (first) setTab(first.id);
+      }} tabs={ADMIN_DOMAINS.map((d) => ({ id: d.id, label: d.label }))} />
+
+      <Tabs active={tab} onChange={setTab} tabs={(ADMIN_DOMAINS.find((d) => d.id === domain)?.tabs ?? []).map((t) => ({
+        id: t.id, label: t.id === 'users' ? `${t.label} (${users.length})` : t.label,
+      }))} />
+
+      {tab === 'studio-catalog' && <CommercialCatalog />}
+      {tab === 'studio-pricing' && <StudioPricingRules />}
 
       {tab === 'overview' && <UniversalCatalogHealth onInspect={()=>setTab('models')} />}
       {tab === 'overview' && overview && (

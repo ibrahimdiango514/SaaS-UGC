@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { Clapperboard, Layers3 } from 'lucide-react';
+import { Clapperboard, Layers3, Store } from 'lucide-react';
 
 export type SectionStatus = 'live' | 'prepared';
 
@@ -26,6 +26,11 @@ export const STUDIO_SECTIONS: StudioSection[] = [
     id: 'video', label: 'Video Studio', shortLabel: 'Vidéo', icon: Clapperboard, status: 'live',
     route: '/app/studio', group: 'creation',
     description: 'Création vidéo, modèles compatibles, crédits et suivi en temps réel.',
+  },
+  {
+    id: 'shop', label: 'Catalogue', shortLabel: 'Catalogue', icon: Store, status: 'live',
+    route: '/app/studio/boutique', group: 'creation',
+    description: 'Des modèles sélectionnés par SORAHNEX, avec leur coût au devis avant chaque génération.',
   },
   {
     id: 'projects', label: 'Mes projets', shortLabel: 'Projets', icon: Layers3, status: 'live',
