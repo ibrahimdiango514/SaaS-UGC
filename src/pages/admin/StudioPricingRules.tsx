@@ -88,7 +88,7 @@ export default function StudioPricingRules() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Card>
           <CardHeader title="Paramètres de la règle" description={updatedAt ? `Dernière modification : ${formatDate(updatedAt, true)}` : undefined} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 px-5 pb-5 pt-4 sm:grid-cols-2">
             <Input label="Marge cible (%)" type="number" min={0} max={99} step="0.1" value={form.margin}
               onChange={(e) => setForm((f) => ({ ...f, margin: e.target.value }))} />
             <Input label="Valeur d’un crédit (FCFA)" type="number" min="0.01" step="0.01" value={form.credit}
@@ -98,7 +98,7 @@ export default function StudioPricingRules() {
             <Input label="Frais fixes par génération (USD)" type="number" min="0" step="0.000001" value={form.processing}
               onChange={(e) => setForm((f) => ({ ...f, processing: e.target.value }))} />
           </div>
-          <div className="mt-3 flex items-center gap-2">
+          <div className="mt-3 flex items-center gap-2 px-5 pb-5">
             <Button loading={saving} onClick={() => void save()} icon={<Save size={14} />}>Enregistrer la règle</Button>
             <span className="text-[11px] text-gris-500">Chaque changement est historisé.</span>
           </div>
@@ -106,13 +106,13 @@ export default function StudioPricingRules() {
 
         <Card>
           <CardHeader title="Simulation officielle" description="Même fonction que le devis réel. Aucun montant n’est deviné ici." />
-          <div className="flex flex-wrap items-end gap-2">
+          <div className="flex flex-wrap items-end gap-2 px-5 pt-4">
             <Input label="Coût fournisseur (USD)" type="number" min="0" step="0.000001" value={costUsd}
               onChange={(e) => setCostUsd(e.target.value)} className="max-w-[200px]" />
             <Button variant="outline" loading={simulating} onClick={() => void simulate()} icon={<Calculator size={14} />}>Calculer</Button>
           </div>
           {simulation && (
-            <div className="mt-4 grid gap-2 text-[12.5px]">
+            <div className="mt-4 grid gap-2 px-5 pb-5 text-[12.5px]">
               <Row label="Coût fournisseur" value={`${simulation.cost_usd} USD · ${simulation.cost_xof} FCFA`} />
               <Row label="Prix de vente HT" value={`${simulation.price_xof} FCFA`} />
               <Row label="Crédits facturés" value={`${simulation.credits}`} />
@@ -129,6 +129,7 @@ export default function StudioPricingRules() {
 
       <Card>
         <CardHeader title="Historique des règles" description="20 dernières modifications." />
+        <div className="px-5 pb-5 pt-4">
         {history.length === 0 ? <p className="text-[12px] text-gris-500">Aucun changement enregistré.</p> : (
           <div className="table-wrap"><table className="table">
             <thead><tr><th>Date</th><th>Marge</th><th>Taux</th><th>Crédit</th><th>Frais fixes</th></tr></thead>
@@ -145,6 +146,7 @@ export default function StudioPricingRules() {
         )}
         <p className="mt-3 flex items-center gap-2 text-[11px] text-gris-500"><Coins size={12} /> Les packs de crédits (5 000 / 15 000 / 35 000 FCFA) ne sont pas modifiés par cet écran.</p>
         <p className="mt-1 flex items-center gap-2 text-[11px] text-gris-500"><History size={12} /> Une modification de règle ne change pas les achats déjà effectués.</p>
+        </div>
       </Card>
     </div>
   );

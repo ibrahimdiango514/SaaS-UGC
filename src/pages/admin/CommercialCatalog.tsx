@@ -123,7 +123,8 @@ export default function CommercialCatalog() {
       <Card>
         <CardHeader title="Catalogue commercial" description="Sélection, catégorie, niveau et visibilité de chaque modèle."
           action={<Button size="sm" variant="ghost" onClick={() => void load()} icon={<RefreshCw size={13} />}>Actualiser</Button>} />
-        <div className="grid gap-3 pb-3 lg:grid-cols-[1fr_190px_150px_150px]">
+        <div className="space-y-3 px-5 pb-5 pt-4">
+        <div className="grid gap-3 lg:grid-cols-[1fr_190px_150px_150px]">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un modèle…" />
           <Select value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">Toutes les catégories</option>
@@ -185,13 +186,14 @@ export default function CommercialCatalog() {
           <ShieldAlert size={12} className="mt-0.5 shrink-0 text-amber-300" />
           Un modèle publié pour la génération doit d’abord réussir une validation payante réelle. Le serveur refuse toute autre publication.
         </p>
+        </div>
       </Card>
 
       {editing && (
         <Card>
           <CardHeader title={`Modifier · ${editing.display_name}`} description={editing.provider_model_id}
             action={<Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Fermer</Button>} />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 px-5 pb-5 pt-4 sm:grid-cols-2">
             <Select label="Catégorie commerciale" value={draft.category_key} onChange={(e) => setDraft((d) => ({ ...d, category_key: e.target.value }))}>
               {data?.categories.map((c) => <option key={c.category_key} value={c.category_key}>{c.label}</option>)}
             </Select>
@@ -211,7 +213,7 @@ export default function CommercialCatalog() {
             <label className="field sm:col-span-2"><span className="field-label">Description commerciale</span>
               <textarea className="input min-h-20" value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} /></label>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-2 px-5">
             <Button loading={busy === 'save'} onClick={() => void save()} icon={<CheckCircle2 size={14} />}>Enregistrer</Button>
             <span className="text-[11px] text-gris-500">
               Coût maximum fournisseur : {editing.max_cost_usd === null ? 'inconnu' : `${editing.max_cost_usd} USD`} · marge cible {(Number(editing.margin_target) * 100).toFixed(0)} %
@@ -219,7 +221,7 @@ export default function CommercialCatalog() {
           </div>
 
           {history && (
-            <div className="mt-4">
+            <div className="mt-4 px-5 pb-5">
               <p className="mb-2 text-[12px] font-semibold text-white">Historique</p>
               {history.length === 0 ? <p className="text-[11px] text-gris-500">Aucune modification enregistrée.</p> : (
                 <ul className="divide-y divide-white/[0.06]">

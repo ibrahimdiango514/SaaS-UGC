@@ -117,7 +117,8 @@ export default function StudioShop() {
         <CardHeader title={activeCategory?.label ?? 'Modèles disponibles'}
           description={activeCategory?.description ?? 'Filtrez par catégorie, niveau et nom de modèle.'}
           action={<Badge tone="neutral">{total} résultat(s)</Badge>} />
-        <div className="grid gap-3 pb-3 sm:grid-cols-[1fr_180px]">
+        <div className="space-y-3 px-5 pb-5 pt-4">
+        <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un modèle…" />
           <Select value={tier} onChange={(e) => setTier(e.target.value)}>
             <option value="">Tous les niveaux</option>
@@ -161,6 +162,7 @@ export default function StudioShop() {
               })}
             </div>
           )}
+        </div>
       </Card>
     </div>
   );
