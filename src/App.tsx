@@ -28,6 +28,7 @@ const MonteurCreation = lazy(() => import('./studio/MonteurCreation'));
 const CatalogueComplet = lazy(() => import('./studio/CatalogueComplet'));
 const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
 const StudioRuntimeGeneration = lazy(() => import('./studio/runtime/StudioRuntimeGeneration'));
+const StudioShop = lazy(() => import('./studio/shop/StudioShop'));
 const StudioLibrary = lazy(() => import('./studio/runtime/Library'));
 
 /**
@@ -80,6 +81,7 @@ export default function App() {
                       <Route path="projets/:id" element={<ProjectDetail />} />
                       <Route path="studio" element={<MonteurCreation />} />
                       <Route path="studio/catalogue" element={<CatalogueComplet />} />
+                      <Route path="studio/boutique" element={<StudioShop />} />
                       <Route path="studio/generation" element={<StudioRuntimeGeneration />} />
                       <Route path="studio/bibliotheque" element={<StudioLibrary />} />
                       {/* Retour arrière temporaire, jamais actif par défaut. */}

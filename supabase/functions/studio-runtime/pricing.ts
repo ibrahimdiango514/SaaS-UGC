@@ -1,36 +1,50 @@
 /**
- * Tarification Studio — calcul serveur, une seule formule.
+ * Tarification Studio — un seul calcul, côté serveur.
  *
- * ## La règle commerciale, en une phrase
- * L'utilisateur achète des crédits à 100 FCFA l'unité. Le nombre de crédits
- * d'une génération est calculé à partir du coût fournisseur réel, avec une
- * marge cible de 60 % : `crédits = plafond((coût USD + 0,01) / 0,064516129)`.
+ * Règle commerciale (une phrase) : le prix de vente hors taxe est le coût
+ * fournisseur divisé par (1 − marge cible). Le nombre de crédits est le
+ * plafond de ce prix divisé par la valeur du crédit.
  *
- * ## Pourquoi 0,064516129
- * 100 FCFA par crédit et 620 FCFA par dollar : à 60 % de marge, le coût
- * représente 40 % du prix, soit 40 FCFA = 0,064516129 USD de coût fournisseur
- * couvert par crédit. C'est la constante de la grille validée.
+ *      prix HT  = (coût fournisseur + frais fixes) × taux USD→FCFA / (1 − marge)
+ *      crédits  = plafond(prix HT / valeur du crédit)
  *
- * ## Frais de paiement
- * Le tarif SasPay réel n'est pas confirmé en base. Ce module ne l'invente pas :
- * il calcule la marge pour le taux fourni, et laisse l'appelant dire d'où vient
- * ce taux. Sans taux confirmé, la marge nette n'est pas garantie.
+ * Exemple validé : coût 400 FCFA, marge 60 % → prix 1 000 FCFA → 10 crédits.
+ *
+ * Les paramètres (marge, taux, valeur du crédit, frais fixes) vivent en base
+ * (`saas_ugc.studio_pricing_settings`) et sont administrables. Ce module ne
+ * fait que reproduire la même formule pour l'affichage ; la base reste
+ * l'autorité qui réserve les crédits.
+ *
+ * Les frais de paiement SasPay ne sont pas confirmés : la marge nette reste
+ * `null`, et les scénarios restent des hypothèses explicitement étiquetées.
  */
 
-/** Valeur faciale d'un crédit, en FCFA. */
-export const CREDIT_VALUE_XOF = 100;
+export interface PricingSettings {
+  margin_target: number;
+  usd_to_xof: number;
+  credit_value_xof: number;
+  processing_cost_usd: number;
+}
 
-/** Coût fournisseur, en USD, couvert par un crédit à la marge cible. */
-export const USD_PER_CREDIT = 0.064516129;
+/** Valeurs par défaut, identiques à la ligne initiale en base. */
+export const DEFAULT_SETTINGS: PricingSettings = {
+  margin_target: 0.6,
+  usd_to_xof: 620,
+  credit_value_xof: 100,
+  processing_cost_usd: 0,
+};
 
-/** Taux de change de référence de la grille (1 USD = 620 FCFA). */
-export const XOF_PER_USD = 620;
-
-/** Coût fixe par génération, ajouté au coût fournisseur (0,01 USD). */
-export const FIXED_COST_USD = 0.01;
-
-/** Marge cible après coûts variables. */
-export const MARGIN_TARGET = 0.6;
+/** Valeur faciale d'un crédit, en FCFA (grille commerciale). */
+export const CREDIT_VALUE_XOF = DEFAULT_SETTINGS.credit_value_xof;
+/** Taux de change de référence, en FCFA par dollar. */
+export const XOF_PER_USD = DEFAULT_SETTINGS.usd_to_xof;
+/** Marge cible par défaut. */
+export const MARGIN_TARGET = DEFAULT_SETTINGS.margin_target;
+/** Frais fixes par génération, en USD (0 par défaut). */
+export const FIXED_COST_USD = DEFAULT_SETTINGS.processing_cost_usd;
+/** Coût fournisseur couvert par un crédit à la marge cible. */
+export const USD_PER_CREDIT =
+  (CREDIT_VALUE_XOF / XOF_PER_USD) * (1 - MARGIN_TARGET);
 
 /** Scénarios de frais de paiement, tant que le tarif réel n'est pas confirmé. */
 export const FEE_SCENARIOS = [0.015, 0.025] as const;
@@ -49,6 +63,7 @@ export interface Pricing {
   cost_xof: number;
   credits: number;
   price_xof: number;
+  margin_target: number;
   margin: Margin;
   /** Marges pour les taux non confirmés : scénarios, jamais une politique. */
   scenarios: Array<{ fee_rate: number; after_fees: number }>;
@@ -58,20 +73,44 @@ export interface Pricing {
   target_met: boolean;
 }
 
-const arrondi = (valeur: number) => Math.round(valeur * 10000) / 10000;
+const round4 = (value: number) => Math.round(value * 10000) / 10000;
 
-/** Nombre de crédits pour un coût fournisseur, marge cible comprise. */
-export function creditsForCost(costUsd: number): number {
-  if (!Number.isFinite(costUsd) || costUsd < 0) throw new Error('COST_INVALID');
-  return Math.ceil((costUsd + FIXED_COST_USD) / USD_PER_CREDIT);
+function normalise(settings?: Partial<PricingSettings> | null): PricingSettings {
+  const merged = { ...DEFAULT_SETTINGS, ...(settings ?? {}) };
+  if (!Number.isFinite(merged.margin_target) || merged.margin_target < 0 || merged.margin_target >= 1) {
+    throw new Error('MARGIN_INVALID');
+  }
+  if (!Number.isFinite(merged.usd_to_xof) || merged.usd_to_xof <= 0) throw new Error('RATE_INVALID');
+  if (!Number.isFinite(merged.credit_value_xof) || merged.credit_value_xof <= 0) {
+    throw new Error('CREDIT_VALUE_INVALID');
+  }
+  if (!Number.isFinite(merged.processing_cost_usd) || merged.processing_cost_usd < 0) {
+    throw new Error('PROCESSING_COST_INVALID');
+  }
+  return merged;
 }
 
-/** Marge pour un prix et un coût donnés, en FCFA. */
+/** Nombre de crédits pour un coût fournisseur, selon la règle de marge. */
+export function creditsForCost(costUsd: number, settings?: Partial<PricingSettings> | null): number {
+  if (!Number.isFinite(costUsd) || costUsd < 0) throw new Error('COST_INVALID');
+  const s = normalise(settings);
+  if (costUsd === 0) return 0;
+  const priceXof = ((costUsd + s.processing_cost_usd) * s.usd_to_xof) / (1 - s.margin_target);
+  return Math.max(1, Math.ceil(priceXof / s.credit_value_xof));
+}
+
+/** Prix de vente hors taxe, en FCFA, pour un coût fournisseur. */
+export function retailPriceXof(costUsd: number, settings?: Partial<PricingSettings> | null): number {
+  if (!Number.isFinite(costUsd) || costUsd <= 0) throw new Error('COST_INVALID');
+  const s = normalise(settings);
+  return round4(((costUsd + s.processing_cost_usd) * s.usd_to_xof) / (1 - s.margin_target));
+}
+
 function marginOf(priceXof: number, costXof: number, feeRate: number | null): Margin {
   if (priceXof <= 0) return { before_fees: 0, after_fees: null, fee_rate: feeRate };
   const before = (priceXof - costXof) / priceXof;
   const after = feeRate === null ? null : (priceXof * (1 - feeRate) - costXof) / priceXof;
-  return { before_fees: arrondi(before), after_fees: after === null ? null : arrondi(after), fee_rate: feeRate };
+  return { before_fees: round4(before), after_fees: after === null ? null : round4(after), fee_rate: feeRate };
 }
 
 /**
@@ -81,13 +120,19 @@ function marginOf(priceXof: number, costXof: number, feeRate: number | null): Ma
  * @param credits crédits retenus par le devis (relus en base, jamais recalculés
  *   côté client).
  * @param feeRate taux de frais confirmé, ou `null` s'il n'est pas connu.
+ * @param settings paramètres administrables (marge, taux, valeur du crédit).
  */
-export function pricingFor(costUsd: number, credits: number, feeRate: number | null = null): Pricing {
+export function pricingFor(
+  costUsd: number,
+  credits: number,
+  feeRate: number | null = null,
+  settings?: Partial<PricingSettings> | null,
+): Pricing {
   if (!Number.isFinite(costUsd) || costUsd < 0) throw new Error('COST_INVALID');
   if (!Number.isSafeInteger(credits) || credits < 0) throw new Error('CREDITS_INVALID');
-  // Le coût variable supporté inclut le coût fixe de 0,01 USD par génération.
-  const costXof = arrondi((costUsd + FIXED_COST_USD) * XOF_PER_USD);
-  const priceXof = credits * CREDIT_VALUE_XOF;
+  const s = normalise(settings);
+  const costXof = round4((costUsd + s.processing_cost_usd) * s.usd_to_xof);
+  const priceXof = credits * s.credit_value_xof;
   const margin = marginOf(priceXof, costXof, feeRate);
   const scenarios = FEE_SCENARIOS.map((rate) => ({
     fee_rate: rate,
@@ -99,37 +144,37 @@ export function pricingFor(costUsd: number, credits: number, feeRate: number | n
     cost_xof: costXof,
     credits,
     price_xof: priceXof,
+    margin_target: s.margin_target,
     margin,
     scenarios,
     scenario_label: 'hypothese_non_confirmee',
     fee_source: feeRate === null ? 'unconfirmed' : 'confirmed',
-    target_met: reference >= MARGIN_TARGET,
+    target_met: reference >= s.margin_target,
   };
 }
 
-/**
- * Devis complet à partir du seul coût fournisseur.
- *
- * C'est le point d'entrée du moteur unique : un coût réel, un devis complet.
- * Sans taux de frais confirmé, la marge nette reste `null` et les autres taux
- * restent des hypothèses.
- */
-export function quoteFromCost(costUsd: number, feeRate: number | null = null): Pricing {
-  return pricingFor(costUsd, creditsForCost(costUsd), feeRate);
+/** Devis complet à partir du seul coût fournisseur. */
+export function quoteFromCost(
+  costUsd: number,
+  feeRate: number | null = null,
+  settings?: Partial<PricingSettings> | null,
+): Pricing {
+  return pricingFor(costUsd, creditsForCost(costUsd, settings), feeRate, settings);
 }
 
 /**
  * Crédits nécessaires pour tenir la marge cible APRÈS frais.
  * Sert à chiffrer un ajustement, jamais à modifier la grille sans validation.
  */
-export function creditsForNetMargin(costUsd: number, feeRate: number): number {
+export function creditsForNetMargin(
+  costUsd: number,
+  feeRate: number,
+  settings?: Partial<PricingSettings> | null,
+): number {
   if (!Number.isFinite(costUsd) || costUsd < 0) throw new Error('COST_INVALID');
-  // Marge nette = (prix × (1 − frais) − coût) / prix ≥ cible
-  //   → coût / prix ≤ (1 − cible) − frais
-  //   → prix ≥ coût / ((1 − cible) − frais)
-  const partCout = (1 - MARGIN_TARGET) - feeRate;
+  const s = normalise(settings);
+  const partCout = 1 - s.margin_target - feeRate;
   if (!Number.isFinite(feeRate) || feeRate < 0 || partCout <= 0) throw new Error('FEE_RATE_INVALID');
-  const costXof = (costUsd + FIXED_COST_USD) * XOF_PER_USD;
-  const priceXof = costXof / partCout;
-  return Math.ceil(priceXof / CREDIT_VALUE_XOF);
+  const costXof = (costUsd + s.processing_cost_usd) * s.usd_to_xof;
+  return Math.ceil(costXof / partCout / s.credit_value_xof);
 }

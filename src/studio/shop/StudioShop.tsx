@@ -1,0 +1,167 @@
+/**
+ * SORAHNEX Studio — catalogue commercial.
+ *
+ * Seuls les modèles publiés par l'administration sont affichés. Le fournisseur
+ * (MuAPI) et son inventaire complet ne sont jamais exposés. Le prix n'est pas
+ * calculé ici : il vient du devis serveur au moment de la génération.
+ */
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AudioLines, Box, Brain, CheckCircle2, Clock, Coins, Image, Play, Scissors,
+  Sparkles, Type, UserRound, Video, Wand2,
+} from 'lucide-react';
+import { Badge, Banner, Button, Card, CardHeader, EmptyState, ErrorState, Input, LoadingState, Select } from '../../components/ui';
+import { asAppError } from '../../lib/errors';
+import { studioShopCategories, studioShopModels, type ShopAvailability, type ShopCategory, type ShopModel } from '../../lib/api';
+
+const ICONS: Record<string, typeof Sparkles> = {
+  image: Image, wand: Wand2, video: Video, play: Play, scissors: Scissors,
+  audio: AudioLines, user: UserRound, cube: Box, brain: Brain, type: Type, sparkles: Sparkles,
+};
+
+const TIERS: Array<{ key: ShopModel['tier']; label: string }> = [
+  { key: 'economy', label: 'Économique' },
+  { key: 'standard', label: 'Standard' },
+  { key: 'premium', label: 'Premium' },
+];
+
+const AVAILABILITY: Record<ShopAvailability, { label: string; tone: 'success' | 'warning' | 'neutral' }> = {
+  operational: { label: 'Disponible', tone: 'success' },
+  validation_pending: { label: 'Validation en cours', tone: 'warning' },
+  soon: { label: 'Bientôt', tone: 'neutral' },
+};
+
+export default function StudioShop() {
+  const [categories, setCategories] = useState<ShopCategory[]>([]);
+  const [models, setModels] = useState<ShopModel[]>([]);
+  const [total, setTotal] = useState(0);
+  const [credits, setCredits] = useState(0);
+  const [category, setCategory] = useState('');
+  const [tier, setTier] = useState('');
+  const [query, setQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadCategories = useCallback(async () => {
+    try { setCategories(await studioShopCategories()); }
+    catch (e) { setError(asAppError(e).message); }
+  }, []);
+
+  const loadModels = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const page = await studioShopModels({ category, tier, query, limit: 60 });
+      setModels(page.items); setTotal(page.total); setCredits(page.credits);
+    } catch (e) { setError(asAppError(e).message); }
+    finally { setLoading(false); }
+  }, [category, query, tier]);
+
+  useEffect(() => { void loadCategories(); }, [loadCategories]);
+  useEffect(() => { const timer = window.setTimeout(() => void loadModels(), 220); return () => window.clearTimeout(timer); }, [loadModels]);
+
+  const activeCategory = useMemo(() => categories.find((c) => c.category_key === category) ?? null, [categories, category]);
+  const totalPublished = useMemo(() => categories.reduce((sum, c) => sum + c.listed, 0), [categories]);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-200/80">SORAHNEX · Studio</p>
+          <h1 className="mt-1 text-2xl font-semibold text-white">Catalogue</h1>
+          <p className="mt-1 max-w-xl text-[12.5px] text-gris-400">
+            Des modèles choisis pour la production. Le prix est calculé au devis, avant chaque génération.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-right">
+            <p className="text-[10px] uppercase tracking-wide text-gris-500">Solde</p>
+            <p className="text-sm font-semibold text-white">{credits} crédits</p>
+          </div>
+          <Link to="/app/credits"><Button variant="outline" size="sm" icon={<Coins size={13} />}>Recharger</Button></Link>
+          <Link to="/app/studio/bibliotheque"><Button variant="ghost" size="sm">Bibliothèque</Button></Link>
+        </div>
+      </div>
+
+      {totalPublished === 0 && (
+        <Banner tone="info" title="Le catalogue commercial est en préparation">
+          L’administration sélectionne et vérifie les modèles avant publication. Aucun modèle n’est encore ouvert à la génération.
+        </Banner>
+      )}
+
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <button type="button" onClick={() => setCategory('')}
+          className={`rounded-2xl border p-3 text-left transition ${category === '' ? 'border-brand-300/50 bg-brand-400/[0.10]' : 'border-white/[0.07] bg-white/[0.02] hover:border-white/20'}`}>
+          <div className="flex items-center gap-2 text-white"><Sparkles size={15} className="text-brand-300" /><span className="text-sm font-semibold">Tout le catalogue</span></div>
+          <p className="mt-1 text-[11px] text-gris-500">{totalPublished} modèle(s) publié(s)</p>
+        </button>
+        {categories.map((c) => {
+          const Icon = ICONS[c.icon] ?? Sparkles;
+          return (
+            <button key={c.category_key} type="button" onClick={() => setCategory(c.category_key)}
+              className={`rounded-2xl border p-3 text-left transition ${category === c.category_key ? 'border-brand-300/50 bg-brand-400/[0.10]' : 'border-white/[0.07] bg-white/[0.02] hover:border-white/20'}`}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-white"><Icon size={15} className="text-brand-300" /><span className="text-sm font-semibold">{c.label}</span></div>
+                <span className={`rounded-full px-2 py-0.5 text-[9px] uppercase tracking-wide ${c.open ? 'bg-emerald-400/15 text-emerald-200' : 'bg-white/[0.06] text-gris-400'}`}>
+                  {c.open ? 'Ouvert' : 'Bientôt'}
+                </span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-[11px] text-gris-500">{c.description}</p>
+              <p className="mt-1 text-[10.5px] text-gris-500">{c.listed} publié(s) · {c.generation_ready} prêt(s)</p>
+            </button>
+          );
+        })}
+      </div>
+
+      <Card>
+        <CardHeader title={activeCategory?.label ?? 'Modèles disponibles'}
+          description={activeCategory?.description ?? 'Filtrez par catégorie, niveau et nom de modèle.'}
+          action={<Badge tone="neutral">{total} résultat(s)</Badge>} />
+        <div className="grid gap-3 pb-3 sm:grid-cols-[1fr_180px]">
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un modèle…" />
+          <Select value={tier} onChange={(e) => setTier(e.target.value)}>
+            <option value="">Tous les niveaux</option>
+            {TIERS.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+          </Select>
+        </div>
+
+        {loading ? <LoadingState label="Chargement du catalogue…" />
+          : error ? <ErrorState message={error} onRetry={() => void loadModels()} />
+          : models.length === 0 ? (
+            <EmptyState icon={<Sparkles size={22} />} title="Aucun modèle publié ici"
+              description="Cette catégorie existe mais aucun modèle n’est encore sélectionné et vérifié." />
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {models.map((m) => {
+                const state = AVAILABILITY[m.availability];
+                const tierLabel = TIERS.find((t) => t.key === m.tier)?.label ?? m.tier;
+                return (
+                  <div key={m.provider_model_id} className="flex flex-col justify-between rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-white">{m.display_name}</p>
+                        <Badge tone={state.tone}>{state.label}</Badge>
+                      </div>
+                      <p className="mt-1 text-[11px] text-gris-500">{tierLabel} · {m.provider_category}</p>
+                      {m.description && <p className="mt-2 line-clamp-3 text-[12px] text-gris-400">{m.description}</p>}
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-gris-500">
+                        {m.availability === 'operational' ? <CheckCircle2 size={12} className="text-emerald-300" /> : <Clock size={12} className="text-gris-500" />}
+                        {m.free ? 'Gratuit' : 'Tarif au devis'}
+                      </span>
+                      {m.availability === 'soon'
+                        ? <Button size="sm" variant="ghost" disabled>Bientôt</Button>
+                        : <Link to={`/app/studio/generation?model=${encodeURIComponent(m.provider_model_id)}`}>
+                            <Button size="sm" variant="outline">{m.availability === 'operational' ? 'Configurer' : 'Voir le modèle'}</Button>
+                          </Link>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+      </Card>
+    </div>
+  );
+}

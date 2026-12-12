@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  Boxes, Brain, Clapperboard, CreditCard, FolderKanban,
+  Boxes, Brain, Clapperboard, CreditCard, FolderKanban, Store,
   LayoutDashboard, Menu, Scissors, Settings, Users,
 } from 'lucide-react';
 import { GROWTH_OS_NAV } from '../business/os/modules';
@@ -59,6 +59,13 @@ export const STUDIO_NAV_GROUPS: WorkspaceNavGroup[] = [
         description: 'Catégories, modèles, fichiers et génération',
         icon: Clapperboard,
         keywords: ['video', 'ugc', 'generer', 'creer', 'modele'],
+      },
+      {
+        to: '/app/studio/boutique',
+        label: 'Catalogue',
+        description: 'Modèles publiés, niveaux et coût au devis',
+        icon: Store,
+        keywords: ['catalogue', 'modele', 'prix', 'credits', 'image', 'video', 'audio'],
       },
       {
         to: '/app/projets',

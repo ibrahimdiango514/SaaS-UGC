@@ -7,7 +7,7 @@ import { fetchMuapiCatalog } from '../universal-catalog/catalog.ts';
 import { attestAccountAccess,buildAccessAttestation } from './access.ts';
 import { fetchMuapiDetail } from '../universal-catalog/details.ts';
 import { MAX_BYTES } from './media.ts';
-import { pricingFor } from './pricing.ts';
+import { pricingFor,DEFAULT_SETTINGS,type PricingSettings } from './pricing.ts';
 import { quoteParamsFingerprint,QUOTE_CACHE_TTL_SECONDS } from './quote-cache.ts';
 export interface Dependencies {env:(name:string)=>string; fetcher:typeof fetch; download:(url:string)=>Promise<Uint8Array>}
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-reelora-worker-token','Access-Control-Allow-Methods':'POST, OPTIONS'};
@@ -111,6 +111,24 @@ export function createHandler(deps:Dependencies) {
   const cost=await costFromProvider(model,params);
   await rpc('studio_quote_cache_put',{p_model_id:model.id,p_params_hash:fingerprint,p_hash:model.spec_hash,p_revision:config.revision,p_cost:cost,p_ttl_seconds:QUOTE_CACHE_TTL_SECONDS});
   return {cost,fingerprint,hit:false};
+ }
+ // Identifiants du catalogue commercial, résolus une seule fois par requête.
+ // Le navigateur ne décide jamais de la visibilité d'un modèle.
+ let commercialCache:Set<string>|null=null;
+ async function commercialIds(jwt:string):Promise<Set<string>> {
+  if(commercialCache)return commercialCache;
+  const ids=await rpc('studio_shop_published_ids',{},jwt);
+  commercialCache=new Set(Array.isArray(ids)?ids.map((id:unknown)=>String(id)):[]);
+  return commercialCache;
+ }
+ // Paramètres de marge administrables : la réponse au client montre le prix
+ // calculé avec les mêmes valeurs que la base, jamais une constante figée.
+ let pricingCache:PricingSettings|null=null;
+ async function pricingSettings():Promise<PricingSettings> {
+  if(pricingCache)return pricingCache;
+  try { pricingCache=await rpc('studio_pricing_snapshot',{}); }
+  catch { pricingCache={...DEFAULT_SETTINGS}; }
+  return pricingCache!;
  }
  async function sign(path:string) {
   const encoded=path.split('/').map(encodeURIComponent).join('/');
@@ -378,6 +396,64 @@ export function createHandler(deps:Dependencies) {
     return reply({...config,assessment:model?{...assessment(model),fields:undefined}:null});
    }
    const ctx=await rpc('studio_runtime_access',{},jwt);
+   // --- Catalogue commercial SORAHNEX ---------------------------------------
+   // L'inventaire fournisseur reste privé : seul le catalogue sélectionné par
+   // l'administration est renvoyé à un client.
+   if(action==='shop_categories')return reply({categories:await rpc('studio_shop_categories',{},jwt)});
+   if(action==='shop_models') {
+    const page=await rpc('studio_shop_models',{
+      p_category:typeof body!.category==='string'?body!.category:'',
+      p_tier:typeof body!.tier==='string'?body!.tier:'',
+      p_query:typeof body!.query==='string'?body!.query:'',
+      p_limit:Math.min(Math.max(Number(body!.limit)||24,1),60),
+      p_offset:Math.max(Number(body!.offset)||0,0),
+    },jwt);
+    return reply({...page,credits:ctx.credits,plan:ctx.plan});
+   }
+   if(action==='admin_catalog_list') {
+    return reply(await rpc('studio_admin_catalog_list',{
+      p_query:typeof body!.query==='string'?body!.query:'',
+      p_category:typeof body!.category==='string'?body!.category:'',
+      p_tier:typeof body!.tier==='string'?body!.tier:'',
+      p_visibility:typeof body!.visibility==='string'?body!.visibility:'',
+      p_after:typeof body!.after==='string'?body!.after:'',
+      p_limit:Math.min(Math.max(Number(body!.limit)||50,1),100),
+    },jwt));
+   }
+   if(action==='admin_catalog_save') {
+    return reply(await rpc('studio_admin_catalog_save',{
+      p_provider_model_id:body!.provider_model_id,
+      p_category_key:body!.category_key,
+      p_tier:body!.tier,
+      p_visibility:body!.visibility,
+      p_commercial_name:body!.commercial_name??null,
+      p_description:body!.description??null,
+      p_sort_order:Number(body!.sort_order)||100,
+    },jwt));
+   }
+   if(action==='admin_catalog_bulk') {
+    if(!Array.isArray(body!.provider_model_ids)||body!.provider_model_ids.length===0)error('INVALID_REQUEST');
+    return reply(await rpc('studio_admin_catalog_bulk',{
+      p_provider_model_ids:body!.provider_model_ids,
+      p_visibility:body!.visibility,
+    },jwt));
+   }
+   if(action==='admin_catalog_history') {
+    return reply({history:await rpc('studio_admin_catalog_history',{
+      p_provider_model_id:body!.provider_model_id,p_limit:Number(body!.limit)||30},jwt)});
+   }
+   if(action==='admin_pricing')return reply(await rpc('studio_admin_pricing',{},jwt));
+   if(action==='admin_price_simulation') {
+    return reply(await rpc('studio_admin_price_simulation',{p_cost_usd:Number(body!.cost_usd)},jwt));
+   }
+   if(action==='admin_pricing_set') {
+    return reply(await rpc('studio_admin_pricing_set',{
+      p_margin_target:Number(body!.margin_target),
+      p_usd_to_xof:Number(body!.usd_to_xof),
+      p_credit_value_xof:Number(body!.credit_value_xof),
+      p_processing_cost_usd:Number(body!.processing_cost_usd??0),
+    },jwt));
+   }
    // --- Validation payante administrateur -----------------------------------
    // Trois étapes distinctes : estimation (gratuite), démarrage (confirmé et
    // payant), résultat (vérifie le modèle seulement après un vrai succès).
@@ -391,7 +467,7 @@ export function createHandler(deps:Dependencies) {
     const params=await inputParams(model,body!.params??{},jwt,ctx);
     const measured=await measuredCost(model,params,body!.refresh===true);
     const quote=await rpc('studio_admin_validation_quote',{p_model_id:model.id,p_params:params,p_cost:measured.cost},jwt);
-    return reply({...quote,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits))});
+    return reply({...quote,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits),null,await pricingSettings())});
    }
    if(action==='admin_validation_start') {
     if(!UUID.test(body!.quote_id??'')||!UUID.test(body!.request_key??''))error('INVALID_REQUEST');
@@ -416,8 +492,14 @@ export function createHandler(deps:Dependencies) {
       error_code:updated.error_code,actual_usd:updated.actual_usd,verified});
    }
    if(action==='models') {
-    const page=await rpc('studio_runtime_models',{p_after:typeof body!.after==='string'?body!.after:'',p_query:typeof body!.query==='string'?body!.query:'',p_category:typeof body!.category==='string'?body!.category:'',p_limit:50});
-    return reply({total:page.total,categories:page.categories,items:page.items.map((m:Json)=>customerModel(m,ctx.plan)),next_cursor:page.items.length===50?page.items[49].provider_model_id:null,credits:ctx.credits,workspace_id:ctx.workspace_id,plan:ctx.plan});
+    const page=await rpc('studio_runtime_models',{p_after:typeof body!.after==='string'?body!.after:'',p_query:typeof body!.query==='string'?body!.query:'',p_category:typeof body!.category==='string'?body!.category:'',p_limit:100});
+    // Filtre commercial : un modèle absent du catalogue SORAHNEX n'est jamais
+    // renvoyé au client, même s'il existe chez le fournisseur.
+    const allowed=await commercialIds(jwt);
+    const visible=page.items.filter((m:Json)=>allowed.has(String(m.provider_model_id))).slice(0,50);
+    const categories:Record<string,number>={};
+    for(const m of visible)categories[m.category]=(categories[m.category]??0)+1;
+    return reply({total:allowed.size,categories,items:visible.map((m:Json)=>customerModel(m,ctx.plan)),next_cursor:visible.length===50?visible[49].provider_model_id:null,credits:ctx.credits,workspace_id:ctx.workspace_id,plan:ctx.plan});
    }
    // Liste de publication du sélecteur : les identifiants renvoyés ont passé la
    // règle d'`assessment` (accès, schéma, devis, validation, activation). Une
@@ -425,10 +507,11 @@ export function createHandler(deps:Dependencies) {
    if(action==='catalog_published') {
     const published:Array<{model_id:string;category:string}> = [];
     let after=''; let scanned=0;
+    const allowed=await commercialIds(jwt);
     for(let page=0;page<20;page++) {
      const batch=await rpc('studio_runtime_models',{p_after:after,p_limit:100});
      scanned+=batch.items.length;
-     published.push(...publishedModels(batch.items,ctx.plan));
+     published.push(...publishedModels(batch.items.filter((m:Json)=>allowed.has(String(m.provider_model_id))),ctx.plan));
      if(batch.items.length<100) break;
      after=batch.items[batch.items.length-1].provider_model_id;
     }
@@ -438,6 +521,7 @@ export function createHandler(deps:Dependencies) {
    if(action==='history')return reply({jobs:await history(jwt,body!.before)});
    if(action==='quote') {
     if(!await rpc('studio_runtime_rate',{p_user_id:user.id,p_action:'quote'}))error('RATE_LIMITED',429);
+    if(!(await commercialIds(jwt)).has(String(body!.model_id)))error('MODEL_NOT_OPERATIONAL',409);
     const model=await rpc('studio_runtime_model',{p_model_id:body!.model_id});
     if(!model||!assessment(model,ctx.plan).operational)error('MODEL_NOT_OPERATIONAL',409);
     const params=await inputParams(model,body!.params,jwt,ctx);
@@ -447,7 +531,7 @@ export function createHandler(deps:Dependencies) {
     const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:params,p_cost:measured.cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});
     // Les crédits sont calculés en base depuis ce coût, avec la formule unique.
     // Le taux de frais de paiement n'est pas confirmé : marge nette `null`.
-    return reply({...quote,balance:ctx.credits,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits))});
+    return reply({...quote,balance:ctx.credits,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits),null,await pricingSettings())});
    }
    // Soumission fournisseur : une seule implémentation pour une génération et
    // pour une extension. Un échec marque la tâche `uncertain` ; elle n'est
@@ -517,7 +601,7 @@ export function createHandler(deps:Dependencies) {
     const resolved=await inputParams(model,params,jwt,ctx);
     const measured=await measuredCost(model,resolved,body!.refresh===true);
     const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:resolved,p_cost:measured.cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});
-    return reply({...quote,balance:ctx.credits,cache:{hit:measured.hit,fingerprint:measured.fingerprint},extension:{source_file_id:prep.file_id,extension_kind:prep.extension_kind,extension_seconds:body!.extension_seconds??null,max_extension_seconds:prep.max_extension_seconds},pricing:pricingFor(measured.cost,Number(quote.credits))});
+    return reply({...quote,balance:ctx.credits,cache:{hit:measured.hit,fingerprint:measured.fingerprint},extension:{source_file_id:prep.file_id,extension_kind:prep.extension_kind,extension_seconds:body!.extension_seconds??null,max_extension_seconds:prep.max_extension_seconds},pricing:pricingFor(measured.cost,Number(quote.credits),null,await pricingSettings())});
    }
    if(action==='extension_start') {
     if(!UUID.test(body!.quote_id)||!UUID.test(body!.request_key)||!UUID.test(body!.source_file_id))error('INVALID_REQUEST');
