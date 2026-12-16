@@ -667,7 +667,7 @@ export function createHandler(deps:Dependencies) {
     return reply({deleted:true,paths});
    }
    // --- Extension vidéo -----------------------------------------------------
-   if(action==='extension_candidates') return reply({models:await rpc('studio_extension_candidates',UUID.test(body!.source_file_id??'')?{p_source_file_id:body!.source_file_id}:{},jwt)});
+   if(action==='extension_candidates') return reply({models:await rpc('studio_extension_candidates',{p_source_file_id:UUID.test(body!.source_file_id??'')?body!.source_file_id:null},jwt)});
    if(action==='extension_quote') {
     if(!UUID.test(body!.source_file_id??'')||!UUID.test(body!.model_id??''))error('INVALID_REQUEST');
     if(!await rpc('studio_runtime_rate',{p_user_id:user.id,p_action:'quote'}))error('RATE_LIMITED',429);
