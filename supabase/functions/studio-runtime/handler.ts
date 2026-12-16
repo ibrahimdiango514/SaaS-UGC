@@ -339,6 +339,16 @@ export function createHandler(deps:Dependencies) {
   const expected=await rpc('reelora_worker_token');
   if(typeof expected!=='string'||!expected||!token||expected.length!==token.length) error('FORBIDDEN',403);
   let diff=0;for(let i=0;i<token.length;i++)diff|=token.charCodeAt(i)^expected.charCodeAt(i);if(diff)error('FORBIDDEN',403);
+  // Estimation fournisseur en lecture seule, pour le diagnostic administrateur.
+  // Aucune génération, aucun crédit, aucun cache : uniquement le coût mesuré.
+  if(body.task==='provider_estimate') {
+   const model=await rpc('studio_runtime_model',{p_model_id:String(body.model_id??'')});
+   if(!model)error('MODEL_NOT_FOUND',404);
+   const config=record(model.runtime_config);
+   if(typeof config.estimate_path!=='string')error('ESTIMATE_ENDPOINT_UNVERIFIED',409);
+   const estimated=await provider(config.estimate_path,record(body.params));
+   return {model_id:model.provider_model_id,estimate_path:config.estimate_path,cost_usd:extractProviderCostUsd(estimated),currency:extractProviderCurrency(estimated,''),max_cost_usd:config.max_cost_usd,keys:Object.keys(estimated)};
+  }
   // Attestation d'accès : le catalogue AUTHENTIFIÉ est la seule preuve acceptée.
   // Aucun modèle n'est activé ici, aucune configuration n'est touchée.
   if(body.task==='access') {

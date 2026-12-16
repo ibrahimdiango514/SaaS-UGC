@@ -262,6 +262,7 @@ export function integrationProgress(model:Obj,openapi:Obj={}) {
   // hors du pipeline de génération et exige compte lié + confirmation.
   external_action:external.length>0,
   blockers:[...(!stages.endpoint_confirmed?[endpoint.status==='declared'?'OPENAPI_OPERATION_UNCONFIRMED':'ENDPOINT_'+endpoint.status.toUpperCase()]:[]),...(!schemaReady?['SCHEMA_UNSUPPORTED']:[]),...(external.length?external:(!protocol?['RESPONSE_CONTRACT_UNSUPPORTED']:[])),...(!uploadsReady?['UPLOAD_FORMAT_UNSUPPORTED']:[]),...(!outputReady?['OUTPUT_FORMAT_UNSUPPORTED']:[]),...(external.length?[]:['CONSTRAINT_REVIEW_REQUIRED','REAL_TEST_PENDING'])],
+  endpoint_resolution,
   openapi_evidence:{source:'https://api.muapi.ai/openapi.json',document_sha256:openapi.__document_sha256??null,operation_id:operation?.operationId??null,tags,request_schema:operation?.requestBody?.content?.['application/json']?.schema??null,
    endpoint_resolution,endpoint_declared_paths:endpoint.declared_paths,endpoint_documented_paths:endpoint.documented_paths},
   input_signature:JSON.stringify(fields?.map(f=>({key:f.key,definition:f.definition,required:f.required}))??null)};
