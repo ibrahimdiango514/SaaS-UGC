@@ -142,8 +142,8 @@ export const EXPLICATIONS: Record<string, ExplicationBlocage> = {
     qui: 'administration',
   },
   PAID_VALIDATION_PENDING: {
-    libelle: 'Validation payante en attente',
-    action: 'Une génération réelle (payante) doit confirmer le comportement du modèle avant son ouverture.',
+    libelle: 'Test réel non effectué (information)',
+    action: 'Une génération réelle n’a pas encore été mesurée pour ce modèle. Ce n’est pas un blocage : la disponibilité repose sur l’API, l’endpoint, le schéma et le tarif.',
     qui: 'administration',
   },
   ADMIN_DISABLED: {

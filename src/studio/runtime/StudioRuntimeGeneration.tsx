@@ -24,6 +24,7 @@ import {
   runtimeParams, type RuntimeField, type RuntimeValues,
 } from './schema';
 
+const TIER_LABELS: Record<string, string> = { economy: 'Économique', standard: 'Standard', premium: 'Premium' };
 const BLOCKER_LABELS: Record<string, string> = {
   PROVIDER_UNAVAILABLE: 'Modèle retiré ou indisponible chez le fournisseur.',
   ACCESS_UNCONFIRMED: 'Accès au modèle non confirmé pour ce compte fournisseur.',
@@ -35,7 +36,7 @@ const BLOCKER_LABELS: Record<string, string> = {
   QUOTA_POLICY_MISSING: 'Aucune politique de quota approuvée pour cette famille.',
   ESTIMATE_ENDPOINT_UNVERIFIED: 'Devis fournisseur non vérifié.',
   ADAPTER_UNVERIFIED: 'Adaptateur de résultat non vérifié.',
-  PAID_VALIDATION_PENDING: 'Validation technique du modèle non effectuée.',
+  PAID_VALIDATION_PENDING: 'Test réel non effectué (information de fiabilité, sans blocage).',
   ADMIN_DISABLED: 'Modèle désactivé par l’administration.',
   RUNTIME_DISABLED: 'Exécution Studio fermée (limites globales).',
   PLAN_UNAVAILABLE: 'Modèle non inclus dans votre offre.',
@@ -226,6 +227,9 @@ export default function StudioRuntimeGeneration() {
 
   const schema = useMemo(() => runtimeInputSchema(model?.schema), [model]);
   const missing = useMemo(() => (schema ? runtimeMissing(schema.fields, values) : []), [schema, values]);
+  const params = useMemo(() => (schema ? runtimeParams(schema.fields, values) : null), [schema, values]);
+  const paramsKey = useMemo(() => (params ? JSON.stringify(params) : ''), [params]);
+  const canQuote = Boolean(model?.operational && (model?.blockers ?? []).length === 0 && schema && missing.length === 0);
 
   const refreshHistory = useCallback(async () => {
     try {
@@ -291,7 +295,7 @@ export default function StudioRuntimeGeneration() {
 
   const askQuote = async (refresh = false) => {
     if (!model || !schema) return;
-    setQuoting(true); setRunError(''); setQuote(null);
+    setQuoting(true); setRunError('');
     try {
       const result = await requestRuntimeQuote(model.model_id, runtimeParams(schema.fields, values), refresh);
       setQuote(result);
@@ -303,12 +307,36 @@ export default function StudioRuntimeGeneration() {
     }
   };
 
+  // Devis affiché en direct dès que le modèle et ses paramètres sont valides.
+  // Une modification de paramètre annule l'ancien devis puis en redemande un.
+  useEffect(() => {
+    if (!model || !canQuote || !params) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      if (!alive) return;
+      requestRuntimeQuote(model.model_id, params, false)
+        .then((result) => { if (alive) { setQuote(result); setBalance(result.balance); setRunError(''); } })
+        .catch((e) => { if (alive) setRunError(asAppError(e).message); });
+    }, 450);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [model, canQuote, paramsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const launch = async () => {
-    if (!quote || quoteExpired || launchingRef.current) return;
+    if (!quote || quoteExpired || launchingRef.current || !model || !schema || !canQuote) return;
     launchingRef.current = true;
     setStarting(true); setRunError(''); setErrorCode(null); setOutputs([]);
     try {
-      const started = await startRuntimeJob(quote.quote_id, newRuntimeRequestKey());
+      // Revalidation avant débit : le backend remesure le coût fournisseur.
+      // Si le montant change, l'utilisateur doit confirmer le nouveau montant.
+      const fresh = await requestRuntimeQuote(model.model_id, runtimeParams(schema.fields, values), true);
+      setBalance(fresh.balance);
+      if (fresh.credits !== quote.credits || fresh.pricing?.cost_usd !== quote.pricing?.cost_usd) {
+        setQuote(fresh);
+        setRunError(`Le coût a changé : ${fresh.credits} crédit${fresh.credits > 1 ? 's' : ''}${fresh.pricing ? ` (${fresh.pricing.price_xof} FCFA)` : ''}. Confirmez le nouveau montant pour lancer.`);
+        return;
+      }
+      setQuote(fresh);
+      const started = await startRuntimeJob(fresh.quote_id, newRuntimeRequestKey());
       setJobId(started.job_id); setStatus(started.status || 'queued');
       toast.info('Génération lancée. Le suivi continue automatiquement.');
       if (pollRef.current !== null) window.clearInterval(pollRef.current);
@@ -383,7 +411,10 @@ export default function StudioRuntimeGeneration() {
         <div className="min-w-0">
           <p className="text-[11px] uppercase tracking-[0.18em] text-white/35">SORAHNEX Studio · génération</p>
           <h1 className="truncate text-xl font-semibold text-white">{model.display_name}</h1>
-          <p className="mt-1 text-[12px] text-white/45">{model.category} · {creditLabel(model.credits)} · moteur studio-runtime</p>
+          <p className="mt-1 text-[12px] text-white/45">
+            Niveau {TIER_LABELS[model.tier ?? ''] ?? 'Standard'} · {model.category} · moteur studio-runtime
+          </p>
+          {model.description && <p className="mt-1 max-w-2xl text-[11.5px] text-white/35">{model.description}</p>}
         </div>
         <div className="text-right">
           <p className="text-[11px] text-white/35">Solde</p>
@@ -430,8 +461,8 @@ export default function StudioRuntimeGeneration() {
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
-            <Button variant="outline" onClick={() => void askQuote()} disabled={!canGenerate || !schema || quoting || active || missing.length > 0}>
-              {quoting ? 'Calcul du devis…' : 'Calculer le devis'}
+            <Button variant="outline" onClick={() => void askQuote(true)} disabled={!canGenerate || !schema || quoting || active || missing.length > 0}>
+              {quoting ? 'Calcul du devis…' : 'Recalculer le devis'}
             </Button>
             {missing.length > 0 && <span className="text-[11px] text-white/40">À renseigner : {missing.map((field) => field.label).join(', ')}</span>}
             {quote && !quoteExpired && (
@@ -449,16 +480,14 @@ export default function StudioRuntimeGeneration() {
           <Card>
             <CardHeader title="Devis" description="Arrêté par le serveur auprès du fournisseur. Aucun débit avant confirmation." />
             {!quote ? (
-              <p className="text-[12px] text-white/40">Aucun devis en cours. Lancez le calcul pour connaître le coût réel.</p>
+              <p className="text-[12px] text-white/40">Le devis se calcule automatiquement dès que les paramètres requis sont renseignés.</p>
             ) : (
               <div className="space-y-2 text-[12.5px]">
-                <div className="flex items-center justify-between"><span className="text-white/45">Crédits</span><span className="font-semibold text-white">{creditLabel(quote.credits)}</span></div>
+                <div className="flex items-center justify-between"><span className="text-white/45">Modèle</span><span className="text-white/80">{model.display_name}</span></div>
+                <div className="flex items-center justify-between"><span className="text-white/45">Niveau</span><span className="text-white/80">{TIER_LABELS[model.tier ?? ''] ?? 'Standard'}</span></div>
+                <div className="flex items-center justify-between"><span className="text-white/45">Crédits estimés</span><span className="font-semibold text-white">{creditLabel(quote.credits)}</span></div>
                 {quote.pricing && (
-                  <>
-                    <div className="flex items-center justify-between"><span className="text-white/45">Prix</span><span className="text-white/80">{quote.pricing.price_xof} FCFA</span></div>
-                    <div className="flex items-center justify-between"><span className="text-white/45">Coût fournisseur mesuré</span><span className="text-white/70">{quote.pricing.cost_usd.toFixed(4)} USD</span></div>
-                    <div className="flex items-center justify-between"><span className="text-white/45">Marge avant frais</span><span className="text-white/70">{(quote.pricing.margin.before_fees * 100).toFixed(1)} %</span></div>
-                  </>
+                  <div className="flex items-center justify-between"><span className="text-white/45">Prix total</span><span className="text-white/80">{quote.pricing.price_xof} FCFA</span></div>
                 )}
                 <div className="flex items-center justify-between"><span className="text-white/45">Solde après génération</span><span className="text-white/80">{quote.balance - quote.credits} crédits</span></div>
                 <div className="flex items-center justify-between"><span className="text-white/45">Source du devis</span><span className="text-white/60">{quote.cache?.hit ? 'cache fournisseur (moins de 5 min)' : 'mesure directe'}</span></div>
@@ -506,7 +535,12 @@ export default function StudioRuntimeGeneration() {
                         ) : (
                           <a className="text-[12px] text-brand-200 hover:text-brand-100" href={signed[output.path ?? '']} target="_blank" rel="noreferrer">Télécharger le fichier</a>
                         )}
-                        <a className="inline-block text-[11px] text-white/45 hover:text-white/70" href={signed[output.path ?? '']} target="_blank" rel="noreferrer">Ouvrir dans un onglet</a>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <a className="inline-block text-[11px] text-white/45 hover:text-white/70" href={signed[output.path ?? '']} target="_blank" rel="noreferrer">Ouvrir dans un onglet</a>
+                          {(output.mime ?? '').startsWith('video/') && (
+                            <Link to="/app/studio/bibliotheque" className="inline-flex items-center gap-1 text-[11px] text-brand-200 hover:text-brand-100"><Sparkles size={11} /> Prolonger cette vidéo dans la bibliothèque</Link>
+                          )}
+                        </div>
                       </>
                     ) : <p className="text-[11px] text-white/40">Lien indisponible pour le moment.</p>}
                   </div>

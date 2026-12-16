@@ -31,8 +31,10 @@ export function assessment(model: Json, plan?: string) {
   else if (model.quota_policy_ready===false) blockers.push('QUOTA_POLICY_MISSING');
   if (typeof c.estimate_path !== 'string' || !/^\/api\/v1\/models\/[A-Za-z0-9._~-]{1,160}\/estimate-cost$/.test(c.estimate_path)) blockers.push('ESTIMATE_ENDPOINT_UNVERIFIED');
   if (c.adapter !== 'muapi_prediction_v1') blockers.push('ADAPTER_UNVERIFIED');
-  if (!c.verified_at || c.verified_hash !== model.spec_hash) blockers.push('PAID_VALIDATION_PENDING');
-  if (!c.enabled) blockers.push('ADMIN_DISABLED');
+  // La disponibilité ne dépend plus d'une génération payante : l'accès API,
+  // l'endpoint, le schéma, le devis et l'activation suffisent. Un test réel
+  // réussi (`verified_at`) reste une information de fiabilité.
+  if (c.enabled !== true) blockers.push('ADMIN_DISABLED');
   if (!model.runtime_enabled) blockers.push('RUNTIME_DISABLED');
   // Le droit d'abonnement est distinct de la préparation technique : un modèle
   // peut être prêt sans être inclus dans l'offre du client. On expose les deux
@@ -66,17 +68,22 @@ export function customerSchema(schema: unknown): unknown {
   return { schemas: { input_data: {type:'object',required:fields.filter(f=>f.required).map(f=>f.key),properties:Object.fromEntries(fields.map(f=>[f.key,clean(f.definition)])), 'x-order-properties':fields.map(f=>f.key)} } };
 }
 export function customerModel(model: Json, plan: string) {
-  const a=assessment(model,plan), c=record(model.runtime_config);
-  return {model_id:model.provider_model_id,display_name:model.display_name,category:model.category,provider:'MuAPI',
-    schema:customerSchema(model.input_schema),
-    // Aucun tarif fixe n'est publié : un modèle payant affiche « tarif au devis ».
-    // Seul un modèle réellement gratuit annonce 0 crédit.
+  const a=assessment(model,plan), c=record(model.runtime_config), commercial=record(model.commercial);
+  const tested=!!c.verified_at&&c.verified_hash===model.spec_hash;
+  return {model_id:model.provider_model_id,
+    display_name:typeof commercial.display_name==='string'&&commercial.display_name?commercial.display_name:model.display_name,
+    description:typeof commercial.description==='string'?commercial.description:model.description??null,
+    category:model.category,tier:typeof commercial.tier==='string'?commercial.tier:'standard',
+    commercial_category:typeof commercial.category_key==='string'?commercial.category_key:null,
+    provider:'MuAPI',schema:customerSchema(model.input_schema),
+    // Aucun tarif fixe n'est publié : le devis serveur donne les crédits exacts
+    // pour les paramètres choisis. Seul un modèle réellement gratuit vaut 0.
     credits:c.billing==='free'?0:null,
     quota_family:typeof c.quota_kind==='string'?c.quota_kind:null,
     billing:c.billing==='free'?'free':'metered',
     operational:a.operational,plan_allowed:a.planAllowed,
-    blockers:a.blockers,technical_blockers:a.technicalBlockers,
-    stages:{catalogued:true,endpoint_confirmed:a.endpoint.status==='declared',schema_validated:a.fields!==null,form_ready:a.fields!==null,adapter_ready:c.adapter==='muapi_prediction_v1'&&!!c.verified_at,access_confirmed:model.account_access==='available',pricing_configured:Number(c.max_cost_usd)>0,technical_test_performed:!!c.verified_at&&c.verified_hash===model.spec_hash,enabled:c.enabled===true}};
+    blockers:a.blockers,technical_blockers:a.technicalBlockers,generation_tested:tested,
+    stages:{catalogued:true,endpoint_confirmed:a.endpoint.status==='declared',schema_validated:a.fields!==null,form_ready:a.fields!==null,adapter_ready:c.adapter==='muapi_prediction_v1'&&!!c.estimate_path,access_confirmed:model.account_access==='available',pricing_configured:Number(c.max_cost_usd)>0,technical_test_performed:tested,enabled:c.enabled===true}};
 }
 /**
  * Modèles réellement publiables : la règle est celle d'`assessment`, jamais une

@@ -33,22 +33,22 @@ describe('devis dynamique — 10 moteur unique, un prix par configuration', () =
     expect(migration).toContain('return 0;');
   });
 
-  it('la formule JS et la formule SQL donnent le même nombre de crédits', () => {
+  it('la formule JS et la formule SQL donnent le même nombre de crédits (majoration 100 %, marge 50 %)', () => {
     const cas: Array<[number, number]> = [
-      [0.2, 4], [0.65, 11], [1.2, 19], [2.5, 39], [5, 78],
+      [0.2, 3], [0.65, 9], [1.2, 15], [2.5, 31], [5, 62],
     ];
     for (const [cout, attendu] of cas) {
       expect(creditsForCost(cout)).toBe(attendu);
-      // Vérification indépendante de la formule écrite dans la migration.
-      expect(Math.max(1, Math.ceil((cout + 0.01) / 0.064516129))).toBe(attendu);
+      // Vérification indépendante : coût × 620 / (1 − 0,5) / 100, arrondi supérieur.
+      expect(Math.max(1, Math.ceil(cout * 620 / 0.5 / 100))).toBe(attendu);
     }
-    expect(pricingFor(2.5, creditsForCost(2.5)).price_xof).toBe(3900);
+    expect(pricingFor(2.5, creditsForCost(2.5)).price_xof).toBe(3100);
   });
 
   it('la marge cible reste tenue sur un coût variable', () => {
     for (const cout of [0.0104, 0.06, 0.24, 0.65, 1.716, 5]) {
       const devis = pricingFor(cout, creditsForCost(cout));
-      expect(devis.margin.before_fees).toBeGreaterThanOrEqual(0.6);
+      expect(devis.margin.before_fees).toBeGreaterThanOrEqual(0.5);
       expect(devis.margin.after_fees).toBeNull();
       expect(devis.scenario_label).toBe('hypothese_non_confirmee');
     }

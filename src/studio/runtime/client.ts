@@ -57,6 +57,7 @@ export interface RuntimeExtensionModel {
   credits: number | null;
   enabled: boolean;
   access_confirmed: boolean;
+  max_extension_seconds?: number;
   observed_at: string;
 }
 
@@ -185,7 +186,7 @@ export async function listRuntimeExtensionModels(): Promise<RuntimeExtensionMode
 
 /** Devis d'extension : la vidéo source, le modèle et la durée ajoutée font le prix. */
 export function quoteRuntimeExtension(input: {
-  sourceFileId: string; modelId: string; extensionSeconds: number;
+  sourceFileId: string; modelId: string; extensionSeconds: number | null;
   params?: Record<string, unknown>; refresh?: boolean;
 }): Promise<RuntimeExtensionQuote> {
   return universalRuntime<RuntimeExtensionQuote>('extension_quote', {
@@ -198,7 +199,7 @@ export function quoteRuntimeExtension(input: {
 }
 
 export async function startRuntimeExtension(input: {
-  quoteId: string; requestKey: string; sourceFileId: string; extensionSeconds: number;
+  quoteId: string; requestKey: string; sourceFileId: string; extensionSeconds: number | null;
 }): Promise<RuntimeJobState> {
   const data = await universalRuntime<{ job_id: string; status: string }>('extension_start', {
     quote_id: input.quoteId,

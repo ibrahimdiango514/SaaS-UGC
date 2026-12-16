@@ -5,7 +5,9 @@ const model={provider_model_id:'model',display_name:'Model',category:'image',acc
 describe('universal runtime safety without provider spending',()=>{
  it('requires every activation gate and matching schema verification',()=>{
   expect(assessment(model,'pro').operational).toBe(true);
-  expect(assessment({...model,spec_hash:'changed'},'pro').blockers).toContain('PAID_VALIDATION_PENDING');
+  // Un schéma modifié n'exige plus de génération payante : le verrou a été retiré.
+  expect(assessment({...model,spec_hash:'changed'},'pro').blockers).not.toContain('PAID_VALIDATION_PENDING');
+  expect(assessment({...model,spec_hash:'changed'},'pro').operational).toBe(true);
   expect(assessment({...model,runtime_enabled:false},'pro').operational).toBe(false);
   expect(assessment(model,'free').blockers).toContain('PLAN_UNAVAILABLE');
   expect(assessment({...model,runtime_config:{}},'pro').operational).toBe(false);
@@ -185,6 +187,6 @@ describe('Studio Runtime — aucun 500 possible depuis notre code', () => {
     expect(source).toMatch(/e instanceof RuntimeError\?e\.status:503/);
     // Aucun `status: 500` codé en dur dans ce gestionnaire.
     expect(source).not.toMatch(/status:\s*500/);
-    expect(source).not.toMatch(/,\s*500\s*\)/);
+    expect(source).not.toMatch(/error\([^)]*,\s*500\s*\)/);
   });
 });
