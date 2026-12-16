@@ -106,8 +106,7 @@ begin
         and (p_tier = '' or v.tier = p_tier)
         and (p_query = '' or strpos(lower(v.display_name || ' ' || v.provider_model_id), lower(p_query)) > 0)),
     'items', coalesce((
-      select jsonb_agg(to_jsonb(x) order by x.operational desc, x.sort_order, x.display_name)
-      from (
+      select jsonb_agg(to_jsonb(x) order by x.ready desc, x.sort_order, x.display_name) from (
         select v.provider_model_id, v.display_name, v.category_key, v.tier,
           coalesce(v.description, v.provider_description) as description,
           v.provider_category, v.output_kind, v.billing,
