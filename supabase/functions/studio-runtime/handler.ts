@@ -326,15 +326,36 @@ export function createHandler(deps:Dependencies) {
  }
  async function refreshDetails(limit:number) {
   const candidates=await rpc('studio_muapi_detail_candidates',{p_limit:limit});let ok=0,failed=0;
+  const savedIds:string[]=[];
   for(const candidate of candidates) {
    try {
     const detail=await fetchMuapiDetail(fetcher,candidate.provider_model_id);
     if(await rpc('studio_save_muapi_detail',{p_model_id:detail.model_id,p_status:detail.status,p_http_status:detail.http_status,
       p_input_schema:detail.input_schema?{...detail.input_schema,vyora_endpoint_evidence:detail.endpoint_evidence}:null,p_output_schema:detail.output_schema,
-      p_provider_pricing:detail.provider_pricing??null}))ok++; else failed++;
+      p_provider_pricing:detail.provider_pricing??null})){ok++;savedIds.push(detail.model_id);} else failed++;
    } catch { failed++; }
   }
-  return {attempted:candidates.length,saved:ok,failed};
+  // Une fiche détaillée modifie le schéma et donc l'empreinte d'intégration.
+  // On recalcule tout de suite les fiches concernées puis on réactive les
+  // modèles publiés prêts, sans attendre le worker d'intégrations horaire.
+  let recalibrated=0,runtime:Json={};
+  if(savedIds.length){
+   try {
+    const openapi=await openapiDocument();
+    const accountIds=await accountModelIds();
+    for(const id of savedIds){
+     try {
+      const model=await rpc('studio_runtime_model',{p_model_id:id});
+      if(!model) continue;
+      const progress=integrationProgress(model,openapi);
+      const report={...progress,stages:{...progress.stages,authenticated_catalog_visible:accountIds?.has(model.provider_model_id)??false}};
+      if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})) recalibrated++;
+     } catch { /* Une fiche non recalibrée reste protégée par le worker horaire. */ }
+    }
+    runtime=await rpc('studio_prepare_runtime_batch',{p_limit:5000});
+   } catch { runtime={error:'integration_refresh_failed'}; }
+  }
+  return {attempted:candidates.length,saved:ok,failed,recalibrated,runtime};
  }
  async function worker(body:Json,token:string) {
   const expected=await rpc('reelora_worker_token');
