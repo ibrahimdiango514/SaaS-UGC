@@ -38,6 +38,7 @@ const MESSAGES: Record<string,string> = {
   FILE_NOT_FOUND: 'Ce fichier n’existe plus dans votre bibliothèque.',
   SOURCE_NOT_VIDEO: 'L’extension demande une vidéo comme source.',
   EXTENSION_NOT_SUPPORTED: 'Ce modèle ne permet pas de prolonger une vidéo.',
+  REQUEST_ID_UNAVAILABLE: 'Ce modèle prolonge une vidéo Seedance 2.0 générée ici. Choisissez une vidéo issue d’une génération Seedance 2.0.',
   FILE_DELETE_FAILED: 'Le fichier a été retiré de la liste, mais son contenu n’a pas pu être effacé du stockage.',
   INPUT_STORAGE_FAILED: 'La copie du fichier vers l’espace de travail a échoué.',
   FILE_TYPE_INVALID: 'Le contenu du fichier ne correspond pas à son type annoncé.',
@@ -69,7 +70,7 @@ export function createHandler(deps:Dependencies) {
   const res=await fetcher(`${base()}/rest/v1/rpc/${name}`,{method:'POST',headers:headers(jwt),body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
   if (!res.ok) {
    const raw=record(await res.json().catch(()=>({})));
-   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
+   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','request_id_unavailable','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
    const message=String(raw.message??'');
    // Les refus de quota portent la famille et les compteurs (`quota_exceeded:audio:5:5`).
    const reason=allowed.find(code=>message===code||message.startsWith(code+':'));
@@ -659,18 +660,27 @@ export function createHandler(deps:Dependencies) {
     return reply({deleted:true,paths});
    }
    // --- Extension vidéo -----------------------------------------------------
-   if(action==='extension_candidates') return reply({models:await rpc('studio_extension_candidates',{},jwt)});
+   if(action==='extension_candidates') return reply({models:await rpc('studio_extension_candidates',UUID.test(body!.source_file_id??'')?{p_source_file_id:body!.source_file_id}:{},jwt)});
    if(action==='extension_quote') {
     if(!UUID.test(body!.source_file_id??'')||!UUID.test(body!.model_id??''))error('INVALID_REQUEST');
     if(!await rpc('studio_runtime_rate',{p_user_id:user.id,p_action:'quote'}))error('RATE_LIMITED',429);
     const prep=await rpc('studio_extension_prepare',{p_source_file_id:body!.source_file_id,p_model_id:body!.model_id},jwt);
     const model=await rpc('studio_runtime_model',{p_model_id:body!.model_id});
     if(!model||!assessment(model,ctx.plan).operational)error('MODEL_NOT_OPERATIONAL',409);
-    // La vidéo source est copiée dans l'espace d'entrées : le moteur n'accepte
-    // que `studio-inputs/`, et un résultat de bibliothèque n'y est pas.
-    const inputPath=await copyToInputs(ctx,prep.storage_path,prep.mime_type);
     const params:Json={...record(body!.params)};
-    for(const field of prep.video_fields as string[]) params[field]=`storage://${inputPath}`;
+    // Seedance 2.0 prolonge la génération d'origine par son `request_id` : la
+    // vidéo n'est pas renvoyée, le fournisseur la référence déjà. Les autres
+    // modèles reçoivent bien la vidéo source copiée dans `studio-inputs/`.
+    const requestField=typeof prep.request_field==='string'?prep.request_field:'';
+    if(requestField){
+     if(typeof prep.request_id!=='string'||!prep.request_id)error('REQUEST_ID_UNAVAILABLE',409);
+     params[requestField]=prep.request_id;
+    } else {
+     // La vidéo source est copiée dans l'espace d'entrées : le moteur n'accepte
+     // que `studio-inputs/`, et un résultat de bibliothèque n'y est pas.
+     const inputPath=await copyToInputs(ctx,prep.storage_path,prep.mime_type);
+     for(const field of prep.video_fields as string[]) params[field]=`storage://${inputPath}`;
+    }
     if(prep.prompt_field&&typeof params[prep.prompt_field]!=='string')error('PROMPT_REQUIRED');
     if(prep.duration_field&&body!.extension_seconds!==undefined)params[prep.duration_field]=body!.extension_seconds;
     const resolved=await inputParams(model,params,jwt,ctx);

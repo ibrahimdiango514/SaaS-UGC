@@ -53,6 +53,9 @@ export interface RuntimeExtensionModel {
   video_fields: string[];
   prompt_field: string | null;
   duration_field: string | null;
+  request_field?: string | null;
+  source_ready?: boolean;
+  request_reason?: string | null;
   last_frame_fields: string[];
   credits: number | null;
   enabled: boolean;
@@ -179,8 +182,10 @@ export function reuseRuntimeLibrary(fileId: string): Promise<{
 
 // --- Extension vidéo --------------------------------------------------------
 
-export async function listRuntimeExtensionModels(): Promise<RuntimeExtensionModel[]> {
-  const data = await universalRuntime<{ models: RuntimeExtensionModel[] }>('extension_candidates');
+export async function listRuntimeExtensionModels(sourceFileId?: string): Promise<RuntimeExtensionModel[]> {
+  const data = await universalRuntime<{ models: RuntimeExtensionModel[] }>('extension_candidates', {
+    ...(sourceFileId ? { source_file_id: sourceFileId } : {}),
+  });
   return data.models ?? [];
 }
 
