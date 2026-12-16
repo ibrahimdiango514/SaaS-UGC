@@ -138,7 +138,7 @@ export default function StudioLibrary() {
         <h1 className="text-xl font-semibold text-white">Vos médias et résultats</h1>
         <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-white/45">
           Chaque résultat de génération est enregistré ici après vérification de son fichier.
-          Une vidéo de la bibliothèque peut être prolongée avec un modèle dont la capacité est prouvée.
+          Une vidéo de la bibliothèque peut être prolongée avec un modèle compatible (continuation par vidéo source).
         </p>
       </div>
 
@@ -228,7 +228,7 @@ export default function StudioLibrary() {
                   {item.width && item.height ? ` · ${item.width}×${item.height}` : ''}
                 </p>
                 <div className="flex items-center gap-2 pt-1">
-                  {item.kind === 'video' && (
+                  {item.kind === 'video' && extensionModels.some((entry) => entry.enabled && entry.access_confirmed) && (
                     <Button variant="outline" size="sm" onClick={() => setSource(item)}>
                       <Scissors size={12} /> Prolonger
                     </Button>
@@ -296,7 +296,8 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
 
   const model = useMemo(() => models.find((entry) => entry.model_id === modelId) ?? null, [models, modelId]);
   const usable = useMemo(() => models.filter((entry) => entry.enabled && entry.access_confirmed), [models]);
-  const maxSeconds = quote?.extension.max_extension_seconds ?? 360;
+  const maxSeconds = model?.max_extension_seconds ?? quote?.extension.max_extension_seconds ?? 360;
+  const durationAllowed = Boolean(model?.duration_field);
 
   useEffect(() => () => { if (pollRef.current !== null) window.clearInterval(pollRef.current); }, []);
 
@@ -312,8 +313,8 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
       setRunError('Ce modèle demande une instruction pour prolonger la vidéo.');
       return;
     }
-    const value = Number(seconds);
-    if (!Number.isFinite(value) || value < 1 || value > maxSeconds) {
+    const value = durationAllowed ? Number(seconds) : null;
+    if (value !== null && (!Number.isFinite(value) || value < 1 || value > maxSeconds)) {
       setRunError(`Durée ajoutée invalide : entre 1 et ${maxSeconds} secondes.`);
       return;
     }
@@ -323,7 +324,7 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
       const result = await quoteRuntimeExtension({
         sourceFileId: source.id,
         modelId: model.model_id,
-        extensionSeconds: Math.round(value),
+        extensionSeconds: value === null ? null : Math.round(value),
         params: model.prompt_field && prompt.trim() ? { [model.prompt_field]: prompt.trim() } : {},
       });
       setQuote(result);
@@ -344,7 +345,7 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
         quoteId: quote.quote_id,
         requestKey: newRuntimeRequestKey(),
         sourceFileId: source.id,
-        extensionSeconds: Math.round(Number(seconds)),
+        extensionSeconds: durationAllowed ? Math.round(Number(seconds)) : null,
       });
       setStatus(started.status || 'queued');
       toast.info('Prolongement lancé. Le suivi continue automatiquement.');
@@ -391,9 +392,8 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
 
         {models.length === 0 ? (
           <div className="mt-4">
-            <Banner tone="warning" title="Aucun modèle de continuation vérifié">
-              Aucun modèle n’a encore de capacité de continuation à la fois prouvée, vérifiée
-              et activée. Rien ne peut être facturé tant que ces trois conditions ne sont pas réunies.
+            <Banner tone="warning" title="Aucun modèle de continuation disponible">
+              Aucun modèle publié ne prend en charge la continuation vidéo pour le moment.
             </Banner>
           </div>
         ) : (
@@ -409,21 +409,25 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
                   </option>
                 ))}
               </select>
-              {usable.length === 0 && <span className="block text-[10.5px] text-amber-200">Aucune capacité prouvée n’est encore activée.</span>}
+              {usable.length === 0 && <span className="block text-[10.5px] text-amber-200">Aucun modèle de continuation n’est encore activé.</span>}
             </label>
 
-            <label className="block space-y-1">
-              <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">Durée ajoutée (secondes)</span>
-              <input
-                type="number"
-                min={1}
-                max={maxSeconds}
-                step={1}
-                value={seconds}
-                onChange={(event) => setSeconds(event.target.value)}
-                className="studio-input w-full"
-              />
-            </label>
+            {durationAllowed ? (
+              <label className="block space-y-1">
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">Durée ajoutée (secondes, max {maxSeconds})</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={maxSeconds}
+                  step={1}
+                  value={seconds}
+                  onChange={(event) => setSeconds(event.target.value)}
+                  className="studio-input w-full"
+                />
+              </label>
+            ) : (
+              <p className="text-[11px] text-white/40">Ce modèle prolonge la vidéo sans paramètre de durée : le fournisseur décide de la durée ajoutée. Le devis reste calculé par le serveur.</p>
+            )}
 
             {model?.prompt_field && (
               <label className="block space-y-1">

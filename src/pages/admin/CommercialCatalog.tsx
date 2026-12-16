@@ -4,25 +4,39 @@
  * Deux niveaux distincts : l'inventaire fournisseur (privé, jamais exposé au
  * client) et le catalogue commercial (sélection, niveau, visibilité).
  *
- * Une publication `published` exige une validation payante réelle : la base
- * refuse (`model_not_verified`) sinon. L'écran ne contourne jamais cette règle.
+ * La publication exige l'accès API, une intégration technique complète
+ * (endpoint, schéma, protocole), un tarif fournisseur et un devis estimate-cost
+ * configurés. Une génération payante préalable n'est plus un verrou : le test
+ * réel reste une information de fiabilité.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Coins, EyeOff, FileClock, RefreshCw, Search, ShieldAlert, Star } from 'lucide-react';
+import { CheckCircle2, Coins, EyeOff, FileClock, RefreshCw, Search, ShieldAlert, Sparkles, Star } from 'lucide-react';
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, Select, Input } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
 import { formatDate } from '../../lib/format';
 import {
-  adminCatalogBulk, adminCatalogHistory, adminCatalogList, adminCatalogSave,
-  type AdminCatalogItem, type AdminCatalogResponse,
+  adminCatalogAutoselect, adminCatalogBulk, adminCatalogHistory, adminCatalogList, adminCatalogSave,
+  adminRefreshCatalog, adminRefreshDetails, adminRefreshIntegrations, adminRefreshRuntime,
+  type AdminCatalogItem, type AdminCatalogResponse, type AvailabilityState,
 } from '../../lib/api';
 
 const VISIBILITY: Record<AdminCatalogItem['visibility'], { label: string; tone: 'success' | 'warning' | 'neutral' | 'danger' | 'info' }> = {
   draft: { label: 'Non sélectionné', tone: 'neutral' },
-  listed: { label: 'Publié · bientôt', tone: 'warning' },
+  listed: { label: 'Listé · bientôt', tone: 'warning' },
   published: { label: 'Publié · génération', tone: 'success' },
   hidden: { label: 'Masqué', tone: 'danger' },
+};
+
+const STATE_LABEL: Record<AvailabilityState, { label: string; tone: 'success' | 'warning' | 'neutral' | 'danger' | 'info' }> = {
+  discovered: { label: 'Découvert', tone: 'neutral' },
+  available: { label: 'Accessible', tone: 'info' },
+  configured: { label: 'Configuré', tone: 'info' },
+  priced: { label: 'Tarifé', tone: 'success' },
+  published: { label: 'Publié', tone: 'success' },
+  unavailable: { label: 'Indisponible', tone: 'danger' },
+  pricing_unavailable: { label: 'Non tarifable', tone: 'warning' },
+  configuration_error: { label: 'Erreur de configuration', tone: 'danger' },
 };
 
 const TIER_LABEL: Record<string, string> = { economy: 'Économique', standard: 'Standard', premium: 'Premium' };
@@ -81,13 +95,37 @@ export default function CommercialCatalog() {
     finally { setBusy(null); }
   };
 
-  const bulk = async (target: 'listed' | 'hidden' | 'draft') => {
+  const bulk = async (target: 'listed' | 'published' | 'hidden' | 'draft') => {
     if (!selected.length) return;
     setBusy(`bulk-${target}`);
     try {
       const result = await adminCatalogBulk(selected, target);
       toast.success(`${result.saved} modèle(s) mis à jour${result.skipped ? `, ${result.skipped} refusé(s)` : ''}.`);
       setSelected([]);
+      await load();
+    } catch (e) { toast.error(asAppError(e).message); }
+    finally { setBusy(null); }
+  };
+
+  const refresh = async (kind: 'catalog' | 'details' | 'integrations' | 'runtime' | 'autoselect') => {
+    setBusy(kind);
+    try {
+      if (kind === 'catalog') {
+        const r = await adminRefreshCatalog();
+        toast.success(`Catalogue fournisseur actualisé : ${r.total ?? 0} modèle(s), +${r.added ?? 0}, ~${r.changed ?? 0}, -${r.missing ?? 0}.`);
+      } else if (kind === 'details') {
+        const r = await adminRefreshDetails(30);
+        toast.success(`Fiches et tarifs : ${r.saved ?? 0}/${r.attempted ?? 0} enregistrée(s).`);
+      } else if (kind === 'integrations') {
+        const r = await adminRefreshIntegrations('', 500);
+        toast.success(`Intégrations analysées : ${r.assessed ?? 0}, prêtes : ${r.prepared ?? 0}, erreurs : ${r.failed ?? 0}.`);
+      } else if (kind === 'runtime') {
+        const r = await adminRefreshRuntime(500);
+        toast.success(`Runtime préparé : ${r.configured ?? 0} configuré(s), ${r.enabled ?? 0} activé(s), ${r.capabilities?.capabilities ?? 0} capacité(s) Extend.`);
+      } else {
+        const r = await adminCatalogAutoselect(16, true);
+        toast.success(`Sélection publiée : ${r.selected ?? 0} modèle(s), total publié ${r.total_published ?? 0}.`);
+      }
       await load();
     } catch (e) { toast.error(asAppError(e).message); }
     finally { setBusy(null); }
@@ -110,20 +148,27 @@ export default function CommercialCatalog() {
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Inventaire fournisseur</p><p className="mt-1 text-xl font-bold text-white">{counts?.total ?? 0}</p></div>
-        <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Tarif fournisseur disponible</p><p className="mt-1 text-xl font-bold text-white">{counts?.priced ?? 0}</p></div>
-        <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Publiés (bientôt)</p><p className="mt-1 text-xl font-bold text-amber-200">{counts?.listed ?? 0}</p></div>
-        <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Génération ouverte</p><p className="mt-1 text-xl font-bold text-emerald-200">{counts?.operational ?? 0}</p></div>
+        <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Tarif + technique prêts</p><p className="mt-1 text-xl font-bold text-white">{counts?.priced ?? 0}</p></div>
+        <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Publiés (génération ouverte)</p><p className="mt-1 text-xl font-bold text-emerald-200">{counts?.operational ?? 0}</p></div>
+        <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Non tarifables</p><p className="mt-1 text-xl font-bold text-amber-200">{counts?.pricing_unavailable ?? 0}</p></div>
       </div>
 
-      <Banner tone="info" title="Séparation stricte des catalogues">
-        Les {counts?.total ?? 0} modèles fournisseur restent privés. Un client ne voit que les modèles que vous listez ou publiez.
-        La publication « génération » exige une validation payante réussie.
+      <Banner tone="info" title="Disponibilité en 4 dimensions, sans génération payante obligatoire">
+        Accès API ({counts?.total ?? 0} inventoriés) · technique ({counts?.technical_ready ?? 0} prêts) · tarif fournisseur + devis ({counts?.pricing_available ?? 0} prêts) ·
+        test réel ({counts?.generation_tested ?? 0} effectués, information de fiabilité). Les {counts?.total ?? 0} modèles fournisseur restent privés ; seul le catalogue publié est visible des clients.
       </Banner>
 
       <Card>
         <CardHeader title="Catalogue commercial" description="Sélection, catégorie, niveau et visibilité de chaque modèle."
           action={<Button size="sm" variant="ghost" onClick={() => void load()} icon={<RefreshCw size={13} />}>Actualiser</Button>} />
         <div className="space-y-3 px-5 pb-5 pt-4">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          <Button size="sm" variant="outline" loading={busy === 'catalog'} disabled={busy !== null} onClick={() => void refresh('catalog')} icon={<RefreshCw size={12} />}>Catalogue MuAPI</Button>
+          <Button size="sm" variant="outline" loading={busy === 'details'} disabled={busy !== null} onClick={() => void refresh('details')} icon={<RefreshCw size={12} />}>Fiches & tarifs</Button>
+          <Button size="sm" variant="outline" loading={busy === 'integrations'} disabled={busy !== null} onClick={() => void refresh('integrations')} icon={<RefreshCw size={12} />}>Intégrations</Button>
+          <Button size="sm" variant="outline" loading={busy === 'runtime'} disabled={busy !== null} onClick={() => void refresh('runtime')} icon={<RefreshCw size={12} />}>Runtime & Extend</Button>
+          <Button size="sm" loading={busy === 'autoselect'} disabled={busy !== null} onClick={() => void refresh('autoselect')} icon={<Sparkles size={12} />}>Sélectionner & publier</Button>
+        </div>
         <div className="grid gap-3 lg:grid-cols-[1fr_190px_150px_150px]">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un modèle…" />
           <Select value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -139,7 +184,7 @@ export default function CommercialCatalog() {
           <Select value={visibility} onChange={(e) => setVisibility(e.target.value)}>
             <option value="">Toutes visibilités</option>
             <option value="draft">Non sélectionné</option>
-            <option value="listed">Publié · bientôt</option>
+            <option value="listed">Listé · bientôt</option>
             <option value="published">Publié · génération</option>
             <option value="hidden">Masqué</option>
           </Select>
@@ -147,6 +192,8 @@ export default function CommercialCatalog() {
 
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2">
           <span className="text-[11px] text-gris-400">{selected.length} sélectionné(s)</span>
+          <Button size="sm" variant="outline" disabled={!selected.length || busy !== null} loading={busy === 'bulk-published'}
+            onClick={() => void bulk('published')} icon={<CheckCircle2 size={12} />}>Publier (génération)</Button>
           <Button size="sm" variant="outline" disabled={!selected.length || busy !== null} loading={busy === 'bulk-listed'}
             onClick={() => void bulk('listed')} icon={<Star size={12} />}>Lister (bientôt)</Button>
           <Button size="sm" variant="ghost" disabled={!selected.length || busy !== null} loading={busy === 'bulk-hidden'}
@@ -157,20 +204,27 @@ export default function CommercialCatalog() {
         </div>
 
         {!data || data.items.length === 0 ? (
-          <EmptyState icon={<Search size={22} />} title="Aucun modèle ne correspond" description="Modifiez les filtres ou lancez une synchronisation du catalogue fournisseur." />
+          <EmptyState icon={<Search size={22} />} title="Aucun modèle ne correspond" description="Modifiez les filtres ou actualisez le catalogue fournisseur." />
         ) : (
           <div className="table-wrap"><table className="table">
-            <thead><tr><th></th><th>Modèle</th><th>Catégorie</th><th>Niveau</th><th>État technique</th><th>Visibilité</th><th>Actions</th></tr></thead>
-            <tbody>{data.items.map((m) => (
+            <thead><tr><th></th><th>Modèle</th><th>Catégorie</th><th>Niveau</th><th>État</th><th>Dimensions</th><th>Visibilité</th><th>Actions</th></tr></thead>
+            <tbody>{data.items.map((m) => {
+              const stateKey = (m.availability_state ?? 'discovered') as AvailabilityState;
+              const state = STATE_LABEL[stateKey] ?? STATE_LABEL.discovered;
+              return (
               <tr key={m.provider_model_id}>
                 <td><input type="checkbox" className="accent-brand-400" checked={selected.includes(m.provider_model_id)}
                   onChange={(e) => setSelected((s) => e.target.checked ? [...s, m.provider_model_id] : s.filter((x) => x !== m.provider_model_id))} /></td>
                 <td><p className="font-medium text-white">{m.display_name}</p><p className="font-mono text-[10.5px] text-gris-500">{m.provider_model_id}</p></td>
                 <td className="text-xs">{data.categories.find((c) => c.category_key === m.category_key)?.label ?? m.category_key}</td>
                 <td className="text-xs">{TIER_LABEL[m.tier] ?? m.tier}</td>
+                <td><Badge tone={state.tone}>{state.label}</Badge></td>
                 <td><div className="flex flex-wrap gap-1">
-                  <Badge tone={m.priced ? 'success' : 'warning'}>{m.priced ? 'Prix réel' : 'Prix manquant'}</Badge>
-                  <Badge tone={m.verified ? 'success' : 'neutral'}>{m.verified ? 'Validé' : 'Non validé'}</Badge>
+                  <Badge tone={m.api_available ? 'success' : 'danger'}>API</Badge>
+                  <Badge tone={m.technical_available ? 'success' : 'warning'}>Technique</Badge>
+                  <Badge tone={m.pricing_available ? 'success' : 'warning'}>Tarif</Badge>
+                  <Badge tone={m.generation_tested ? 'info' : 'neutral'}>{m.generation_tested ? 'Testé (info)' : 'Test non requis'}</Badge>
+                  {m.extendable && <Badge tone="info">Extend</Badge>}
                 </div></td>
                 <td><Badge tone={VISIBILITY[m.visibility].tone}>{VISIBILITY[m.visibility].label}</Badge></td>
                 <td><div className="flex gap-1">
@@ -178,13 +232,13 @@ export default function CommercialCatalog() {
                   <Button size="sm" variant="ghost" onClick={() => void showHistory(m)} icon={<FileClock size={12} />}>Historique</Button>
                 </div></td>
               </tr>
-            ))}</tbody>
+            );})}</tbody>
           </table></div>
         )}
 
         <p className="mt-3 flex items-start gap-2 text-[11px] text-gris-500">
           <ShieldAlert size={12} className="mt-0.5 shrink-0 text-amber-300" />
-          Un modèle publié pour la génération doit d’abord réussir une validation payante réelle. Le serveur refuse toute autre publication.
+          La publication exige l’accès API, l’endpoint, le schéma, le protocole, le tarif fournisseur et le devis estimate-cost. Un test réel réussi reste une information de fiabilité, sans verrou.
         </p>
         </div>
       </Card>
@@ -202,7 +256,7 @@ export default function CommercialCatalog() {
             </Select>
             <Select label="Visibilité" value={draft.visibility} onChange={(e) => setDraft((d) => ({ ...d, visibility: e.target.value }))}>
               <option value="draft">Non sélectionné</option>
-              <option value="listed">Publié · bientôt</option>
+              <option value="listed">Listé · bientôt</option>
               <option value="published">Publié · génération</option>
               <option value="hidden">Masqué</option>
             </Select>
@@ -216,7 +270,7 @@ export default function CommercialCatalog() {
           <div className="mt-3 flex flex-wrap items-center gap-2 px-5">
             <Button loading={busy === 'save'} onClick={() => void save()} icon={<CheckCircle2 size={14} />}>Enregistrer</Button>
             <span className="text-[11px] text-gris-500">
-              Coût maximum fournisseur : {editing.max_cost_usd === null ? 'inconnu' : `${editing.max_cost_usd} USD`} · marge cible {(Number(editing.margin_target) * 100).toFixed(0)} %
+              Coût maximum fournisseur : {editing.max_cost_usd === null ? 'inconnu' : `${editing.max_cost_usd} USD`} · marge cible {(Number(editing.margin_target) * 100).toFixed(0)} % · état {STATE_LABEL[(editing.availability_state ?? 'discovered') as AvailabilityState]?.label ?? editing.availability_state}
             </span>
           </div>
 
@@ -238,9 +292,16 @@ export default function CommercialCatalog() {
         </Card>
       )}
 
-      <p className="flex items-center gap-2 text-[11px] text-gris-500"><Coins size={12} /> Les prix ne sont jamais saisis ici : ils viennent du coût fournisseur mesuré et de la règle de marge.</p>
+      <p className="flex items-center gap-2 text-[11px] text-gris-500"><Coins size={12} /> Les prix ne sont jamais saisis ici : ils viennent du coût fournisseur mesuré, de la majoration et de la valeur du crédit.</p>
     </div>
   );
 }
 
-const FORMAT_ACTION: Record<string, string> = { catalog_update: 'Mise à jour catalogue' };
+const FORMAT_ACTION: Record<string, string> = {
+  catalog_update: 'Mise à jour catalogue',
+  catalog_publish: 'Publication',
+  catalog_bulk_update: 'Mise à jour par lot',
+  catalog_bulk_publish: 'Publication par lot',
+  autoselect_publish: 'Sélection et publication automatiques',
+  autoselect_list: 'Sélection automatique (bientôt)',
+};

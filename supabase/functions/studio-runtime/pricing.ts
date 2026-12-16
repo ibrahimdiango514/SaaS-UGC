@@ -1,14 +1,13 @@
 /**
  * Tarification Studio — un seul calcul, côté serveur.
  *
- * Règle commerciale (une phrase) : le prix de vente hors taxe est le coût
- * fournisseur divisé par (1 − marge cible). Le nombre de crédits est le
- * plafond de ce prix divisé par la valeur du crédit.
+ * Règle commerciale (une phrase) : majoration de 100 % sur le coût fournisseur
+ * réel, soit une marge cible de 50 % sur le prix de vente hors taxe.
  *
  *      prix HT  = (coût fournisseur + frais fixes) × taux USD→FCFA / (1 − marge)
  *      crédits  = plafond(prix HT / valeur du crédit)
  *
- * Exemple validé : coût 400 FCFA, marge 60 % → prix 1 000 FCFA → 10 crédits.
+ * Exemple validé : coût 500 FCFA × 2 = 1 000 FCFA → 10 crédits (100 FCFA).
  *
  * Les paramètres (marge, taux, valeur du crédit, frais fixes) vivent en base
  * (`saas_ugc.studio_pricing_settings`) et sont administrables. Ce module ne
@@ -28,7 +27,7 @@ export interface PricingSettings {
 
 /** Valeurs par défaut, identiques à la ligne initiale en base. */
 export const DEFAULT_SETTINGS: PricingSettings = {
-  margin_target: 0.6,
+  margin_target: 0.5,
   usd_to_xof: 620,
   credit_value_xof: 100,
   processing_cost_usd: 0,

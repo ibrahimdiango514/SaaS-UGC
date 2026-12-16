@@ -49,6 +49,15 @@ const MESSAGES: Record<string,string> = {
   NOT_A_VALIDATION_JOB: 'Cette tâche n’est pas une validation administrateur.',
   COST_EXCEEDED: 'Le coût réel dépasse le plafond du modèle. Le modèle reste désactivé.',
   ADMIN_REQUIRED: 'Cette action est réservée aux administrateurs.',
+  MODEL_NOT_CONFIGURED: 'Ce modèle n’a pas encore d’intégration technique complète (endpoint, schéma, protocole).',
+  MODEL_NOT_PRICED: 'Ce modèle n’a pas de coût fournisseur ni de devis estimate-cost exploitables.',
+  MODEL_NOT_FOUND: 'Ce modèle est absent du catalogue fournisseur.',
+  INVALID_CATEGORY: 'Catégorie commerciale inconnue.',
+  INVALID_TIER: 'Niveau commercial invalide.',
+  INVALID_VISIBILITY: 'Visibilité invalide.',
+  INVALID_MODEL: 'Identifiant de modèle invalide.',
+  FORBIDDEN: 'Cette action n’est pas autorisée pour ce compte.',
+  INVALID_LIMIT: 'Limite demandée invalide.',
 };
 const MESSAGE_PAR_DEFAUT = 'La demande n’a pas pu être traitée. Consultez le statut avant de réessayer une génération.';
 const error=(code:string,status=400):never=>{throw new RuntimeError(code,status);};
@@ -60,7 +69,7 @@ export function createHandler(deps:Dependencies) {
   const res=await fetcher(`${base()}/rest/v1/rpc/${name}`,{method:'POST',headers:headers(jwt),body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
   if (!res.ok) {
    const raw=record(await res.json().catch(()=>({})));
-   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed'];
+   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
    const message=String(raw.message??'');
    // Les refus de quota portent la famille et les compteurs (`quota_exceeded:audio:5:5`).
    const reason=allowed.find(code=>message===code||message.startsWith(code+':'));
@@ -279,6 +288,53 @@ export function createHandler(deps:Dependencies) {
   }
   return rows;
  }
+ async function openapiDocument():Promise<Json> {
+  const documentation=await fetcher('https://api.muapi.ai/openapi.json',{method:'GET',redirect:'error',signal:AbortSignal.timeout(30000)});
+  if(!documentation.ok)error('OFFICIAL_CONTRACT_UNAVAILABLE',503);
+  const documentationText=await documentation.text();
+  if(documentationText.length>20000000)error('OFFICIAL_CONTRACT_TOO_LARGE',503);
+  const openapi=record(JSON.parse(documentationText));
+  openapi.__document_sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(documentationText)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(!record(openapi.paths)['/api/v1/predictions/{id}/result']?.get)error('OFFICIAL_CONTRACT_UNAVAILABLE',503);
+  return openapi;
+ }
+ async function accountModelIds():Promise<Set<string>|null> {
+  if(!env('MUAPI_API_KEY')) return null;
+  try {const account=await fetchMuapiCatalog(fetcher,env('MUAPI_API_KEY'));return new Set(account.models.map(m=>m.provider_model_id));}
+  catch {return null;}
+ }
+ // Analyse les fiches sur une plage bornée : utilisé par le worker et par
+ // l'actualisation administrateur. Aucun appel payant.
+ async function integrationRange(openapi:Json,accountIds:Set<string>|null,after:string,limit:number) {
+  let cursor=after,assessed=0,prepared=0,failed=0,scanned=0,done=false;
+  while(scanned<limit) {
+   const want=Math.min(100,limit-scanned);
+   const batch=await rpc('studio_runtime_models',{p_after:cursor,p_limit:want});
+   for(const model of batch.items) {
+    scanned++;
+    try {
+     const progress=integrationProgress(model,openapi);
+     const report={...progress,stages:{...progress.stages,authenticated_catalog_visible:accountIds?.has(model.provider_model_id)??false}};
+     if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})){assessed++;if(report.status==='integration_prepared')prepared++;}
+    } catch { failed++; }
+   }
+   if(batch.items.length<want){done=true;break;}
+   cursor=batch.items[batch.items.length-1].provider_model_id;
+  }
+  return {assessed,prepared,failed,scanned,done,next_after:cursor};
+ }
+ async function refreshDetails(limit:number) {
+  const candidates=await rpc('studio_muapi_detail_candidates',{p_limit:limit});let ok=0,failed=0;
+  for(const candidate of candidates) {
+   try {
+    const detail=await fetchMuapiDetail(fetcher,candidate.provider_model_id);
+    if(await rpc('studio_save_muapi_detail',{p_model_id:detail.model_id,p_status:detail.status,p_http_status:detail.http_status,
+      p_input_schema:detail.input_schema?{...detail.input_schema,vyora_endpoint_evidence:detail.endpoint_evidence}:null,p_output_schema:detail.output_schema,
+      p_provider_pricing:detail.provider_pricing??null}))ok++; else failed++;
+   } catch { failed++; }
+  }
+  return {attempted:candidates.length,saved:ok,failed};
+ }
  async function worker(body:Json,token:string) {
   const expected=await rpc('reelora_worker_token');
   if(typeof expected!=='string'||!expected||!token||expected.length!==token.length) error('FORBIDDEN',403);
@@ -294,28 +350,14 @@ export function createHandler(deps:Dependencies) {
    return {...result,pages:snapshot.pages};
   }
   if(body.task==='integrations') {
-   const documentation=await fetcher('https://api.muapi.ai/openapi.json',{method:'GET',redirect:'error',signal:AbortSignal.timeout(30000)});
-   if(!documentation.ok)error('OFFICIAL_CONTRACT_UNAVAILABLE',503);
-   const documentationText=await documentation.text();
-   if(documentationText.length>20000000)error('OFFICIAL_CONTRACT_TOO_LARGE',503);
-   const openapi=record(JSON.parse(documentationText));
-   openapi.__document_sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(documentationText)))).map(b=>b.toString(16).padStart(2,'0')).join('');
-   if(!record(openapi.paths)['/api/v1/predictions/{id}/result']?.get)error('OFFICIAL_CONTRACT_UNAVAILABLE',503);
+   const openapi=await openapiDocument();
+   const accountIds=await accountModelIds();
    let after='',assessed=0,prepared=0,failed=0;
-   let accountIds:Set<string>|null=null;
-   if(env('MUAPI_API_KEY')) {try{const account=await fetchMuapiCatalog(fetcher,env('MUAPI_API_KEY'));accountIds=new Set(account.models.map(m=>m.provider_model_id));}catch{/* A public listing or failed account probe never proves model access. */}}
    for(let page=0;page<1000;page++) {
-    const batch=await rpc('studio_runtime_models',{p_after:after,p_limit:100});
-    for(const model of batch.items) {
-     // Une fiche qui échoue ne doit pas annuler l'analyse des 902 autres.
-     try {
-      const progress=integrationProgress(model,openapi);
-      const report={...progress,stages:{...progress.stages,authenticated_catalog_visible:accountIds?.has(model.provider_model_id)??false}};
-      if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})){assessed++;if(report.status==='integration_prepared')prepared++;}
-     } catch { failed++; }
-    }
-    if(batch.items.length<100)return {assessed,prepared,failed,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0};
-    after=batch.items[batch.items.length-1].provider_model_id;
+    const chunk=await integrationRange(openapi,accountIds,after,100);
+    assessed+=chunk.assessed;prepared+=chunk.prepared;failed+=chunk.failed;
+    if(chunk.done)return {assessed,prepared,failed,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0};
+    after=chunk.next_after;
    }
    error('CATALOG_TOO_LARGE',503);
   }
@@ -323,19 +365,8 @@ export function createHandler(deps:Dependencies) {
    const snapshot=await fetchMuapiCatalog(fetcher);
    return await rpc('studio_sync_muapi_catalog',{p_models:snapshot.models,p_scope:'public'});
   }
-  if(body.task==='details') {
-   const candidates=await rpc('studio_muapi_detail_candidates',{p_limit:10});let ok=0;
-   for(const candidate of candidates) {
-    const detail=await fetchMuapiDetail(fetcher,candidate.provider_model_id);
-    if(await rpc('studio_save_muapi_detail',{p_model_id:detail.model_id,p_status:detail.status,p_http_status:detail.http_status,
-      p_input_schema:detail.input_schema?{...detail.input_schema,vyora_endpoint_evidence:detail.endpoint_evidence}:null,p_output_schema:detail.output_schema,
-      p_provider_pricing:detail.provider_pricing??null}))ok++;
-   }
-   return {attempted:candidates.length,saved:ok};
-  }
+  if(body.task==='details') return await refreshDetails(Math.min(Math.max(Number(body.limit)||10,1),30));
   if(body.task==='prepare_runtime') {
-   // Prépare les configurations runtime depuis les preuves déjà persistées.
-   // N'active rien : `enabled` reste faux, `verified_*` reste nul.
    return await rpc('studio_prepare_runtime_batch',{p_limit:Number(body.limit)||500});
   }
   if(body.task!=='poll')error('INVALID_ACTION');
@@ -452,6 +483,40 @@ export function createHandler(deps:Dependencies) {
       p_usd_to_xof:Number(body!.usd_to_xof),
       p_credit_value_xof:Number(body!.credit_value_xof),
       p_processing_cost_usd:Number(body!.processing_cost_usd??0),
+    },jwt));
+   }
+   // --- Actualisation des catalogues et des tarifs depuis l'administration ---
+   // Chaque action vérifie d'abord le rôle administrateur EN BASE. Aucun appel
+   // payant : liste MuAPI, fiches, OpenAPI, devis d'estimation uniquement.
+   if(action==='admin_refresh_catalog') {
+    await rpc('studio_admin_gate',{},jwt);
+    const snapshot=await fetchMuapiCatalog(fetcher);
+    const result=await rpc('studio_sync_muapi_catalog',{p_models:snapshot.models,p_scope:'public'});
+    return reply({...result,pages:snapshot.pages,fetched:snapshot.models.length});
+   }
+   if(action==='admin_refresh_details') {
+    await rpc('studio_admin_gate',{},jwt);
+    return reply(await refreshDetails(Math.min(Math.max(Number(body!.limit)||20,1),30)));
+   }
+   if(action==='admin_refresh_integrations') {
+    await rpc('studio_admin_gate',{},jwt);
+    const openapi=await openapiDocument();
+    const accountIds=await accountModelIds();
+    const chunk=await integrationRange(openapi,accountIds,typeof body!.after==='string'?body!.after:'',
+      Math.min(Math.max(Number(body!.limit)||200,1),500));
+    return reply({...chunk,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0});
+   }
+   if(action==='admin_refresh_runtime') {
+    await rpc('studio_admin_gate',{},jwt);
+    const prepared=await rpc('studio_prepare_runtime_batch',{p_limit:Math.min(Math.max(Number(body!.limit)||500,1),5000)});
+    const capabilities=await rpc('studio_sync_extension_capabilities',{});
+    return reply({...prepared,capabilities});
+   }
+   if(action==='admin_catalog_autoselect') {
+    await rpc('studio_admin_gate',{},jwt);
+    return reply(await rpc('studio_admin_catalog_autoselect',{
+      p_per_category:Math.min(Math.max(Number(body!.per_category)||16,1),40),
+      p_publish:body!.publish!==false,
     },jwt));
    }
    // --- Validation payante administrateur -----------------------------------

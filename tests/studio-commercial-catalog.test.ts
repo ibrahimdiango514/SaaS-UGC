@@ -4,26 +4,29 @@ import { creditsForCost, pricingFor, retailPriceXof } from '../supabase/function
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const sql = read('supabase/migrations/20261211180000_studio_commercial_catalog.sql');
+const unlockSql = read('supabase/migrations/20261216130000_studio_pricing_markup_categories.sql');
+const adminSql = read('supabase/migrations/20261216130300_studio_admin_catalog_states.sql');
 const handler = read('supabase/functions/studio-runtime/handler.ts');
 const shop = read('src/studio/shop/StudioShop.tsx');
 const admin = read('src/pages/admin/CommercialCatalog.tsx');
 
 describe('tarification — marge sur le prix de vente', () => {
-  it('reproduit l’exemple validé : 400 FCFA de coût → 1 000 FCFA → 10 crédits', () => {
-    const costUsd = 400 / 620;
+  it('reproduit l’exemple validé : 500 FCFA de coût → 1 000 FCFA → 10 crédits (majoration 100 %)', () => {
+    const costUsd = 500 / 620;
     expect(retailPriceXof(costUsd)).toBeCloseTo(1000, 2);
+    expect(retailPriceXof(costUsd) / 500).toBeCloseTo(2, 3);
     expect(creditsForCost(costUsd)).toBe(10);
     const devis = pricingFor(costUsd, 10);
-    expect(devis.margin.before_fees).toBeCloseTo(0.6, 3);
-    expect(devis.cost_xof).toBeCloseTo(400, 2);
-    expect(devis.margin_target).toBe(0.6);
+    expect(devis.margin.before_fees).toBeCloseTo(0.5, 3);
+    expect(devis.cost_xof).toBeCloseTo(500, 2);
+    expect(devis.margin_target).toBe(0.5);
   });
 
   it('le prix suit le coût fournisseur et ne facture jamais moins que la cible', () => {
     for (const cost of [0.02, 0.2, 0.65, 1.2, 2.5, 5]) {
       const credits = creditsForCost(cost);
       const devis = pricingFor(cost, credits);
-      expect(devis.margin.before_fees).toBeGreaterThanOrEqual(0.6 - 0.0001);
+      expect(devis.margin.before_fees).toBeGreaterThanOrEqual(0.5 - 0.0001);
       // Plafond : le prix payé ne dépasse jamais le prix cible d'un crédit.
       const cible = retailPriceXof(cost);
       expect(devis.price_xof).toBeGreaterThanOrEqual(cible - 0.001);
@@ -68,10 +71,17 @@ describe('catalogue commercial — séparation fournisseur / SORAHNEX', () => {
     expect(sql).not.toMatch(/values\s*\([^)]*'published'/i);
   });
 
-  it('la publication pour génération exige une validation payante réelle', () => {
-    expect(sql).toContain("if p_visibility = 'published' and not coalesce(v_verified, false) then");
-    expect(sql).toContain("raise exception 'model_not_verified'");
-    expect(sql).toContain("raise exception 'model_not_priced'");
+  it('la publication exige la technique et le tarif, plus de validation payante préalable', () => {
+    expect(adminSql).not.toContain('model_not_verified');
+    expect(adminSql).not.toContain('v_verified');
+    expect(adminSql).toContain("raise exception 'model_not_priced'");
+    expect(adminSql).toContain("raise exception 'model_not_configured'");
+    expect(adminSql).toContain('update saas_ugc.studio_runtime_configs set enabled = true');
+    expect(unlockSql).toContain('alter column margin_target set default 0.5000');
+    expect(unlockSql).toContain("'image-to-3d'");
+    expect(unlockSql).toContain("'text-to-3d'");
+    expect(unlockSql).toContain("'llm'");
+    expect(unlockSql).toContain("'lora'");
   });
 
   it('le client ne lit que les modèles listés ou publiés', () => {
@@ -96,13 +106,14 @@ describe('interface — aucun prix codé en dur', () => {
   it('la boutique lit le catalogue serveur et n’invente aucun montant', () => {
     expect(shop).toContain('studioShopCategories');
     expect(shop).toContain('studioShopModels');
-    expect(shop).toContain('Tarif au devis');
+    expect(shop).toContain('Dès ');
     expect(shop).not.toMatch(/\b\d+\s*(crédits?|FCFA)\b\s*(pour|par)/i);
     expect(shop).toContain("m.availability === 'soon'");
   });
 
-  it('l’administration ne permet pas de saisir un prix fournisseur', () => {
-    expect(admin).toContain('La publication « génération » exige une validation payante réussie.');
+  it('l’administration ne permet pas de saisir un prix fournisseur et n’exige plus de test payant', () => {
+    expect(admin).toContain('sans génération payante obligatoire');
+    expect(admin).toContain('sans verrou');
     expect(admin).not.toMatch(/label=["'](Prix|Coût fournisseur)["']/i);
   });
 });

@@ -19,7 +19,7 @@ interface Form {
 
 export default function StudioPricingRules() {
   const toast = useToast();
-  const [form, setForm] = useState<Form>({ margin: '60', rate: '620', credit: '100', processing: '0' });
+  const [form, setForm] = useState<Form>({ margin: '50', rate: '620', credit: '100', processing: '0' });
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [history, setHistory] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
@@ -81,7 +81,8 @@ export default function StudioPricingRules() {
   return (
     <div className="space-y-5">
       <Banner tone="info" title="Une seule formule pour tous les modèles">
-        Prix de vente HT = coût fournisseur ÷ (1 − marge cible). Crédits = plafond du prix ÷ valeur du crédit.
+        Majoration commerciale de 100 % sur le coût fournisseur réel : prix de vente HT = coût × 2 (marge cible 50 %).
+        Formule générale : prix HT = coût ÷ (1 − marge cible). Crédits = plafond du prix ÷ valeur du crédit. Exemple : 500 FCFA de coût → 1 000 FCFA → 10 crédits.
         Le devis, le lancement et la facturation utilisent cette même règle.
       </Banner>
 
@@ -89,8 +90,14 @@ export default function StudioPricingRules() {
         <Card>
           <CardHeader title="Paramètres de la règle" description={updatedAt ? `Dernière modification : ${formatDate(updatedAt, true)}` : undefined} />
           <div className="grid gap-3 px-5 pb-5 pt-4 sm:grid-cols-2">
-            <Input label="Marge cible (%)" type="number" min={0} max={99} step="0.1" value={form.margin}
-              onChange={(e) => setForm((f) => ({ ...f, margin: e.target.value }))} />
+            <div>
+              <Input label="Marge cible sur le prix de vente (%)" type="number" min={0} max={99} step="0.1" value={form.margin}
+                onChange={(e) => setForm((f) => ({ ...f, margin: e.target.value }))} />
+              <p className="mt-1 text-[10.5px] text-gris-500">
+                {(() => { const m = Number(form.margin); if (!Number.isFinite(m) || m < 0 || m >= 100) return 'Entrez une marge entre 0 et 99 %.';
+                  const mult = 1 / (1 - m / 100); return `Soit une majoration de ${((mult - 1) * 100).toFixed(1)} % : prix = coût × ${mult.toFixed(2)}.`; })()}
+              </p>
+            </div>
             <Input label="Valeur d’un crédit (FCFA)" type="number" min="0.01" step="0.01" value={form.credit}
               onChange={(e) => setForm((f) => ({ ...f, credit: e.target.value }))} />
             <Input label="Taux USD → FCFA" type="number" min="0.01" step="0.01" value={form.rate}
@@ -115,6 +122,7 @@ export default function StudioPricingRules() {
             <div className="mt-4 grid gap-2 px-5 pb-5 text-[12.5px]">
               <Row label="Coût fournisseur" value={`${simulation.cost_usd} USD · ${simulation.cost_xof} FCFA`} />
               <Row label="Prix de vente HT" value={`${simulation.price_xof} FCFA`} />
+              <Row label="Majoration appliquée" value={simulation.markup_percent === null || simulation.markup_percent === undefined ? '—' : `${simulation.markup_percent} %`} />
               <Row label="Crédits facturés" value={`${simulation.credits}`} />
               <Row label="Montant encaissé" value={`${simulation.charged_xof} FCFA`} />
               <Row label="Marge avant frais" value={simulation.margin_before_fees === null ? '—' : `${(simulation.margin_before_fees * 100).toFixed(1)} %`} />
