@@ -367,7 +367,14 @@ export function createHandler(deps:Dependencies) {
    for(let page=0;page<1000;page++) {
     const chunk=await integrationRange(openapi,accountIds,after,100);
     assessed+=chunk.assessed;prepared+=chunk.prepared;failed+=chunk.failed;
-    if(chunk.done)return {assessed,prepared,failed,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0};
+    if(chunk.done){
+     // Un rapport d'intégration modifié désactive la configuration par sécurité.
+     // On réactive immédiatement les modèles publiés prêts, sans génération payante.
+     let runtime:Json={};
+     try { runtime=await rpc('studio_prepare_runtime_batch',{p_limit:5000}); }
+     catch { runtime={error:'prepare_runtime_failed'}; }
+     return {assessed,prepared,failed,authenticated_catalog_visible:accountIds?.size??0,paid_requests:0,runtime};
+    }
     after=chunk.next_after;
    }
    error('CATALOG_TOO_LARGE',503);
