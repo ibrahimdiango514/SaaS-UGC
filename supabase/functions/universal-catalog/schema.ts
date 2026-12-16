@@ -3,7 +3,7 @@
 import type { JsonObject } from './catalog.ts';
 const object = (v: unknown): v is JsonObject => !!v && typeof v === 'object' && !Array.isArray(v);
 const number = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
-const annotations = ['title', 'description', 'default', 'examples', 'example', 'deprecated', 'readOnly', 'writeOnly', 'name', 'placeholder', 'isEdit'];
+const annotations = ['title', 'description', 'default', 'examples', 'example', 'deprecated', 'readOnly', 'writeOnly', 'name', 'placeholder', 'isEdit', 'enum_labels'];
 const only = (s: JsonObject, keys: string[]) => Object.keys(s).every(k => keys.includes(k) || annotations.includes(k));
 const types = ['string', 'text', 'number', 'float', 'integer', 'int', 'boolean'];
 const numeric = (t: unknown) => ['number','float','integer','int'].includes(String(t));
@@ -88,8 +88,15 @@ function supported(s: JsonObject, depth=0): boolean {
     return Array.isArray(req)&&new Set(req).size===req.length&&req.every(k=>typeof k==='string'&&Object.hasOwn(s.properties as object,k))&&
       conditionalDefinitions(s.properties)&&Object.entries(s.properties).every(([k,v])=>safeKey(k)&&object(v)&&supported(v,depth+1));
   }
-  if ('field' in s && !mediaFields.includes(String(s.field))) return false;
+  // Un champ `field` hors des emplacements média est accepté uniquement quand
+  // la fiche le déclare explicitement comme lien public (ex. `field: image_url`
+  // avec « Public URL ») : le runtime le transmet comme URL, sans téléversement.
+  if ('field' in s && !mediaFields.includes(String(s.field)) && !declaredExternalLink(s)) return false;
   if ('format' in s && !['uri','url','text'].includes(String(s.format))) return false;
+  if ('pattern' in s) {
+    if (typeof s.pattern !== 'string' || s.pattern.length > 200) return false;
+    try { new RegExp(s.pattern); } catch { return false; }
+  }
   if ('field' in s && !(s.type === 'string' || s.type === 'array')) return false;
   if ('format' in s && !textual(s.type)) return false;
   if (s.type === 'array') {
@@ -100,7 +107,7 @@ function supported(s: JsonObject, depth=0): boolean {
       !(number(s.minItems) && number(s.maxItems) && s.minItems > s.maxItems);
   }
   if (!types.includes(String(s.type))) return false;
-  const constraints = textual(s.type) ? ['minLength','maxLength','format','field'] :
+  const constraints = textual(s.type) ? ['minLength','maxLength','format','field','pattern'] :
     // Un identifiant de compte connecté est un entier : ces annotations ne sont
     // admises que sur un champ numérique, jamais sur un champ texte (où elles
     // masqueraient un choix dynamique non résolu).
@@ -125,9 +132,10 @@ function supported(s: JsonObject, depth=0): boolean {
     // Seules les bornes/pas sont numériques ; `options_*` sont des annotations.
     for (const k of ['minimum', 'maximum', 'minValue', 'maxValue', 'step']) if (s[k] !== undefined && !number(s[k])) return false;
     if (s.step !== undefined && (!number(s.step) || s.step <= 0)) return false;
-    if ('minimum' in s && 'minValue' in s && s.minimum !== s.minValue) return false;
-    if ('maximum' in s && 'maxValue' in s && s.maximum !== s.maxValue) return false;
-    const min = s.minimum ?? s.minValue, max = s.maximum ?? s.maxValue;
+    // Deux bornes déclarées peuvent différer (ex. `maximum: 32768` et
+    // `maxValue: 16384`). On garde la plus stricte : jamais au-delà du fournisseur.
+    const mins = [s.minimum, s.minValue].filter(number), maxs = [s.maximum, s.maxValue].filter(number);
+    const min = mins.length ? Math.max(...mins) : undefined, max = maxs.length ? Math.min(...maxs) : undefined;
     if (number(min) && number(max) && min > max) return false;
   }
   return true;
@@ -148,12 +156,14 @@ function valid(s: JsonObject, v: unknown): boolean {
   if (numeric(s.type) && (!number(v) || (['integer','int'].includes(String(s.type)) && !Number.isInteger(v)))) return false;
   if (Array.isArray(s.enum) && s.typing!==true && !enumChoices(s)!.some(x => x.value === v)) return false;
   if (number(v)) {
-    const min = s.minimum ?? s.minValue, max = s.maximum ?? s.maxValue;
+    const mins = [s.minimum, s.minValue].filter(number), maxs = [s.maximum, s.maxValue].filter(number);
+    const min = mins.length ? Math.max(...mins) : undefined, max = maxs.length ? Math.min(...maxs) : undefined;
     if ((number(min) && v < min) || (number(max) && v > max)) return false;
     if (number(s.step)) { const steps = (v - (number(min) ? min : 0)) / s.step; if (Math.abs(steps - Math.round(steps)) > 1e-8) return false; }
   }
   if (typeof v === 'string') {
     if ((s.format === 'uri' || s.format === 'url' || s.field) && !isHttpsInput(v)) return false;
+    if (typeof s.pattern === 'string') { try { if (!new RegExp(s.pattern).test(v)) return false; } catch { return false; } }
     const length = Array.from(v).length;
     if ((number(s.minLength) && length < s.minLength) || (number(s.maxLength) && length > s.maxLength)) return false;
   }
