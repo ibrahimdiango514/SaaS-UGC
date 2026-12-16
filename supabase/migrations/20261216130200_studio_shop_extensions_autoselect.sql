@@ -156,8 +156,13 @@ begin
     join saas_ugc.studio_model_integrations i on i.model_id = m.id
     where m.provider_key = 'muapi' and m.public_catalog_present and m.account_access = 'available'
       and i.status = 'integration_prepared' and i.spec_hash = ugc_private.studio_spec_hash(m.id)
-      and m.category in ('Video to Video', 'Image to Video', 'Text to Video')
-      and m.input_schema is not null
+            and m.category in ('Video to Video', 'Image to Video', 'Text to Video') and m.input_schema is not null
+      -- Preuve de continuation : le nom ou la fiche déclare explicitement
+      -- « extend / continue / continuation ». Un simple champ vidéo + prompt
+      -- ne suffit pas : édition, motion control, reframe et animation ne sont
+      -- pas des prolongements.
+      and (m.provider_model_id ~* '(^|[-_])extend([-_]|$)'
+        or coalesce(m.description, '') ~* '\\m(extend|extends|extended|continuation|continues|continue|prolong)\\M')
   loop
     props := coalesce(r.input_schema->'schemas'->'input_data'->'properties', '{}'::jsonb);
     v_video := '{}'; v_prompt := null; v_duration := null;
@@ -279,6 +284,7 @@ begin
         + 2 * (case when jsonb_array_length(coalesce(ugc_private.studio_schema_capabilities(m.input_schema)->'durations', '[]'::jsonb)) > 0 then 3 else 0 end)
         + 2 * (case when (ugc_private.studio_schema_capabilities(m.input_schema)->>'image_input')::boolean then 1 else 0 end)
         + 2 * (case when (ugc_private.studio_schema_capabilities(m.input_schema)->>'video_input')::boolean then 1 else 0 end)
+        + (case when exists (select 1 from saas_ugc.studio_extension_capabilities ec where ec.model_id = v.id) then 15 else 0 end)
         - (case when v.max_cost_usd > 5 then 2 when v.max_cost_usd > 20 then 6 else 0 end) as score
       from saas_ugc.studio_commercial_catalog_v v
       join saas_ugc.studio_ai_models m on m.id = v.id
