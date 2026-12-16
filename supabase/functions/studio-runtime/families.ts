@@ -103,9 +103,10 @@ export function protocolBinding(model:Obj):Protocol|null {
  // Un utilitaire fournisseur (publication, bac à sable, modération,
  // téléchargement) n'est pas un générateur : sa famille de quota ne serait pas
  // résolue par les règles en base, et sa sortie n'est pas un contenu produit
- // ici. Il reste refusé pour la génération ; les actions externes ont leur
- // propre pipeline (voir `external-actions.ts`).
- if(family==='other')return null;
+ // ici. Seuls les outils dont la fiche déclare un résultat TEXTE ou JSON
+ // borné (ex. transcription) sont acceptés ; les actions externes gardent
+ // leur pipeline séparé (voir `external-actions.ts`).
+ if(family==='other')return obj(props.id).type==='string'&&obj(props.status).type==='string'&&declaredTextResult(model)?'muapi_output_text_v1':declaresJsonResult(model)?'muapi_output_json_v1':null;
  // Une donnée déclarée (`result`) n'est ni un fichier ni un texte libre : elle
  // est restituée en JSON, bornée, et jamais interprétée comme un média.
  if(declaresJsonResult(model))return 'muapi_output_json_v1';
