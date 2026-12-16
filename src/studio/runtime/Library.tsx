@@ -98,10 +98,11 @@ export default function StudioLibrary() {
   useEffect(() => { void load(true); }, [load]);
 
   useEffect(() => {
-    listRuntimeExtensionModels()
+    setExtensionError('');
+    listRuntimeExtensionModels(source?.id)
       .then(setExtensionModels)
       .catch((e) => setExtensionError(asAppError(e).message));
-  }, []);
+  }, [source?.id]);
 
   const remove = async (item: RuntimeLibraryItem) => {
     if (!window.confirm(`Supprimer « ${item.display_name ?? item.original_name ?? 'ce fichier'} » ? Cette action retire aussi le fichier du stockage.`)) return;
@@ -295,7 +296,7 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
   const pollRef = useRef<number | null>(null);
 
   const model = useMemo(() => models.find((entry) => entry.model_id === modelId) ?? null, [models, modelId]);
-  const usable = useMemo(() => models.filter((entry) => entry.enabled && entry.access_confirmed), [models]);
+  const usable = useMemo(() => models.filter((entry) => entry.enabled && entry.access_confirmed && entry.source_ready !== false), [models]);
   const maxSeconds = model?.max_extension_seconds ?? quote?.extension.max_extension_seconds ?? 360;
   const durationAllowed = Boolean(model?.duration_field);
 
@@ -403,9 +404,13 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
               <select className="studio-input w-full" value={modelId} onChange={(event) => setModelId(event.target.value)}>
                 <option value="">Choisir un modèle</option>
                 {models.map((entry) => (
-                  <option key={entry.model_id} value={entry.model_id} disabled={!entry.enabled || !entry.access_confirmed}>
-                    {entry.display_name} — {EXTENSION_LABELS[entry.extension_kind] ?? entry.extension_kind}
-                    {entry.enabled && entry.access_confirmed ? '' : ' (non disponible)'}
+                  <option key={entry.model_id} value={entry.model_id} disabled={!entry.enabled || !entry.access_confirmed || entry.source_ready === false}>
+                    {entry.display_name} — {entry.request_field ? 'Continuation Seedance 2.0' : (EXTENSION_LABELS[entry.extension_kind] ?? entry.extension_kind)}
+                    {!entry.enabled || !entry.access_confirmed
+                      ? ' (non disponible)'
+                      : entry.source_ready === false
+                        ? ' (vidéo Seedance 2.0 générée requise)'
+                        : ''}
                   </option>
                 ))}
               </select>

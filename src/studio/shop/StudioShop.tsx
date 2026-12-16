@@ -79,7 +79,10 @@ export default function StudioShop() {
   useEffect(() => { const timer = window.setTimeout(() => void loadModels(), 220); return () => window.clearTimeout(timer); }, [loadModels]);
 
   const activeCategory = useMemo(() => categories.find((c) => c.category_key === category) ?? null, [categories, category]);
-  const totalPublished = useMemo(() => categories.reduce((sum, c) => sum + c.listed, 0), [categories]);
+  // Les 14 catégories commerciales ouvertes : une catégorie sans aucun modèle
+  // publié (ex. 3D générique) n'apparaît pas comme une offre vide.
+  const visibleCategories = useMemo(() => categories.filter((c) => c.listed > 0), [categories]);
+  const totalPublished = useMemo(() => visibleCategories.reduce((sum, c) => sum + c.listed, 0), [visibleCategories]);
 
   return (
     <div className="space-y-5">
@@ -113,7 +116,7 @@ export default function StudioShop() {
           <div className="flex items-center gap-2 text-white"><Sparkles size={15} className="text-brand-300" /><span className="text-sm font-semibold">Tout le catalogue</span></div>
           <p className="mt-1 text-[11px] text-gris-500">{totalPublished} modèle(s) publié(s)</p>
         </button>
-        {categories.map((c) => {
+        {visibleCategories.map((c) => {
           const Icon = ICONS[c.icon] ?? Sparkles;
           return (
             <button key={c.category_key} type="button" onClick={() => setCategory(c.category_key)}
