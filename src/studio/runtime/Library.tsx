@@ -22,6 +22,10 @@ import {
   newRuntimeRequestKey, quoteRuntimeExtension, readRuntimeJob, startRuntimeExtension,
   type RuntimeExtensionModel, type RuntimeExtensionQuote, type RuntimeLibraryItem,
 } from './client';
+import {
+  humanFieldLabel, runtimeInitialValues, runtimeInputSchema, runtimeNumberBounds, runtimeParams,
+  type RuntimeFormSchema, type RuntimeValues,
+} from './schema';
 
 const KINDS = [
   { id: '', label: 'Tout' },
@@ -42,6 +46,22 @@ const EXTENSION_LABELS: Record<string, string> = {
   scene_supplementaire: 'Scène supplémentaire',
   reprise_derniere_image: 'Reprise de la dernière image',
 };
+
+const SOURCE_REASONS: Record<string, string> = {
+  source_video_required: 'vidéo source requise',
+  no_seedance_request: 'vidéo issue d’une génération Seedance 2.0 requise',
+  not_seedance_2: 'la source doit être une génération Seedance 2.0 (pas 2.5)',
+  source_too_large: 'vidéo trop lourde (max 50 Mo)',
+  source_too_long: 'vidéo trop longue (moins de 15 s)',
+  source_duration_unknown: 'durée de la vidéo inconnue',
+  source_format_unsupported: 'format refusé (MP4 ou MOV requis)',
+};
+
+function extensionReason(entry: RuntimeExtensionModel): string | null {
+  if (!entry.enabled || !entry.access_confirmed) return 'non disponible';
+  if (entry.source_ready === false) return SOURCE_REASONS[entry.source_reason ?? entry.request_reason ?? ''] ?? 'source incompatible';
+  return null;
+}
 
 function creditLabel(credits: number | null | undefined): string {
   if (credits === null || credits === undefined) return 'Tarif au devis';
@@ -71,6 +91,7 @@ export default function StudioLibrary() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [extensionModels, setExtensionModels] = useState<RuntimeExtensionModel[]>([]);
   const [extensionError, setExtensionError] = useState('');
+  const [extensionLoading, setExtensionLoading] = useState(false);
   const [source, setSource] = useState<RuntimeLibraryItem | null>(null);
 
   const load = useCallback(async (reset = true) => {
@@ -98,10 +119,16 @@ export default function StudioLibrary() {
   useEffect(() => { void load(true); }, [load]);
 
   useEffect(() => {
+    let alive = true;
     setExtensionError('');
-    listRuntimeExtensionModels(source?.id)
-      .then(setExtensionModels)
-      .catch((e) => setExtensionError(asAppError(e).message));
+    setExtensionModels([]);
+    if (!source?.id) { setExtensionLoading(false); return; }
+    setExtensionLoading(true);
+    listRuntimeExtensionModels(source.id)
+      .then((models) => { if (alive) setExtensionModels(models); })
+      .catch((e) => { if (alive) setExtensionError(asAppError(e).message); })
+      .finally(() => { if (alive) setExtensionLoading(false); });
+    return () => { alive = false; };
   }, [source?.id]);
 
   const remove = async (item: RuntimeLibraryItem) => {
@@ -268,6 +295,7 @@ export default function StudioLibrary() {
         <ExtensionPanel
           source={source}
           models={extensionModels}
+          loading={extensionLoading}
           loadError={extensionError}
           onClose={() => setSource(null)}
           onDone={() => { setSource(null); void load(true); }}
@@ -277,9 +305,10 @@ export default function StudioLibrary() {
   );
 }
 
-function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
+function ExtensionPanel({ source, models, loading, loadError, onClose, onDone }: {
   source: RuntimeLibraryItem;
   models: RuntimeExtensionModel[];
+  loading: boolean;
   loadError: string;
   onClose: () => void;
   onDone: () => void;
@@ -288,25 +317,117 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
   const [modelId, setModelId] = useState('');
   const [seconds, setSeconds] = useState<string>('5');
   const [prompt, setPrompt] = useState('');
+  const [optionValues, setOptionValues] = useState<RuntimeValues>({});
   const [quote, setQuote] = useState<RuntimeExtensionQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
+  const [autoQuoting, setAutoQuoting] = useState(false);
   const [starting, setStarting] = useState(false);
   const [status, setStatus] = useState('');
   const [runError, setRunError] = useState('');
+  const [now, setNow] = useState(() => Date.now());
   const pollRef = useRef<number | null>(null);
+  const autoQuoteSeq = useRef(0);
 
   const model = useMemo(() => models.find((entry) => entry.model_id === modelId) ?? null, [models, modelId]);
   const usable = useMemo(() => models.filter((entry) => entry.enabled && entry.access_confirmed && entry.source_ready !== false), [models]);
-  const maxSeconds = model?.max_extension_seconds ?? quote?.extension.max_extension_seconds ?? 360;
+  const minSeconds = Math.max(1, Number(model?.min_extension_seconds) || 1);
+  const maxSeconds = Math.max(minSeconds, Number(model?.max_extension_seconds) || quote?.extension.max_extension_seconds || 360);
   const durationAllowed = Boolean(model?.duration_field);
+  const secondsValue = durationAllowed ? Math.round(Number(seconds)) : null;
+  const secondsValid = !durationAllowed || (
+    Number.isFinite(Number(seconds)) && Number.isInteger(Number(seconds))
+    && Number(seconds) >= minSeconds && Number(seconds) <= maxSeconds
+  );
+  const promptValid = !model?.prompt_field || prompt.trim().length > 0;
+
+  const optionSchema = useMemo<RuntimeFormSchema | null>(() => {
+    const full = runtimeInputSchema(model?.schema);
+    if (!full) return null;
+    const excluded = new Set<string>([
+      ...(model?.video_fields ?? []),
+      ...(model?.prompt_field ? [model.prompt_field] : []),
+      ...(model?.duration_field ? [model.duration_field] : []),
+      ...(model?.request_field ? [model.request_field] : []),
+      'request_id', 'prompt',
+    ]);
+    const fields = full.fields.filter((field) => !field.media && !excluded.has(field.key) && field.type !== 'array');
+    return fields.length ? { fields, required: [] } : null;
+  }, [model]);
+
+  const optionParams = useMemo(() => (optionSchema ? runtimeParams(optionSchema.fields, optionValues) : {}), [optionSchema, optionValues]);
+  const params = useMemo(() => {
+    const result: Record<string, unknown> = { ...optionParams };
+    if (model?.prompt_field && prompt.trim()) result[model.prompt_field] = prompt.trim();
+    return result;
+  }, [model, optionParams, prompt]);
+  const paramsKey = useMemo(() => JSON.stringify(params), [params]);
+  const optionKey = useMemo(() => JSON.stringify(optionValues), [optionValues]);
+  const canQuote = Boolean(model && usable.some((entry) => entry.model_id === model.model_id) && secondsValid && promptValid);
+  const quoteExpired = quote ? Date.parse(quote.expires_at) <= now : false;
+  const quoteUsable = Boolean(quote && !quoteExpired && canQuote);
+
+  const details = useMemo(() => {
+    const list: { label: string; value: string }[] = [];
+    if (model) list.push({ label: 'Modèle', value: model.display_name });
+    if (model?.duration_field) list.push({ label: 'Durée ajoutée', value: secondsValid ? `${secondsValue} s` : '—' });
+    if (optionSchema) {
+      for (const field of optionSchema.fields) {
+        const raw = params[field.key];
+        if (raw === undefined) continue;
+        const text = typeof raw === 'boolean' ? (raw ? 'Oui' : 'Non') : String(raw);
+        list.push({ label: field.key === 'resolution' ? 'Résolution' : humanFieldLabel(field.key), value: text });
+      }
+    }
+    return list;
+  }, [model, optionSchema, params, secondsValue, secondsValid]);
 
   useEffect(() => () => { if (pollRef.current !== null) window.clearInterval(pollRef.current); }, []);
+
+  useEffect(() => {
+    setOptionValues(runtimeInitialValues(optionSchema));
+    // Uniquement au changement de modèle : les défauts sont ceux du schéma.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelId]);
 
   useEffect(() => {
     setQuote(null);
     setStatus('');
     setRunError('');
-  }, [modelId, seconds, prompt]);
+  }, [modelId, seconds, prompt, optionKey]);
+
+  useEffect(() => {
+    if (!quote) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, [quote]);
+
+  const requestQuote = (refresh = false) => {
+    if (!model) return Promise.reject(new Error('Modèle manquant.'));
+    return quoteRuntimeExtension({
+      sourceFileId: source.id,
+      modelId: model.model_id,
+      extensionSeconds: durationAllowed ? secondsValue : null,
+      params,
+      refresh,
+    });
+  };
+
+  // Toute modification d'un paramètre efface l'ancien devis et en redemande un.
+  useEffect(() => {
+    if (!model || !canQuote) { setAutoQuoting(false); return; }
+    const seq = ++autoQuoteSeq.current;
+    let alive = true;
+    setAutoQuoting(true);
+    const timer = window.setTimeout(() => {
+      if (!alive || seq !== autoQuoteSeq.current) return;
+      requestQuote(false)
+        .then((result) => { if (alive && seq === autoQuoteSeq.current) { setQuote(result); setRunError(''); } })
+        .catch((e) => { if (alive && seq === autoQuoteSeq.current) { setQuote(null); setRunError(asAppError(e).message); } })
+        .finally(() => { if (alive && seq === autoQuoteSeq.current) setAutoQuoting(false); });
+    }, 650);
+    return () => { alive = false; window.clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelId, canQuote, paramsKey, seconds]);
 
   const askQuote = async () => {
     if (!model) return;
@@ -314,20 +435,17 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
       setRunError('Ce modèle demande une instruction pour prolonger la vidéo.');
       return;
     }
-    const value = durationAllowed ? Number(seconds) : null;
-    if (value !== null && (!Number.isFinite(value) || value < 1 || value > maxSeconds)) {
-      setRunError(`Durée ajoutée invalide : entre 1 et ${maxSeconds} secondes.`);
+    if (!secondsValid) {
+      setRunError(`Durée ajoutée invalide : entre ${minSeconds} et ${maxSeconds} secondes.`);
       return;
     }
+    autoQuoteSeq.current += 1;
+    setAutoQuoting(false);
     setQuoting(true);
+    setQuote(null);
     setRunError('');
     try {
-      const result = await quoteRuntimeExtension({
-        sourceFileId: source.id,
-        modelId: model.model_id,
-        extensionSeconds: value === null ? null : Math.round(value),
-        params: model.prompt_field && prompt.trim() ? { [model.prompt_field]: prompt.trim() } : {},
-      });
+      const result = await requestQuote(false);
       setQuote(result);
       setStatus('');
     } catch (e) {
@@ -338,15 +456,25 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
   };
 
   const launch = async () => {
-    if (!quote || !model) return;
+    const current = quote;
+    if (!quoteUsable || !current || !model) return;
     setStarting(true);
     setRunError('');
     try {
+      // Revalidation avant débit : si le coût ou la durée facturée change,
+      // l'utilisateur doit confirmer explicitement le nouveau devis.
+      const fresh = await requestQuote(true);
+      setQuote(fresh);
+      if (fresh.credits !== current.credits || fresh.pricing?.cost_usd !== current.pricing?.cost_usd
+        || fresh.extension.extension_seconds !== current.extension.extension_seconds) {
+        setRunError(`Le coût a changé : ${fresh.credits} crédit${fresh.credits > 1 ? 's' : ''}${fresh.pricing ? ` (${fresh.pricing.price_xof} FCFA)` : ''}. Confirmez le nouveau montant pour prolonger.`);
+        return;
+      }
       const started = await startRuntimeExtension({
-        quoteId: quote.quote_id,
+        quoteId: fresh.quote_id,
         requestKey: newRuntimeRequestKey(),
         sourceFileId: source.id,
-        extensionSeconds: durationAllowed ? Math.round(Number(seconds)) : null,
+        extensionSeconds: durationAllowed ? secondsValue : null,
       });
       setStatus(started.status || 'queued');
       toast.info('Prolongement lancé. Le suivi continue automatiquement.');
@@ -391,44 +519,59 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
 
         {loadError && <div className="mt-3"><Banner tone="warning" title="Capacités de continuation indisponibles">{loadError}</Banner></div>}
 
-        {models.length === 0 ? (
-          <div className="mt-4">
-            <Banner tone="warning" title="Aucun modèle de continuation disponible">
-              Aucun modèle publié ne prend en charge la continuation vidéo pour le moment.
-            </Banner>
-          </div>
+        {loading ? (
+          <p className="mt-4 inline-flex items-center gap-1.5 text-[12px] text-white/50">
+            <RefreshCw size={12} className="animate-spin" /> Chargement des modèles compatibles…
+          </p>
+        ) : models.length === 0 ? (
+          !loadError && (
+            <div className="mt-4">
+              <Banner tone="warning" title="Aucun modèle de continuation disponible">
+                Aucun modèle publié ne prend en charge la continuation vidéo pour le moment.
+              </Banner>
+            </div>
+          )
         ) : (
           <div className="mt-4 space-y-3">
             <label className="block space-y-1">
               <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">Modèle de continuation</span>
               <select className="studio-input w-full" value={modelId} onChange={(event) => setModelId(event.target.value)}>
                 <option value="">Choisir un modèle</option>
-                {models.map((entry) => (
-                  <option key={entry.model_id} value={entry.model_id} disabled={!entry.enabled || !entry.access_confirmed || entry.source_ready === false}>
-                    {entry.display_name} — {entry.request_field ? 'Continuation Seedance 2.0' : (EXTENSION_LABELS[entry.extension_kind] ?? entry.extension_kind)}
-                    {!entry.enabled || !entry.access_confirmed
-                      ? ' (non disponible)'
-                      : entry.source_ready === false
-                        ? ' (vidéo Seedance 2.0 générée requise)'
-                        : ''}
-                  </option>
-                ))}
+                {models.map((entry) => {
+                  const reason = extensionReason(entry);
+                  return (
+                    <option key={entry.model_id} value={entry.model_id} disabled={Boolean(reason)}>
+                      {entry.display_name} — {entry.request_field ? 'Continuation Seedance 2.0' : (EXTENSION_LABELS[entry.extension_kind] ?? entry.extension_kind)}
+                      {reason ? ` (${reason})` : ''}
+                    </option>
+                  );
+                })}
               </select>
-              {usable.length === 0 && <span className="block text-[10.5px] text-amber-200">Aucun modèle de continuation n’est encore activé.</span>}
+              {usable.length === 0 && <span className="block text-[10.5px] text-amber-200">Aucun modèle de continuation n’est compatible avec cette vidéo.</span>}
+              {models.some((entry) => extensionReason(entry)) && (
+                <ul className="mt-1.5 space-y-1 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2" data-testid="extension-incompatible">
+                  {models.filter((entry) => extensionReason(entry)).map((entry) => (
+                    <li key={entry.model_id} className="text-[10.5px] leading-snug text-white/45">
+                      <span className="text-white/65">{entry.display_name}</span> — {extensionReason(entry)}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </label>
 
             {durationAllowed ? (
               <label className="block space-y-1">
-                <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">Durée ajoutée (secondes, max {maxSeconds})</span>
+                <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">Durée ajoutée (secondes, {minSeconds} à {maxSeconds})</span>
                 <input
                   type="number"
-                  min={1}
+                  min={minSeconds}
                   max={maxSeconds}
                   step={1}
                   value={seconds}
                   onChange={(event) => setSeconds(event.target.value)}
                   className="studio-input w-full"
                 />
+                {!secondsValid && <span className="block text-[10.5px] text-amber-200">Choisissez une durée entière entre {minSeconds} et {maxSeconds} secondes.</span>}
               </label>
             ) : (
               <p className="text-[11px] text-white/40">Ce modèle prolonge la vidéo sans paramètre de durée : le fournisseur décide de la durée ajoutée. Le devis reste calculé par le serveur.</p>
@@ -447,20 +590,76 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
               </label>
             )}
 
+            {optionSchema && optionSchema.fields.length > 0 && (
+              <div className="grid gap-2 sm:grid-cols-2" data-testid="extension-options">
+                {optionSchema.fields.map((field) => {
+                  const value = optionValues[field.key];
+                  if (field.type === 'boolean') {
+                    return (
+                      <label key={field.key} className="flex min-h-11 items-center gap-2 text-[12px] text-white/70">
+                        <input type="checkbox" checked={value === true}
+                          onChange={(event) => setOptionValues((previous) => ({ ...previous, [field.key]: event.target.checked }))} />
+                        {humanFieldLabel(field.key)}
+                      </label>
+                    );
+                  }
+                  if (field.enumValues) {
+                    return (
+                      <label key={field.key} className="block space-y-1">
+                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">{humanFieldLabel(field.key)}</span>
+                        <select className="studio-input w-full" value={typeof value === 'string' ? value : ''}
+                          onChange={(event) => setOptionValues((previous) => ({ ...previous, [field.key]: event.target.value }))}>
+                          <option value="">Par défaut du modèle</option>
+                          {field.enumValues.map((option) => <option key={option} value={option}>{option}</option>)}
+                        </select>
+                      </label>
+                    );
+                  }
+                  if (field.type === 'number' || field.type === 'integer') {
+                    const bounds = runtimeNumberBounds(field);
+                    return (
+                      <label key={field.key} className="block space-y-1">
+                        <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">{humanFieldLabel(field.key)}</span>
+                        <input className="studio-input w-full" type="number" inputMode="decimal"
+                          min={bounds.min ?? undefined} max={bounds.max ?? undefined} step={bounds.step}
+                          value={typeof value === 'number' || typeof value === 'string' ? value : ''}
+                          onChange={(event) => setOptionValues((previous) => ({ ...previous, [field.key]: event.target.value }))} />
+                      </label>
+                    );
+                  }
+                  return (
+                    <label key={field.key} className="block space-y-1">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">{humanFieldLabel(field.key)}</span>
+                      <input className="studio-input w-full" type="text" value={typeof value === 'string' ? value : ''}
+                        onChange={(event) => setOptionValues((previous) => ({ ...previous, [field.key]: event.target.value }))} />
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.06] pt-3">
-              <Button variant="outline" onClick={() => void askQuote()} disabled={!model || quoting || starting || active}>
+              <Button variant="outline" onClick={() => void askQuote()} disabled={!canQuote || quoting || starting || active}>
                 {quoting ? 'Calcul du devis…' : 'Calculer le prolongement'}
               </Button>
-              {quote && (
-                <Button onClick={() => void launch()} disabled={starting || active || quote.balance < quote.credits}>
-                  {starting ? 'Démarrage…' : `Prolonger · ${creditLabel(quote.credits)}`}
+              {quoteUsable && (
+                <Button onClick={() => void launch()} disabled={starting || active || quoting || autoQuoting || quote!.balance < quote!.credits}>
+                  {starting ? 'Démarrage…' : `Prolonger · ${creditLabel(quote!.credits)}`}
                 </Button>
               )}
+              {quote && quoteExpired && <span className="text-[11px] text-amber-200">Devis expiré : relancez le calcul pour obtenir un prix à jour.</span>}
             </div>
+
+            {autoQuoting && !quote && (
+              <p className="inline-flex items-center gap-1.5 text-[11.5px] text-white/45"><RefreshCw size={12} className="animate-spin" /> Calcul du devis en cours…</p>
+            )}
 
             {quote && (
               <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-[12px]">
-                <div className="flex justify-between"><span className="text-white/45">Coût fournisseur mesuré</span><span className="text-white/80">{quote.pricing ? `${quote.pricing.cost_usd.toFixed(4)} USD` : '—'}</span></div>
+                {details.map((detail) => (
+                  <div key={detail.label} className="flex justify-between gap-3"><span className="text-white/45">{detail.label}</span><span className="max-w-[65%] break-words text-right text-white/80">{detail.value}</span></div>
+                ))}
+                <div className="flex justify-between border-t border-white/[0.06] pt-1.5"><span className="text-white/45">Coût fournisseur mesuré</span><span className="text-white/80">{quote.pricing ? `${quote.pricing.cost_usd.toFixed(4)} USD` : '—'}</span></div>
                 <div className="flex justify-between"><span className="text-white/45">Crédits</span><span className="font-semibold text-white">{creditLabel(quote.credits)}</span></div>
                 <div className="flex justify-between"><span className="text-white/45">Prix</span><span className="text-white/80">{quote.pricing ? `${quote.pricing.price_xof} FCFA` : '—'}</span></div>
                 <div className="flex justify-between"><span className="text-white/45">Marge avant frais</span><span className="text-white/70">{quote.pricing ? `${(quote.pricing.margin.before_fees * 100).toFixed(1)} %` : '—'}</span></div>

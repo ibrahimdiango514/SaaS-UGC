@@ -20,7 +20,7 @@ import {
   type RuntimeOutput, type UniversalStudioJob, type UniversalStudioModel, type UniversalStudioQuote,
 } from './client';
 import {
-  runtimeInitialValues, runtimeInputSchema, runtimeMissing, runtimeNumberBounds,
+  humanFieldLabel, runtimeInitialValues, runtimeInputSchema, runtimeMissing, runtimeNumberBounds,
   runtimeParams, type RuntimeField, type RuntimeValues,
 } from './schema';
 
@@ -211,6 +211,7 @@ export default function StudioRuntimeGeneration() {
   const [values, setValues] = useState<RuntimeValues>({});
   const [quote, setQuote] = useState<UniversalStudioQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
+  const [autoQuoting, setAutoQuoting] = useState(false);
   const [starting, setStarting] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -224,12 +225,26 @@ export default function StudioRuntimeGeneration() {
   const [now, setNow] = useState(() => Date.now());
   const pollRef = useRef<number | null>(null);
   const launchingRef = useRef(false);
+  const autoQuoteSeq = useRef(0);
 
   const schema = useMemo(() => runtimeInputSchema(model?.schema), [model]);
   const missing = useMemo(() => (schema ? runtimeMissing(schema.fields, values) : []), [schema, values]);
   const params = useMemo(() => (schema ? runtimeParams(schema.fields, values) : null), [schema, values]);
   const paramsKey = useMemo(() => (params ? JSON.stringify(params) : ''), [params]);
   const canQuote = Boolean(model?.operational && (model?.blockers ?? []).length === 0 && schema && missing.length === 0);
+  const quoteDetails = useMemo(() => {
+    if (!schema || !params) return [] as { label: string; value: string }[];
+    return schema.fields
+      .filter((field) => !field.media && field.key !== 'prompt' && field.key !== 'negative_prompt' && params[field.key] !== undefined)
+      .map((field) => {
+        const raw = params[field.key];
+        const text = typeof raw === 'boolean' ? (raw ? 'Oui' : 'Non')
+          : Array.isArray(raw) ? raw.join(', ') : String(raw);
+        const label = field.key === 'duration' ? 'Durée vidéo'
+          : field.key === 'resolution' ? 'Résolution' : humanFieldLabel(field.key);
+        return { label, value: field.key === 'duration' ? `${text} s` : text };
+      });
+  }, [schema, params]);
 
   const refreshHistory = useCallback(async () => {
     try {
@@ -252,7 +267,7 @@ export default function StudioRuntimeGeneration() {
   useEffect(() => {
     let alive = true;
     setLoading(true); setLoadError(''); setModel(null); setQuote(null); setJobId(null);
-    setOutputs([]); setErrorCode(null); setRunError('');
+    setOutputs([]); setErrorCode(null); setRunError(''); setAutoQuoting(false);
     if (!modelId) { setLoading(false); return () => { alive = false; }; }
     loadRuntimeModels({ query: modelId })
       .then((page) => {
@@ -292,9 +307,12 @@ export default function StudioRuntimeGeneration() {
   }, [quote]);
 
   const quoteExpired = quote ? Date.parse(quote.expires_at) <= now : false;
+  const quoteUsable = Boolean(quote && !quoteExpired && canQuote);
 
   const askQuote = async (refresh = false) => {
     if (!model || !schema) return;
+    autoQuoteSeq.current += 1;
+    setAutoQuoting(false);
     setQuoting(true); setRunError('');
     try {
       const result = await requestRuntimeQuote(model.model_id, runtimeParams(schema.fields, values), refresh);
@@ -310,19 +328,23 @@ export default function StudioRuntimeGeneration() {
   // Devis affiché en direct dès que le modèle et ses paramètres sont valides.
   // Une modification de paramètre annule l'ancien devis puis en redemande un.
   useEffect(() => {
-    if (!model || !canQuote || !params) return;
+    if (!model || !canQuote || !params) { setAutoQuoting(false); return; }
+    const seq = ++autoQuoteSeq.current;
     let alive = true;
+    setAutoQuoting(true);
     const timer = window.setTimeout(() => {
-      if (!alive) return;
+      if (!alive || seq !== autoQuoteSeq.current) return;
       requestRuntimeQuote(model.model_id, params, false)
-        .then((result) => { if (alive) { setQuote(result); setBalance(result.balance); setRunError(''); } })
-        .catch((e) => { if (alive) setRunError(asAppError(e).message); });
+        .then((result) => { if (alive && seq === autoQuoteSeq.current) { setQuote(result); setBalance(result.balance); setRunError(''); } })
+        .catch((e) => { if (alive && seq === autoQuoteSeq.current) { setQuote(null); setRunError(asAppError(e).message); } })
+        .finally(() => { if (alive && seq === autoQuoteSeq.current) setAutoQuoting(false); });
     }, 450);
     return () => { alive = false; window.clearTimeout(timer); };
   }, [model, canQuote, paramsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const launch = async () => {
-    if (!quote || quoteExpired || launchingRef.current || !model || !schema || !canQuote) return;
+    const current = quote;
+    if (!quoteUsable || !current || launchingRef.current || !model || !schema || !canQuote) return;
     launchingRef.current = true;
     setStarting(true); setRunError(''); setErrorCode(null); setOutputs([]);
     try {
@@ -330,7 +352,7 @@ export default function StudioRuntimeGeneration() {
       // Si le montant change, l'utilisateur doit confirmer le nouveau montant.
       const fresh = await requestRuntimeQuote(model.model_id, runtimeParams(schema.fields, values), true);
       setBalance(fresh.balance);
-      if (fresh.credits !== quote.credits || fresh.pricing?.cost_usd !== quote.pricing?.cost_usd) {
+      if (fresh.credits !== current.credits || fresh.pricing?.cost_usd !== current.pricing?.cost_usd) {
         setQuote(fresh);
         setRunError(`Le coût a changé : ${fresh.credits} crédit${fresh.credits > 1 ? 's' : ''}${fresh.pricing ? ` (${fresh.pricing.price_xof} FCFA)` : ''}. Confirmez le nouveau montant pour lancer.`);
         return;
@@ -465,9 +487,9 @@ export default function StudioRuntimeGeneration() {
               {quoting ? 'Calcul du devis…' : 'Recalculer le devis'}
             </Button>
             {missing.length > 0 && <span className="text-[11px] text-white/40">À renseigner : {missing.map((field) => field.label).join(', ')}</span>}
-            {quote && !quoteExpired && (
-              <Button onClick={() => void launch()} disabled={starting || active || quote.balance < quote.credits}>
-                {starting ? 'Démarrage…' : `Générer · ${creditLabel(quote.credits)}`} <ArrowRight size={14} />
+            {quoteUsable && (
+              <Button onClick={() => void launch()} disabled={starting || active || quoting || autoQuoting || quote!.balance < quote!.credits}>
+                {starting ? 'Démarrage…' : `Générer · ${creditLabel(quote!.credits)}`} <ArrowRight size={14} />
               </Button>
             )}
             {quote && quoteExpired && (
@@ -479,13 +501,25 @@ export default function StudioRuntimeGeneration() {
         <div className="space-y-4">
           <Card>
             <CardHeader title="Devis" description="Arrêté par le serveur auprès du fournisseur. Aucun débit avant confirmation." />
-            {!quote ? (
+            {autoQuoting && !quote ? (
+              <p className="inline-flex items-center gap-1.5 text-[12px] text-white/45"><RefreshCw size={13} className="animate-spin" /> Calcul du devis en cours…</p>
+            ) : !quote ? (
               <p className="text-[12px] text-white/40">Le devis se calcule automatiquement dès que les paramètres requis sont renseignés.</p>
             ) : (
               <div className="space-y-2 text-[12.5px]">
                 <div className="flex items-center justify-between"><span className="text-white/45">Modèle</span><span className="text-white/80">{model.display_name}</span></div>
                 <div className="flex items-center justify-between"><span className="text-white/45">Niveau</span><span className="text-white/80">{TIER_LABELS[model.tier ?? ''] ?? 'Standard'}</span></div>
-                <div className="flex items-center justify-between"><span className="text-white/45">Crédits estimés</span><span className="font-semibold text-white">{creditLabel(quote.credits)}</span></div>
+                {quoteDetails.length > 0 && (
+                  <div className="space-y-1.5 border-t border-white/[0.06] pt-2">
+                    {quoteDetails.map((detail) => (
+                      <div key={detail.label} className="flex items-start justify-between gap-3">
+                        <span className="text-white/45">{detail.label}</span>
+                        <span className="max-w-[65%] break-words text-right text-white/80">{detail.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-center justify-between border-t border-white/[0.06] pt-2"><span className="text-white/45">Crédits estimés</span><span className="font-semibold text-white">{creditLabel(quote.credits)}</span></div>
                 {quote.pricing && (
                   <div className="flex items-center justify-between"><span className="text-white/45">Prix total</span><span className="text-white/80">{quote.pricing.price_xof} FCFA</span></div>
                 )}
@@ -495,6 +529,11 @@ export default function StudioRuntimeGeneration() {
                 {quote.balance < quote.credits && <p className="text-[11px] text-amber-200">Solde insuffisant : rechargez avant de générer.</p>}
                 {quoteExpired && <p className="text-[11px] text-amber-200">Devis expiré : recalcul nécessaire.</p>}
               </div>
+            )}
+            {runError && (
+              <p role="alert" data-testid="runtime-error" className="mt-2 rounded-lg border border-rose-400/25 bg-rose-400/[0.06] px-3 py-2 text-[12px] text-rose-200">
+                {runError}
+              </p>
             )}
           </Card>
 
@@ -510,7 +549,6 @@ export default function StudioRuntimeGeneration() {
                 </div>
                 {active && <ProgressBar value={status === 'processing' ? 60 : 25} max={100} />}
                 {errorCode && <p className="text-[11px] text-white/40">Code : <code>{errorCode}</code></p>}
-                {runError && <p className="text-[12px] text-rose-200">{runError}</p>}
                 {quotaNote && <p className="text-[11px] text-white/35">{quotaNote}</p>}
               </div>
             )}

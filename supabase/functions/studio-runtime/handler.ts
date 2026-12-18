@@ -1,5 +1,5 @@
 import { integrationProgress,protocolBinding,submissionId,familyResult,type Protocol } from './families.ts';
-import { assessment,customerModel,fileType,parsePrediction,predictionId,publishedModels,record,UUID,type Json } from './core.ts';
+import { assessment,customerModel,customerSchema,fileType,parsePrediction,predictionId,publishedModels,record,UUID,type Json } from './core.ts';
 import { validateMuapiInput,muapiDefaults,declaredExternalLink } from '../universal-catalog/schema.ts';
 import { extractProviderCostUsd,extractProviderCurrency } from '../_shared/video-quote.ts';
 import { isHttpsInput } from '../universal-catalog/schema.ts';
@@ -7,8 +7,10 @@ import { fetchMuapiCatalog } from '../universal-catalog/catalog.ts';
 import { attestAccountAccess,buildAccessAttestation } from './access.ts';
 import { fetchMuapiDetail } from '../universal-catalog/details.ts';
 import { MAX_BYTES } from './media.ts';
-import { pricingFor,DEFAULT_SETTINGS,type PricingSettings } from './pricing.ts';
+import { pricingFor,creditsForCost,DEFAULT_SETTINGS,type PricingSettings } from './pricing.ts';
 import { quoteParamsFingerprint,QUOTE_CACHE_TTL_SECONDS } from './quote-cache.ts';
+import { checkParamRules } from './constraints.ts';
+import { sampleModelParams,durationChoices,resolutionChoices,applyDurationResolution,isVideoAuditCategory } from './audit.ts';
 export interface Dependencies {env:(name:string)=>string; fetcher:typeof fetch; download:(url:string)=>Promise<Uint8Array>}
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-reelora-worker-token','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
@@ -70,7 +72,7 @@ export function createHandler(deps:Dependencies) {
   const res=await fetcher(`${base()}/rest/v1/rpc/${name}`,{method:'POST',headers:headers(jwt),body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
   if (!res.ok) {
    const raw=record(await res.json().catch(()=>({})));
-   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','request_id_unavailable','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
+       const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','request_id_unavailable','invalid_extension_seconds','invalid_extension_kind','video_fields_required','source_too_large','source_too_long','source_duration_unknown','source_format_unsupported','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
    const message=String(raw.message??'');
    // Les refus de quota portent la famille et les compteurs (`quota_exceeded:audio:5:5`).
    const reason=allowed.find(code=>message===code||message.startsWith(code+':'));
@@ -190,15 +192,16 @@ export function createHandler(deps:Dependencies) {
   if(!res.ok) error('INPUT_STORAGE_FAILED',503);
   return path;
  }
- async function inputParams(model:Json,params:unknown,jwt:string,ctx:Json) {
-  params=muapiDefaults(model.input_schema,params);
-  const a=assessment(model),raw=record(params),out:Json={...raw};
-  if(!a.fields) error('SCHEMA_UNSUPPORTED',409);
-  if(!params||typeof params!=='object'||Array.isArray(params))error('PARAMETER_INVALID');
-  // Validate the entire shape before Storage lookups/signing. Markers are only
-  // substituted in this non-network preflight; real media still require ownership.
-  const preflight=(v:unknown):unknown=>typeof v==='string'&&v.startsWith('storage://')?'https://storage.example.com/private-input':Array.isArray(v)?v.map(preflight):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,preflight(x)])):v;
-  const check=validateMuapiInput(model.input_schema,preflight(params));if(!check.ok)error(check.code);
+   async function inputParams(model:Json,params:unknown,jwt:string,ctx:Json) {
+   params=muapiDefaults(model.input_schema,params);
+   const a=assessment(model),raw=record(params),out:Json={...raw};
+   if(!a.fields) error('SCHEMA_UNSUPPORTED',409);
+   if(!params||typeof params!=='object'||Array.isArray(params))error('PARAMETER_INVALID');
+   // Validate the entire shape before Storage lookups/signing. Markers are only
+   // substituted in this non-network preflight; real media still require ownership.
+   const preflight=(v:unknown):unknown=>typeof v==='string'&&v.startsWith('storage://')?'https://storage.example.com/private-input':Array.isArray(v)?v.map(preflight):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,preflight(x)])):v;
+   const check=validateMuapiInput(model.input_schema,preflight(params));if(!check.ok)error(check.code);
+   if(!checkParamRules(String(model.provider_model_id??''),preflight(params) as Json).ok)error('PARAMETER_INVALID');
 
   async function resolve(d:Json,value:unknown):Promise<unknown> {
    if(value===undefined)return undefined;
@@ -407,6 +410,147 @@ export function createHandler(deps:Dependencies) {
   if(body.task==='details') return await refreshDetails(Math.min(Math.max(Number(body.limit)||10,1),30));
   if(body.task==='prepare_runtime') {
    return await rpc('studio_prepare_runtime_batch',{p_limit:Number(body.limit)||500});
+  }
+  // Audit interne des devis : uniquement `estimate-cost`, jamais une génération.
+  // Il sert à détecter les plafonds trop bas et les schémas sans paramètres
+  // représentatifs avant de publier un modèle.
+  if(body.task==='audit_quotes') {
+   const only=typeof body.model==='string'?body.model:'';
+   const limit=Math.min(Math.max(Number(body.limit)||10,1),25);
+   const matrix=body.matrix===true;
+   const variants=body.variants===true;
+   const settings=await pricingSettings();
+   const items:Json[]=[]; let next_after='';
+   if(only){
+    const page=await rpc('studio_runtime_models',{p_query:only,p_limit:100});
+    const found=page.items.find((m:Json)=>m.provider_model_id===only||m.id===only);
+    if(found)items.push(found);
+   } else {
+    let cursor=typeof body.after==='string'?body.after:'';
+    for(let page=0;page<50&&items.length<limit;page++){
+     const batch=await rpc('studio_runtime_models',{p_after:cursor,p_limit:100});
+     for(const m of batch.items){
+      cursor=m.provider_model_id;
+      if(m.commercial?.visibility==='published'&&m.runtime_config?.enabled===true)items.push(m);
+      if(items.length>=limit)break;
+     }
+     if(batch.items.length<100){cursor='';break;}
+    }
+    next_after=cursor;
+   }
+   const sleep=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
+   const estimate=async(model:Json,params:Json):Promise<Json>=>{
+    const key=env('MUAPI_API_KEY'); if(!key)return {ok:false,error:'PROVIDER_NOT_CONFIGURED'};
+    for(let attempt=0;attempt<3;attempt++){
+     try {
+      const res=await fetcher(`https://api.muapi.ai${model.runtime_config.estimate_path}`,{method:'POST',
+        headers:{'x-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(params),redirect:'error',signal:AbortSignal.timeout(30000)});
+      if(res.status===429||res.status>=500){
+       if(attempt<2){await sleep(700*(attempt+1));continue;}
+       return {ok:false,error:`PROVIDER_HTTP_${res.status}`};
+      }
+      if(!res.ok)return {ok:false,error:`PROVIDER_HTTP_${res.status}`};
+      const text=await res.text();
+      if(!text.trim()||text.length>1048576)return {ok:false,error:'PROVIDER_RESPONSE_INVALID'};
+      let parsed:unknown; try { parsed=JSON.parse(text); } catch { return {ok:false,error:'PROVIDER_RESPONSE_INVALID'}; }
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return {ok:false,error:'PROVIDER_RESPONSE_INVALID'};
+      const raw=record(parsed);
+      const cost=extractProviderCostUsd(raw); const currency=extractProviderCurrency(raw,'');
+      if(currency!=='USD')return {ok:false,error:'CURRENCY_INVALID',currency,cost_usd:cost};
+      if(cost===null)return {ok:false,error:'COST_INVALID',currency,cost_usd:null};
+      const free=model.runtime_config.billing==='free';
+      if(free?cost!==0:cost<=0)return {ok:false,error:free?'FREE_COST_INVALID':'COST_INVALID',currency,cost_usd:cost};
+      const cap=Number(model.runtime_config.max_cost_usd);
+      if(!free&&Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
+      const credits=free?0:creditsForCost(cost,settings);
+      return {ok:true,currency,cost_usd:cost,cap,credits,price_xof:credits*settings.credit_value_xof};
+     } catch(e) {
+      const name=e&&typeof e==='object'&&'name' in e?String((e as {name?:unknown}).name):'';
+      if(attempt<2){await sleep(700*(attempt+1));continue;}
+      return {ok:false,error:name==='TimeoutError'||name==='AbortError'?'PROVIDER_TIMEOUT':'PROVIDER_REQUEST_FAILED'};
+     }
+    }
+    return {ok:false,error:'ESTIMATE_FAILED'};
+   };
+   const results:Json[]=[];
+   for(const model of items){
+    const base:Json={model_id:model.id,provider_model_id:model.provider_model_id,category:model.category,
+      category_key:model.commercial?.category_key??null,billing:model.runtime_config?.billing??null,
+      cap:Number(model.runtime_config?.max_cost_usd),advertised_credits:model.runtime_config?.credits??null};
+    const sample=sampleModelParams(model);
+    if(!sample.ok){results.push({...base,ok:false,stage:'params',error:sample.code,field:sample.field});continue;}
+    Object.assign(sample.params,record(body.params));
+    if(matrix&&isVideoAuditCategory(model.category)){
+     const durations=durationChoices(model); const resolutions=resolutionChoices(model);
+     const dlist=durations.length?durations:[null]; const rlist=resolutions.length?resolutions:['default'];
+     const tasks:{duration:number|null;resolution:string}[]=[];
+     for(const duration of dlist) for(const resolution of rlist) tasks.push({duration,resolution});
+     const rows:Json[]=[];
+     for(let start=0;start<tasks.length;start+=3){
+      const slice=tasks.slice(start,start+3);
+      const measured=await Promise.all(slice.map(async(task)=>{
+       const params=applyDurationResolution(sample.params,task.duration,task.resolution);
+       const check=validateMuapiInput(model.input_schema,params);
+       if(!check.ok)return {duration:task.duration,resolution:task.resolution==='default'?null:task.resolution,ok:false,error:check.code,field:check.field};
+       const result=await estimate(model,params);
+       return {duration:task.duration,resolution:task.resolution==='default'?null:task.resolution,...result};
+      }));
+      rows.push(...measured);
+      if(start+3<tasks.length) await sleep(250);
+     }
+     results.push({...base,ok:rows.every(r=>r.ok),stage:'matrix',rows});
+    } else if(variants){
+     // Sensibilité aux options qui peuvent changer le coût : une option à la
+     // fois depuis les paramètres par défaut, puis combinaison des options
+     // réellement plus chères. Aucun appel de génération, uniquement estimate.
+     const baseMeasured=await estimate(model,sample.params);
+     const rows:Json[]=[{option:'base',...baseMeasured}];
+     const props=record(model.input_schema?.schemas?.input_data?.properties);
+     const keys=Object.keys(props).filter(k=>/(resolution|quality|num_images|frame_count|frame_duration_ms|duration|max_tokens|steps|training_steps|width|height|size|count|quantity|mode|model|generate_audio|thinking|expansion|switch|fps|seconds|length|dynamic_range|^draft|^audio$)/i.test(k)
+       && !(matrix&&(k==='duration'||k==='resolution')));
+     const best=new Map<string,{value:unknown;cost:number}>();
+     for(const key of keys){
+      const def=record(props[key]); const current=sample.params[key];
+      const values:unknown[]=[];
+      if(Array.isArray(def.enum))for(const raw of def.enum)values.push(raw&&typeof raw==='object'&&'value' in raw?(raw as Json).value:raw);
+      else if(['integer','int','number','float'].includes(String(def.type))){
+       const mins=[def.minimum,def.minValue].filter((v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v));
+       const maxs=[def.maximum,def.maxValue].filter((v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v));
+       if(mins.length)values.push(Math.max(...mins));
+       if(maxs.length)values.push(Math.min(...maxs));
+      } else if(def.type==='boolean')values.push(true,false);
+      else continue;
+      const seen=new Set<string>();
+      for(const value of values){
+       const tag=JSON.stringify(value);
+       if(tag===JSON.stringify(current)||seen.has(tag))continue; seen.add(tag);
+       const candidate={...sample.params,[key]:value};
+       const check=validateMuapiInput(model.input_schema,candidate);
+       if(!check.ok){rows.push({option:key,value,ok:false,error:check.code,field:check.field});continue;}
+       const measured=await estimate(model,candidate);
+       rows.push({option:key,value,...measured});
+       if(typeof measured.cost_usd==='number'){
+        const previous=best.get(key);
+        if(!previous||measured.cost_usd>previous.cost)best.set(key,{value,cost:measured.cost_usd});
+       }
+       await sleep(80);
+      }
+     }
+     const baseCost=typeof baseMeasured.cost_usd==='number'?baseMeasured.cost_usd:0;
+     const combined:Json={...sample.params}; let changed=false;
+     for(const [key,info] of best)if(info.cost>baseCost){combined[key]=info.value;changed=true;}
+     let combinedResult:Json|null=null;
+     if(changed){
+      const check=validateMuapiInput(model.input_schema,combined);
+      combinedResult=check.ok?await estimate(model,combined):{ok:false,error:check.code,field:check.field};
+     }
+     results.push({...base,...baseMeasured,ok:baseMeasured.ok,stage:'variants',variants:rows,combined:combinedResult,sensitive:[...best.keys()]});
+    } else {
+     const measured=await estimate(model,sample.params);
+     results.push({...base,...measured,stage:'estimate'});
+    }
+   }
+   return {tested:results.length,matrix,next_after,results};
   }
   if(body.task!=='poll')error('INVALID_ACTION');
   const jobs=await rpc('studio_runtime_due');let reconciled=0;
@@ -688,7 +832,17 @@ export function createHandler(deps:Dependencies) {
     return reply({deleted:true,paths});
    }
    // --- Extension vidéo -----------------------------------------------------
-   if(action==='extension_candidates') return reply({models:await rpc('studio_extension_candidates',{p_source_file_id:UUID.test(body!.source_file_id??'')?body!.source_file_id:null},jwt)});
+       if(action==='extension_candidates') {
+     const listed=await rpc('studio_extension_candidates',{p_source_file_id:UUID.test(body!.source_file_id??'')?body!.source_file_id:null},jwt);
+     const entries=Array.isArray(listed)?listed:[];
+     const models=await Promise.all(entries.map(async(entry:Json)=>{
+      try{
+       const full=await rpc('studio_runtime_model',{p_model_id:entry.model_id});
+       return full?.input_schema?{...entry,schema:customerSchema(full.input_schema)}:entry;
+      }catch{return entry;}
+     }));
+     return reply({models});
+    }
    if(action==='extension_quote') {
     if(!UUID.test(body!.source_file_id??'')||!UUID.test(body!.model_id??''))error('INVALID_REQUEST');
     if(!await rpc('studio_runtime_rate',{p_user_id:user.id,p_action:'quote'}))error('RATE_LIMITED',429);
@@ -709,8 +863,15 @@ export function createHandler(deps:Dependencies) {
      const inputPath=await copyToInputs(ctx,prep.storage_path,prep.mime_type);
      for(const field of prep.video_fields as string[]) params[field]=`storage://${inputPath}`;
     }
-    if(prep.prompt_field&&typeof params[prep.prompt_field]!=='string')error('PROMPT_REQUIRED');
-    if(prep.duration_field&&body!.extension_seconds!==undefined)params[prep.duration_field]=body!.extension_seconds;
+         if(prep.prompt_field&&typeof params[prep.prompt_field]!=='string')error('PROMPT_REQUIRED');
+     const minSeconds=Number(prep.min_extension_seconds)||1;
+     const maxSeconds=Number(prep.max_extension_seconds)||360;
+     if(prep.duration_field&&body!.extension_seconds!==undefined&&body!.extension_seconds!==null){
+      const seconds=Number(body!.extension_seconds);
+      if(!Number.isFinite(seconds)||!Number.isInteger(seconds)||seconds<minSeconds||seconds>maxSeconds)error('INVALID_EXTENSION_SECONDS');
+      params[prep.duration_field]=seconds;
+     }
+     if(!prep.duration_field&&body!.extension_seconds!==undefined&&body!.extension_seconds!==null)error('INVALID_EXTENSION_SECONDS');
     const resolved=await inputParams(model,params,jwt,ctx);
     const measured=await measuredCost(model,resolved,body!.refresh===true);
     const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:resolved,p_cost:measured.cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});

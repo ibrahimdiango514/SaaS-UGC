@@ -68,6 +68,14 @@ const DB_MESSAGES: Array<[RegExp, string]> = [
   [/duplicate key value violates unique constraint/i, 'Cette entrée existe déjà.'],
   [/violates row-level security/i, 'Action refusée par les règles de sécurité.'],
   [/invalid input syntax/i, 'Une valeur saisie est invalide.'],
+  [/source_too_large/i, 'La vidéo source dépasse la taille maximale acceptée par ce modèle (50 Mo).'],
+  [/source_too_long/i, 'La vidéo source atteint ou dépasse la durée maximale acceptée par ce modèle (15 secondes).'],
+  [/source_duration_unknown/i, 'La durée de la vidéo source est inconnue : ce modèle ne peut pas vérifier la limite autorisée.'],
+  [/source_format_unsupported/i, 'Ce modèle accepte uniquement une vidéo source MP4 ou MOV.'],
+  [/invalid_extension_seconds/i, 'Durée ajoutée hors des bornes autorisées par ce modèle.'],
+  [/request_id_unavailable/i, 'Ce modèle Seedance 2.0 exige une vidéo issue d’une génération Seedance 2.0 sauvegardée.'],
+  [/PARAMETER_INVALID|parameter_invalid/i, 'Combinaison de paramètres non prise en charge par ce modèle.'],
+  [/RATE_LIMITED|rate_limited/i, 'Trop de demandes de devis. Patientez quelques secondes avant de réessayer.'],
   [/invalid_idempotency_key/i, 'Identifiant d’opération invalide. Relancez la génération.'],
   [/MUAPI_NOT_CONFIGURED/i, 'La génération vidéo est indisponible pour le moment. Réessayez plus tard.'],
   [/MODEL_UNAVAILABLE/i, 'Ce modèle vidéo n’est plus disponible. Choisissez-en un autre.'],
@@ -104,8 +112,26 @@ export function humanizeError(raw: string | undefined | null, fallback = 'Une er
   return raw.length > 260 ? `${raw.slice(0, 260)}…` : raw;
 }
 
+/** Messages clairs pour les codes moteur dont le message par défaut est générique. */
+const RUNTIME_CODE_MESSAGES: Record<string, string> = {
+  SOURCE_NOT_VIDEO: 'L’extension demande une vidéo comme source.',
+  SOURCE_TOO_LARGE: 'La vidéo source dépasse la taille maximale acceptée par ce modèle (50 Mo).',
+  SOURCE_TOO_LONG: 'La vidéo source atteint ou dépasse la durée maximale acceptée par ce modèle (15 secondes).',
+  SOURCE_DURATION_UNKNOWN: 'La durée de la vidéo source est inconnue : ce modèle ne peut pas vérifier la limite autorisée.',
+  SOURCE_FORMAT_UNSUPPORTED: 'Ce modèle accepte uniquement une vidéo source MP4 ou MOV.',
+  INVALID_EXTENSION_SECONDS: 'Durée ajoutée hors des bornes autorisées par ce modèle.',
+  PROMPT_REQUIRED: 'Ce modèle demande une instruction pour prolonger la vidéo.',
+  QUOTE_EXPIRED: 'Le devis a expiré. Recalculez-en un nouveau.',
+  PARAMETER_INVALID: 'Combinaison de paramètres non prise en charge par ce modèle.',
+  RATE_LIMITED: 'Trop de demandes de devis. Patientez quelques secondes avant de réessayer.',
+  INVALID_REQUEST: 'La demande est incomplète.',
+};
+
 export function asAppError(error: unknown, fallback?: string): AppError {
-  if (error instanceof AppError) return error;
+  if (error instanceof AppError) {
+    const mapped = RUNTIME_CODE_MESSAGES[error.code];
+    return mapped && mapped !== error.message ? new AppError(mapped, error.code) : error;
+  }
   const message = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
   return new AppError(humanizeError(message, fallback), 'UNKNOWN_ERROR');
 }
