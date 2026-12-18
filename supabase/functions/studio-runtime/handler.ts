@@ -7,8 +7,9 @@ import { fetchMuapiCatalog } from '../universal-catalog/catalog.ts';
 import { attestAccountAccess,buildAccessAttestation } from './access.ts';
 import { fetchMuapiDetail } from '../universal-catalog/details.ts';
 import { MAX_BYTES } from './media.ts';
-import { pricingFor,DEFAULT_SETTINGS,type PricingSettings } from './pricing.ts';
+import { pricingFor,creditsForCost,DEFAULT_SETTINGS,type PricingSettings } from './pricing.ts';
 import { quoteParamsFingerprint,QUOTE_CACHE_TTL_SECONDS } from './quote-cache.ts';
+import { sampleModelParams,durationChoices,resolutionChoices,applyDurationResolution,isVideoAuditCategory } from './audit.ts';
 export interface Dependencies {env:(name:string)=>string; fetcher:typeof fetch; download:(url:string)=>Promise<Uint8Array>}
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-reelora-worker-token','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
@@ -407,6 +408,78 @@ export function createHandler(deps:Dependencies) {
   if(body.task==='details') return await refreshDetails(Math.min(Math.max(Number(body.limit)||10,1),30));
   if(body.task==='prepare_runtime') {
    return await rpc('studio_prepare_runtime_batch',{p_limit:Number(body.limit)||500});
+  }
+  // Audit interne des devis : uniquement `estimate-cost`, jamais une génération.
+  // Il sert à détecter les plafonds trop bas et les schémas sans paramètres
+  // représentatifs avant de publier un modèle.
+  if(body.task==='audit_quotes') {
+   const only=typeof body.model==='string'?body.model:'';
+   const limit=Math.min(Math.max(Number(body.limit)||10,1),25);
+   const matrix=body.matrix===true;
+   const settings=await pricingSettings();
+   const items:Json[]=[]; let next_after='';
+   if(only){
+    const page=await rpc('studio_runtime_models',{p_query:only,p_limit:100});
+    const found=page.items.find((m:Json)=>m.provider_model_id===only||m.id===only);
+    if(found)items.push(found);
+   } else {
+    let cursor=typeof body.after==='string'?body.after:'';
+    for(let page=0;page<50&&items.length<limit;page++){
+     const batch=await rpc('studio_runtime_models',{p_after:cursor,p_limit:100});
+     for(const m of batch.items){
+      cursor=m.provider_model_id;
+      if(m.commercial?.visibility==='published'&&m.runtime_config?.enabled===true)items.push(m);
+      if(items.length>=limit)break;
+     }
+     if(batch.items.length<100){cursor='';break;}
+    }
+    next_after=cursor;
+   }
+   const estimate=async(model:Json,params:Json):Promise<Json>=>{
+    try {
+     const raw=await provider(model.runtime_config.estimate_path,params);
+     const cost=extractProviderCostUsd(raw); const currency=extractProviderCurrency(raw,'');
+     if(currency!=='USD')return {ok:false,error:'CURRENCY_INVALID',currency,cost_usd:cost};
+     if(cost===null)return {ok:false,error:'COST_INVALID',currency,cost_usd:null};
+     const free=model.runtime_config.billing==='free';
+     if(free?cost!==0:cost<=0)return {ok:false,error:free?'FREE_COST_INVALID':'COST_INVALID',currency,cost_usd:cost};
+     const cap=Number(model.runtime_config.max_cost_usd);
+     if(!free&&Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
+     const credits=free?0:creditsForCost(cost,settings);
+     return {ok:true,currency,cost_usd:cost,cap,credits,price_xof:credits*settings.credit_value_xof};
+    } catch(e) { return {ok:false,error:e instanceof RuntimeError?e.code:'ESTIMATE_FAILED'}; }
+   };
+   const results:Json[]=[];
+   for(const model of items){
+    const base:Json={model_id:model.id,provider_model_id:model.provider_model_id,category:model.category,
+      category_key:model.commercial?.category_key??null,billing:model.runtime_config?.billing??null,
+      cap:Number(model.runtime_config?.max_cost_usd),advertised_credits:model.runtime_config?.credits??null};
+    const sample=sampleModelParams(model);
+    if(!sample.ok){results.push({...base,ok:false,stage:'params',error:sample.code,field:sample.field});continue;}
+    if(matrix&&isVideoAuditCategory(model.category)){
+     const durations=durationChoices(model); const resolutions=resolutionChoices(model);
+     const dlist=durations.length?durations:[null]; const rlist=resolutions.length?resolutions:['default'];
+     const tasks:{duration:number|null;resolution:string}[]=[];
+     for(const duration of dlist) for(const resolution of rlist) tasks.push({duration,resolution});
+     const rows:Json[]=[];
+     for(let start=0;start<tasks.length;start+=6){
+      const slice=tasks.slice(start,start+6);
+      const measured=await Promise.all(slice.map(async(task)=>{
+       const params=applyDurationResolution(sample.params,task.duration,task.resolution);
+       const check=validateMuapiInput(model.input_schema,params);
+       if(!check.ok)return {duration:task.duration,resolution:task.resolution==='default'?null:task.resolution,ok:false,error:check.code,field:check.field};
+       const result=await estimate(model,params);
+       return {duration:task.duration,resolution:task.resolution==='default'?null:task.resolution,...result};
+      }));
+      rows.push(...measured);
+     }
+     results.push({...base,ok:rows.every(r=>r.ok),stage:'matrix',rows});
+    } else {
+     const measured=await estimate(model,sample.params);
+     results.push({...base,...measured,stage:'estimate'});
+    }
+   }
+   return {tested:results.length,matrix,next_after,results};
   }
   if(body.task!=='poll')error('INVALID_ACTION');
   const jobs=await rpc('studio_runtime_due');let reconciled=0;
