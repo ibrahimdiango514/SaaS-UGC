@@ -1,12 +1,12 @@
-// universal-catalog-9963c80b21b6768e75f1aeb65bf293e89ce916f8407a2966076bfadcdcdf98c6 — chargeur de production (seule source déployée).
+// universal-catalog-ad2a11cf781bc2d75160dd52d4147862ab890f360f2040ee000db4d9cedb4766 — chargeur de production (seule source déployée).
 // Généré par scripts/build-edge-loader.mjs : ne pas éditer.
 //
 // Le canal de déploiement altère les sources longues : ce fichier reste court.
 // Le code métier est lu dans public._edge_function_artifact_slices (nom + SHA-256), recomposé,
 // puis vérifié AVANT exécution : un artefact absent ou modifié n'est jamais exécuté.
-const NAME = "universal-catalog-9963c80b21b6768e75f1aeb65bf293e89ce916f8407a2966076bfadcdcdf98c6";
-const SHA256 = "9963c80b21b6768e75f1aeb65bf293e89ce916f8407a2966076bfadcdcdf98c6";
-const CHARS = 18943;
+const NAME = "universal-catalog-ad2a11cf781bc2d75160dd52d4147862ab890f360f2040ee000db4d9cedb4766";
+const SHA256 = "ad2a11cf781bc2d75160dd52d4147862ab890f360f2040ee000db4d9cedb4766";
+const CHARS = 19511;
 
 function env(name: string): string {
   const g = globalThis as unknown as {
