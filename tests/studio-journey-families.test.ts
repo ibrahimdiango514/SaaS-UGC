@@ -62,6 +62,7 @@ function harness(options: MockOptions = {}) {
     if (url.startsWith(`${BASE}/rest/v1/rpc/`)) {
       switch (url.split('/').pop()) {
         case 'studio_runtime_access': return json({ user_id: UID, workspace_id: WS, credits: 10, plan: options.plan ?? 'pro' });
+        case 'studio_shop_published_ids': return json(['model']);
         case 'studio_runtime_rate': return json(true);
         case 'studio_runtime_model': return json(modelFor({ ...(options.model ?? {}), runtime_config: { ...modelFor().runtime_config, ...(options.runtime ?? {}) }, ...(options.schema ? { input_schema: options.schema } : {}) }));
         case 'studio_runtime_input': return json({ path: 'x', metadata: { size: 10 } });
