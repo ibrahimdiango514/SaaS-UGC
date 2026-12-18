@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
  * condition de publication).
  */
 const migration = readFileSync('supabase/migrations/20261218145118_studio_catalog_sync_stability.sql', 'utf8');
+const migrationResolution = readFileSync('supabase/migrations/20261218145728_studio_integration_resolution_stability.sql', 'utf8');
 const FLUX = '11111111-1111-4111-8111-111111111111';
 const DRAFT = '22222222-2222-4222-8222-222222222222';
 
@@ -99,6 +100,7 @@ async function database() {
       end $$;
   `);
   await db.exec(migration);
+  await db.exec(migrationResolution);
   await db.exec(`
     insert into saas_ugc.studio_ai_models(id,provider_key,provider_model_id,category,input_schema,output_schema,endpoint_evidence,provider_pricing,metadata)
     values
@@ -228,6 +230,25 @@ describe('stabilité des synchronisations details', () => {
       // Une synchronisation répétée garde le modèle actif et verified_at nul.
       await detailsSync(db, DRAFT, 'flux-3-video-extend-draft', 'd'.repeat(64), 'sync-draft', { protocol: 'muapi_output_envelope_v1' });
       expect(await configOf(db, DRAFT)).toMatchObject({ enabled: true, verified_at: null });
+    } finally { await db.close(); }
+  });
+
+  it('enregistre une résolution d’endpoint manquante sans désactiver un modèle prêt', async () => {
+    const db = await database();
+    try {
+      const before = await configOf(db, FLUX);
+      await db.exec(`update saas_ugc.studio_ai_models set endpoint_evidence = endpoint_evidence - 'resolution' where id='${FLUX}'`);
+      const batch = await detailsSync(db, FLUX, 'flux-3-video-extend', 'e'.repeat(64), 'resolution-retrouvee');
+      expect((batch.rows[0].result as Record<string, number>).enabled).toBe(2);
+      expect(await configOf(db, FLUX)).toMatchObject({
+        enabled: true, credits: before.credits, max_cost_usd: before.max_cost_usd,
+        revision: before.revision, verified_at: before.verified_at,
+      });
+      const events = await db.query<{ n: number }>('select count(*)::int as n from saas_ugc.studio_runtime_config_events where model_id=$1', [FLUX]);
+      expect(events.rows[0].n).toBe(0);
+      const model = await db.query<{ resolution: Record<string, unknown> | null }>(
+        `select endpoint_evidence->'resolution' as resolution from saas_ugc.studio_ai_models where id='${FLUX}'`);
+      expect(model.rows[0].resolution).toMatchObject({ status: 'resolved', path: 'flux-3-video-extend' });
     } finally { await db.close(); }
   });
 
