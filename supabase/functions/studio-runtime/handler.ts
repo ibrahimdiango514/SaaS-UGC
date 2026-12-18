@@ -435,19 +435,39 @@ export function createHandler(deps:Dependencies) {
     }
     next_after=cursor;
    }
+   const sleep=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
    const estimate=async(model:Json,params:Json):Promise<Json>=>{
-    try {
-     const raw=await provider(model.runtime_config.estimate_path,params);
-     const cost=extractProviderCostUsd(raw); const currency=extractProviderCurrency(raw,'');
-     if(currency!=='USD')return {ok:false,error:'CURRENCY_INVALID',currency,cost_usd:cost};
-     if(cost===null)return {ok:false,error:'COST_INVALID',currency,cost_usd:null};
-     const free=model.runtime_config.billing==='free';
-     if(free?cost!==0:cost<=0)return {ok:false,error:free?'FREE_COST_INVALID':'COST_INVALID',currency,cost_usd:cost};
-     const cap=Number(model.runtime_config.max_cost_usd);
-     if(!free&&Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
-     const credits=free?0:creditsForCost(cost,settings);
-     return {ok:true,currency,cost_usd:cost,cap,credits,price_xof:credits*settings.credit_value_xof};
-    } catch(e) { return {ok:false,error:e instanceof RuntimeError?e.code:'ESTIMATE_FAILED'}; }
+    const key=env('MUAPI_API_KEY'); if(!key)return {ok:false,error:'PROVIDER_NOT_CONFIGURED'};
+    for(let attempt=0;attempt<3;attempt++){
+     try {
+      const res=await fetcher(`https://api.muapi.ai${model.runtime_config.estimate_path}`,{method:'POST',
+        headers:{'x-api-key':key,'Content-Type':'application/json'},body:JSON.stringify(params),redirect:'error',signal:AbortSignal.timeout(30000)});
+      if(res.status===429||res.status>=500){
+       if(attempt<2){await sleep(700*(attempt+1));continue;}
+       return {ok:false,error:`PROVIDER_HTTP_${res.status}`};
+      }
+      if(!res.ok)return {ok:false,error:`PROVIDER_HTTP_${res.status}`};
+      const text=await res.text();
+      if(!text.trim()||text.length>1048576)return {ok:false,error:'PROVIDER_RESPONSE_INVALID'};
+      let parsed:unknown; try { parsed=JSON.parse(text); } catch { return {ok:false,error:'PROVIDER_RESPONSE_INVALID'}; }
+      if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return {ok:false,error:'PROVIDER_RESPONSE_INVALID'};
+      const raw=record(parsed);
+      const cost=extractProviderCostUsd(raw); const currency=extractProviderCurrency(raw,'');
+      if(currency!=='USD')return {ok:false,error:'CURRENCY_INVALID',currency,cost_usd:cost};
+      if(cost===null)return {ok:false,error:'COST_INVALID',currency,cost_usd:null};
+      const free=model.runtime_config.billing==='free';
+      if(free?cost!==0:cost<=0)return {ok:false,error:free?'FREE_COST_INVALID':'COST_INVALID',currency,cost_usd:cost};
+      const cap=Number(model.runtime_config.max_cost_usd);
+      if(!free&&Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
+      const credits=free?0:creditsForCost(cost,settings);
+      return {ok:true,currency,cost_usd:cost,cap,credits,price_xof:credits*settings.credit_value_xof};
+     } catch(e) {
+      const name=e&&typeof e==='object'&&'name' in e?String((e as {name?:unknown}).name):'';
+      if(attempt<2){await sleep(700*(attempt+1));continue;}
+      return {ok:false,error:name==='TimeoutError'||name==='AbortError'?'PROVIDER_TIMEOUT':'PROVIDER_REQUEST_FAILED'};
+     }
+    }
+    return {ok:false,error:'ESTIMATE_FAILED'};
    };
    const results:Json[]=[];
    for(const model of items){
@@ -462,8 +482,8 @@ export function createHandler(deps:Dependencies) {
      const tasks:{duration:number|null;resolution:string}[]=[];
      for(const duration of dlist) for(const resolution of rlist) tasks.push({duration,resolution});
      const rows:Json[]=[];
-     for(let start=0;start<tasks.length;start+=6){
-      const slice=tasks.slice(start,start+6);
+     for(let start=0;start<tasks.length;start+=3){
+      const slice=tasks.slice(start,start+3);
       const measured=await Promise.all(slice.map(async(task)=>{
        const params=applyDurationResolution(sample.params,task.duration,task.resolution);
        const check=validateMuapiInput(model.input_schema,params);
@@ -472,6 +492,7 @@ export function createHandler(deps:Dependencies) {
        return {duration:task.duration,resolution:task.resolution==='default'?null:task.resolution,...result};
       }));
       rows.push(...measured);
+      if(start+3<tasks.length) await sleep(250);
      }
      results.push({...base,ok:rows.every(r=>r.ok),stage:'matrix',rows});
     } else {
