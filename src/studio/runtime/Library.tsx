@@ -122,9 +122,8 @@ export default function StudioLibrary() {
     let alive = true;
     setExtensionError('');
     setExtensionModels([]);
-    if (!source?.id) { setExtensionLoading(false); return; }
     setExtensionLoading(true);
-    listRuntimeExtensionModels(source.id)
+    listRuntimeExtensionModels(source?.id)
       .then((models) => { if (alive) setExtensionModels(models); })
       .catch((e) => { if (alive) setExtensionError(asAppError(e).message); })
       .finally(() => { if (alive) setExtensionLoading(false); });
