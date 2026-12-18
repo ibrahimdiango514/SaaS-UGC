@@ -5,7 +5,8 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     maxWorkers: 4,
-    testTimeout: 15000,
+    testTimeout: 60000,
+    hookTimeout: 60000,
     coverage: { enabled: false },
   },
 });

@@ -13,6 +13,7 @@ function harness(){
   if(u.endsWith('/rpc/studio_runtime_access'))return Response.json({workspace_id:workspace,plan:'pro',credits:100});
   if(u.endsWith('/rpc/studio_runtime_rate'))return Response.json(true);
   if(u.endsWith('/rpc/studio_runtime_model'))return Response.json(model);
+  if(u.endsWith('/rpc/studio_shop_published_ids'))return Response.json(['structured']);
   if(u.endsWith('/rpc/studio_runtime_input'))return Response.json({metadata:{size:512}});
   if(u.includes('/storage/v1/object/sign/')&&init?.method==='POST')return Response.json({signedURL:`/object/sign/ugc-assets/${workspace}/studio-inputs/picture.png?token=private`});
   if(u.includes('/storage/v1/object/sign/')||u.includes('?token=private'))return new Response(new Uint8Array([137,80,78,71,13,10,26,10]));

@@ -37,6 +37,7 @@ describe('parcours Studio simulé de bout en bout',()=>{
     if(name==='studio_runtime_rate')return json(true);
     if(name==='studio_runtime_quotas')return json({plan:'pro',period:'2026-11',items:[{family:'image',display_name:'Image',generator:true,limit:20,used:0,remaining:20,policy:'active'}]});
     if(name==='studio_runtime_model')return json(model);
+    if(name==='studio_shop_published_ids')return json(['model']);
     if(name==='studio_runtime_issue_quote')return json({quote_id:QUOTE,credits:4,expires_at:new Date(Date.now()+120000).toISOString()});
     if(name==='studio_runtime_start'){const isNew=started===0;started++;return json({id:JOB,new:isNew});}
     if(name==='studio_runtime_job')return json({id:JOB,workspace_id:WS,provider_model_id:'model',params:{prompt:'hello'},
@@ -92,6 +93,7 @@ describe('parcours Studio simulé de bout en bout',()=>{
    if(url.endsWith('/studio_runtime_access'))return json({user_id:UID,workspace_id:WS,credits:10,plan:'free'});
    if(url.endsWith('/studio_runtime_rate'))return json(true);
    if(url.endsWith('/studio_runtime_model'))return json(model);
+   if(url.endsWith('/studio_shop_published_ids'))return json(['model']);
    if(url.endsWith('/rpc/studio_runtime_issue_quote'))return json({message:'quota_policy_missing:image'},409);
    return json({});
   });

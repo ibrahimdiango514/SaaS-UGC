@@ -105,6 +105,7 @@ describe('un lien public n’est jamais ouvert par le serveur', () => {
       if (target.endsWith('/rpc/studio_runtime_access')) return Response.json({ plan: 'pro', credits: 100, workspace_id: WS });
       if (target.endsWith('/rpc/studio_runtime_rate')) return Response.json(true);
       if (target.endsWith('/rpc/studio_runtime_model')) return Response.json(model);
+      if (target.endsWith('/rpc/studio_shop_published_ids')) return Response.json([MODEL]);
       if (target.endsWith('/estimate-cost')) return Response.json({ cost: 0.02, currency: 'USD' });
       if (target.endsWith('/rpc/studio_quote_cache_get')) return Response.json(null);
       if (target.endsWith('/rpc/studio_quote_cache_put')) return Response.json(true);
@@ -153,6 +154,7 @@ describe('un lien public n’est jamais ouvert par le serveur', () => {
       if (target.endsWith('/rpc/studio_runtime_access')) return Response.json({ plan: 'pro', credits: 100, workspace_id: WS });
       if (target.endsWith('/rpc/studio_runtime_rate')) return Response.json(true);
       if (target.endsWith('/rpc/studio_runtime_model')) return Response.json(privateModel);
+      if (target.endsWith('/rpc/studio_shop_published_ids')) return Response.json([MODEL]);
       throw new Error(`unexpected ${target}`);
     });
     const handler = createHandler({

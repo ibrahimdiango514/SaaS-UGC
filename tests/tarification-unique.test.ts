@@ -11,7 +11,7 @@ import {
  * Moteur de tarification unique — comparaison AVANT bascule.
  *
  * Ce que ce fichier prouve :
- *   * le moteur `studio-runtime/pricing.ts` tient la marge cible de 60 % sur
+ *   * le moteur `studio-runtime/pricing.ts` tient la marge cible de 50 % sur
  *     toute la grille de coûts ;
  *   * l'ancienne formule de `reelora-video` (majoration de 60 %) ne la tient
  *     pas : la marge réelle varie, sans garantie ;
@@ -41,7 +41,7 @@ function margeAncienne(coutUsd: number): number {
 }
 
 describe('moteur de tarification unique — comparaison avant bascule', () => {
-  it('tient la marge cible de 60 % sur toute la grille', () => {
+  it('tient la marge cible de 50 % sur toute la grille', () => {
     for (const cout of GRILLE) {
       const devis = quoteFromCost(cout);
       expect(devis.fee_source).toBe('unconfirmed');
@@ -81,9 +81,9 @@ describe('moteur de tarification unique — comparaison avant bascule', () => {
   it('donne des crédits différents, donc une bascule visible', () => {
     const ecarts = GRILLE.filter((cout) => creditsForCost(cout) !== calculateVideoCredits(cout, LEGACY_CONFIG));
     expect(ecarts.length).toBeGreaterThan(5);
-    // Exemple mesuré : 2,50 USD → 25 crédits (ancien) contre 39 (nouveau).
+    // Exemple mesuré : 2,50 USD → 25 crédits (ancien) contre 31 (nouveau, marge 50 %).
     expect(calculateVideoCredits(2.5, LEGACY_CONFIG)).toBe(25);
-    expect(creditsForCost(2.5)).toBe(39);
+    expect(creditsForCost(2.5)).toBe(31);
   });
 
   it('refuse un coût invalide au lieu de deviner', () => {
@@ -99,7 +99,7 @@ describe('moteur de tarification unique — comparaison avant bascule', () => {
       for (const nom of readdirSync(dossier)) {
         const chemin = join(dossier, nom);
         if (statSync(chemin).isDirectory()) visiter(chemin);
-        else if (nom.endsWith('.ts') && readFileSync(chemin, 'utf8').includes('0.064516129')) trouves.push(chemin);
+        else if (nom.endsWith('.ts') && readFileSync(chemin, 'utf8').includes('margin_target: 0.5')) trouves.push(chemin);
       }
     };
     visiter(racine);
@@ -120,6 +120,6 @@ describe('moteur de tarification unique — comparaison avant bascule', () => {
   it('garde les valeurs commerciales de référence', () => {
     expect(CREDIT_VALUE_XOF).toBe(100);
     expect(XOF_PER_USD).toBe(620);
-    expect(MARGIN_TARGET).toBe(0.6);
+    expect(MARGIN_TARGET).toBe(0.5);
   });
 });

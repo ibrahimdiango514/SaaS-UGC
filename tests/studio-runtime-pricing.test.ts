@@ -16,20 +16,20 @@ import {
  */
 describe('tarification studio-runtime', () => {
   it('un crédit couvre exactement le coût fournisseur de la marge cible', () => {
-    // 100 FCFA de prix, 60 % de marge → 40 FCFA de coût = 0,064516129 USD.
+    // 100 FCFA de prix, 50 % de marge → 50 FCFA de coût = 0,080645161 USD.
     expect(USD_PER_CREDIT * XOF_PER_USD).toBeCloseTo(CREDIT_VALUE_XOF * (1 - MARGIN_TARGET), 6);
   });
 
   it('calcule les crédits avec la formule validée', () => {
-    expect(creditsForCost(0)).toBe(1);
-    expect(creditsForCost(0.4)).toBe(7);
-    expect(creditsForCost(1.2)).toBe(19);
-    expect(creditsForCost(3.86)).toBe(60);
+    expect(creditsForCost(0)).toBe(0);
+    expect(creditsForCost(0.4)).toBe(5);
+    expect(creditsForCost(1.2)).toBe(15);
+    expect(creditsForCost(3.86)).toBe(48);
   });
 
   it('tient la marge cible avant frais, et la mesure après frais', () => {
-    const prix = pricingFor(1.2, 19);
-    expect(prix.price_xof).toBe(1900);
+    const prix = pricingFor(1.2, 15);
+    expect(prix.price_xof).toBe(1500);
     expect(prix.margin.before_fees).toBeGreaterThanOrEqual(MARGIN_TARGET);
     expect(prix.margin.after_fees).toBeNull();
     expect(prix.fee_source).toBe('unconfirmed');
@@ -39,13 +39,13 @@ describe('tarification studio-runtime', () => {
   });
 
   it('un taux confirmé remplace les scénarios', () => {
-    const prix = pricingFor(1.2, 19, 0.025);
+    const prix = pricingFor(1.2, 15, 0.025);
     expect(prix.fee_source).toBe('confirmed');
     expect(prix.margin.fee_rate).toBe(0.025);
     expect(prix.margin.after_fees).toBeCloseTo(prix.scenarios[1].after_fees, 6);
   });
 
-  it('chiffre les crédits nécessaires pour tenir 60 % APRÈS frais', () => {
+  it('chiffre les crédits nécessaires pour tenir 50 % APRÈS frais', () => {
     const base = creditsForCost(1.2);
     const net = creditsForNetMargin(1.2, 0.025);
     expect(net).toBeGreaterThan(base);
