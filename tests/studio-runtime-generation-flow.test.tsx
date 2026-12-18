@@ -179,6 +179,47 @@ describe('paramètres et devis', () => {
     }), true);
   });
 
+  it('normalise un champ fournisseur `int` en champ numérique borné', async () => {
+    await mountWith({
+      schema: {
+        schemas: {
+          input_data: {
+            type: 'object',
+            required: ['prompt'],
+            'x-order-properties': ['prompt', 'duration'],
+            properties: {
+              prompt: { type: 'string' },
+              duration: { type: 'int', minValue: 5, maxValue: 8, step: 3, default: 5 },
+            },
+          },
+        },
+      },
+    });
+    const input = screen.getByTestId('runtime-field-duration').querySelector('input') as HTMLInputElement;
+    expect(input.type).toBe('number');
+    expect(input.value).toBe('5');
+    expect(input.min).toBe('5');
+    expect(input.max).toBe('8');
+    expect(input.step).toBe('3');
+    expect(screen.getByText(/min 5 · max 8/)).toBeTruthy();
+  });
+
+  it('affiche l’erreur de devis automatique sans job et sans bouton Générer', async () => {
+    const { AppError } = await import('../src/lib/errors');
+    await mountWith();
+    mocked.requestRuntimeQuote.mockRejectedValue(new AppError(
+      'La demande n’a pas pu être traitée. Consultez le statut avant de réessayer une génération.',
+      'PARAMETER_INVALID',
+    ));
+    fireEvent.change(screen.getByTestId('runtime-field-prompt').querySelector('textarea')!, { target: { value: 'Scène' } });
+    await flush();
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    await flush();
+    const alert = screen.getByTestId('runtime-error');
+    expect(alert.textContent).toContain('Combinaison de paramètres non prise en charge par ce modèle.');
+    expect(screen.queryByRole('button', { name: /générer/i })).toBeNull();
+  });
+
   it('refuse un modèle non opérationnel et affiche les blocages serveur', async () => {
     await mountWith({ operational: false, blockers: ['ACCESS_UNCONFIRMED', 'PAID_VALIDATION_PENDING'] });
     expect(screen.getByText(/n’est pas encore ouvert à la génération/)).toBeTruthy();

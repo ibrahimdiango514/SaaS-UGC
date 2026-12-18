@@ -211,6 +211,7 @@ export default function StudioRuntimeGeneration() {
   const [values, setValues] = useState<RuntimeValues>({});
   const [quote, setQuote] = useState<UniversalStudioQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
+  const [autoQuoting, setAutoQuoting] = useState(false);
   const [starting, setStarting] = useState(false);
   const [jobId, setJobId] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -224,6 +225,7 @@ export default function StudioRuntimeGeneration() {
   const [now, setNow] = useState(() => Date.now());
   const pollRef = useRef<number | null>(null);
   const launchingRef = useRef(false);
+  const autoQuoteSeq = useRef(0);
 
   const schema = useMemo(() => runtimeInputSchema(model?.schema), [model]);
   const missing = useMemo(() => (schema ? runtimeMissing(schema.fields, values) : []), [schema, values]);
@@ -265,7 +267,7 @@ export default function StudioRuntimeGeneration() {
   useEffect(() => {
     let alive = true;
     setLoading(true); setLoadError(''); setModel(null); setQuote(null); setJobId(null);
-    setOutputs([]); setErrorCode(null); setRunError('');
+    setOutputs([]); setErrorCode(null); setRunError(''); setAutoQuoting(false);
     if (!modelId) { setLoading(false); return () => { alive = false; }; }
     loadRuntimeModels({ query: modelId })
       .then((page) => {
@@ -309,6 +311,8 @@ export default function StudioRuntimeGeneration() {
 
   const askQuote = async (refresh = false) => {
     if (!model || !schema) return;
+    autoQuoteSeq.current += 1;
+    setAutoQuoting(false);
     setQuoting(true); setRunError('');
     try {
       const result = await requestRuntimeQuote(model.model_id, runtimeParams(schema.fields, values), refresh);
@@ -324,13 +328,16 @@ export default function StudioRuntimeGeneration() {
   // Devis affiché en direct dès que le modèle et ses paramètres sont valides.
   // Une modification de paramètre annule l'ancien devis puis en redemande un.
   useEffect(() => {
-    if (!model || !canQuote || !params) return;
+    if (!model || !canQuote || !params) { setAutoQuoting(false); return; }
+    const seq = ++autoQuoteSeq.current;
     let alive = true;
+    setAutoQuoting(true);
     const timer = window.setTimeout(() => {
-      if (!alive) return;
+      if (!alive || seq !== autoQuoteSeq.current) return;
       requestRuntimeQuote(model.model_id, params, false)
-        .then((result) => { if (alive) { setQuote(result); setBalance(result.balance); setRunError(''); } })
-        .catch((e) => { if (alive) setRunError(asAppError(e).message); });
+        .then((result) => { if (alive && seq === autoQuoteSeq.current) { setQuote(result); setBalance(result.balance); setRunError(''); } })
+        .catch((e) => { if (alive && seq === autoQuoteSeq.current) { setQuote(null); setRunError(asAppError(e).message); } })
+        .finally(() => { if (alive && seq === autoQuoteSeq.current) setAutoQuoting(false); });
     }, 450);
     return () => { alive = false; window.clearTimeout(timer); };
   }, [model, canQuote, paramsKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -481,7 +488,7 @@ export default function StudioRuntimeGeneration() {
             </Button>
             {missing.length > 0 && <span className="text-[11px] text-white/40">À renseigner : {missing.map((field) => field.label).join(', ')}</span>}
             {quoteUsable && (
-              <Button onClick={() => void launch()} disabled={starting || active || quoting || quote!.balance < quote!.credits}>
+              <Button onClick={() => void launch()} disabled={starting || active || quoting || autoQuoting || quote!.balance < quote!.credits}>
                 {starting ? 'Démarrage…' : `Générer · ${creditLabel(quote!.credits)}`} <ArrowRight size={14} />
               </Button>
             )}
@@ -494,7 +501,9 @@ export default function StudioRuntimeGeneration() {
         <div className="space-y-4">
           <Card>
             <CardHeader title="Devis" description="Arrêté par le serveur auprès du fournisseur. Aucun débit avant confirmation." />
-            {!quote ? (
+            {autoQuoting && !quote ? (
+              <p className="inline-flex items-center gap-1.5 text-[12px] text-white/45"><RefreshCw size={13} className="animate-spin" /> Calcul du devis en cours…</p>
+            ) : !quote ? (
               <p className="text-[12px] text-white/40">Le devis se calcule automatiquement dès que les paramètres requis sont renseignés.</p>
             ) : (
               <div className="space-y-2 text-[12.5px]">
@@ -521,6 +530,11 @@ export default function StudioRuntimeGeneration() {
                 {quoteExpired && <p className="text-[11px] text-amber-200">Devis expiré : recalcul nécessaire.</p>}
               </div>
             )}
+            {runError && (
+              <p role="alert" data-testid="runtime-error" className="mt-2 rounded-lg border border-rose-400/25 bg-rose-400/[0.06] px-3 py-2 text-[12px] text-rose-200">
+                {runError}
+              </p>
+            )}
           </Card>
 
           <Card>
@@ -535,7 +549,6 @@ export default function StudioRuntimeGeneration() {
                 </div>
                 {active && <ProgressBar value={status === 'processing' ? 60 : 25} max={100} />}
                 {errorCode && <p className="text-[11px] text-white/40">Code : <code>{errorCode}</code></p>}
-                {runError && <p className="text-[12px] text-rose-200">{runError}</p>}
                 {quotaNote && <p className="text-[11px] text-white/35">{quotaNote}</p>}
               </div>
             )}

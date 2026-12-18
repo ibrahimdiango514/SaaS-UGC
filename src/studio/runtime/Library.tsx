@@ -91,6 +91,7 @@ export default function StudioLibrary() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [extensionModels, setExtensionModels] = useState<RuntimeExtensionModel[]>([]);
   const [extensionError, setExtensionError] = useState('');
+  const [extensionLoading, setExtensionLoading] = useState(false);
   const [source, setSource] = useState<RuntimeLibraryItem | null>(null);
 
   const load = useCallback(async (reset = true) => {
@@ -118,10 +119,16 @@ export default function StudioLibrary() {
   useEffect(() => { void load(true); }, [load]);
 
   useEffect(() => {
+    let alive = true;
     setExtensionError('');
-    listRuntimeExtensionModels(source?.id)
-      .then(setExtensionModels)
-      .catch((e) => setExtensionError(asAppError(e).message));
+    setExtensionModels([]);
+    if (!source?.id) { setExtensionLoading(false); return; }
+    setExtensionLoading(true);
+    listRuntimeExtensionModels(source.id)
+      .then((models) => { if (alive) setExtensionModels(models); })
+      .catch((e) => { if (alive) setExtensionError(asAppError(e).message); })
+      .finally(() => { if (alive) setExtensionLoading(false); });
+    return () => { alive = false; };
   }, [source?.id]);
 
   const remove = async (item: RuntimeLibraryItem) => {
@@ -288,6 +295,7 @@ export default function StudioLibrary() {
         <ExtensionPanel
           source={source}
           models={extensionModels}
+          loading={extensionLoading}
           loadError={extensionError}
           onClose={() => setSource(null)}
           onDone={() => { setSource(null); void load(true); }}
@@ -297,9 +305,10 @@ export default function StudioLibrary() {
   );
 }
 
-function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
+function ExtensionPanel({ source, models, loading, loadError, onClose, onDone }: {
   source: RuntimeLibraryItem;
   models: RuntimeExtensionModel[];
+  loading: boolean;
   loadError: string;
   onClose: () => void;
   onDone: () => void;
@@ -311,11 +320,13 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
   const [optionValues, setOptionValues] = useState<RuntimeValues>({});
   const [quote, setQuote] = useState<RuntimeExtensionQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
+  const [autoQuoting, setAutoQuoting] = useState(false);
   const [starting, setStarting] = useState(false);
   const [status, setStatus] = useState('');
   const [runError, setRunError] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const pollRef = useRef<number | null>(null);
+  const autoQuoteSeq = useRef(0);
 
   const model = useMemo(() => models.find((entry) => entry.model_id === modelId) ?? null, [models, modelId]);
   const usable = useMemo(() => models.filter((entry) => entry.enabled && entry.access_confirmed && entry.source_ready !== false), [models]);
@@ -403,12 +414,16 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
 
   // Toute modification d'un paramètre efface l'ancien devis et en redemande un.
   useEffect(() => {
-    if (!model || !canQuote) return;
+    if (!model || !canQuote) { setAutoQuoting(false); return; }
+    const seq = ++autoQuoteSeq.current;
     let alive = true;
+    setAutoQuoting(true);
     const timer = window.setTimeout(() => {
+      if (!alive || seq !== autoQuoteSeq.current) return;
       requestQuote(false)
-        .then((result) => { if (alive) { setQuote(result); setRunError(''); } })
-        .catch((e) => { if (alive) setRunError(asAppError(e).message); });
+        .then((result) => { if (alive && seq === autoQuoteSeq.current) { setQuote(result); setRunError(''); } })
+        .catch((e) => { if (alive && seq === autoQuoteSeq.current) { setQuote(null); setRunError(asAppError(e).message); } })
+        .finally(() => { if (alive && seq === autoQuoteSeq.current) setAutoQuoting(false); });
     }, 650);
     return () => { alive = false; window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -424,6 +439,8 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
       setRunError(`Durée ajoutée invalide : entre ${minSeconds} et ${maxSeconds} secondes.`);
       return;
     }
+    autoQuoteSeq.current += 1;
+    setAutoQuoting(false);
     setQuoting(true);
     setQuote(null);
     setRunError('');
@@ -502,12 +519,18 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
 
         {loadError && <div className="mt-3"><Banner tone="warning" title="Capacités de continuation indisponibles">{loadError}</Banner></div>}
 
-        {models.length === 0 ? (
-          <div className="mt-4">
-            <Banner tone="warning" title="Aucun modèle de continuation disponible">
-              Aucun modèle publié ne prend en charge la continuation vidéo pour le moment.
-            </Banner>
-          </div>
+        {loading ? (
+          <p className="mt-4 inline-flex items-center gap-1.5 text-[12px] text-white/50">
+            <RefreshCw size={12} className="animate-spin" /> Chargement des modèles compatibles…
+          </p>
+        ) : models.length === 0 ? (
+          !loadError && (
+            <div className="mt-4">
+              <Banner tone="warning" title="Aucun modèle de continuation disponible">
+                Aucun modèle publié ne prend en charge la continuation vidéo pour le moment.
+              </Banner>
+            </div>
+          )
         ) : (
           <div className="mt-4 space-y-3">
             <label className="block space-y-1">
@@ -620,12 +643,16 @@ function ExtensionPanel({ source, models, loadError, onClose, onDone }: {
                 {quoting ? 'Calcul du devis…' : 'Calculer le prolongement'}
               </Button>
               {quoteUsable && (
-                <Button onClick={() => void launch()} disabled={starting || active || quoting || quote!.balance < quote!.credits}>
+                <Button onClick={() => void launch()} disabled={starting || active || quoting || autoQuoting || quote!.balance < quote!.credits}>
                   {starting ? 'Démarrage…' : `Prolonger · ${creditLabel(quote!.credits)}`}
                 </Button>
               )}
               {quote && quoteExpired && <span className="text-[11px] text-amber-200">Devis expiré : relancez le calcul pour obtenir un prix à jour.</span>}
             </div>
+
+            {autoQuoting && !quote && (
+              <p className="inline-flex items-center gap-1.5 text-[11.5px] text-white/45"><RefreshCw size={12} className="animate-spin" /> Calcul du devis en cours…</p>
+            )}
 
             {quote && (
               <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-[12px]">

@@ -80,6 +80,12 @@ const LABELS: Record<string, string> = {
   cfg_scale: "Fidélité à l'instruction",
   camera_fixed: 'Caméra fixe',
   strength: "Intensité de l'effet",
+  generate_audio: "Générer l'audio",
+  audio: 'Audio',
+  high_bitrate: 'Haut débit',
+  draft: 'Brouillon',
+  draft_request_id: 'Identifiant du brouillon',
+  quality: 'Qualité',
 };
 
 export function humanFieldLabel(key: string): string {
@@ -107,8 +113,12 @@ export function runtimeInputSchema(schema: unknown): RuntimeFormSchema | null {
   const fields = ordered.map((key): RuntimeField => {
     const def = record(properties[key]);
     const rawType = typeof def.type === 'string' ? def.type : 'string';
-    const type: RuntimeFieldType = ['string', 'number', 'integer', 'boolean', 'array', 'object'].includes(rawType)
-      ? (rawType as RuntimeFieldType)
+    // Les fiches fournisseur déclarent `int` (et parfois `float`) : sans
+    // normalisation, un champ numérique était rendu en texte, sans bornes.
+    const normalizedType = rawType === 'int' ? 'integer'
+      : rawType === 'float' || rawType === 'double' ? 'number' : rawType;
+    const type: RuntimeFieldType = ['string', 'number', 'integer', 'boolean', 'array', 'object'].includes(normalizedType)
+      ? (normalizedType as RuntimeFieldType)
       : 'string';
     const enumValues = Array.isArray(def.enum)
       ? def.enum.filter((value): value is string => typeof value === 'string')
