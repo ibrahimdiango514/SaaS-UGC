@@ -9,6 +9,7 @@ import { fetchMuapiDetail } from '../universal-catalog/details.ts';
 import { MAX_BYTES } from './media.ts';
 import { pricingFor,creditsForCost,DEFAULT_SETTINGS,type PricingSettings } from './pricing.ts';
 import { quoteParamsFingerprint,QUOTE_CACHE_TTL_SECONDS } from './quote-cache.ts';
+import { checkParamRules } from './constraints.ts';
 import { sampleModelParams,durationChoices,resolutionChoices,applyDurationResolution,isVideoAuditCategory } from './audit.ts';
 export interface Dependencies {env:(name:string)=>string; fetcher:typeof fetch; download:(url:string)=>Promise<Uint8Array>}
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-reelora-worker-token','Access-Control-Allow-Methods':'POST, OPTIONS'};
@@ -191,42 +192,7 @@ export function createHandler(deps:Dependencies) {
   if(!res.ok) error('INPUT_STORAGE_FAILED',503);
   return path;
  }
-   type ParamRule={when:string; match:(v:string)=>boolean; target:string; allowed?:string[]; forbidden?:string[]; reason:string};
-  function paramRules(provider:string):ParamRule[] {
-   const rules:ParamRule[]=[];
-   const add=(when:string,match:(v:string)=>boolean,target:string,constraint:{allowed?:string[];forbidden?:string[]},reason:string)=>rules.push({when,match,target,...constraint,reason});
-   const eq=(...values:string[])=>(v:string)=>values.includes(v);
-   if(provider==='pixverse-v4.5-i2v'||provider==='pixverse-v4.5-t2v') add('duration',eq('8'),'resolution',{forbidden:['1080p']},'La durée de 8 s n’est pas prise en charge en 1080p.');
-   if(provider==='minimax-h3-max-reference-to-video'||provider==='minimax-h3-max-turbo-text-to-video') add('prompt_expansion_mode',eq('disabled','quality'),'resolution',{allowed:['1080p']},'Ce mode d’extension de prompt n’est disponible qu’en 1080p.');
-   if(provider==='happywan-prime-extend'||provider==='happywan-prime-reference-to-video') add('dynamic_range',eq('hdr'),'resolution',{allowed:['4K']},'La plage HDR n’est disponible qu’en 4K.');
-   if(provider==='seedance-2.5-omni-reference'||provider==='seedance-2.5-text-to-video'){
-    add('draft',eq('true'),'resolution',{allowed:['480p']},'Un brouillon doit être généré en 480p.');
-    add('draft_request_id',v=>v.length>0,'resolution',{allowed:['1080p','4k']},'La finalisation d’un brouillon se fait en 1080p ou 4K.');
-    add('draft_request_id',v=>v.length>0,'draft',{forbidden:['true']},'Un brouillon et sa finalisation ne peuvent pas être demandés ensemble.');
-   }
-   if(provider==='suno-create-music'||provider==='suno-extend-music'||provider==='suno-remix-music'){
-    add('max_mode',eq('true'),'custom_mode',{allowed:['true']},'Le mode max n’est disponible qu’en mode personnalisé.');
-    add('max_mode',eq('true'),'model',{allowed:['V6','V6_MINI','V6_WILD','V6_1','V6_1_WILD']},'Le mode max n’est disponible que sur les modèles Suno V6.');
-    add('persona_model',eq('voice_persona'),'model',{allowed:['V5','V5_5','V6','V6_MINI','V6_WILD']},'Une persona vocale exige un modèle Suno V5 ou V6 compatible.');
-   }
-   if(provider==='qwen2-1-image-to-image'||provider==='qwen2-1-text-to-image') add('background',eq('transparent'),'output_format',{forbidden:['jpeg']},'Le format JPEG ne prend pas en charge la transparence.');
-   if(/^gpt-image-2/.test(provider)){
-    add('aspect_ratio',eq('auto'),'resolution',{allowed:['1K']},'Le ratio automatique n’est convertible qu’en 1K.');
-    add('aspect_ratio',eq('1:1'),'resolution',{forbidden:['4K']},'Le ratio 1:1 n’est pas convertible en 4K.');
-   }
-   return rules;
-  }
-  function checkParamRules(model:Json,params:Json):{ok:true}|{ok:false;field:string;reason:string} {
-   const text=(v:unknown):string|null=>v===undefined||v===null||v===''?null:(typeof v==='string'||typeof v==='number'||typeof v==='boolean'?String(v):null);
-   for(const rule of paramRules(String(model.provider_model_id??''))){
-    const when=text(params[rule.when]); if(when===null||!rule.match(when))continue;
-    const target=text(params[rule.target]); if(target===null)continue;
-    if(rule.allowed&&!rule.allowed.includes(target))return {ok:false,field:rule.target,reason:rule.reason};
-    if(rule.forbidden&&rule.forbidden.includes(target))return {ok:false,field:rule.target,reason:rule.reason};
-   }
-   return {ok:true};
-  }
-  async function inputParams(model:Json,params:unknown,jwt:string,ctx:Json) {
+   async function inputParams(model:Json,params:unknown,jwt:string,ctx:Json) {
    params=muapiDefaults(model.input_schema,params);
    const a=assessment(model),raw=record(params),out:Json={...raw};
    if(!a.fields) error('SCHEMA_UNSUPPORTED',409);
@@ -235,7 +201,7 @@ export function createHandler(deps:Dependencies) {
    // substituted in this non-network preflight; real media still require ownership.
    const preflight=(v:unknown):unknown=>typeof v==='string'&&v.startsWith('storage://')?'https://storage.example.com/private-input':Array.isArray(v)?v.map(preflight):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,preflight(x)])):v;
    const check=validateMuapiInput(model.input_schema,preflight(params));if(!check.ok)error(check.code);
-   if(!checkParamRules(model,preflight(params) as Json).ok)error('PARAMETER_INVALID');
+   if(!checkParamRules(String(model.provider_model_id??''),preflight(params) as Json).ok)error('PARAMETER_INVALID');
 
   async function resolve(d:Json,value:unknown):Promise<unknown> {
    if(value===undefined)return undefined;

@@ -56,11 +56,17 @@ export interface RuntimeExtensionModel {
   request_field?: string | null;
   source_ready?: boolean;
   request_reason?: string | null;
+  source_reason?: string | null;
   last_frame_fields: string[];
   credits: number | null;
   enabled: boolean;
   access_confirmed: boolean;
-  max_extension_seconds?: number;
+  min_extension_seconds?: number | null;
+  max_extension_seconds?: number | null;
+  source_max_bytes?: number | null;
+  source_max_seconds?: number | null;
+  source_mime_types?: string[] | null;
+  schema?: unknown;
   observed_at: string;
 }
 
@@ -69,6 +75,7 @@ export interface RuntimeExtensionQuote extends UniversalStudioQuote {
     source_file_id: string;
     extension_kind: string;
     extension_seconds: number | null;
+    min_extension_seconds?: number;
     max_extension_seconds: number;
   };
 }
