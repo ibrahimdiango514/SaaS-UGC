@@ -331,37 +331,60 @@ export function createHandler(deps:Dependencies) {
   return {assessed,prepared,failed,scanned,done,next_after:cursor};
  }
  async function refreshDetails(limit:number) {
-  const candidates=await rpc('studio_muapi_detail_candidates',{p_limit:limit});let ok=0,failed=0;
-  const savedIds:string[]=[];
+  const candidates=await rpc('studio_muapi_detail_candidates',{p_limit:limit});
+  if(!candidates.length) return {attempted:0,saved:0,failed:0,recalibrated:0,not_recalibrated:0,runtime:{}};
+  const fetched:Array<{detail:any}> = []; let fetchFailed=0;
   for(const candidate of candidates) {
    try {
     const detail=await fetchMuapiDetail(fetcher,candidate.provider_model_id);
-    if(await rpc('studio_save_muapi_detail',{p_model_id:detail.model_id,p_status:detail.status,p_http_status:detail.http_status,
+    fetched.push({detail});
+    if(detail.status!=='ok') fetchFailed++;
+   } catch { fetchFailed++; }
+  }
+  const okDetails=fetched.filter(x=>x.detail.status==='ok');
+  // Ne jamais enregistrer un nouveau schéma sans pouvoir recalculer aussitôt
+  // l'intégration correspondante : sinon l'empreinte reste périmée et le lot
+  // prepare_runtime suivant désactiverait le modèle à tort. En cas d'OpenAPI
+  // indisponible, aucune fiche n'est écrite ; le prochain passage réessaie.
+  let openapi:Json|null=null, accountIds:Set<string>|null=null;
+  if(okDetails.length){
+   try { openapi=await openapiDocument(); accountIds=await accountModelIds(); }
+   catch { return {attempted:candidates.length,saved:0,failed:fetchFailed,deferred:okDetails.length,recalibrated:0,not_recalibrated:0,error:'openapi_unavailable',runtime:{}}; }
+  }
+  let saved=0, failed=fetchFailed, recalibrated=0, notRecalibrated=0;
+  const savedOkIds:string[]=[];
+  for(const {detail} of fetched) {
+   try {
+    const acknowledged=await rpc('studio_save_muapi_detail',{p_model_id:detail.model_id,p_status:detail.status,p_http_status:detail.http_status,
       p_input_schema:detail.input_schema?{...detail.input_schema,vyora_endpoint_evidence:detail.endpoint_evidence}:null,p_output_schema:detail.output_schema,
-      p_provider_pricing:detail.provider_pricing??null})){ok++;savedIds.push(detail.model_id);} else failed++;
+      p_provider_pricing:detail.provider_pricing??null});
+    if(!acknowledged){failed++;continue;}
+    saved++;
+    if(detail.status==='ok') savedOkIds.push(detail.model_id);
    } catch { failed++; }
   }
   // Une fiche détaillée modifie le schéma et donc l'empreinte d'intégration.
-  // On recalcule tout de suite les fiches concernées puis on réactive les
-  // modèles publiés prêts, sans attendre le worker d'intégrations horaire.
-  let recalibrated=0,runtime:Json={};
-  if(savedIds.length){
-   try {
-    const openapi=await openapiDocument();
-    const accountIds=await accountModelIds();
-    for(const id of savedIds){
+  // On recalcule tout de suite les fiches concernées puis on prépare les
+  // modèles prêts, sans attendre le worker d'intégrations horaire.
+  let runtime:Json={};
+  if(openapi && savedOkIds.length){
+   for(const id of savedOkIds){
+    let done=false;
+    for(let attempt=0;attempt<2&&!done;attempt++){
      try {
       const model=await rpc('studio_runtime_model',{p_model_id:id});
-      if(!model) continue;
+      if(!model) break;
       const progress=integrationProgress(model,openapi);
       const report={...progress,stages:{...progress.stages,authenticated_catalog_visible:accountIds?.has(model.provider_model_id)??false}};
-      if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})) recalibrated++;
-     } catch { /* Une fiche non recalibrée reste protégée par le worker horaire. */ }
+      if(await rpc('studio_save_integration',{p_model_id:model.id,p_hash:model.spec_hash,p_report:report})){done=true;recalibrated++;}
+     } catch { /* nouvelle tentative ci-dessous */ }
     }
-    runtime=await rpc('studio_prepare_runtime_batch',{p_limit:5000});
-   } catch { runtime={error:'integration_refresh_failed'}; }
+    if(!done) notRecalibrated++;
+   }
+   try { runtime=await rpc('studio_prepare_runtime_batch',{p_limit:5000}); }
+   catch { runtime={error:'prepare_runtime_failed'}; }
   }
-  return {attempted:candidates.length,saved:ok,failed,recalibrated,runtime};
+  return {attempted:candidates.length,saved,failed,recalibrated,not_recalibrated:notRecalibrated,runtime};
  }
  async function worker(body:Json,token:string) {
   const expected=await rpc('reelora_worker_token');
