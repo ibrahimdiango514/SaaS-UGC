@@ -416,6 +416,7 @@ export function createHandler(deps:Dependencies) {
    const only=typeof body.model==='string'?body.model:'';
    const limit=Math.min(Math.max(Number(body.limit)||10,1),25);
    const matrix=body.matrix===true;
+   const variants=body.variants===true;
    const settings=await pricingSettings();
    const items:Json[]=[]; let next_after='';
    if(only){
@@ -495,6 +496,52 @@ export function createHandler(deps:Dependencies) {
       if(start+3<tasks.length) await sleep(250);
      }
      results.push({...base,ok:rows.every(r=>r.ok),stage:'matrix',rows});
+    } else if(variants){
+     // Sensibilité aux options qui peuvent changer le coût : une option à la
+     // fois depuis les paramètres par défaut, puis combinaison des options
+     // réellement plus chères. Aucun appel de génération, uniquement estimate.
+     const baseMeasured=await estimate(model,sample.params);
+     const rows:Json[]=[{option:'base',...baseMeasured}];
+     const props=record(model.input_schema?.schemas?.input_data?.properties);
+     const keys=Object.keys(props).filter(k=>/(resolution|quality|num_images|frame_count|frame_duration_ms|duration|max_tokens|steps|training_steps|width|height|size|count|quantity|mode|model|generate_audio|fps|seconds|length)/i.test(k)
+       && !(matrix&&(k==='duration'||k==='resolution')));
+     const best=new Map<string,{value:unknown;cost:number}>();
+     for(const key of keys){
+      const def=record(props[key]); const current=sample.params[key];
+      const values:unknown[]=[];
+      if(Array.isArray(def.enum))for(const raw of def.enum)values.push(raw&&typeof raw==='object'&&'value' in raw?(raw as Json).value:raw);
+      else if(['integer','int','number','float'].includes(String(def.type))){
+       const mins=[def.minimum,def.minValue].filter((v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v));
+       const maxs=[def.maximum,def.maxValue].filter((v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v));
+       if(mins.length)values.push(Math.max(...mins));
+       if(maxs.length)values.push(Math.min(...maxs));
+      } else if(def.type==='boolean')values.push(true,false);
+      else continue;
+      const seen=new Set<string>();
+      for(const value of values){
+       const tag=JSON.stringify(value);
+       if(tag===JSON.stringify(current)||seen.has(tag))continue; seen.add(tag);
+       const candidate={...sample.params,[key]:value};
+       const check=validateMuapiInput(model.input_schema,candidate);
+       if(!check.ok){rows.push({option:key,value,ok:false,error:check.code,field:check.field});continue;}
+       const measured=await estimate(model,candidate);
+       rows.push({option:key,value,...measured});
+       if(typeof measured.cost_usd==='number'){
+        const previous=best.get(key);
+        if(!previous||measured.cost_usd>previous.cost)best.set(key,{value,cost:measured.cost_usd});
+       }
+       await sleep(80);
+      }
+     }
+     const baseCost=typeof baseMeasured.cost_usd==='number'?baseMeasured.cost_usd:0;
+     const combined:Json={...sample.params}; let changed=false;
+     for(const [key,info] of best)if(info.cost>baseCost){combined[key]=info.value;changed=true;}
+     let combinedResult:Json|null=null;
+     if(changed){
+      const check=validateMuapiInput(model.input_schema,combined);
+      combinedResult=check.ok?await estimate(model,combined):{ok:false,error:check.code,field:check.field};
+     }
+     results.push({...base,...baseMeasured,ok:baseMeasured.ok,stage:'variants',variants:rows,combined:combinedResult,sensitive:[...best.keys()]});
     } else {
      const measured=await estimate(model,sample.params);
      results.push({...base,...measured,stage:'estimate'});
