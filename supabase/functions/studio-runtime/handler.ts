@@ -1,5 +1,5 @@
 import { integrationProgress,protocolBinding,submissionId,familyResult,type Protocol } from './families.ts';
-import { assessment,customerModel,fileType,parsePrediction,predictionId,publishedModels,record,UUID,type Json } from './core.ts';
+import { assessment,customerModel,customerSchema,fileType,parsePrediction,predictionId,publishedModels,record,UUID,type Json } from './core.ts';
 import { validateMuapiInput,muapiDefaults,declaredExternalLink } from '../universal-catalog/schema.ts';
 import { extractProviderCostUsd,extractProviderCurrency } from '../_shared/video-quote.ts';
 import { isHttpsInput } from '../universal-catalog/schema.ts';
@@ -71,7 +71,7 @@ export function createHandler(deps:Dependencies) {
   const res=await fetcher(`${base()}/rest/v1/rpc/${name}`,{method:'POST',headers:headers(jwt),body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
   if (!res.ok) {
    const raw=record(await res.json().catch(()=>({})));
-   const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','request_id_unavailable','invalid_extension_seconds','invalid_extension_kind','video_fields_required','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
+       const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','request_id_unavailable','invalid_extension_seconds','invalid_extension_kind','video_fields_required','source_too_large','source_too_long','source_duration_unknown','source_format_unsupported','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
    const message=String(raw.message??'');
    // Les refus de quota portent la famille et les compteurs (`quota_exceeded:audio:5:5`).
    const reason=allowed.find(code=>message===code||message.startsWith(code+':'));
@@ -191,15 +191,51 @@ export function createHandler(deps:Dependencies) {
   if(!res.ok) error('INPUT_STORAGE_FAILED',503);
   return path;
  }
- async function inputParams(model:Json,params:unknown,jwt:string,ctx:Json) {
-  params=muapiDefaults(model.input_schema,params);
-  const a=assessment(model),raw=record(params),out:Json={...raw};
-  if(!a.fields) error('SCHEMA_UNSUPPORTED',409);
-  if(!params||typeof params!=='object'||Array.isArray(params))error('PARAMETER_INVALID');
-  // Validate the entire shape before Storage lookups/signing. Markers are only
-  // substituted in this non-network preflight; real media still require ownership.
-  const preflight=(v:unknown):unknown=>typeof v==='string'&&v.startsWith('storage://')?'https://storage.example.com/private-input':Array.isArray(v)?v.map(preflight):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,preflight(x)])):v;
-  const check=validateMuapiInput(model.input_schema,preflight(params));if(!check.ok)error(check.code);
+   type ParamRule={when:string; match:(v:string)=>boolean; target:string; allowed?:string[]; forbidden?:string[]; reason:string};
+  function paramRules(provider:string):ParamRule[] {
+   const rules:ParamRule[]=[];
+   const add=(when:string,match:(v:string)=>boolean,target:string,constraint:{allowed?:string[];forbidden?:string[]},reason:string)=>rules.push({when,match,target,...constraint,reason});
+   const eq=(...values:string[])=>(v:string)=>values.includes(v);
+   if(provider==='pixverse-v4.5-i2v'||provider==='pixverse-v4.5-t2v') add('duration',eq('8'),'resolution',{forbidden:['1080p']},'La durée de 8 s n’est pas prise en charge en 1080p.');
+   if(provider==='minimax-h3-max-reference-to-video'||provider==='minimax-h3-max-turbo-text-to-video') add('prompt_expansion_mode',eq('disabled','quality'),'resolution',{allowed:['1080p']},'Ce mode d’extension de prompt n’est disponible qu’en 1080p.');
+   if(provider==='happywan-prime-extend'||provider==='happywan-prime-reference-to-video') add('dynamic_range',eq('hdr'),'resolution',{allowed:['4K']},'La plage HDR n’est disponible qu’en 4K.');
+   if(provider==='seedance-2.5-omni-reference'||provider==='seedance-2.5-text-to-video'){
+    add('draft',eq('true'),'resolution',{allowed:['480p']},'Un brouillon doit être généré en 480p.');
+    add('draft_request_id',v=>v.length>0,'resolution',{allowed:['1080p','4k']},'La finalisation d’un brouillon se fait en 1080p ou 4K.');
+    add('draft_request_id',v=>v.length>0,'draft',{forbidden:['true']},'Un brouillon et sa finalisation ne peuvent pas être demandés ensemble.');
+   }
+   if(provider==='suno-create-music'||provider==='suno-extend-music'||provider==='suno-remix-music'){
+    add('max_mode',eq('true'),'custom_mode',{allowed:['true']},'Le mode max n’est disponible qu’en mode personnalisé.');
+    add('max_mode',eq('true'),'model',{allowed:['V6','V6_MINI','V6_WILD','V6_1','V6_1_WILD']},'Le mode max n’est disponible que sur les modèles Suno V6.');
+    add('persona_model',eq('voice_persona'),'model',{allowed:['V5','V5_5','V6','V6_MINI','V6_WILD']},'Une persona vocale exige un modèle Suno V5 ou V6 compatible.');
+   }
+   if(provider==='qwen2-1-image-to-image'||provider==='qwen2-1-text-to-image') add('background',eq('transparent'),'output_format',{forbidden:['jpeg']},'Le format JPEG ne prend pas en charge la transparence.');
+   if(/^gpt-image-2/.test(provider)){
+    add('aspect_ratio',eq('auto'),'resolution',{allowed:['1K']},'Le ratio automatique n’est convertible qu’en 1K.');
+    add('aspect_ratio',eq('1:1'),'resolution',{forbidden:['4K']},'Le ratio 1:1 n’est pas convertible en 4K.');
+   }
+   return rules;
+  }
+  function checkParamRules(model:Json,params:Json):{ok:true}|{ok:false;field:string;reason:string} {
+   const text=(v:unknown):string|null=>v===undefined||v===null||v===''?null:(typeof v==='string'||typeof v==='number'||typeof v==='boolean'?String(v):null);
+   for(const rule of paramRules(String(model.provider_model_id??''))){
+    const when=text(params[rule.when]); if(when===null||!rule.match(when))continue;
+    const target=text(params[rule.target]); if(target===null)continue;
+    if(rule.allowed&&!rule.allowed.includes(target))return {ok:false,field:rule.target,reason:rule.reason};
+    if(rule.forbidden&&rule.forbidden.includes(target))return {ok:false,field:rule.target,reason:rule.reason};
+   }
+   return {ok:true};
+  }
+  async function inputParams(model:Json,params:unknown,jwt:string,ctx:Json) {
+   params=muapiDefaults(model.input_schema,params);
+   const a=assessment(model),raw=record(params),out:Json={...raw};
+   if(!a.fields) error('SCHEMA_UNSUPPORTED',409);
+   if(!params||typeof params!=='object'||Array.isArray(params))error('PARAMETER_INVALID');
+   // Validate the entire shape before Storage lookups/signing. Markers are only
+   // substituted in this non-network preflight; real media still require ownership.
+   const preflight=(v:unknown):unknown=>typeof v==='string'&&v.startsWith('storage://')?'https://storage.example.com/private-input':Array.isArray(v)?v.map(preflight):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,preflight(x)])):v;
+   const check=validateMuapiInput(model.input_schema,preflight(params));if(!check.ok)error(check.code);
+   if(!checkParamRules(model,preflight(params) as Json).ok)error('PARAMETER_INVALID');
 
   async function resolve(d:Json,value:unknown):Promise<unknown> {
    if(value===undefined)return undefined;
@@ -477,6 +513,7 @@ export function createHandler(deps:Dependencies) {
       cap:Number(model.runtime_config?.max_cost_usd),advertised_credits:model.runtime_config?.credits??null};
     const sample=sampleModelParams(model);
     if(!sample.ok){results.push({...base,ok:false,stage:'params',error:sample.code,field:sample.field});continue;}
+    Object.assign(sample.params,record(body.params));
     if(matrix&&isVideoAuditCategory(model.category)){
      const durations=durationChoices(model); const resolutions=resolutionChoices(model);
      const dlist=durations.length?durations:[null]; const rlist=resolutions.length?resolutions:['default'];
@@ -829,7 +866,17 @@ export function createHandler(deps:Dependencies) {
     return reply({deleted:true,paths});
    }
    // --- Extension vidéo -----------------------------------------------------
-   if(action==='extension_candidates') return reply({models:await rpc('studio_extension_candidates',{p_source_file_id:UUID.test(body!.source_file_id??'')?body!.source_file_id:null},jwt)});
+       if(action==='extension_candidates') {
+     const listed=await rpc('studio_extension_candidates',{p_source_file_id:UUID.test(body!.source_file_id??'')?body!.source_file_id:null},jwt);
+     const entries=Array.isArray(listed)?listed:[];
+     const models=await Promise.all(entries.map(async(entry:Json)=>{
+      try{
+       const full=await rpc('studio_runtime_model',{p_model_id:entry.model_id});
+       return full?.input_schema?{...entry,schema:customerSchema(full.input_schema)}:entry;
+      }catch{return entry;}
+     }));
+     return reply({models});
+    }
    if(action==='extension_quote') {
     if(!UUID.test(body!.source_file_id??'')||!UUID.test(body!.model_id??''))error('INVALID_REQUEST');
     if(!await rpc('studio_runtime_rate',{p_user_id:user.id,p_action:'quote'}))error('RATE_LIMITED',429);
@@ -850,8 +897,15 @@ export function createHandler(deps:Dependencies) {
      const inputPath=await copyToInputs(ctx,prep.storage_path,prep.mime_type);
      for(const field of prep.video_fields as string[]) params[field]=`storage://${inputPath}`;
     }
-    if(prep.prompt_field&&typeof params[prep.prompt_field]!=='string')error('PROMPT_REQUIRED');
-    if(prep.duration_field&&body!.extension_seconds!==undefined)params[prep.duration_field]=body!.extension_seconds;
+         if(prep.prompt_field&&typeof params[prep.prompt_field]!=='string')error('PROMPT_REQUIRED');
+     const minSeconds=Number(prep.min_extension_seconds)||1;
+     const maxSeconds=Number(prep.max_extension_seconds)||360;
+     if(prep.duration_field&&body!.extension_seconds!==undefined&&body!.extension_seconds!==null){
+      const seconds=Number(body!.extension_seconds);
+      if(!Number.isFinite(seconds)||!Number.isInteger(seconds)||seconds<minSeconds||seconds>maxSeconds)error('INVALID_EXTENSION_SECONDS');
+      params[prep.duration_field]=seconds;
+     }
+     if(!prep.duration_field&&body!.extension_seconds!==undefined&&body!.extension_seconds!==null)error('INVALID_EXTENSION_SECONDS');
     const resolved=await inputParams(model,params,jwt,ctx);
     const measured=await measuredCost(model,resolved,body!.refresh===true);
     const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:resolved,p_cost:measured.cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});
