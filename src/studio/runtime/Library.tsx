@@ -11,15 +11,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, Clock, Download, Film, Image as ImageIcon, Music, RefreshCw,
+  Archive, ArrowLeft, Clock, Download, Film, Image as ImageIcon, Music, RefreshCw,
   Scissors, ShieldAlert, Sparkles, Trash2, X,
 } from 'lucide-react';
 import { Banner, Button, Card, EmptyState, ErrorState, LoadingState } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
 import {
-  deleteRuntimeLibrary, isTerminalRuntimeStatus, listRuntimeExtensionModels, listRuntimeLibrary,
-  newRuntimeRequestKey, quoteRuntimeExtension, readRuntimeJob, startRuntimeExtension,
+  archiveRuntimeLibrary, deleteRuntimeLibrary, isTerminalRuntimeStatus, listRuntimeExtensionModels,
+  listRuntimeLibrary, newRuntimeRequestKey, quoteRuntimeExtension, readRuntimeJob, startRuntimeExtension,
   type RuntimeExtensionModel, type RuntimeExtensionQuote, type RuntimeLibraryItem,
 } from './client';
 import {
@@ -122,9 +122,8 @@ export default function StudioLibrary() {
     let alive = true;
     setExtensionError('');
     setExtensionModels([]);
-    if (!source?.id) { setExtensionLoading(false); return; }
     setExtensionLoading(true);
-    listRuntimeExtensionModels(source.id)
+    listRuntimeExtensionModels(source?.id)
       .then((models) => { if (alive) setExtensionModels(models); })
       .catch((e) => { if (alive) setExtensionError(asAppError(e).message); })
       .finally(() => { if (alive) setExtensionLoading(false); });
@@ -132,12 +131,32 @@ export default function StudioLibrary() {
   }, [source?.id]);
 
   const remove = async (item: RuntimeLibraryItem) => {
+    if ((item.extension_count ?? 0) > 0) { void archive(item); return; }
     if (!window.confirm(`Supprimer « ${item.display_name ?? item.original_name ?? 'ce fichier'} » ? Cette action retire aussi le fichier du stockage.`)) return;
     setBusyId(item.id);
     try {
       await deleteRuntimeLibrary(item.id);
       setItems((current) => current.filter((entry) => entry.id !== item.id));
       toast.success('Fichier supprimé de la bibliothèque et du stockage.');
+    } catch (e) {
+      const error = asAppError(e);
+      if (error.code === 'SOURCE_HAS_EXTENSIONS' || error.code === 'SOURCE_EXTENSION_IN_PROGRESS') void load(true);
+      toast.error(error.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const archive = async (item: RuntimeLibraryItem) => {
+    const count = item.extension_count ?? 0;
+    const plural = count > 1 ? 's' : '';
+    if (!window.confirm(`Cette vidéo source possède ${count} prolongement${plural}.\n\nElle ne peut pas être supprimée définitivement. L’archiver la retire de la bibliothèque et conserve ses prolongements, qui restent accessibles et réutilisables.\n\nArchiver cette vidéo source ?`)) return;
+    setBusyId(item.id);
+    try {
+      const result = await archiveRuntimeLibrary(item.id);
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+      const kept = result.extension_count || count;
+      toast.success(`Vidéo source archivée. ${kept} prolongement${kept > 1 ? 's restent' : ' reste'} accessible${kept > 1 ? 's' : ''} dans la bibliothèque.`);
     } catch (e) {
       toast.error(asAppError(e).message);
     } finally {
@@ -247,6 +266,14 @@ export default function StudioLibrary() {
                 </span>
               </div>
               <div className="space-y-2 p-3">
+                {(item.extension_count ?? 0) > 0 && (
+                  <span
+                    className="inline-flex items-center gap-1 rounded-md border border-brand-300/25 bg-brand-300/10 px-1.5 py-0.5 text-[10px] text-brand-100"
+                    data-testid="source-extensions-badge"
+                  >
+                    <Scissors size={10} /> Source · {item.extension_count} prolongement{item.extension_count! > 1 ? 's' : ''}
+                  </span>
+                )}
                 <p className="truncate text-[12.5px] font-medium text-white/85" title={item.display_name ?? item.original_name ?? item.id}>
                   {item.display_name ?? item.original_name ?? `Média ${item.id.slice(0, 8)}`}
                 </p>
@@ -269,15 +296,28 @@ export default function StudioLibrary() {
                   >
                     <Download size={11} /> Ouvrir
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => void remove(item)}
-                    disabled={busyId === item.id}
-                    className="ml-auto inline-flex items-center gap-1 text-[11px] text-white/35 hover:text-rose-300 disabled:opacity-40"
-                    aria-label="Supprimer ce média"
-                  >
-                    <Trash2 size={12} /> Supprimer
-                  </button>
+                  {(item.extension_count ?? 0) > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => void archive(item)}
+                      disabled={busyId === item.id}
+                      className="ml-auto inline-flex items-center gap-1 text-[11px] text-amber-200/70 hover:text-amber-100 disabled:opacity-40"
+                      aria-label="Archiver cette vidéo source"
+                      data-testid="archive-source"
+                    >
+                      <Archive size={12} /> Archiver
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void remove(item)}
+                      disabled={busyId === item.id}
+                      className="ml-auto inline-flex items-center gap-1 text-[11px] text-white/35 hover:text-rose-300 disabled:opacity-40"
+                      aria-label="Supprimer ce média"
+                    >
+                      <Trash2 size={12} /> Supprimer
+                    </button>
+                  )}
                 </div>
               </div>
             </Card>

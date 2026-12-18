@@ -24,7 +24,9 @@ const lire = (nom: string) => readFileSync(`supabase/migrations/${nom}.sql`, 'ut
 
 const MODEL = '11111111-1111-4111-8111-111111111111';
 const USER = '22222222-2222-4222-8222-222222222222';
+const USER2 = '22222222-2222-4222-8222-222222222223';
 const WS = '44444444-4444-4444-8444-444444444444';
+const WS2 = '44444444-4444-4444-8444-444444444445';
 const JOB = '55555555-5555-4555-8555-555555555555';
 
 async function base(): Promise<PGlite> {
@@ -37,8 +39,10 @@ async function base(): Promise<PGlite> {
     create function ugc_private.reelora_assert_active() returns void language plpgsql as $$
       begin if auth.uid() is null then raise exception 'not_authenticated'; end if; end$$;
     create function ugc_private.reelora_assert_admin() returns void language plpgsql as $$begin end$$;
-    create function ugc_private.can_edit_workspace(p uuid) returns boolean language sql as $$select true$$;
-    create function ugc_private.is_workspace_member(p uuid) returns boolean language sql as $$select true$$;
+    create function ugc_private.can_edit_workspace(p uuid) returns boolean language sql as
+      $$select current_setting('test.editable_ws',true) is null or p::text = current_setting('test.editable_ws',true)$$;
+    create function ugc_private.is_workspace_member(p uuid) returns boolean language sql as
+      $$select current_setting('test.editable_ws',true) is null or p::text = current_setting('test.editable_ws',true)$$;
     create function ugc_private.studio_spec_hash(p uuid) returns text language sql as $$select 'hash-'||p::text$$;
     create function saas_ugc.ugc_ensure_my_workspace() returns uuid language sql as $$select '${WS}'::uuid$$;
 
@@ -123,6 +127,7 @@ async function prete(): Promise<PGlite> {
   await db.exec(lire('20261209120000_studio_credits_access'));
   await db.exec(lire('20261209120100_studio_library_files'));
   await db.exec(lire('20261209120200_studio_extension_jobs'));
+  await db.exec(lire('20261218140000_studio_library_source_archive'));
   await db.exec(`create trigger studio_runtime_config_guard
     before update of enabled on saas_ugc.studio_runtime_configs
     for each row execute function ugc_private.studio_runtime_config_guard()`);
@@ -157,6 +162,37 @@ async function fichierVideo(db: PGlite): Promise<string> {
     [WS, USER, `${WS}/studio-results/${JOB}/0.mp4`, JOB],
   );
   return row.rows[0].id;
+}
+
+/** Source vidéo avec objet Storage réel, dans le workspace et pour le propriétaire demandés. */
+async function sourceComplete(db: PGlite, ws = WS, owner = USER): Promise<{ id: string; path: string }> {
+  const path = `${ws}/studio-inputs/source-${crypto.randomUUID()}.mp4`;
+  await objet(db, path, 4096, 'video/mp4');
+  const row = await db.query<{ id: string }>(
+    `insert into public.vyora_files(workspace_id,owner_id,original_name,storage_path,mime_type,extension,size_bytes,kind,origin)
+     values ($1,$2,'source.mp4',$3,'video/mp4','mp4',4096,'video','upload') returning id`,
+    [ws, owner, path],
+  );
+  return { id: row.rows[0].id, path };
+}
+
+/** Prolongement d'une source : ligne `extension` reliée par `parent_file_id` + objet Storage. */
+async function prolongement(db: PGlite, parentId: string, index: number, ws = WS, owner = USER): Promise<{ id: string; path: string }> {
+  const path = `${ws}/studio-results/ext-${index}-${crypto.randomUUID()}.mp4`;
+  await objet(db, path, 8192, 'video/mp4');
+  const row = await db.query<{ id: string }>(
+    `insert into public.vyora_files(workspace_id,owner_id,original_name,storage_path,mime_type,extension,size_bytes,kind,origin,parent_file_id)
+     values ($1,$2,$3,$4,'video/mp4','mp4',8192,'video','extension',$5) returning id`,
+    [ws, owner, `prolongement-${index}.mp4`, path, parentId],
+  );
+  return { id: row.rows[0].id, path };
+}
+
+async function compter(db: PGlite, table: 'files' | 'objects'): Promise<number> {
+  const sql = table === 'files'
+    ? `select count(*)::int n from public.vyora_files`
+    : `select count(*)::int n from storage.objects where bucket_id='ugc-assets'`;
+  return (await db.query<{ n: number }>(sql)).rows[0].n;
 }
 
 describe('bibliothèque médias — enregistrement des résultats', () => {
@@ -416,6 +452,197 @@ describe('bibliothèque médias — réutilisation et orphelins', () => {
     // Lecture seule : aucune ligne n'est supprimée par le rapport.
     const lignes = await db.query<{ n: number }>(`select count(*)::int n from public.vyora_files`);
     expect(lignes.rows[0].n).toBe(1);
+    await db.close();
+  });
+});
+
+describe('bibliothèque médias — archivage et intégrité des prolongements', () => {
+  it('supprime physiquement une source sans prolongement', async () => {
+    const db = await prete();
+    await db.exec(`set test.role='authenticated'; set test.uid='${USER}';`);
+    const source = await sourceComplete(db);
+    const removed = (await db.query<{ r: { storage_path: string } }>(
+      `select public.studio_library_delete($1) r`, [source.id])).rows[0].r;
+    expect(removed.storage_path).toBe(source.path);
+    expect(await compter(db, 'files')).toBe(0);
+    await db.close();
+  });
+
+  it('refuse la suppression physique d’une source avec un prolongement et conserve les fichiers', async () => {
+    const db = await prete();
+    await db.exec(`set test.role='authenticated'; set test.uid='${USER}';`);
+    const source = await sourceComplete(db);
+    const child = await prolongement(db, source.id, 1);
+    const message = await echec(db, `select public.studio_library_delete($1)`, [source.id]);
+    expect(message).toContain('source_has_extensions:1');
+    expect(await compter(db, 'files')).toBe(2);
+    expect(await compter(db, 'objects')).toBe(2);
+    const parent = (await db.query<{ parent_file_id: string }>(
+      `select parent_file_id from public.vyora_files where id=$1`, [child.id])).rows[0];
+    expect(parent.parent_file_id).toBe(source.id);
+    const objects = (await db.query<{ name: string }>(
+      `select name from storage.objects where bucket_id='ugc-assets' order by name`)).rows.map((r) => r.name);
+    expect(objects).toEqual(expect.arrayContaining([source.path, child.path]));
+    await db.close();
+  });
+
+  it('refuse la suppression physique d’une source avec plusieurs prolongements sans cascade', async () => {
+    const db = await prete();
+    await db.exec(`set test.role='authenticated'; set test.uid='${USER}';`);
+    const source = await sourceComplete(db);
+    const first = await prolongement(db, source.id, 1);
+    const second = await prolongement(db, source.id, 2);
+    const message = await echec(db, `select public.studio_library_delete($1)`, [source.id]);
+    expect(message).toContain('source_has_extensions:2');
+    expect(await compter(db, 'files')).toBe(3);
+    expect(await compter(db, 'objects')).toBe(3);
+    const children = (await db.query<{ id: string; parent_file_id: string }>(
+      `select id, parent_file_id from public.vyora_files where origin='extension' order by id`)).rows;
+    expect(children.map((c) => c.id)).toEqual(expect.arrayContaining([first.id, second.id]));
+    expect(children.every((c) => c.parent_file_id === source.id)).toBe(true);
+    await db.close();
+  });
+
+  it('archive logiquement une source avec prolongements sans toucher aux médias', async () => {
+    const db = await prete();
+    await db.exec(`set test.role='authenticated'; set test.uid='${USER}';`);
+    const source = await sourceComplete(db);
+    await prolongement(db, source.id, 1);
+    await prolongement(db, source.id, 2);
+    const archived = (await db.query<{ r: Record<string, unknown> }>(
+      `select public.studio_library_archive($1) r`, [source.id])).rows[0].r;
+    expect(archived.file_id).toBe(source.id);
+    expect(archived.workspace_id).toBe(WS);
+    expect(archived.extension_count).toBe(2);
+    expect(archived.archived_at).toBeTruthy();
+    const parent = (await db.query<{ archived_at: string | null; archived_by: string | null }>(
+      `select archived_at, archived_by from public.vyora_files where id=$1`, [source.id])).rows[0];
+    expect(parent.archived_at).toBeTruthy();
+    expect(parent.archived_by).toBe(USER);
+    const children = (await db.query<{ archived_at: string | null }>(
+      `select archived_at from public.vyora_files where parent_file_id=$1`, [source.id])).rows;
+    expect(children).toHaveLength(2);
+    expect(children.every((c) => c.archived_at === null)).toBe(true);
+    expect(await compter(db, 'files')).toBe(3);
+    expect(await compter(db, 'objects')).toBe(3);
+    const list = (await db.query<{ r: Array<Record<string, unknown>> }>(
+      `select public.studio_library_list() r`)).rows[0].r;
+    expect(list).toHaveLength(2);
+    expect(list.every((item) => item.origin === 'extension' && item.parent_file_id === source.id)).toBe(true);
+    expect(list.every((item) => item.extension_count === 0)).toBe(true);
+    const again = await echec(db, `select public.studio_library_delete($1)`, [source.id]);
+    expect(again).toContain('source_has_extensions:2');
+    await db.close();
+  });
+
+  it('conserve la consultation et la réutilisation des prolongements après archivage', async () => {
+    const db = await prete();
+    await db.exec(`set test.role='authenticated'; set test.uid='${USER}';`);
+    const source = await sourceComplete(db);
+    const child = await prolongement(db, source.id, 1);
+    await db.query(`select public.studio_library_archive($1)`, [source.id]);
+    const byExtension = (await db.query<{ r: Array<Record<string, unknown>> }>(
+      `select public.studio_library_list(null,'extension') r`)).rows[0].r;
+    expect(byExtension).toHaveLength(1);
+    expect(byExtension[0].id).toBe(child.id);
+    const reuseChild = (await db.query<{ r: Record<string, unknown> | null }>(
+      `select public.studio_library_reuse($1) r`, [child.id])).rows[0].r;
+    expect(reuseChild?.storage_path).toBe(child.path);
+    expect(reuseChild?.kind).toBe('video');
+    const reuseSource = (await db.query<{ r: unknown }>(
+      `select public.studio_library_reuse($1) r`, [source.id])).rows[0].r;
+    expect(reuseSource).toBeNull();
+    const objects = (await db.query<{ name: string }>(
+      `select name from storage.objects where bucket_id='ugc-assets'`)).rows.map((r) => r.name);
+    expect(objects).toEqual(expect.arrayContaining([source.path, child.path]));
+    await db.close();
+  });
+
+  it('isole deux workspaces : aucune suppression ni archivage d’un fichier étranger', async () => {
+    const db = await prete();
+    await db.exec(`set test.role='authenticated'; set test.uid='${USER}'; set test.editable_ws='${WS}';`);
+    const foreign = await sourceComplete(db, WS2, USER2);
+    const foreignChild = await prolongement(db, foreign.id, 1, WS2, USER2);
+    const deniedDelete = await echec(db, `select public.studio_library_delete($1)`, [foreignChild.id]);
+    expect(deniedDelete).toContain('file_not_found');
+    const deniedArchive = await echec(db, `select public.studio_library_archive($1)`, [foreign.id]);
+    expect(deniedArchive).toContain('file_not_found');
+    const still = (await db.query<{ archived_at: string | null }>(
+      `select archived_at from public.vyora_files where id=$1`, [foreign.id])).rows[0];
+    expect(still.archived_at).toBeNull();
+    expect(await compter(db, 'files')).toBe(2);
+    expect(await compter(db, 'objects')).toBe(2);
+    await db.close();
+  });
+
+  it('gère les suppressions concurrentes sans perte ni référence invalide', async () => {
+    const db = await prete();
+    await db.exec(`set test.role='service_role';`);
+    const source = await sourceComplete(db);
+    const child = await prolongement(db, source.id, 1);
+    const [first, second] = await Promise.all([
+      echec(db, `select public.studio_library_delete($1)`, [source.id]),
+      echec(db, `select public.studio_library_delete($1)`, [source.id]),
+    ]);
+    expect(first).toContain('source_has_extensions:1');
+    expect(second).toContain('source_has_extensions:1');
+    expect(await compter(db, 'files')).toBe(2);
+    expect(await compter(db, 'objects')).toBe(2);
+    const [deleted, archived] = await Promise.all([
+      echec(db, `select public.studio_library_delete($1)`, [source.id]),
+      db.query<{ r: Record<string, unknown> }>(`select public.studio_library_archive($1) r`, [source.id]),
+    ]);
+    expect(deleted).toContain('source_has_extensions:1');
+    expect(archived.rows[0].r.extension_count).toBe(1);
+    const parent = (await db.query<{ archived_at: string | null }>(
+      `select archived_at from public.vyora_files where id=$1`, [source.id])).rows[0];
+    expect(parent.archived_at).toBeTruthy();
+    const remaining = (await db.query<{ parent_file_id: string }>(
+      `select parent_file_id from public.vyora_files where id=$1`, [child.id])).rows[0];
+    expect(remaining.parent_file_id).toBe(source.id);
+
+    const orphanSource = await sourceComplete(db);
+    const results = await Promise.all([
+      echec(db, `select public.studio_library_delete($1)`, [orphanSource.id]),
+      echec(db, `select public.studio_library_delete($1)`, [orphanSource.id]),
+    ]);
+    expect(results.filter((r) => r === '')).toHaveLength(1);
+    expect(results.filter((r) => r.includes('file_not_found'))).toHaveLength(1);
+    const gone = (await db.query<{ n: number }>(
+      `select count(*)::int n from public.vyora_files where id=$1`, [orphanSource.id])).rows[0].n;
+    expect(gone).toBe(0);
+    await db.close();
+  });
+
+  it('garantit l’intégrité parent-enfant : FK, trigger et extension active', async () => {
+    const db = await prete();
+    await db.exec(`set test.role='service_role';`);
+    const source = await sourceComplete(db);
+    const child = await prolongement(db, source.id, 1);
+    const orphan = await echec(db,
+      `insert into public.vyora_files(workspace_id,owner_id,original_name,storage_path,mime_type,extension,size_bytes,kind,origin,parent_file_id)
+       values ($1,$2,'orphelin.mp4',$3,'video/mp4','mp4',1024,'video','extension',gen_random_uuid())`,
+      [WS, USER, `${WS}/studio-results/${crypto.randomUUID()}.mp4`]);
+    expect(orphan.toLowerCase()).toContain('foreign key');
+    const direct = await echec(db, `delete from public.vyora_files where id=$1`, [source.id]);
+    expect(direct).toContain('source_has_extensions:1');
+    const parent = (await db.query<{ parent_file_id: string }>(
+      `select parent_file_id from public.vyora_files where id=$1`, [child.id])).rows[0];
+    expect(parent.parent_file_id).toBe(source.id);
+    const constraint = (await db.query<{ convalidated: boolean }>(
+      `select convalidated from pg_constraint where conname='vyora_files_parent_file_id_fkey'`)).rows[0];
+    expect(constraint?.convalidated).toBe(true);
+
+    const busySource = await sourceComplete(db);
+    const job = await jobEnCours(db, busySource.id);
+    const busy = await echec(db, `select public.studio_library_delete($1)`, [busySource.id]);
+    expect(busy).toContain('source_extension_in_progress');
+    expect((await db.query<{ n: number }>(`select count(*)::int n from public.vyora_files where id=$1`, [busySource.id])).rows[0].n).toBe(1);
+    await db.query(`update saas_ugc.studio_runtime_jobs set status='failed' where id=$1`, [job]);
+    const done = (await db.query<{ r: { storage_path: string } }>(
+      `select public.studio_library_delete($1) r`, [busySource.id])).rows[0].r;
+    expect(done.storage_path).toBe(busySource.path);
+    expect(await compter(db, 'files')).toBe(2);
     await db.close();
   });
 });

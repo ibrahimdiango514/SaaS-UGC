@@ -42,6 +42,9 @@ const MESSAGES: Record<string,string> = {
   EXTENSION_NOT_SUPPORTED: 'Ce modèle ne permet pas de prolonger une vidéo.',
   REQUEST_ID_UNAVAILABLE: 'Ce modèle prolonge une vidéo Seedance 2.0 générée ici. Choisissez une vidéo issue d’une génération Seedance 2.0.',
   FILE_DELETE_FAILED: 'Le fichier a été retiré de la liste, mais son contenu n’a pas pu être effacé du stockage.',
+  SOURCE_HAS_EXTENSIONS: 'Cette vidéo source possède des prolongements. Elle ne peut pas être supprimée définitivement : archivez-la pour conserver ses prolongements.',
+  SOURCE_EXTENSION_IN_PROGRESS: 'Un prolongement de cette vidéo est en cours. Attendez sa fin avant de la supprimer.',
+  ALREADY_ARCHIVED: 'Cette vidéo est déjà archivée.',
   INPUT_STORAGE_FAILED: 'La copie du fichier vers l’espace de travail a échoué.',
   FILE_TYPE_INVALID: 'Le contenu du fichier ne correspond pas à son type annoncé.',
   FILE_SIZE_INVALID: 'Le fichier est vide ou dépasse la taille autorisée (50 Mo).',
@@ -72,7 +75,7 @@ export function createHandler(deps:Dependencies) {
   const res=await fetcher(`${base()}/rest/v1/rpc/${name}`,{method:'POST',headers:headers(jwt),body:JSON.stringify(args),signal:AbortSignal.timeout(20000)});
   if (!res.ok) {
    const raw=record(await res.json().catch(()=>({})));
-       const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_not_video','extension_not_supported','request_id_unavailable','invalid_extension_seconds','invalid_extension_kind','video_fields_required','source_too_large','source_too_long','source_duration_unknown','source_format_unsupported','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
+       const allowed=['insufficient_credits','subscription_required','not_authenticated','admin_not_customer','not_vyora_customer','account_not_active','verification_required','quote_expired','model_unavailable','concurrency_limit','runtime_disabled','quote_unavailable','invalid_plan','quota_policy_missing','quota_exceeded','invalid_quota_kind','invalid_family','invalid_policy','approved_quota_incomplete','no_derivation_rule','approval_note_required','file_not_found','file_forbidden','source_has_extensions','source_extension_in_progress','already_archived','source_not_video','extension_not_supported','request_id_unavailable','invalid_extension_seconds','invalid_extension_kind','video_fields_required','source_too_large','source_too_long','source_duration_unknown','source_format_unsupported','job_not_ready','job_not_found','object_missing','object_size_mismatch','object_size_invalid','invalid_path','invalid_index','invalid_extension','confirmation_required','validation_not_ready','validation_not_succeeded','validation_no_output','not_a_validation_job','cost_exceeded','access_unconfirmed','model_not_configured','model_not_priced','model_not_found','invalid_category','invalid_tier','invalid_visibility','invalid_model','forbidden','invalid_limit'];
    const message=String(raw.message??'');
    // Les refus de quota portent la famille et les compteurs (`quota_exceeded:audio:5:5`).
    const reason=allowed.find(code=>message===code||message.startsWith(code+':'));
@@ -830,6 +833,11 @@ export function createHandler(deps:Dependencies) {
     const paths=[removed.storage_path,removed.thumbnail_path].filter((p:unknown):p is string=>typeof p==='string');
     await removeObjects(paths);
     return reply({deleted:true,paths});
+   }
+   if(action==='library_archive') {
+    if(!UUID.test(body!.file_id??''))error('INVALID_REQUEST');
+    const archived=await rpc('studio_library_archive',{p_file_id:body!.file_id},jwt);
+    return reply({archived:true,file_id:archived.file_id,archived_at:archived.archived_at,extension_count:archived.extension_count});
    }
    // --- Extension vidéo -----------------------------------------------------
        if(action==='extension_candidates') {

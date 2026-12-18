@@ -37,6 +37,7 @@ export interface RuntimeLibraryItem {
   height: number | null;
   duration_s: number | null;
   created_at: string;
+  extension_count?: number;
   storage_path: string;
   thumbnail_path?: string | null;
   url: string;
@@ -178,6 +179,13 @@ export async function listRuntimeLibrary(input: {
 
 export function deleteRuntimeLibrary(fileId: string): Promise<{ deleted: boolean; paths: string[] }> {
   return universalRuntime<{ deleted: boolean; paths: string[] }>('library_delete', { file_id: fileId });
+}
+
+/** Archive logiquement une source (ou un média) sans supprimer ses prolongements. */
+export function archiveRuntimeLibrary(fileId: string): Promise<{
+  archived: boolean; file_id: string; archived_at: string; extension_count: number;
+}> {
+  return universalRuntime('library_archive', { file_id: fileId });
 }
 
 /** Copie un média dans l'espace d'entrées privé et renvoie sa référence `storage://`. */
