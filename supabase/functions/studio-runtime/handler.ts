@@ -503,7 +503,7 @@ export function createHandler(deps:Dependencies) {
      const baseMeasured=await estimate(model,sample.params);
      const rows:Json[]=[{option:'base',...baseMeasured}];
      const props=record(model.input_schema?.schemas?.input_data?.properties);
-     const keys=Object.keys(props).filter(k=>/(resolution|quality|num_images|frame_count|frame_duration_ms|duration|max_tokens|steps|training_steps|width|height|size|count|quantity|mode|model|generate_audio|thinking|expansion|switch|fps|seconds|length)/i.test(k)
+     const keys=Object.keys(props).filter(k=>/(resolution|quality|num_images|frame_count|frame_duration_ms|duration|max_tokens|steps|training_steps|width|height|size|count|quantity|mode|model|generate_audio|thinking|expansion|switch|fps|seconds|length|dynamic_range|^draft|^audio$)/i.test(k)
        && !(matrix&&(k==='duration'||k==='resolution')));
      const best=new Map<string,{value:unknown;cost:number}>();
      for(const key of keys){
