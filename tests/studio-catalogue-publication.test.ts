@@ -6,8 +6,10 @@ import { assessment, publishedModels } from '../supabase/functions/studio-runtim
  * Filtrage strict du sélecteur.
  *
  * Prouve que la liste publiée vient de la MÊME règle que le moteur
- * (`assessment`) : un modèle non vérifié, non activé, sans accès confirmé ou
- * sans plafond de coût n'est jamais proposé. Aucune seconde liste n'existe.
+ * (`assessment`) : un modèle non activé, sans accès confirmé ou sans plafond
+ * de coût n'est jamais proposé. Une génération payante vérifiée (`verified_at`)
+ * reste une information de fiabilité, pas une condition de publication.
+ * Aucune seconde liste n'existe ; le serveur filtre en plus le catalogue commercial.
  */
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -50,10 +52,12 @@ describe('catalogue — filtrage strict par la règle du moteur', () => {
     ]);
   });
 
-  it('ne publie pas un modèle sans validation payante', () => {
-    const m = modele({ runtime_config: { ...modele().runtime_config, verified_at: null } });
-    expect(publishedModels([m], 'credits')).toEqual([]);
-    expect(assessment(m, 'credits').blockers).toContain('PAID_VALIDATION_PENDING');
+  it('publie un modèle prêt sans génération payante vérifiée (verified_at nul)', () => {
+    const m = modele({ runtime_config: { ...modele().runtime_config, verified_at: null, verified_hash: null } });
+    expect(assessment(m, 'credits').blockers).toEqual([]);
+    expect(publishedModels([m], 'credits')).toEqual([
+      { model_id: 'modele-test', category: 'Text to Video' },
+    ]);
   });
 
   it('ne publie pas un modèle dont l’accès au compte n’est pas confirmé', () => {
@@ -78,7 +82,8 @@ describe('catalogue — filtrage strict par la règle du moteur', () => {
 describe('catalogue — un seul chemin, aucun modèle non vérifié dans le sélecteur', () => {
   it('le serveur expose la liste publiée par la règle unique', () => {
     expect(handler).toContain("if(action==='catalog_published')");
-    expect(handler).toContain('published.push(...publishedModels(batch.items,ctx.plan))');
+    expect(handler).toContain("const allowed=await commercialIds(jwt);");
+    expect(handler).toContain('published.push(...publishedModels(batch.items.filter((m:Json)=>allowed.has(String(m.provider_model_id))),ctx.plan))');
   });
 
   it('le monteur ne garde que les identifiants publiés', () => {

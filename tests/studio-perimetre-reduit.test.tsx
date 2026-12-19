@@ -53,10 +53,10 @@ vi.mock('../src/studio/VideoEditor', () => ({
 afterEach(() => cleanup());
 
 describe('Studio — périmètre réduit', () => {
-  it('la navigation ne montre que création, projets et montage', () => {
+  it('la navigation ne montre que création, catalogue, projets et montage', () => {
     expect(STUDIO_NAV_GROUPS.map((groupe) => groupe.label)).toEqual(['Créer', 'Édition']);
     const libelles = STUDIO_NAV_GROUPS.flatMap((groupe) => groupe.items.map((item) => item.label));
-    expect(libelles).toEqual(['Créer une vidéo', 'Projets', 'Montage manuel']);
+    expect(libelles).toEqual(['Créer une vidéo', 'Catalogue', 'Projets', 'Montage manuel']);
   });
 
   it('la barre latérale du Studio n’affiche aucun accès à l’assistant IA', async () => {

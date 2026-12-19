@@ -15,8 +15,11 @@ describe('validation dynamique du sous-ensemble supporté', () => {
     expect(validateMuapiInput(schema,{prompt:'bonjour',price:1})).toMatchObject({code:'PARAMETER_INVALID',field:'price'});
     for (const params of [{prompt:'x'}, {prompt:'bonjour',duration:12}, {prompt:'bonjour',duration:'5'}, {prompt:'bonjour',ratio:'3:4'}, {prompt:'bonjour',images:[]}]) expect(validateMuapiInput(schema,params)).toMatchObject({code:'PARAMETER_INVALID'});
   });
-  it('refuse les règles complexes et les références non supportées', () => {
-    const complex={schemas:{input_data:{type:'object',required:['prompt'],properties:{prompt:{type:'string',pattern:'[a-z]+'}}}}};
+  it('valide pattern et refuse les règles complexes et les références non supportées', () => {
+    const pattern={schemas:{input_data:{type:'object',required:['prompt'],properties:{prompt:{type:'string',pattern:'[a-z]+'}}}}};
+    expect(validateMuapiInput(pattern,{prompt:'abc'})).toEqual({ok:true,value:{prompt:'abc'}});
+    expect(validateMuapiInput(pattern,{prompt:'123'})).toMatchObject({code:'PARAMETER_INVALID',field:'prompt'});
+    const complex={schemas:{input_data:{type:'object',required:['prompt'],properties:{prompt:{type:'string',contentEncoding:'base64'}}}}};
     expect(validateMuapiInput(complex,{prompt:'abc'})).toEqual({ok:false,code:'SCHEMA_UNSUPPORTED',field:'prompt'});
     expect(validateMuapiInput({schemas:{input_data:{$ref:'#/input'}}},{})).toMatchObject({code:'SCHEMA_UNSUPPORTED'});
   });
@@ -28,7 +31,9 @@ describe('fermeture sur les contraintes inconnues', () => {
     expect(validateMuapiInput(wrap({ type: 'string', contentEncoding: 'base64' }), {})).toMatchObject({ code: 'SCHEMA_UNSUPPORTED', field: 'optional' });
   });
   it('inspecte les items même si le tableau est vide', () => {
-    expect(validateMuapiInput(wrap({ type: 'array', items: { type: 'string', pattern: '^x' } }), { optional: [] })).toMatchObject({ code: 'SCHEMA_UNSUPPORTED', field: 'optional' });
+    expect(validateMuapiInput(wrap({ type: 'array', items: { type: 'string', pattern: '^x' } }), { optional: [] }).ok).toBe(true);
+    expect(validateMuapiInput(wrap({ type: 'array', items: { type: 'string', pattern: '^x' } }), { optional: ['y'] })).toMatchObject({ code: 'PARAMETER_INVALID', field: 'optional' });
+    expect(validateMuapiInput(wrap({ type: 'array', items: { type: 'string', contentEncoding: 'base64' } }), { optional: [] })).toMatchObject({ code: 'SCHEMA_UNSUPPORTED', field: 'optional' });
     expect(validateMuapiInput(wrap({ type: 'array', items: { type: 'string', enum: 'wrong' } }), { optional: [] })).toMatchObject({ code: 'SCHEMA_UNSUPPORTED' });
   });
   it('refuse les contraintes contradictoires ou mal formées et mesure les caractères Unicode', () => {
@@ -67,7 +72,7 @@ describe('structured MuAPI inputs (dialogue and keyframes)',()=>{
   expect(validateMuapiInput(strict,{voice:'Voice'}).ok).toBe(false);expect(validateMuapiInput(strict,{voice:'id'}).ok).toBe(true);
  });
  it('does not weaken unknown nested constraints or prototype protection',()=>{
-  const bad=structuredClone(schema);Object.assign(bad.schemas.input_data.properties.dialogue.items.properties.text,{pattern:'^x'});
+  const bad=structuredClone(schema);Object.assign(bad.schemas.input_data.properties.dialogue.items.properties.text,{contentEncoding:'base64'});
   expect(validateMuapiInput(bad,{})).toMatchObject({code:'SCHEMA_UNSUPPORTED'});
   expect(validateMuapiInput(schema,JSON.parse('{"dialogue":[{"text":"x","voice":"v","__proto__":{}}]}')).ok).toBe(false);
   expect(validateMuapiInput(schema,{dialogue:Array(257).fill({text:'x',voice:'v'})}).ok).toBe(false);

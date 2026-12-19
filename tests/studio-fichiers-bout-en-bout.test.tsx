@@ -137,6 +137,7 @@ describe('runtime Studio : la référence privée devient un lien signé envoyé
           case 'studio_runtime_access': return json({ user_id: '11111111-1111-4111-8111-111111111111', workspace_id: WS, credits: 99, plan: 'pro' });
           case 'studio_runtime_rate': return json(true);
           case 'studio_runtime_model': return json(runtimeModel);
+          case 'studio_shop_published_ids': return json(['video-background-remover']);
           case 'studio_runtime_input': return json({ path: 'x', metadata: { size: 8 } });
           case 'studio_runtime_issue_quote': return json({ quote_id: '44444444-4444-4444-8444-444444444444', credits: 6, expires_at: new Date(Date.now() + 120000).toISOString() });
           default: return json({});

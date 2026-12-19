@@ -84,6 +84,13 @@ describe('catalogue commercial — séparation fournisseur / SORAHNEX', () => {
     expect(unlockSql).toContain("'lora'");
   });
 
+  it('les modèles 3D sont classés dans image-to-3d et text-to-3d, pas dans la clé parapluie 3d', () => {
+    expect(sql).toContain("when 'Image to 3D' then '3d'");
+    expect(unlockSql).toContain("when p_model.category = 'Image to 3D' then 'image-to-3d'");
+    expect(unlockSql).toContain("when p_model.category = 'Text to 3D' then 'text-to-3d'");
+    expect(unlockSql).not.toMatch(/when p_model\.category = '(Image|Text) to 3D' then '3d'/);
+  });
+
   it('le client ne lit que les modèles listés ou publiés', () => {
     expect(sql).toContain("where v.visibility in ('listed', 'published')");
     expect(sql).toContain('create or replace function public.studio_shop_published_ids');

@@ -96,10 +96,10 @@ describe('suivi professionnel', () => {
 });
 
 describe('architecture modulaire : un seul parcours', () => {
-  it('ne garde que créer, projets et montage', () => {
-    expect(STUDIO_SECTIONS.map((s) => s.id).sort()).toEqual(['projects', 'video']);
+  it('ne garde que créer, projets, catalogue et montage', () => {
+    expect(STUDIO_SECTIONS.map((s) => s.id).sort()).toEqual(['projects', 'shop', 'video']);
     expect(STUDIO_SECTIONS.every((s) => s.status === 'live')).toBe(true);
-    expect(NAV_SECTIONS.length).toBe(2);
+    expect(NAV_SECTIONS.length).toBe(3);
     expect(ROADMAP_SECTIONS).toEqual([]);
     // Les identifiants retirés n’existent plus, ni en « live » ni en « préparé ».
     for (const id of ['image', 'avatar', 'audio', 'workflows', 'storyboarding', 'video-to-video', 'lip-sync', 'generations', 'saved']) {
