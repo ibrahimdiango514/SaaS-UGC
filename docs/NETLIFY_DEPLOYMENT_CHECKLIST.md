@@ -264,7 +264,7 @@ BRANCH=main VYORA_BUILD_ENABLED=true sh scripts/netlify-build-guard.sh
 ```
 
 - [ ] Contrôles de refus : un Deploy Preview (`CONTEXT=deploy-preview` ou
-      `PULL_REQUEST=1`), une branche autre que `main`, un ancien site
+      `PULL_REQUEST` ≠ `false`), une branche autre que `main`, un ancien site
       (`78ab3ad8-…`, `8d485fbd-…`, `fc88d197-…`) et un site inconnu doivent
       **refuser**.
 - [ ] Le build local avec les variables `VITE_*` réelles produit un `dist/` valide
