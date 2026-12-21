@@ -10,6 +10,10 @@
 > L'identité du site autorisé ne se configure plus ici ni dans `netlify.toml` :
 > elle vit dans **`netlify.site.conf`**, seule source de vérité lue par les deux
 > rideaux de la garde.
+>
+> Mise à jour du 2026-12-21 : le site autorisé est `saas-ugc-sorahnex`
+> (`388937f9-…`) et la politique `auto-main` publie automatiquement à chaque
+> fusion sur `main`, sans variable temporaire.
 
 
 Date de préparation : 2026-11-18. Source unique à importer : branche **`main`** du dépôt
@@ -285,9 +289,10 @@ désignait déjà SORAHNEX (`vyora-ugc`), le passer à la nouvelle URL ne change
 
 ## 6. GitHub — après connaissance de l'URL
 
-- *Settings → Secrets and variables → Actions → Variables* : créer `VYORA_SITE_URL` =
-  `<NOUVELLE_URL_NETLIFY>`. Le workflow `production-check.yml` mesurera alors le nouveau site à
-  chaque push sur `main` (aucun commit nécessaire).
+- *Settings → Secrets and variables → Actions → Variables* : créer `SORAHNEX_SITE_URL` =
+  `<NOUVELLE_URL_NETLIFY>` (le workflow `production-check.yml` lit cette variable, sans repli
+  vers l'ancien domaine). `scripts/verify-production.mjs` lit `VYORA_SITE_URL` ou `--site`.
+  Le workflow mesurera alors le nouveau site à chaque push sur `main` (aucun commit nécessaire).
 - Facultatif, à faire dans une PR ultérieure une fois l'URL connue : ajouter le nouveau domaine à
   `DEFAULT_ALLOWED_ORIGINS` (`src/lib/origin-allowlist.ts`) et à `STATIC_ORIGINS`
   (`supabase/functions/_shared/saspay/http.ts`), puis régénérer/redéployer les artefacts

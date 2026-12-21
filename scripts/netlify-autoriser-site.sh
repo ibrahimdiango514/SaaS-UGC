@@ -57,12 +57,21 @@ fi
 
 ANCIEN_ID_ACTUEL=$(sed -n 's/^SITE_ID=//p' "$CONF" | head -1)
 ANCIEN_NOM_ACTUEL=$(sed -n 's/^SITE_NAME=//p' "$CONF" | head -1)
-ANCIEN_ID_REFUSE=$(sed -n 's/^ANCIEN_SITE_ID=//p' "$CONF" | head -1)
 
-if [ "$NOUVEAU_ID" = "$ANCIEN_ID_REFUSE" ]; then
-  echo "REFUS : $NOUVEAU_ID est un site explicitement écarté. On n'y retourne pas." >&2
-  exit 1
-fi
+# Tous les anciens sites écartés sont refusés, pas seulement le premier : la
+# liste peut en contenir plusieurs (vyora-ugc, saas-ugc, sorahnex, ...).
+for _id_ecarte in $(sed -n 's/^ANCIEN_SITE_ID=//p' "$CONF"); do
+  if [ "$NOUVEAU_ID" = "$_id_ecarte" ]; then
+    echo "REFUS : $NOUVEAU_ID est un site explicitement écarté. On n'y retourne pas." >&2
+    exit 1
+  fi
+done
+for _nom_ecarte in $(sed -n 's/^ANCIEN_SITE_NAME=//p' "$CONF"); do
+  if [ "$NOUVEAU_NOM" = "$_nom_ecarte" ]; then
+    echo "REFUS : le nom $NOUVEAU_NOM est celui d'un site explicitement écarté. On n'y retourne pas." >&2
+    exit 1
+  fi
+done
 
 if [ "$NOUVEAU_ID" = "$ANCIEN_ID_ACTUEL" ]; then
   echo "Information : $NOUVEAU_ID est déjà le site autorisé. Rien à faire."
@@ -86,20 +95,32 @@ with open(chemin, encoding='utf-8') as flux:
 texte = re.sub(r'(?m)^SITE_ID=.*$', f'SITE_ID={nouvel_id}', texte)
 texte = re.sub(r'(?m)^SITE_NAME=.*$', f'SITE_NAME={nouveau_nom}', texte)
 
-# L'ancien site ne doit surtout pas rester autorisé : on le déplace sur la ligne
-# de refus. C'est la seule façon d'être certain qu'il ne redeviendra pas une
-# cible par simple oubli.
-if ancien_id and re.search(r'(?m)^ANCIEN_SITE_ID=', texte):
-    texte = re.sub(r'(?m)^ANCIEN_SITE_ID=.*$', f'ANCIEN_SITE_ID={ancien_id}', texte)
-if ancien_nom and re.search(r'(?m)^ANCIEN_SITE_NAME=', texte):
-    texte = re.sub(r'(?m)^ANCIEN_SITE_NAME=.*$', f'ANCIEN_SITE_NAME={ancien_nom}', texte)
+# La politique du site précédent ne se transmet PAS au nouveau site : il démarre
+# en politique « manuel » (verrou humain), la plus fermée. Une politique
+# `auto-main` doit être déclarée explicitement, par PR, après révision.
+texte = re.sub(
+    r'(?m)^POLITIQUE_DEPLOIEMENT=.*$',
+    '# POLITIQUE_DEPLOIEMENT retirée par la bascule : le nouveau site démarre en politique « manuel ».',
+    texte,
+)
+
+# L'ancien site ne doit surtout pas rester autorisé : on l'AJOUTE à la liste
+# de refus. Les anciens sites déjà écartés sont conservés (un remplacement
+# écraserait le premier d'entre eux et le rendrait de nouveau constructible).
+ajouts = []
+if ancien_nom and not re.search(r'(?m)^ANCIEN_SITE_NAME=' + re.escape(ancien_nom) + r'\s*$', texte):
+    ajouts.append(f'ANCIEN_SITE_NAME={ancien_nom}')
+if ancien_id and not re.search(r'(?m)^ANCIEN_SITE_ID=' + re.escape(ancien_id) + r'\s*$', texte):
+    ajouts.append(f'ANCIEN_SITE_ID={ancien_id}')
+if ajouts:
+    texte = texte.rstrip('\n') + '\n\n# Site précédemment autorisé, déplacé automatiquement lors de la bascule.\n' + '\n'.join(ajouts) + '\n'
 
 with open(chemin, 'w', encoding='utf-8') as flux:
     flux.write(texte)
 PY
 
 echo "netlify.site.conf réécrit :"
-grep -E '^(SITE_ID|SITE_NAME|ANCIEN_SITE_ID|ANCIEN_SITE_NAME)=' "$CONF" | sed 's/^/  /'
+grep -E '^(SITE_ID|SITE_NAME|ANCIEN_SITE_ID|ANCIEN_SITE_NAME|POLITIQUE_DEPLOIEMENT)=' "$CONF" | sed 's/^/  /'
 echo
 
 # Vérification immédiate : le nouveau passe, l'ancien est refusé.
@@ -115,6 +136,14 @@ if env $BASE SITE_ID="$ANCIEN_ID_ACTUEL" SITE_NAME="$ANCIEN_NOM_ACTUEL" sh "$ICI
   echo "  ⚠️  l'ancien site est ENCORE autorisé : quelque chose n'a pas été déplacé" >&2
 else
   echo "  ✅ ancien site : refusé, comme il se doit"
+fi
+
+# Le nouveau site doit démarrer verrouillé : sans les variables temporaires,
+# il est refusé tant que la politique n'est pas déclarée explicitement.
+if env PATH="${PATH:-/usr/bin:/bin}" BRANCH=main VYORA_BUILD_ENABLED=true SITE_ID="$NOUVEAU_ID" SITE_NAME="$NOUVEAU_NOM" sh "$ICI/netlify-build-guard.sh" >/dev/null 2>&1; then
+  echo "  ⚠️  le nouveau site passe SANS autorisation : la politique n'est pas refermée" >&2
+else
+  echo "  ✅ nouveau site sans autorisation humaine : refusé (politique « manuel » par défaut)"
 fi
 
 cat <<'RAPPEL'

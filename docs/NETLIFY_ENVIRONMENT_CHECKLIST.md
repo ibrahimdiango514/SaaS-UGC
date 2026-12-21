@@ -51,8 +51,9 @@ pas les déclarer à la main, cela masquerait la vraie valeur.
 | Nom | Où | Oblig. | Rôle | Valeur exacte | Si absente |
 | --- | --- | --- | --- | --- | --- |
 | `VYORA_BUILD_ENABLED` | Netlify (garde) | Oui pour publier | Opt-in de build du site | `true` | Build annulé (rideau 1) et refusé (rideau 2). C'est le comportement attendu d'un site non préparé. |
-| `SORAHNEX_DEPLOY_AUTHORIZED` | Netlify (garde) | Oui pour publier | **Autorisation humaine** : un humain assume la dépense de 15 crédits | `true` | Publication impossible. C'est le verrou de crédits. |
-| `SORAHNEX_DEPLOY_AUTHORIZED_NAME` | Netlify (garde) | Oui pour publier | Second facteur du verrou : garantit que la variable ci-dessus a été posée **pour ce mécanisme** | `sorahnex-deploy` | Publication impossible, même si la variable précédente vaut `true`. |
+| `SORAHNEX_DEPLOY_AUTHORIZED` | Netlify (garde) | **Seulement en politique `manuel`** | **Autorisation humaine** : un humain assume la dépense de 15 crédits. Inutile avec `auto-main` (ne pas la déclarer sur le nouveau site) | `true` | En `manuel` : publication impossible, c'est le verrou de crédits. En `auto-main` : la fusion sur `main` publie automatiquement. |
+| `SORAHNEX_DEPLOY_AUTHORIZED_NAME` | Netlify (garde) | **Seulement en politique `manuel`** | Second facteur du verrou : garantit que la variable ci-dessus a été posée **pour ce mécanisme** | `sorahnex-deploy` | En `manuel` : publication impossible, même si la variable précédente vaut `true`. En `auto-main` : non requise. |
+| `POLITIQUE_DEPLOIEMENT` | `netlify.site.conf` (dépôt) | Oui | Politique de déploiement du site autorisé : `manuel` (défaut si absent) ou `auto-main` (chaque fusion sur `main` publie) | `auto-main` pour `saas-ugc-sorahnex` | Absente = `manuel` : les deux variables ci-dessus sont exigées. Valeur inconnue = refus. |
 
 ### Variables fournies par Netlify — ne pas déclarer
 
@@ -61,12 +62,14 @@ pas les déclarer à la main, cela masquerait la vraie valeur.
 | `SITE_ID` | Identité du site, comparée à `netlify.site.conf` |
 | `SITE_NAME` | Identité du site, comparée à `netlify.site.conf` ; refus explicite de l'ancien nom |
 | `BRANCH` | Seule `main` publie |
+| `CONTEXT` | Contexte du déploiement : seul `production` (ou absent) est accepté ; `deploy-preview` et `branch-deploy` sont refusés |
+| `PULL_REQUEST` | Présent sur un aperçu de PR : refusé |
 
 ### Identité du site autorisé — dans le dépôt, pas dans Netlify
 
 | Fichier | Contenu |
 | --- | --- |
-| `netlify.site.conf` | `SITE_ID` (fait foi), `SITE_NAME` ou `SITE_NAME_FACULTATIF`, `ANCIEN_SITE_NAME`, `ANCIEN_SITE_ID`. **Seule source de vérité**, lue par les deux rideaux. Migrer = `sh scripts/netlify-autoriser-site.sh <SITE_ID> <SITE_NAME>`, qui déplace l'ancien sur `ANCIEN_SITE_ID`. |
+| `netlify.site.conf` | `SITE_ID` (fait foi), `SITE_NAME` ou `SITE_NAME_FACULTATIF`, `POLITIQUE_DEPLOIEMENT`, `ANCIEN_SITE_NAME`, `ANCIEN_SITE_ID`. **Seule source de vérité**, lue par les deux rideaux. Migrer = `sh scripts/netlify-autoriser-site.sh <SITE_ID> <SITE_NAME>`, qui déplace l'ancien sur `ANCIEN_SITE_ID` et remet le nouveau site en politique `manuel`. |
 
 ---
 
@@ -151,11 +154,11 @@ Aucune n'est nécessaire pour que l'application fonctionne.
 | # | Action | Où | Pourquoi |
 | --- | --- | --- | --- |
 | 1 | Créer le site et **importer le dépôt** | Netlify | Fait le 25/11/2026 |
-| 2 | Relever le **Site ID** et le déclarer | Netlify → `netlify.site.conf` | Fait : `8d485fbd-ec54-4068-b3db-cd28145c6007`, `PREMIER_DEPLOIEMENT` retiré |
+| 2 | Relever le **Site ID** et le déclarer | Netlify → `netlify.site.conf` | **Fait le 2026-12-21** : `388937f9-75b8-4ace-ad9b-d43b14f251c9` (`saas-ugc-sorahnex`), politique `auto-main`. Anciens refusés : `vyora-ugc`, `saas-ugc`, `sorahnex` (`78ab3ad8-…`). `PREMIER_DEPLOIEMENT` retiré. |
 | 3 | Déclarer les 3 variables `VITE_*` | Netlify | Sans elles, le site ne joint pas le backend |
 | 4 | Déclarer `VYORA_BUILD_ENABLED=true` | Netlify | Opt-in de build |
 | 4 bis | Ne **jamais** cocher « Contains secret values » sur une variable `VITE_` ni sur `SORAHNEX_DEPLOY_AUTHORIZED_NAME` | Netlify | Ces valeurs sont publiques (ou documentées) : le scanner les trouverait toujours et ferait échouer un build pourtant réussi. Elles sont déclarées dans `SECRETS_SCAN_OMIT_KEYS` (`netlify.toml`) |
-| 5 | Déclarer les 2 variables d'autorisation **au dernier moment** | Netlify | Verrou de crédits |
+| 5 | **Ne pas** déclarer les 2 variables d'autorisation sur le nouveau site | Netlify | Politique `auto-main` : chaque fusion sur `main` publie. Ces variables ne servent qu'en politique `manuel`. |
 | 6 | Mettre à jour `site_url` et `uri_allow_list` | Supabase Auth | Liens de confirmation et de réinitialisation |
 | 7 | Ajouter la nouvelle origine aux 4 variables CORS | Supabase secrets | Sinon le navigateur bloque Grow, MCP, import et paiement |
 | 8 | Décider de configurer un fournisseur IA pour Grow | Supabase secrets | Sinon l'assistant Grow ne génère pas de texte |

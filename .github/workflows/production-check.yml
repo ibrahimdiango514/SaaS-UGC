@@ -37,17 +37,20 @@ jobs:
           # variables → Actions → Variables ; valeur publique, pas un secret)
           # permet de viser un autre domaine sans commit.
           #
-          # Le repli était `vyora-saas-ugc.netlify.app`, un site supprimé depuis
-          # le 25/11/2026 : sur un runner, la mesure tombait donc systématiquement
-          # en échec sans que personne ne sache pourquoi. Une adresse de repli
-          # doit être le site RÉEL, jamais un vestige.
-          SITE: ${{ inputs.site_url || vars.SORAHNEX_SITE_URL || 'https://sorahnex.netlify.app' }}
+          # Aucun repli vers un site d'un ancien compte Netlify : la variable de
+          # dépôt `SORAHNEX_SITE_URL` doit désigner le site actif. Sans elle, la
+          # mesure s'arrête explicitement au lieu de vérifier un ancien domaine.
+          SITE: ${{ inputs.site_url || vars.SORAHNEX_SITE_URL }}
           FN: ${{ inputs.function_url || 'https://xbuuhfwobrafcbgtdgjx.supabase.co/functions/v1/store-import' }}
           VIDEO_FN: https://xbuuhfwobrafcbgtdgjx.supabase.co/functions/v1/reelora-video
           # Clé publique, identique à celle livrée au navigateur : aucun secret.
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz
         run: |
           set -u
+          if [ -z "${SITE:-}" ]; then
+            echo "::error::Variable de dépôt SORAHNEX_SITE_URL absente : mesure impossible sans risquer de viser un ancien site. Définir Settings → Secrets and variables → Actions → Variables → SORAHNEX_SITE_URL = https://<nouveau-site>.netlify.app."
+            exit 1
+          fi
           summary="$GITHUB_STEP_SUMMARY"
           {
             echo "## Constat de production"
