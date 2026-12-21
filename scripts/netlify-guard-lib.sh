@@ -18,8 +18,8 @@
 #   3. SITE_NAME est présent et ÉGAL au nom autorisé.
 #   4. SITE_ID/SITE_NAME ne figurent pas dans la liste des anciens sites.
 #   5. BRANCH vaut exactement « main » (seule source de production), et le build
-#      n'est ni un Deploy Preview (CONTEXT ≠ production, PULL_REQUEST) ni un
-#      déploiement de branche.
+#      n'est ni un Deploy Preview (CONTEXT ≠ production, PULL_REQUEST affirmatif)
+#      ni un déploiement de branche.
 #   6-7. Politique déclarée dans netlify.site.conf (`POLITIQUE_DEPLOIEMENT`) :
 #      - `manuel` (défaut, ou ligne absente) : AUTORISATION_DEPLOIEMENT vaut
 #        exactement « true » ET AUTORISATION_DEPLOIEMENT_NOM vaut le jeton ;
@@ -248,10 +248,17 @@ verifier_garde() {
   # branche secondaire. Netlify expose CONTEXT (production, deploy-preview,
   # branch-deploy) et PULL_REQUEST pour les aperçus de PR. Absents en local :
   # seuls la branche et le site font alors foi.
+  #
+  # PULL_REQUEST : Netlify fournit « false » (chaîne non vide) pour un
+  # déploiement de production. Ce n'est PAS une pull request. Seule une valeur
+  # affirmative est refusée : absente, vide ou exactement « false » = pas de PR ;
+  # toute autre valeur (« true », un numéro, « 1 », « false » avec espace…) est
+  # refusée. Défaut fermé : on n'interprète jamais une valeur inattendue comme
+  # « pas de PR ».
   if [ -n "${CONTEXT:-}" ] && [ "$CONTEXT" != "production" ]; then
     refuser "contexte de déploiement « $CONTEXT » refusé : seuls les déploiements de production depuis main sont autorisés (aucun Deploy Preview, aucune branche secondaire)." || return 1
   fi
-  if [ -n "${PULL_REQUEST:-}" ]; then
+  if [ -n "${PULL_REQUEST:-}" ] && [ "${PULL_REQUEST}" != "false" ]; then
     refuser "ce build appartient à une pull request (PULL_REQUEST=$PULL_REQUEST) : un Deploy Preview est refusé par principe. La validation des PR se fait par la CI GitHub, pas par Netlify." || return 1
   fi
 
