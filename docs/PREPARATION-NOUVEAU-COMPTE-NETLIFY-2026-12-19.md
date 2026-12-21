@@ -527,7 +527,8 @@ Ne pas déclarer `SORAHNEX_DEPLOY_AUTHORIZED` ni
 | Autres anciens sites (`vyora-ugc`, `saas-ugc`) | Refusés |
 | Site inconnu | Refusé |
 | Branche autre que `main` | Refusée |
-| Deploy Preview (`CONTEXT=deploy-preview`, `PULL_REQUEST`) | Refusé |
+| Deploy Preview (`CONTEXT=deploy-preview`, ou `PULL_REQUEST` ≠ `false`) | Refusé |
+| Production réelle (`CONTEXT=production`, `PULL_REQUEST=false`) | Acceptée (lue comme « pas de PR ») |
 | `PREMIER_DEPLOIEMENT` actif | Non (retiré, ligne commentée) |
 | Déploiements / builds distants / migrations / secrets modifiés | 0 |
 | Accès Netlify / Supabase / GitHub disponible dans cet environnement | Aucun (`NETLIFY_AUTH_TOKEN`, `.netlify` absents) |

@@ -63,7 +63,7 @@ pas les déclarer à la main, cela masquerait la vraie valeur.
 | `SITE_NAME` | Identité du site, comparée à `netlify.site.conf` ; refus explicite de l'ancien nom |
 | `BRANCH` | Seule `main` publie |
 | `CONTEXT` | Contexte du déploiement : seul `production` (ou absent) est accepté ; `deploy-preview` et `branch-deploy` sont refusés |
-| `PULL_REQUEST` | Présent sur un aperçu de PR : refusé |
+| `PULL_REQUEST` | `false` (ou absent) = pas de PR, accepté en production ; toute autre valeur (`true`, numéro) est refusée |
 
 ### Identité du site autorisé — dans le dépôt, pas dans Netlify
 

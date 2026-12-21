@@ -1156,13 +1156,42 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
       { CONTEXT: 'deploy-preview' },
       { CONTEXT: 'branch-deploy' },
       { PULL_REQUEST: '90' },
+      { PULL_REQUEST: 'true' },
+      { PULL_REQUEST: '1' },
+      { CONTEXT: 'deploy-preview', PULL_REQUEST: 'false' },
+      { CONTEXT: 'deploy-preview', PULL_REQUEST: '90' },
     ];
     for (const extra of casPreview) {
       const env = envAuto(extra);
       expect(executerDans(RACINE, 'netlify-ignore.sh', env).code, JSON.stringify(extra)).toBe(0);
       const r = executerDans(RACINE, 'netlify-build-guard.sh', env);
       expect(r.code, JSON.stringify(extra)).toBe(1);
-      expect(r.sortie).toMatch(/Deploy Preview|contexte de déploiement/);
+      expect(r.sortie).toMatch(/Deploy Preview|contexte de déploiement|pull request/);
+    }
+  });
+
+  it('PULL_REQUEST=false en production sur main est accepté (régression du journal Netlify)', () => {
+    // Valeurs réelles du journal : Netlify fournit PULL_REQUEST=false, chaîne
+    // non vide. Elle ne doit JAMAIS être lue comme une pull request.
+    const env = envAuto({ CONTEXT: 'production', PULL_REQUEST: 'false' });
+    const r1 = executerDans(RACINE, 'netlify-ignore.sh', env);
+    expect(r1.code).toBe(1); // 1 = on continue vers le build
+    const r2 = executerDans(RACINE, 'netlify-build-guard.sh', env);
+    expect(r2.code).toBe(0);
+    expect(r2.sortie).toContain('build autorisé : site 388937f9-75b8-4ace-ad9b-d43b14f251c9 (saas-ugc-sorahnex), branche main, politique auto-main');
+    expect(r2.sortie).not.toContain('pull request');
+  });
+
+  it('PULL_REQUEST vide ou absent est accepté, toute autre valeur est refusée', () => {
+    for (const valeur of ['', 'false']) {
+      const env = envAuto({ CONTEXT: 'production', PULL_REQUEST: valeur });
+      expect(executerDans(RACINE, 'netlify-build-guard.sh', env).code, JSON.stringify(valeur)).toBe(0);
+    }
+    for (const valeur of ['true', 'TRUE', 'False', 'false ', ' true', '0']) {
+      const env = envAuto({ CONTEXT: 'production', PULL_REQUEST: valeur });
+      const r = executerDans(RACINE, 'netlify-build-guard.sh', env);
+      expect(r.code, JSON.stringify(valeur)).toBe(1);
+      expect(r.sortie).toContain('pull request');
     }
   });
 
