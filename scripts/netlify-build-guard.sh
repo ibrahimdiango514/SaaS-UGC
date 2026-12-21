@@ -28,7 +28,7 @@ fi
 . "$ICI/netlify-guard-lib.sh"
 
 if verifier_garde build; then
-  echo "GARDE NETLIFY — build autorisé : site ${SITE_ID} (${SITE_NAME}), branche ${BRANCH}."
+  echo "GARDE NETLIFY — build autorisé : site ${SITE_ID} (${SITE_NAME}), branche ${BRANCH}, politique ${POLITIQUE_DEPLOIEMENT:-manuel}."
   exit 0
 fi
 exit 1

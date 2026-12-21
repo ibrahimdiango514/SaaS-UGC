@@ -862,6 +862,25 @@ describe('Bascule d’identité — un seul geste, vérifié', () => {
     }
   });
 
+  it('refuse aussi le deuxième site écarté, pas seulement le premier', async () => {
+    const dir = await depotTemporaire();
+    const { rmSync, readFileSync, appendFileSync } = await import('node:fs');
+    const { join: joindre } = await import('node:path');
+    try {
+      // Ajoute un deuxième site écarté, comme dans la vraie conf (`saas-ugc`).
+      const confPath = joindre(dir, 'netlify.site.conf');
+      appendFileSync(confPath, 'ANCIEN_SITE_NAME=saas-ugc\nANCIEN_SITE_ID=8d485fbd-ec54-4068-b3db-cd28145c6007\n');
+      const avant = readFileSync(confPath, 'utf8');
+      const r = spawnSync('sh', ['scripts/netlify-autoriser-site.sh', '8d485fbd-ec54-4068-b3db-cd28145c6007', 'saas-ugc'], { cwd: dir, encoding: 'utf8' });
+      expect(r.status).toBe(1);
+      expect(r.stderr).toMatch(/explicitement écarté/);
+      // La conf n’a pas été modifiée par la tentative refusée.
+      expect(readFileSync(confPath, 'utf8')).toBe(avant);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('ne laisse JAMAIS l’ancien site autorisé après une bascule', async () => {
     const dir = await depotTemporaire();
     const { rmSync, readFileSync } = await import('node:fs');
@@ -874,6 +893,28 @@ describe('Bascule d’identité — un seul geste, vérifié', () => {
       // l'ancien site resterait une cible, et le déplacement n'aurait servi à rien.
       expect(autorise).not.toContain(identite.SITE_ID);
       expect(conf).toContain(`ANCIEN_SITE_ID=${identite.SITE_ID}`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('conserve tous les anciens sites déjà écartés lors d’une bascule', async () => {
+    const dir = await depotTemporaire();
+    const { rmSync, readFileSync } = await import('node:fs');
+    const { join: joindre } = await import('node:path');
+    try {
+      spawnSync('sh', ['scripts/netlify-autoriser-site.sh', '09412497-abcd-4abc-8abc-abcdefabcdef', 'saas-ugc-0d54'], { cwd: dir, encoding: 'utf8' });
+      const conf = readFileSync(joindre(dir, 'netlify.site.conf'), 'utf8');
+      const ids = conf.split('\n').filter((l) => l.startsWith('ANCIEN_SITE_ID='));
+      const noms = conf.split('\n').filter((l) => l.startsWith('ANCIEN_SITE_NAME='));
+      // L'ancien déjà écarté avant la bascule reste refusé, et le site qui
+      // vient de quitter son rôle s'ajoute à la liste.
+      expect(ids).toContain('ANCIEN_SITE_ID=fc88d197-fe0b-47c7-a6e3-fba44eeccda9');
+      expect(ids).toContain(`ANCIEN_SITE_ID=${identite.SITE_ID}`);
+      expect(noms).toContain('ANCIEN_SITE_NAME=vyora-ugc');
+      expect(noms).toContain('ANCIEN_SITE_NAME=site-de-reference');
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(new Set(noms).size).toBe(noms.length);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -1048,5 +1089,156 @@ describe('ANCIENS SITES — une liste, pas un seul', () => {
     const r = lancer('8d485fbd-ec54-4068-b3db-cd28145c6007', 'saas-ugc');
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/ANCIEN site, explicitement écarté/);
+  });
+});
+
+// ===========================================================================
+describe('Politique auto-main — une fusion sur main publie automatiquement', () => {
+  /**
+   * Nouveau site du nouveau compte Netlify (21/12/2026). La politique
+   * `auto-main` est déclarée dans netlify.site.conf, revue par PR : chaque
+   * fusion sur `main` déclenche le déploiement de production, sans variable
+   * temporaire. Ce n'est PAS une autorisation globale : identité, anciens
+   * sites, branche, contexte et opt-in de build restent exigés.
+   */
+  const NOUVEAU_ID = '388937f9-75b8-4ace-ad9b-d43b14f251c9';
+  const NOUVEAU_NOM = 'saas-ugc-sorahnex';
+  const ANCIENS = [
+    'fc88d197-fe0b-47c7-a6e3-fba44eeccda9',
+    '8d485fbd-ec54-4068-b3db-cd28145c6007',
+    '78ab3ad8-0541-40f6-927c-b049c605b2f7',
+  ];
+  const confAuto = [
+    `SITE_ID=${NOUVEAU_ID}`,
+    `SITE_NAME=${NOUVEAU_NOM}`,
+    'POLITIQUE_DEPLOIEMENT=auto-main',
+    'ANCIEN_SITE_NAME=vyora-ugc',
+    `ANCIEN_SITE_ID=${ANCIENS[0]}`,
+    'ANCIEN_SITE_NAME=saas-ugc',
+    `ANCIEN_SITE_ID=${ANCIENS[1]}`,
+    'ANCIEN_SITE_NAME=sorahnex',
+    `ANCIEN_SITE_ID=${ANCIENS[2]}`,
+    '',
+  ].join('\n');
+  const envAuto = (extra: Env = {}): Env => ({
+    PATH: process.env.PATH ?? '',
+    SITE_ID: NOUVEAU_ID,
+    SITE_NAME: NOUVEAU_NOM,
+    BRANCH: 'main',
+    VYORA_BUILD_ENABLED: 'true',
+    ...extra,
+  });
+
+  it('la configuration réelle déclare le nouveau site, la politique et les trois anciens', () => {
+    const conf = lire('netlify.site.conf');
+    expect(conf).toMatch(/^SITE_ID=388937f9-75b8-4ace-ad9b-d43b14f251c9$/m);
+    expect(conf).toMatch(/^SITE_NAME=saas-ugc-sorahnex$/m);
+    expect(conf).toMatch(/^POLITIQUE_DEPLOIEMENT=auto-main$/m);
+    // L'ancien site sorahnex est conservé dans les refus, comme vyora-ugc et saas-ugc.
+    for (const id of ANCIENS) expect(conf).toContain(`ANCIEN_SITE_ID=${id}`);
+    expect(conf).toContain('ANCIEN_SITE_NAME=sorahnex');
+    expect(conf).toContain('ANCIEN_SITE_NAME=vyora-ugc');
+    expect(conf).toContain('ANCIEN_SITE_NAME=saas-ugc');
+  });
+
+  it('sur main, le nouveau site passe SANS les deux variables temporaires', () => {
+    // Environnement pur Netlify : ni SORAHNEX_DEPLOY_AUTHORIZED, ni son jeton.
+    const env = envAuto();
+    const r1 = executerDans(RACINE, 'netlify-ignore.sh', env);
+    expect(r1.code).toBe(1); // 1 = on continue vers le build
+    const r2 = executerDans(RACINE, 'netlify-build-guard.sh', env);
+    expect(r2.code).toBe(0);
+    expect(r2.sortie).toContain('politique auto-main');
+  });
+
+  it('un Deploy Preview est refusé même avec le bon site et main', () => {
+    for (const extra of [
+      { CONTEXT: 'deploy-preview' },
+      { CONTEXT: 'branch-deploy' },
+      { PULL_REQUEST: '90' },
+    ]) {
+      const env = envAuto(extra);
+      expect(executerDans(RACINE, 'netlify-ignore.sh', env).code, JSON.stringify(extra)).toBe(0);
+      const r = executerDans(RACINE, 'netlify-build-guard.sh', env);
+      expect(r.code, JSON.stringify(extra)).toBe(1);
+      expect(r.sortie).toMatch(/Deploy Preview|contexte de déploiement/);
+    }
+  });
+
+  it('les branches autres que main restent refusées', () => {
+    for (const BRANCH of ['develop', 'feature/x', 'main2', 'arena/123', '']) {
+      const env = envAuto({ BRANCH });
+      expect(executerDans(RACINE, 'netlify-build-guard.sh', env).code, BRANCH).toBe(1);
+    }
+  });
+
+  it('les trois anciens sites sont refusés, même avec autorisation et politique', () => {
+    for (const ancien of [
+      { SITE_ID: ANCIENS[0], SITE_NAME: 'vyora-ugc' },
+      { SITE_ID: ANCIENS[1], SITE_NAME: 'saas-ugc' },
+      { SITE_ID: ANCIENS[2], SITE_NAME: 'sorahnex' },
+    ]) {
+      const r = executerDans(RACINE, 'netlify-build-guard.sh', envAuto({
+        ...ancien,
+        SORAHNEX_DEPLOY_AUTHORIZED: 'true',
+        SORAHNEX_DEPLOY_AUTHORIZED_NAME: JETON,
+      }));
+      expect(r.code, ancien.SITE_ID).toBe(1);
+      expect(r.sortie).toMatch(/ANCIEN site/);
+    }
+  });
+
+  it('un site inconnu est refusé, même avec toute la politique', () => {
+    const r = executerDans(RACINE, 'netlify-build-guard.sh', envAuto({ SITE_ID: SITE_ID_AUTRE, SITE_NAME: 'inconnu' }));
+    expect(r.code).toBe(1);
+    expect(r.sortie).toMatch(/n'est pas le site autorisé/);
+  });
+
+  it('sans VYORA_BUILD_ENABLED=true, le nouveau site est refusé', () => {
+    for (const valeur of ['', 'false', '1', 'TRUE']) {
+      const r = executerDans(RACINE, 'netlify-build-guard.sh', envAuto({ VYORA_BUILD_ENABLED: valeur }));
+      expect(r.code, valeur).toBe(1);
+      expect(r.sortie).toContain('VYORA_BUILD_ENABLED doit valoir');
+    }
+  });
+
+  it('une politique inconnue est refusée (fermé par défaut)', () => {
+    const dir = depotTemporaire(confAuto.replace('auto-main', 'toujours'));
+    const r = executerDans(dir, 'netlify-build-guard.sh', envAuto());
+    expect(r.code).toBe(1);
+    expect(r.sortie).toMatch(/politique de déploiement inconnue/);
+  });
+
+  it('sans politique déclarée, le verrou humain revient (manuel par défaut)', () => {
+    const dir = depotTemporaire(confAuto.replace(/^POLITIQUE_DEPLOIEMENT=.*$/m, ''));
+    expect(executerDans(dir, 'netlify-build-guard.sh', envAuto()).code).toBe(1);
+    const avecAuth = executerDans(dir, 'netlify-build-guard.sh', {
+      ...envAuto(),
+      SORAHNEX_DEPLOY_AUTHORIZED: 'true',
+      SORAHNEX_DEPLOY_AUTHORIZED_NAME: JETON,
+    });
+    expect(avecAuth.code).toBe(0);
+  });
+
+  it('une bascule d’identité ne transmet PAS la politique auto-main au nouveau site', () => {
+    const dir = depotTemporaire(confAuto);
+    const r = spawnSync(
+      'sh',
+      ['scripts/netlify-autoriser-site.sh', '09412497-abcd-4abc-8abc-abcdefabcdef', 'autre-site'],
+      { cwd: dir, encoding: 'utf8' },
+    );
+    expect(r.status).toBe(0);
+    const conf = readFileSync(join(dir, 'netlify.site.conf'), 'utf8');
+    expect(conf).not.toMatch(/^POLITIQUE_DEPLOIEMENT=/m);
+    // Le nouveau site reste donc soumis au verrou humain.
+    const sansAuth = executerDans(dir, 'netlify-build-guard.sh', {
+      PATH: process.env.PATH ?? '',
+      SITE_ID: '09412497-abcd-4abc-8abc-abcdefabcdef',
+      SITE_NAME: 'autre-site',
+      BRANCH: 'main',
+      VYORA_BUILD_ENABLED: 'true',
+    });
+    expect(sansAuth.code).toBe(1);
+    expect(sansAuth.sortie).toMatch(/AUTORISATION HUMAINE ABSENTE/);
   });
 });

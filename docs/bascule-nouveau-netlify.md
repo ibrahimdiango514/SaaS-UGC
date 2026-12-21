@@ -1,5 +1,15 @@
 # Bascule vers le nouveau site Netlify — procédure vérifiée
 
+> ⚠️ **Document historique (2026-11-25).** Pour la migration vers le nouveau compte
+> Netlify, la référence unique est
+> `docs/PREPARATION-NOUVEAU-COMPTE-NETLIFY-2026-12-19.md` (ou
+> `docs/NETLIFY_DEPLOYMENT_CHECKLIST.md` pour la trame générale). Les noms de site
+> cités ici (`vyora-saas-ugc`) sont d'anciens états : le site actuellement autorisé
+> dans `netlify.site.conf` est `saas-ugc-sorahnex` (`388937f9-…`), avec la
+> politique `auto-main`. `sorahnex` (`78ab3ad8-…`) est désormais un ancien site
+> refusé. La variable GitHub lue par `production-check.yml` est
+> `SORAHNEX_SITE_URL`.
+
 > Objet : préparer le déploiement final sur le **nouveau compte Netlify**, sans
 > consommer les derniers crédits de l'ancien compte. Aucune étape de ce document
 > n'a été exécutée : ce sont des **instructions prêtes à l'emploi**.

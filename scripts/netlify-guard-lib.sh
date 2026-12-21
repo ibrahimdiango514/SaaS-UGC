@@ -16,10 +16,16 @@
 #   1. L'identité autorisée est LISIBLE et bien formée (netlify.site.conf).
 #   2. SITE_ID est présent et ÉGAL à l'identifiant autorisé.
 #   3. SITE_NAME est présent et ÉGAL au nom autorisé.
-#   4. SITE_NAME n'est pas celui de l'ancien site (refus explicite).
-#   5. BRANCH vaut exactement « main » (seule source de production).
-#   6. AUTORISATION_DEPLOIEMENT vaut exactement « true » (acte humain).
-#   7. AUTORISATION_DEPLOIEMENT_NOM vaut exactement la variable autorisée.
+#   4. SITE_ID/SITE_NAME ne figurent pas dans la liste des anciens sites.
+#   5. BRANCH vaut exactement « main » (seule source de production), et le build
+#      n'est ni un Deploy Preview (CONTEXT ≠ production, PULL_REQUEST) ni un
+#      déploiement de branche.
+#   6-7. Politique déclarée dans netlify.site.conf (`POLITIQUE_DEPLOIEMENT`) :
+#      - `manuel` (défaut, ou ligne absente) : AUTORISATION_DEPLOIEMENT vaut
+#        exactement « true » ET AUTORISATION_DEPLOIEMENT_NOM vaut le jeton ;
+#      - `auto-main` : aucune variable temporaire n'est exigée, chaque fusion sur
+#        `main` publie automatiquement (politique revue par PR, liée au site).
+#      Toute autre valeur est refusée.
 #   8. L'opt-in de build du site vaut exactement « true ».
 #
 # Aucune liste noire : l'identité est POSITIVE. Un site inconnu est refusé parce
@@ -44,6 +50,7 @@ charger_identite() {
   NOM_ATTENDU=""
   NOM_FACULTATIF=""
   PREMIER_DEPLOIEMENT=""
+  POLITIQUE_DEPLOIEMENT=""
   ANCIEN_NOM=""
   ANCIEN_ID=""
   # Listes écartées, cumulées sur plusieurs lignes `ANCIEN_SITE_ID=` /
@@ -72,6 +79,7 @@ charger_identite() {
       SITE_NAME) NOM_ATTENDU=$_valeur ;;
       SITE_NAME_FACULTATIF) NOM_FACULTATIF=$_valeur ;;
       PREMIER_DEPLOIEMENT) PREMIER_DEPLOIEMENT=$_valeur ;;
+      POLITIQUE_DEPLOIEMENT) POLITIQUE_DEPLOIEMENT=$_valeur ;;
       ANCIEN_SITE_NAME)
         if [ -z "$ANCIEN_NOM" ]; then ANCIEN_NOM=$_valeur; fi
         ANCIENS_NOMS="${ANCIENS_NOMS}${ANCIENS_NOMS:+,}$_valeur" ;;
@@ -236,13 +244,38 @@ verifier_garde() {
     refuser "seule la branche main est déployée (branche reçue : ${BRANCH:-<absente>}). Un Deploy Preview de pull request est donc REFUSÉ PAR CONCEPTION : ce n'est pas une erreur de build, et le code n'est pas en cause. La validation d'une PR se fait par la CI GitHub, pas par Netlify." || return 1
   fi
 
-  # 6-7. Autorisation humaine.
-  if ! comparer_exact "${SORAHNEX_DEPLOY_AUTHORIZED:-}" "true" "$AUTORISATION_DEPLOIEMENT"; then
-    refuser "règle 6/8 — AUTORISATION HUMAINE ABSENTE. Un déploiement de production réussi coûte 15 crédits Netlify. Déclarez $AUTORISATION_DEPLOIEMENT=true sur CE site, juste avant de publier, puis retirez-la. Voir docs/NETLIFY_DEPLOYMENT_CHECKLIST.md." || return 1
+  # 5 bis. Contexte de déploiement : jamais un Deploy Preview, jamais une
+  # branche secondaire. Netlify expose CONTEXT (production, deploy-preview,
+  # branch-deploy) et PULL_REQUEST pour les aperçus de PR. Absents en local :
+  # seuls la branche et le site font alors foi.
+  if [ -n "${CONTEXT:-}" ] && [ "$CONTEXT" != "production" ]; then
+    refuser "contexte de déploiement « $CONTEXT » refusé : seuls les déploiements de production depuis main sont autorisés (aucun Deploy Preview, aucune branche secondaire)." || return 1
   fi
-  if ! comparer_exact "${SORAHNEX_DEPLOY_AUTHORIZED_NAME:-}" "$AUTORISATION_DEPLOIEMENT_NOM" "SORAHNEX_DEPLOY_AUTHORIZED_NAME"; then
-    refuser "règle 7/8 — jeton d'autorisation incorrect. SORAHNEX_DEPLOY_AUTHORIZED_NAME doit valoir EXACTEMENT « $AUTORISATION_DEPLOIEMENT_NOM » (minuscules, un seul tiret, aucun espace). Ce nom est une constante du code, volontairement non configurable : sans cela, n'importe quel site pourrait se déclarer autorisé en renommant sa variable." || return 1
+  if [ -n "${PULL_REQUEST:-}" ]; then
+    refuser "ce build appartient à une pull request (PULL_REQUEST=$PULL_REQUEST) : un Deploy Preview est refusé par principe. La validation des PR se fait par la CI GitHub, pas par Netlify." || return 1
   fi
+
+  # 6-7. Politique de déploiement déclarée dans netlify.site.conf.
+  # `manuel` (défaut si absent) exige l'autorisation humaine temporaire.
+  # `auto-main` est une politique explicite, revue par PR : seule la fusion
+  # sur main publie, pour le site autorisé uniquement, sans variable temporaire.
+  # Ce n'est pas une autorisation globale : identité, anciens sites, branche,
+  # contexte et opt-in de build restent exigés dans tous les cas.
+  case "${POLITIQUE_DEPLOIEMENT:-manuel}" in
+    auto-main)
+      : ;;
+    manuel|'')
+      if ! comparer_exact "${SORAHNEX_DEPLOY_AUTHORIZED:-}" "true" "$AUTORISATION_DEPLOIEMENT"; then
+        refuser "règle 6/8 — AUTORISATION HUMAINE ABSENTE. Un déploiement de production réussi coûte 15 crédits Netlify. Déclarez $AUTORISATION_DEPLOIEMENT=true sur CE site, juste avant de publier, puis retirez-la. Voir docs/NETLIFY_DEPLOYMENT_CHECKLIST.md." || return 1
+      fi
+      if ! comparer_exact "${SORAHNEX_DEPLOY_AUTHORIZED_NAME:-}" "$AUTORISATION_DEPLOIEMENT_NOM" "SORAHNEX_DEPLOY_AUTHORIZED_NAME"; then
+        refuser "règle 7/8 — jeton d'autorisation incorrect. SORAHNEX_DEPLOY_AUTHORIZED_NAME doit valoir EXACTEMENT « $AUTORISATION_DEPLOIEMENT_NOM » (minuscules, un seul tiret, aucun espace). Ce nom est une constante du code, volontairement non configurable : sans cela, n'importe quel site pourrait se déclarer autorisé en renommant sa variable." || return 1
+      fi
+      ;;
+    *)
+      refuser "politique de déploiement inconnue (« $POLITIQUE_DEPLOIEMENT ») dans $FICHIER_IDENTITE. Valeurs admises : manuel (défaut) ou auto-main." || return 1
+      ;;
+  esac
 
   # 8. Opt-in de build du site.
   if ! comparer_exact "${VYORA_BUILD_ENABLED:-}" "true" "$OPT_IN_BUILD"; then
@@ -266,6 +299,9 @@ refuser() {
     echo "  SITE_ID                     = ${SITE_ID:-<absent>}"
     echo "  SITE_NAME                   = ${SITE_NAME:-<absent>}"
     echo "  BRANCH                      = ${BRANCH:-<absent>}"
+    echo "  CONTEXT                     = ${CONTEXT:-<absent>}"
+    echo "  PULL_REQUEST                = ${PULL_REQUEST:-<absent>}"
+    echo "  POLITIQUE_DEPLOIEMENT       = ${POLITIQUE_DEPLOIEMENT:-<absent : manuel>}"
     echo "  $OPT_IN_BUILD      = ${VYORA_BUILD_ENABLED:-<absent>}"
     echo "  $AUTORISATION_DEPLOIEMENT = ${SORAHNEX_DEPLOY_AUTHORIZED:-<absent>}"
     echo "  ${AUTORISATION_DEPLOIEMENT}_NAME = ${SORAHNEX_DEPLOY_AUTHORIZED_NAME:-<absent>}"

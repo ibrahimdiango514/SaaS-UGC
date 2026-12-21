@@ -32,7 +32,7 @@ verifier_garde ignore
 statut=$?
 
 if [ "$statut" -eq 0 ]; then
-  echo "garde ignore: build autorise (site $SITE_ID, branche $BRANCH, autorisation humaine présente)"
+  echo "garde ignore: build autorise (site $SITE_ID, branche $BRANCH, politique ${POLITIQUE_DEPLOIEMENT:-manuel})"
   exit 1
 fi
 echo "garde ignore: build annule (conditions non reunies)"

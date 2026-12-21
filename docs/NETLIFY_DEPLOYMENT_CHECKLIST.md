@@ -5,7 +5,15 @@
 > qu'un échec arrive **avant** toute dépense de crédit.
 >
 > Vocabulaire : « la garde » = les deux rideaux décrits dans `netlify.toml`.
-> État actuel : le dépôt est prêt ; **le nouveau site n'existe pas encore**.
+> État actuel (21/12/2026) : le dépôt autorise le nouveau site
+> `saas-ugc-sorahnex` (`388937f9-75b8-4ace-ad9b-d43b14f251c9`).
+>
+> ⚠️ Pour la migration vers le **nouveau compte Netlify**, la référence unique
+> est **`docs/PREPARATION-NOUVEAU-COMPTE-NETLIFY-2026-12-19.md`** (mise à jour du
+> 21/12/2026). Politique déclarée : `POLITIQUE_DEPLOIEMENT=auto-main` dans
+> `netlify.site.conf` — chaque fusion sur `main` publie automatiquement, sans
+> variable temporaire. Ce document-ci conserve la procédure générale et
+> l'historique ; le drapeau `PREMIER_DEPLOIEMENT` est retiré.
 
 ---
 
@@ -246,16 +254,19 @@ C'est ici qu'on refuse de publier si quelque chose ne va pas.
 
 - [ ] `netlify.site.conf` contient bien le **nouveau** `SITE_ID` et le **nouveau** `SITE_NAME`.
 - [ ] La PR de l'étape 2 est **fusionnée dans `main`** (la garde ne lit que `main`).
-- [ ] Simulation locale du déploiement, avec les valeurs réelles :
+- [ ] Simulation locale du déploiement (politique `auto-main`), avec les valeurs
+      réelles et **sans** variable temporaire :
 
 ```sh
-SITE_ID=<nouveau> SITE_NAME=<nouveau> BRANCH=main VYORA_BUILD_ENABLED=true \
-SORAHNEX_DEPLOY_AUTHORIZED=true SORAHNEX_DEPLOY_AUTHORIZED_NAME=sorahnex-deploy \
-sh scripts/netlify-build-guard.sh      # doit afficher « build autorisé »
+SITE_ID=388937f9-75b8-4ace-ad9b-d43b14f251c9 SITE_NAME=saas-ugc-sorahnex \
+BRANCH=main VYORA_BUILD_ENABLED=true sh scripts/netlify-build-guard.sh
+# doit afficher « build autorisé ... politique auto-main »
 ```
 
-- [ ] Puis **sans** les deux variables d'autorisation : doit **refuser** avec
-      « AUTORISATION HUMAINE ABSENTE ».
+- [ ] Contrôles de refus : un Deploy Preview (`CONTEXT=deploy-preview` ou
+      `PULL_REQUEST=1`), une branche autre que `main`, un ancien site
+      (`78ab3ad8-…`, `8d485fbd-…`, `fc88d197-…`) et un site inconnu doivent
+      **refuser**.
 - [ ] Le build local avec les variables `VITE_*` réelles produit un `dist/` valide
       (vérifier que `https://<nouveau-site>` apparaît dans le bundle généré).
 - [ ] Décision prise sur les migrations Studio lot16/17 (voir §8) — **à trancher
@@ -265,19 +276,29 @@ sh scripts/netlify-build-guard.sh      # doit afficher « build autorisé »
 
 ---
 
-## Étape 7 — Autoriser et publier (le seul moment qui coûte des crédits)
+## Étape 7 — Publier sur `main` (le seul moment qui coûte des crédits)
 
 Coût : **15 crédits** pour un déploiement de production réussi. Vérifier le solde
 du compte **avant**.
 
+Avec la politique `auto-main` :
+
 - [ ] Solde Netlify suffisant pour au moins un déploiement.
-- [ ] Déclarer `SORAHNEX_DEPLOY_AUTHORIZED=true`.
-- [ ] Déclarer `SORAHNEX_DEPLOY_AUTHORIZED_NAME=sorahnex-deploy`.
-- [ ] Déclencher **un seul** déploiement.
-- [ ] Surveiller le journal : `GARDE NETLIFY — build autorisé`.
-- [ ] **Aussitôt le déploiement terminé, retirer les deux variables.** Le verrou
-      se réarme ; un push ultérieur ne publiera plus rien.
+- [ ] Vérifier qu'aucune variable `SORAHNEX_DEPLOY_AUTHORIZED*` n'est déclarée
+      sur le nouveau site : elle n'est pas requise par `auto-main`.
+- [ ] Fusionner une PR/mise à jour dans `main` (une seule pour le premier
+      déploiement).
+- [ ] Surveiller le journal : `garde ignore: build autorise`, puis
+      `GARDE NETLIFY — build autorisé ... politique auto-main`.
 - [ ] Exécuter `docs/NETLIFY_POST_DEPLOY_SMOKE_TEST.md`.
+- [ ] Les fusions suivantes sur `main` publient de la même façon, sans
+      réactivation manuelle.
+
+> Repli pour un site en politique `manuel` (ou pour geler un site
+> `auto-main`) : déclarer `SORAHNEX_DEPLOY_AUTHORIZED=true` et
+> `SORAHNEX_DEPLOY_AUTHORIZED_NAME=sorahnex-deploy` juste avant, puis les
+> retirer aussitôt. Pour geler le nouveau site : passer
+> `POLITIQUE_DEPLOIEMENT` à `manuel` (ou retirer la ligne) par PR.
 
 ---
 
