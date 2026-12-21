@@ -1152,11 +1152,12 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
   });
 
   it('un Deploy Preview est refusé même avec le bon site et main', () => {
-    for (const extra of [
+    const casPreview: Env[] = [
       { CONTEXT: 'deploy-preview' },
       { CONTEXT: 'branch-deploy' },
       { PULL_REQUEST: '90' },
-    ]) {
+    ];
+    for (const extra of casPreview) {
       const env = envAuto(extra);
       expect(executerDans(RACINE, 'netlify-ignore.sh', env).code, JSON.stringify(extra)).toBe(0);
       const r = executerDans(RACINE, 'netlify-build-guard.sh', env);
