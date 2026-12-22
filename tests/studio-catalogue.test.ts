@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import taxonomyData from '../src/studio/catalogue/taxonomy.json';
+import { canonicalCategoryOf } from '../src/studio/catalogue/categories';
 import {
   buildPayload, coerceParam, durationLabel, formatCredits, initialValues, validateDraft,
 } from '../src/studio/catalogue/payload';
@@ -21,16 +22,20 @@ const DURATION_FIELDS = new Set([
 ]);
 
 const OWNER_LABELS = [
-  'Texte converti en image',
-  'Texte converti en vidéo',
-  'Image vers vidéo',
-  'Vidéo vers vidéo',
-  'Retouche d’images',
-  'Montage vidéo',
-  'Outils vidéo',
-  'Audio IA',
-  'Génération 3D',
-  'Modèles LLM',
+  'Text-to-Image',
+  'Image Editing',
+  'Text-to-Video',
+  'Image-to-Video',
+  'Video Editing & Extend',
+  'Audio & Voice',
+  'Lipsync & Avatars',
+  'Image-to-3D',
+  'Text-to-3D',
+  'LoRA Training',
+  'Text Generation',
+  'LLM & Assistants',
+  'LoRA Styles & Faces',
+  'Other Tools',
 ];
 
 function validValue(param: CatalogueParam): string | boolean | number | string[] {
@@ -54,23 +59,26 @@ describe('catalogue du Studio — cohérence', () => {
     expect(taxonomy.some((entry) => /autre/i.test(entry.id) || /autre/i.test(entry.label))).toBe(false);
   });
 
-  it('conserve les dix catégories exigées par le propriétaire, même vides', () => {
-    const labels = taxonomy.map((entry) => entry.label);
-    for (const label of OWNER_LABELS) expect(labels).toContain(label);
-    const owner = taxonomy.filter((entry) => entry.owner).map((entry) => entry.label);
-    expect(owner).toEqual(OWNER_LABELS);
-    const counts = Object.fromEntries(taxonomy.map((entry) => [entry.id, coherence.byCategory[entry.id] ?? 0]));
-    for (const entry of taxonomy) expect(counts[entry.id], entry.label).toBeGreaterThanOrEqual(0);
+  it('expose les 14 catégories officielles, dans l’ordre demandé', () => {
+    expect(taxonomy.map((entry) => entry.label)).toEqual(OWNER_LABELS);
+    expect(new Set(taxonomy.map((entry) => entry.id)).size).toBe(OWNER_LABELS.length);
+    expect(taxonomy.every((entry) => entry.description.trim().length > 10)).toBe(true);
   });
 
-  it('n’utilise que des catégories déclarées et additionne correctement les totaux', () => {
+  it('classe chaque modèle dans une seule catégorie officielle', () => {
     const ids = new Set(taxonomy.map((entry) => entry.id));
     for (const model of models) {
-      for (const id of model.categories) expect(ids.has(id), `${model.id} → ${id}`).toBe(true);
+      expect(ids.has(canonicalCategoryOf(model)), `${model.id} → ${canonicalCategoryOf(model)}`).toBe(true);
     }
+    // Les étiquettes de classification d’origine restent comptées sans perte.
     const recomputed: Record<string, number> = {};
     for (const model of models) for (const id of model.categories) recomputed[id] = (recomputed[id] ?? 0) + 1;
     expect(recomputed).toEqual(coherence.byCategory);
+  });
+
+  it('masque les catégories vides dans le monteur', () => {
+    expect(source).toContain('if (list.length === 0) return null;');
+    expect(source).toContain('canonicalCategoryOf(model) !== entry.id');
   });
 
   it('affiche chaque modèle avec son nom public, jamais un nom de fournisseur technique', () => {

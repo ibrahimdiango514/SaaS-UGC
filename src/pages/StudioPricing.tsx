@@ -263,7 +263,7 @@ export default function StudioPricing() {
           {grid?.credit_value_xof ? (
             <span className="vyora-badge-soft">1 crédit ≈ {formatXof(grid.credit_value_xof)}</span>
           ) : null}
-          <Link to="/app/abonnement" className="vyora-badge-soft hover:text-white">Abonnement & historique complet</Link>
+          <Link to="/app/projets?vue=generations" className="vyora-badge-soft hover:text-white">Historique des générations</Link>
         </div>
       </header>
 

@@ -207,16 +207,11 @@ export default function Layout() {
           </div>
         )}
         {!isAdmin && !isBusiness && !isHub && <div className="relative mt-4 overflow-hidden rounded-2xl border border-brand-300/15 bg-gradient-to-br from-brand-400/[0.10] via-panel/70 to-violet-500/[0.05] p-3.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-brand-100"><Coins size={14} /> Crédits Studio UGC</div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-brand-100"><Coins size={14} /> Crédits Studio</div>
           <p className="mt-1 text-2xl font-bold tracking-tight text-white">{quota?.credits ?? 0}</p>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-brand-300 to-violet-400 transition-all duration-700"
-              style={{ width: `${Math.min(100, Math.max(2, ((quota?.usage?.video ?? 0) / Math.max(1, quota?.plan?.max_videos_per_month ?? 1)) * 100))}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-[11px] text-gris-400">{quota?.plan?.display_name ?? 'Formule'} · {quota?.usage?.video ?? 0}/{quota?.plan?.max_videos_per_month ?? 0} vidéos ce mois</p>
-          <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => navigate('/app/abonnement')}>Gérer le Studio</Button>
+          {/* Studio : achat de crédits uniquement, aucun abonnement ni quota mensuel. */}
+          <p className="mt-1.5 text-[11px] text-gris-400">1 crédit = 100 FCFA · achat unique, sans prélèvement</p>
+          <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => navigate('/app/credits')}>Acheter des crédits</Button>
         </div>}
         {!isAdmin && isBusiness && (
           <div className="relative mt-4 overflow-hidden rounded-2xl border border-violet-300/15 bg-gradient-to-br from-violet-400/[0.10] via-panel/70 to-brand-400/[0.04] p-3.5">
@@ -306,7 +301,7 @@ export default function Layout() {
                     ? <button onClick={() => navigate('/admin')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><Shield size={15} /> Console d’administration</button>
                     : <>
                       <button onClick={() => navigate('/app/parametres')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><Settings size={15} /> Paramètres</button>
-                      {!isBusiness && <button onClick={() => navigate('/app/abonnement')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><CreditCard size={15} /> Abonnement Studio</button>}
+                      {!isBusiness && <button onClick={() => navigate('/app/credits')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><CreditCard size={15} /> Crédits Studio</button>}
                       {isBusiness && <button onClick={() => navigate('/app/business/abonnement')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><CreditCard size={15} /> Formules SORAHNEX Grow</button>}
                       {!isHub && <button onClick={() => navigate('/app')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><ArrowLeftRight size={15} /> Tous les espaces</button>}
                     </>}

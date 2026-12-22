@@ -11,7 +11,9 @@ describe('Studio — catalogue complet visible sans solde', () => {
     expect(app).toContain('path="studio/catalogue" element={<Navigate to="/app/studio/boutique" replace />}');
     expect(app).toContain("import('./studio/shop/StudioShop')");
     expect(app).toContain('path="studio/boutique" element={<StudioShop />}');
-    expect(monteur).toContain('to="/app/studio/catalogue"');
+    // Bibliothèque unique : le monteur pointe directement sur la même
+    // bibliothèque de catégories que la boutique (/app/studio/boutique).
+    expect(monteur).toContain('to="/app/studio/boutique"');
   });
 
   it('lit le catalogue côté serveur, page par page, sans solde', () => {

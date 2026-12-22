@@ -484,11 +484,11 @@ export function createHandler(deps:Dependencies) {
       const cost=extractProviderCostUsd(raw); const currency=extractProviderCurrency(raw,'');
       if(currency!=='USD')return {ok:false,error:'CURRENCY_INVALID',currency,cost_usd:cost};
       if(cost===null)return {ok:false,error:'COST_INVALID',currency,cost_usd:null};
-      const free=model.runtime_config.billing==='free';
-      if(free?cost!==0:cost<=0)return {ok:false,error:free?'FREE_COST_INVALID':'COST_INVALID',currency,cost_usd:cost};
+      // Aucune génération gratuite : un coût nul ou un modèle « free » est refusé.
+      if(model.runtime_config.billing==='free'||cost<=0)return {ok:false,error:'COST_INVALID',currency,cost_usd:cost};
       const cap=Number(model.runtime_config.max_cost_usd);
-      if(!free&&Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
-      const credits=free?0:creditsForCost(cost,settings);
+      if(Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
+      const credits=creditsForCost(cost,settings);
       return {ok:true,currency,cost_usd:cost,cap,credits,price_xof:credits*settings.credit_value_xof};
      } catch(e) {
       const name=e&&typeof e==='object'&&'name' in e?String((e as {name?:unknown}).name):'';

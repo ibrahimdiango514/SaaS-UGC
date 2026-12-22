@@ -20,7 +20,6 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const Home = lazy(() => import('./pages/Home'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
-const Subscription = lazy(() => import('./pages/Subscription'));
 const StudioPricing = lazy(() => import('./pages/StudioPricing'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Admin = lazy(() => import('./pages/Admin'));
@@ -112,7 +111,8 @@ export default function App() {
                       <Route path="studio/montage" element={<ZoneEdition />} />
                       <Route path="studio/scripts" element={<Navigate to="/app/studio/montage" replace />} />
                       <Route path="studio/avance" element={<Navigate to="/app/studio" replace />} />
-                      <Route path="abonnement" element={<Subscription />} />
+                      {/* Studio : vente de crédits uniquement, aucun abonnement mensuel. */}
+                      <Route path="abonnement" element={<Navigate to="/app/credits" replace />} />
                       <Route path="credits" element={<StudioPricing />} />
                       <Route path="paiement/retour" element={<PaymentReturn />} />
                       <Route path="parametres" element={<Settings />} />

@@ -29,9 +29,9 @@ import { useAuth } from '../context/AuthContext';
 import { uploadUniversalInput } from '../lib/api';
 import { validate as validateFile, upload as uploadFile } from '../files/api';
 import { listPublishedModels } from './runtime/client';
-import taxonomyData from './catalogue/taxonomy.json';
+import { CATEGORIES as TAXONOMY, canonicalCategoryOf, categoryLabel } from './catalogue/categories';
 import type {
-  CatalogueDuration, CatalogueFile, CatalogueModel, CatalogueParam, TaxonomyEntry,
+  CatalogueDuration, CatalogueFile, CatalogueModel, CatalogueParam,
 } from './catalogue/types';
 import {
   durationValueLabel, formatCredits, initialValues,
@@ -43,7 +43,6 @@ import {
   referenceVideoStatus, storageRefs,
 } from './catalogue/input-files';
 
-const TAXONOMY = taxonomyData as TaxonomyEntry[];
 
 /** Formats proposés quand aucun modèle n'est choisi : les quatre usuels. */
 const FORMATS_USUELS = ['16:9', '9:16', '1:1', '4:5'];
@@ -91,9 +90,6 @@ const MODES_VIDEO: ModeVideo[] = [
   },
 ];
 
-function categoryLabel(id: string): string {
-  return TAXONOMY.find((entry) => entry.id === id)?.label ?? id;
-}
 
 function availabilityTone(status: CatalogueModel['availability']['status']): string {
   if (status === 'public') return 'border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-200';
@@ -335,7 +331,7 @@ export default function MonteurCreation() {
   const [publies, setPublies] = useState<Set<string> | null>(null);
   const [publicationError, setPublicationError] = useState('');
   const [query, setQuery] = useState('');
-  const [openCategory, setOpenCategory] = useState<string | null>(TAXONOMY[0]?.id ?? null);
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [values, setValues] = useState<DraftValues>({});
   const [format, setFormat] = useState(FORMATS_USUELS[1]);
@@ -401,16 +397,30 @@ export default function MonteurCreation() {
     const map = new Map<string, CatalogueModel[]>();
     for (const entry of TAXONOMY) {
       map.set(entry.id, modelsValides.filter((model) => {
-        if (!model.categories.includes(entry.id)) return false;
+        if (canonicalCategoryOf(model) !== entry.id) return false;
         if (!modeActif.test(model)) return false;
         if (!needle) return true;
-        const haystack = `${model.name} ${model.description} ${model.id} ${model.categories.map(categoryLabel).join(' ')}`
+        const haystack = `${model.name} ${model.description} ${model.id} ${entry.label}`
           .toLocaleLowerCase('fr');
         return haystack.includes(needle);
       }));
     }
     return map;
   }, [modelsValides, query, modeActif]);
+
+  // Une seule bibliothèque : une catégorie sans modèle publié n'est jamais
+  // affichée. La première catégorie non vide s'ouvre automatiquement.
+  const categoriesVisibles = useMemo(
+    () => TAXONOMY.filter((entry) => (modelsParCategorie.get(entry.id)?.length ?? 0) > 0),
+    [modelsParCategorie],
+  );
+
+  useEffect(() => {
+    if (!categoriesVisibles.length) return;
+    if (!openCategory || !categoriesVisibles.some((entry) => entry.id === openCategory)) {
+      setOpenCategory(categoriesVisibles[0].id);
+    }
+  }, [categoriesVisibles, openCategory]);
 
   const model = selectedId ? modelsValides.find((model) => model.id === selectedId) ?? null : null;
 
@@ -647,8 +657,8 @@ export default function MonteurCreation() {
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-[10.5px] uppercase tracking-wide text-white/35">Modèles</span>
               <span className="flex items-center gap-3">
-                <Link to="/app/studio/bibliotheque" className="text-[11px] text-white/50 hover:text-white">Bibliothèque</Link>
-                <Link to="/app/studio/catalogue" className="text-[11px] text-[#FF8AC0] hover:text-white">Tout le catalogue</Link>
+                <Link to="/app/studio/bibliotheque" className="text-[11px] text-white/50 hover:text-white">Mes fichiers</Link>
+                <Link to="/app/studio/boutique" className="text-[11px] text-[#FF8AC0] hover:text-white">Bibliothèque</Link>
               </span>
             </div>
             <label htmlFor="monteur-recherche" className="relative block">
@@ -694,7 +704,8 @@ export default function MonteurCreation() {
                 {TAXONOMY.map((entry) => {
                   const list = modelsParCategorie.get(entry.id) ?? [];
                   const open = query.trim() ? list.length > 0 : openCategory === entry.id;
-                  if (query.trim() && list.length === 0) return null;
+                  // Catégorie vide : masquée à l'utilisateur, avec ou sans recherche.
+                  if (list.length === 0) return null;
                   return (
                     <section key={entry.id} data-testid="monteur-categorie" className="min-w-0">
                       <button
@@ -780,9 +791,14 @@ export default function MonteurCreation() {
                   {model ? model.name : 'Aucun modèle sélectionné'}
                 </p>
                 {model ? (
-                  <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] ${availabilityTone(model.availability.status)}`}>
-                    {availabilityLabel(model)}
-                  </span>
+                  <>
+                    <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] ${availabilityTone(model.availability.status)}`}>
+                      {availabilityLabel(model)}
+                    </span>
+                    <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[9px] text-white/50">
+                      {categoryLabel(canonicalCategoryOf(model))}
+                    </span>
+                  </>
                 ) : null}
               </div>
               <p className="text-[10px] text-white/35">
@@ -805,6 +821,9 @@ export default function MonteurCreation() {
                     <p className="max-w-sm text-[12.5px] font-semibold text-white">
                       {pretAGenerer ? 'Prêt à générer' : 'Votre vidéo apparaîtra ici'}
                     </p>
+                    {model.description ? (
+                      <p className="line-clamp-3 max-w-md text-[10.5px] leading-4 text-white/40">{model.description}</p>
+                    ) : null}
                     <p className="max-w-sm text-[11px] leading-5 text-white/40">
                       {pretAGenerer
                         ? 'Prêt : crédits confirmés au moment de générer.'

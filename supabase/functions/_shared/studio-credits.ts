@@ -1,23 +1,25 @@
 /**
  * Crédits Studio calculés côté serveur à partir du coût fournisseur en USD.
  *
- * Formule validée par le propriétaire le 2026-12-03 (barème 100 FCFA / crédit) :
- *   crédits = plafond( (coût USD + 0,01) ÷ ((1 − 0,60) × 100 ÷ 620) )
- * soit encore (coût + 0,01) × 620 ÷ 0,40 ÷ 100 : marge de 60 % sur le prix payé.
+ * Règle commerciale définitive :
+ *   crédits = plafond( coût USD × 620 × 2 ÷ 100 ), minimum 1
+ * soit une majoration × 2 (marge cible de 50 % sur le prix payé), avec
+ * 1 USD = 620 FCFA et 1 crédit = 100 FCFA. Aucun frais fixe n'est ajouté.
  *
  * Règles :
  *   - aucun prix fournisseur → aucun crédit (« Prix non publié »), valeur null ;
- *   - jamais de crédit nul : la plus petite valeur est 1 ;
+ *   - jamais de génération gratuite : la plus petite valeur est 1 ;
  *   - le calcul est fait ici (serveur) et n'est jamais exposé au client.
  */
 
 export const CREDIT_GRID = {
   usdToXof: 620,
-  /** Part du prix qui reste après la marge de 60 % (1 − 0,60 = 0,40). */
-  providerMarginDivisor: 0.4,
-  fixedProcessingUsd: 0.01,
+  /** Part du prix qui reste après la marge de 50 % (1 − 0,50 = 0,50). */
+  providerMarginDivisor: 0.5,
+  /** Aucun frais fixe par génération. */
+  fixedProcessingUsd: 0,
   creditValueXof: 100,
-  targetMarginPercent: 60,
+  targetMarginPercent: 50,
 } as const;
 
 /** Arrondi déterministe pour éviter les surprises flottantes du plafond. */
@@ -36,7 +38,7 @@ export function creditsForCost(costUsd: number | string | null | undefined): num
   if (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0) return null;
   const xof = (cost + CREDIT_GRID.fixedProcessingUsd) * CREDIT_GRID.usdToXof;
   const billed = xof / CREDIT_GRID.providerMarginDivisor;
-  return stableCeil(billed / CREDIT_GRID.creditValueXof);
+  return Math.max(1, stableCeil(billed / CREDIT_GRID.creditValueXof));
 }
 
 /** Libellé de repli quand aucun prix n'est publié : jamais « 0 crédit ». */
