@@ -91,8 +91,8 @@ describe('devis dynamique — cache fournisseur borné', () => {
 describe('catalogue — aucun tarif fixe exposé', () => {
   it('aucun tarif fixe exposé et aucune génération gratuite', () => {
     expect(core).toContain('credits:null');
-    expect(core).toContain("pricing_configured:c.billing!=='free'&&Number(c.max_cost_usd)>0");
-    expect(core).toContain("const priced=!free && Number(c.max_cost_usd)>0");
+    expect(core).toContain("pricing_configured:c.billing==='metered'&&Number(c.max_cost_usd)>0");
+    expect(core).toContain("const priced=c.billing==='metered' && Number(c.max_cost_usd)>0");
   });
 
   it('le prix affiché vient du devis, pas du modèle', () => {

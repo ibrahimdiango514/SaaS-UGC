@@ -10,9 +10,10 @@
 --   * vente de crédits uniquement : les packs valent exactement 100 FCFA le
 --     crédit (Essentiel 5 000 = 50, Créateur 15 000 = 150, Studio 35 000 = 350).
 --
--- Publication : seuls les modèles réellement configurés, tarifés, activés et
--- disponibles chez le fournisseur sont publiés, plafonnés à 20 par catégorie
--- ouverte. Aucun modèle n'est créé ni inventé par cette migration.
+-- Publication : AUCUNE publication automatique. Cette migration démarque
+-- uniquement les modèles non vérifiés ou au-delà de 20 par catégorie. La
+-- fonction manuelle de sélection exige un test réel réussi et la disponibilité
+-- fournisseur ; un déclencheur interdit toute publication non vérifiée.
 --
 -- Périmètre : `saas_ugc.*` uniquement. Aucune table Grow n'est lue ni modifiée.
 -- Additif et rejouable.
@@ -51,6 +52,7 @@ update saas_ugc.ugc_app_settings
          'credit_value_xof', 100,
          'target_margin_percent', 50,
          'processing_cost_usd', 0,
+         'custom_recharge', jsonb_build_object('min_xof', 5000, 'max_xof', 350000, 'step_xof', 1000),
          'packs', jsonb_build_array(
            jsonb_build_object('pack_key', 'creator', 'label', 'Essentiel', 'price_xof', 5000, 'credits', 50, 'recommended', false),
            jsonb_build_object('pack_key', 'pro_creator', 'label', 'Créateur', 'price_xof', 15000, 'credits', 150, 'recommended', true),
@@ -59,6 +61,20 @@ update saas_ugc.ugc_app_settings
        ),
        updated_at = now()
  where setting_key = 'studio_pricing_config';
+
+-- Barème unique de recharge : 100 FCFA le crédit, aucun palier dégressif.
+insert into saas_ugc.ugc_app_settings(setting_key, setting_value)
+values (
+  'studio_recharge_ladder',
+  jsonb_build_object(
+    'min_xof', 5000, 'max_xof', 350000, 'step_xof', 1000, 'rounding_xof', 100,
+    'tiers', jsonb_build_array(
+      jsonb_build_object('min_credits', 1, 'max_credits', null, 'xof_per_credit', 100)
+    )
+  )
+)
+on conflict (setting_key) do update
+  set setting_value = excluded.setting_value, updated_at = now();
 
 -- 3. Fonction unique de crédits : ×2, plancher 1, coût nul refusé ------------
 create or replace function ugc_private.studio_credits_for_margin(p_cost numeric)
@@ -128,9 +144,84 @@ update saas_ugc.studio_commercial_models cm
    and exists (select 1 from saas_ugc.studio_runtime_configs c
                 where c.model_id = cm.model_id and c.billing = 'free');
 
--- 6. Sélection professionnelle : au plus 20 modèles prêts par catégorie -----
--- Un modèle n'est publié que s'il est disponible chez le fournisseur, préparé
--- techniquement, configuré, tarifé et activé. Aucun modèle n'est créé ici.
+-- 6. Publication sécurisée : aucun test réel = aucun modèle publié ----------
+-- 6a. Démarque les modèles publiés non vérifiés, non disponibles, gratuits,
+-- sans tarif ou dont la catégorie est fermée, puis applique la limite de 20
+-- modèles publiés par catégorie. Ne publie jamais rien automatiquement.
+create or replace function ugc_private.studio_enforce_catalog_publication(p_limit integer default 20)
+returns jsonb
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  v_unverified integer := 0;
+  v_over integer := 0;
+  v_remaining integer := 0;
+begin
+  if p_limit is null or p_limit < 1 or p_limit > 20 then
+    raise exception 'invalid_limit';
+  end if;
+
+  with bad as (
+    select cm.model_id
+      from saas_ugc.studio_commercial_models cm
+      join saas_ugc.studio_ai_models m on m.id = cm.model_id
+      left join saas_ugc.studio_runtime_configs c on c.model_id = cm.model_id
+     where cm.visibility = 'published'
+       and (c.model_id is null
+            or not coalesce(c.enabled, false)
+            or c.billing is distinct from 'metered'
+            or c.credits is null or c.credits < 1
+            or c.max_cost_usd is null or c.max_cost_usd <= 0
+            or c.verified_at is null
+            or c.verified_hash is distinct from ugc_private.studio_spec_hash(cm.model_id)
+            or m.account_access is distinct from 'available'
+            or m.provider_enabled is not true
+            or m.coming_soon is true
+            or m.public_catalog_present is not true
+            or not exists (
+              select 1 from saas_ugc.studio_commercial_categories cat
+               where cat.category_key = cm.category_key and cat.is_open
+            ))
+  )
+  update saas_ugc.studio_commercial_models cm
+     set visibility = 'draft', updated_at = now()
+    from bad
+   where cm.model_id = bad.model_id;
+  get diagnostics v_unverified = row_count;
+
+  with ranked as (
+    select cm.model_id,
+           row_number() over (partition by cm.category_key
+                              order by coalesce(cm.sort_order, 100), m.provider_model_id collate "C") as rn
+      from saas_ugc.studio_commercial_models cm
+      join saas_ugc.studio_ai_models m on m.id = cm.model_id
+     where cm.visibility = 'published'
+  )
+  update saas_ugc.studio_commercial_models cm
+     set visibility = 'draft', updated_at = now()
+    from ranked r
+   where cm.model_id = r.model_id
+     and r.rn > p_limit;
+  get diagnostics v_over = row_count;
+
+  select count(*) into v_remaining
+    from saas_ugc.studio_commercial_models cm
+   where cm.visibility = 'published';
+
+  return jsonb_build_object(
+    'demoted_unverified', v_unverified,
+    'demoted_over_limit', v_over,
+    'published_remaining', v_remaining
+  );
+end $$;
+
+revoke all on function ugc_private.studio_enforce_catalog_publication(integer) from public, anon, authenticated;
+grant execute on function ugc_private.studio_enforce_catalog_publication(integer) to service_role;
+
+-- 6b. Sélection MANUELLE (service_role) : exige un test réel réussi, la
+-- disponibilité fournisseur, un modèle payant tarifé et une catégorie ouverte.
 create or replace function ugc_private.studio_publish_ready_selection(p_per_category integer default 20)
 returns integer
 language plpgsql
@@ -139,36 +230,95 @@ set search_path to ''
 as $$
 declare v_count integer;
 begin
-  if p_per_category is null or p_per_category < 1 or p_per_category > 50 then
+  if p_per_category is null or p_per_category < 1 or p_per_category > 20 then
     raise exception 'invalid_limit';
   end if;
 
-  with ranked as (
-    select v.model_id, v.category_key,
-           row_number() over (partition by v.category_key
-                              order by v.sort_order, v.provider_model_id collate "C") as rn
-      from saas_ugc.studio_commercial_catalog_v v
-      join saas_ugc.studio_runtime_configs c on c.model_id = v.model_id
-     where v.visibility in ('draft', 'listed', 'published')
-       and v.category_key in (select category_key from saas_ugc.studio_commercial_categories where is_open)
-       and v.api_available and v.technical_available and v.pricing_available and v.configured
-       and coalesce(v.enabled, false)
-       and coalesce(c.billing, 'metered') <> 'free'
+  with candidates as (
+    select cm.model_id,
+           row_number() over (partition by cm.category_key
+                              order by coalesce(cm.sort_order, 100), m.provider_model_id collate "C") as rn,
+           (select count(*) from saas_ugc.studio_commercial_models p
+             where p.category_key = cm.category_key and p.visibility = 'published') as published_count
+      from saas_ugc.studio_commercial_models cm
+      join saas_ugc.studio_ai_models m on m.id = cm.model_id
+      join saas_ugc.studio_runtime_configs c on c.model_id = cm.model_id
+      join saas_ugc.studio_commercial_categories cat
+        on cat.category_key = cm.category_key and cat.is_open
+     where cm.visibility in ('draft', 'listed')
+       and c.enabled and c.billing = 'metered'
+       and c.credits is not null and c.credits >= 1
+       and c.max_cost_usd is not null and c.max_cost_usd > 0
+       and c.verified_at is not null
+       and c.verified_hash = ugc_private.studio_spec_hash(cm.model_id)
+       and m.account_access = 'available'
+       and m.provider_enabled is true
+       and m.coming_soon is not true
+       and m.public_catalog_present is true
   )
   update saas_ugc.studio_commercial_models cm
      set visibility = 'published', updated_at = now()
-    from ranked r
+    from candidates r
    where cm.model_id = r.model_id
-     and r.rn <= p_per_category
-     and cm.visibility <> 'published';
+     and r.published_count + r.rn <= p_per_category;
 
   get diagnostics v_count = row_count;
+  perform ugc_private.studio_enforce_catalog_publication(p_per_category);
   return v_count;
 end $$;
 
 revoke all on function ugc_private.studio_publish_ready_selection(integer) from public, anon, authenticated;
 grant execute on function ugc_private.studio_publish_ready_selection(integer) to service_role;
 
-select ugc_private.studio_publish_ready_selection(20);
+-- 6c. Déclencheur : impossible de publier un modèle non vérifié ou de dépasser
+-- 20 modèles publiés dans une catégorie, même par un autre chemin SQL.
+create or replace function ugc_private.studio_publication_guard()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare v_count integer;
+begin
+  if new.visibility <> 'published' then return new; end if;
+  if tg_op = 'UPDATE' and old.visibility = 'published' then return new; end if;
+
+  if new.model_id is null or not exists (
+    select 1
+      from saas_ugc.studio_runtime_configs c
+      join saas_ugc.studio_ai_models m on m.id = c.model_id
+      join saas_ugc.studio_commercial_categories cat
+        on cat.category_key = new.category_key and cat.is_open
+     where c.model_id = new.model_id
+       and c.enabled and c.billing = 'metered'
+       and c.credits is not null and c.credits >= 1
+       and c.max_cost_usd is not null and c.max_cost_usd > 0
+       and c.verified_at is not null
+       and c.verified_hash = ugc_private.studio_spec_hash(new.model_id)
+       and m.account_access = 'available'
+       and m.provider_enabled is true
+       and m.coming_soon is not true
+       and m.public_catalog_present is true
+  ) then
+    raise exception 'model_not_verified_or_unavailable';
+  end if;
+
+  select count(*) into v_count
+    from saas_ugc.studio_commercial_models cm
+   where cm.category_key = new.category_key
+     and cm.visibility = 'published'
+     and cm.model_id <> new.model_id;
+  if v_count >= 20 then raise exception 'category_published_limit_reached'; end if;
+  return new;
+end $$;
+
+revoke all on function ugc_private.studio_publication_guard() from public, anon, authenticated;
+drop trigger if exists studio_commercial_models_publication_guard on saas_ugc.studio_commercial_models;
+create trigger studio_commercial_models_publication_guard
+  before insert or update on saas_ugc.studio_commercial_models
+  for each row execute function ugc_private.studio_publication_guard();
+
+-- 6d. Aucune publication automatique : on démarque seulement l'existant.
+select ugc_private.studio_enforce_catalog_publication(20);
 
 commit;

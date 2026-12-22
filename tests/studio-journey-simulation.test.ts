@@ -22,7 +22,7 @@ const model={id:'66666666-6666-4666-8666-666666666666',provider_model_id:'model'
   spec_hash:'abc',endpoint_evidence:{endpoint:'/api/v1/model'},
   input_schema:{schemas:{input_data:{type:'object',endpoint_url:'model',properties:{prompt:{type:'string'}},required:['prompt']}}},
   runtime_config:{adapter:'muapi_prediction_v1',estimate_path:'/api/v1/models/model/estimate-cost',credits:4,
-    quota_kind:'image',max_cost_usd:0.1,verified_hash:'abc',verified_at:'2026-11-20',enabled:true,allowed_plans:['pro'],revision:3}};
+    quota_kind:'image',max_cost_usd:0.1,billing:'metered',verified_hash:'abc',verified_at:'2026-11-20',enabled:true,allowed_plans:['pro'],revision:3}};
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 
 describe('parcours Studio simulé de bout en bout',()=>{

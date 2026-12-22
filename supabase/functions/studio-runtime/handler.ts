@@ -110,8 +110,7 @@ export function createHandler(deps:Dependencies) {
  async function costFromProvider(model:Json,params:Json):Promise<number> {
   const estimated=await provider(model.runtime_config.estimate_path,params);
   const cost=extractProviderCostUsd(estimated);
-  const free=model.runtime_config.billing==='free';
-  if(extractProviderCurrency(estimated,'')!=='USD'||cost===null||(free?cost!==0:cost<=0)||(!free&&cost>Number(model.runtime_config.max_cost_usd)))error('QUOTE_UNAVAILABLE',409);
+  if(model.runtime_config.billing!=='metered'||extractProviderCurrency(estimated,'')!=='USD'||cost===null||cost<=0||cost>Number(model.runtime_config.max_cost_usd))error('QUOTE_UNAVAILABLE',409);
   return cost as number;
  }
  async function measuredCost(model:Json,params:Json,refresh:boolean):Promise<{cost:number;fingerprint:string;hit:boolean}> {
@@ -120,8 +119,7 @@ export function createHandler(deps:Dependencies) {
   if(!refresh) {
    const cached=record(await rpc('studio_quote_cache_get',{p_model_id:model.id,p_params_hash:fingerprint,p_hash:model.spec_hash,p_revision:config.revision}));
    const value=Number(cached.cost_usd);
-   const free=config.billing==='free';
-   if(Number.isFinite(value)&&(free?value===0:value>0)&&value<=Number(config.max_cost_usd))return {cost:value,fingerprint,hit:true};
+   if(config.billing==='metered'&&Number.isFinite(value)&&value>0&&value<=Number(config.max_cost_usd))return {cost:value,fingerprint,hit:true};
   }
   const cost=await costFromProvider(model,params);
   await rpc('studio_quote_cache_put',{p_model_id:model.id,p_params_hash:fingerprint,p_hash:model.spec_hash,p_revision:config.revision,p_cost:cost,p_ttl_seconds:QUOTE_CACHE_TTL_SECONDS});
@@ -484,8 +482,8 @@ export function createHandler(deps:Dependencies) {
       const cost=extractProviderCostUsd(raw); const currency=extractProviderCurrency(raw,'');
       if(currency!=='USD')return {ok:false,error:'CURRENCY_INVALID',currency,cost_usd:cost};
       if(cost===null)return {ok:false,error:'COST_INVALID',currency,cost_usd:null};
-      // Aucune génération gratuite : un coût nul ou un modèle « free » est refusé.
-      if(model.runtime_config.billing==='free'||cost<=0)return {ok:false,error:'COST_INVALID',currency,cost_usd:cost};
+      // Aucune génération gratuite : seul un modèle payant `metered` avec un coût > 0 est accepté.
+      if(model.runtime_config.billing!=='metered'||cost<=0)return {ok:false,error:'COST_INVALID',currency,cost_usd:cost};
       const cap=Number(model.runtime_config.max_cost_usd);
       if(Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
       const credits=creditsForCost(cost,settings);

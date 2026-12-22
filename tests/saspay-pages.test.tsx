@@ -43,6 +43,7 @@ function mockRpc(overrides: Record<string, unknown> = {}) {
     studio_credit_history: { purchases: [], ledger: [] },
     vyora_my_payments: [],
     studio_purchase_pack: { credits: 50, price_xof: 5000, status: 'pending' },
+    studio_purchase_recharge: { credits: 50, price_xof: 5000, status: 'pending' },
     vyora_business_subscription: null,
     ...overrides,
   };
@@ -69,6 +70,20 @@ describe('page Crédits Studio', () => {
     expect(rpcCalls('studio_purchase_pack')[0][1]).toMatchObject({ p_pack_key: 'creator', p_provider: 'admin' });
     expect(edgeCalls('create')).toHaveLength(0);
     expect(screen.queryByTestId('payment-dialog')).toBeNull();
+  });
+
+  it('recharge personnalisée hors ligne : circuit Studio isolé, sans ancien circuit générique', async () => {
+    mockRpc({ studio_purchase_recharge: { credits: 50, price_xof: 5000, status: 'pending' } });
+    invokeEdge.mockResolvedValue(studioOptions(false));
+    renderPage();
+    await waitFor(() => expect(screen.getByText('Essentiel')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Curseur du montant en FCFA'), { target: { value: '5000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Créer la commande' }));
+    await waitFor(() => expect(rpcCalls('studio_purchase_recharge')).toHaveLength(1));
+    expect(rpcCalls('studio_purchase_recharge')[0][1]).toMatchObject({
+      p_amount_xof: 5000, p_provider: 'admin',
+    });
+    expect(rpcCalls('ugc_create_recharge_order')).toHaveLength(0);
   });
 
   it('curseur : mêmes crédits que la grille pour un montant donné, au même prix', async () => {

@@ -14,11 +14,10 @@ export function assessment(model: Json, plan?: string) {
   if (!fields) blockers.push('SCHEMA_UNSUPPORTED');
   const unsafe=(schema:Json):boolean=>Object.entries(record(schema.properties)).some(([k,v])=>['webhook','callback_url','api_key','authorization','endpoint'].includes(k.toLowerCase())||unsafe(record(v)))||Boolean(schema.items&&unsafe(record(schema.items)));
   if (unsafe(record(record(model.input_schema).schemas?.input_data))) blockers.push('UNSAFE_PARAMETER');
-  // Aucune génération gratuite : un modèle facturé 0 USD (`billing = 'free'`)
-  // n'est jamais publiable ni opérationnel. Seul un plafond de coût > 0 ouvre
-  // le devis ; les crédits exacts viennent ensuite du devis serveur.
-  const free=c.billing==='free';
-  const priced=!free && Number(c.max_cost_usd)>0;
+  // Aucune génération gratuite : seul un modèle payant (`billing = 'metered'`)
+  // avec un plafond de coût > 0 est publiable ou opérationnel. Les crédits
+  // exacts viennent ensuite du devis serveur.
+  const priced=c.billing==='metered' && Number(c.max_cost_usd)>0;
   if (!priced) blockers.push('PRICING_REQUIRED');
   // La famille de quota est tranchée par la BASE (`studio_runtime_model`), à
   // partir des règles `studio_family_rules` : aucun codage en dur par catégorie
@@ -79,7 +78,7 @@ export function customerModel(model: Json, plan: string) {
     billing:'metered',
     operational:a.operational,plan_allowed:a.planAllowed,
     blockers:a.blockers,technical_blockers:a.technicalBlockers,generation_tested:tested,
-    stages:{catalogued:true,endpoint_confirmed:a.endpoint.status==='declared',schema_validated:a.fields!==null,form_ready:a.fields!==null,adapter_ready:c.adapter==='muapi_prediction_v1'&&!!c.estimate_path,access_confirmed:model.account_access==='available',pricing_configured:c.billing!=='free'&&Number(c.max_cost_usd)>0,technical_test_performed:tested,enabled:c.enabled===true}};
+    stages:{catalogued:true,endpoint_confirmed:a.endpoint.status==='declared',schema_validated:a.fields!==null,form_ready:a.fields!==null,adapter_ready:c.adapter==='muapi_prediction_v1'&&!!c.estimate_path,access_confirmed:model.account_access==='available',pricing_configured:c.billing==='metered'&&Number(c.max_cost_usd)>0,technical_test_performed:tested,enabled:c.enabled===true}};
 }
 /**
  * Modèles réellement publiables : la règle est celle d'`assessment`, jamais une
