@@ -15,6 +15,7 @@ const coherence = JSON.parse(read('../public/catalogue/sorahnex-studio-coherence
 const taxonomy = taxonomyData as TaxonomyEntry[];
 const models = catalogue.models;
 const source = read('../src/studio/MonteurCreation.tsx');
+const librarySource = read('../src/studio/workspace/library.ts');
 
 const DURATION_FIELDS = new Set([
   'duration', 'duration_seconds', 'video_length', 'seconds', 'clip_length',
@@ -77,8 +78,9 @@ describe('catalogue du Studio — cohérence', () => {
   });
 
   it('masque les catégories vides dans le monteur', () => {
-    expect(source).toContain('if (list.length === 0) return null;');
-    expect(source).toContain('canonicalCategoryOf(model) !== entry.id');
+    expect(librarySource).toContain('if (list.length === 0) continue;');
+    expect(librarySource).toContain('canonicalCategoryOf(model) === entry.id');
+    expect(source).toContain('buildLibrary(');
   });
 
   it('affiche chaque modèle avec son nom public, jamais un nom de fournisseur technique', () => {
@@ -116,8 +118,9 @@ describe('fiche de chaque modèle — durée et champs obligatoires', () => {
     expect(ranges).toBe(coherence.withDurationRange);
     expect(selects).toBe(coherence.withDurationSelect);
     expect(coherence.withoutDuration + ranges + selects).toBe(coherence.totalStored);
-    // Aucun contrôle de durée vide : l’interface ne rend le bloc que si la fiche en déclare un.
-    expect(source).toContain('model.duration ? (');
+    // Aucun contrôle de durée vide : l'interface ne rend le bloc que si la fiche en déclare un.
+    expect(source).toContain('durationCtl && (');
+    expect(librarySource).toContain('if (!duration) return null;');
   });
 
   it('rend saisissable chaque champ obligatoire, sans champ caché', () => {
@@ -130,12 +133,14 @@ describe('fiche de chaque modèle — durée et champs obligatoires', () => {
       }
     }
     expect(coherence.syntheticRequiredFields).toBe(0);
-    expect(source).toContain('param.required');
-    // Chaque champ obligatoire est rendu saisissable : la barre basse, puis
-    // « Autres paramètres » qui liste obligatoires et facultatifs.
-    expect(source).toContain('requiredParams.map((param) => (');
-    expect(source).toContain('const requiredParams = model ?');
-    expect(source).toContain('const optionalParams = model ?');
+    expect(source).toContain('plan.promptParam.required');
+    // Chaque champ obligatoire est rendu saisissable : la description, les
+    // références, la durée, le format, la résolution, puis les paramètres
+    // supplémentaires listés par `formPlan`.
+    expect(librarySource).toContain('export function formPlan');
+    expect(librarySource).toContain('extraParams: CatalogueParam[]');
+    expect(source).toContain('plan.extraParams');
+    expect(librarySource).toContain('validateDraft(model, values)');
   });
 
   it('valide une fiche réelle avec tous ses champs obligatoires', () => {

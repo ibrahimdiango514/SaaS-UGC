@@ -28,6 +28,7 @@ const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
 const StudioRuntimeGeneration = lazy(() => import('./studio/runtime/StudioRuntimeGeneration'));
 const StudioShop = lazy(() => import('./studio/shop/StudioShop'));
 const StudioLibrary = lazy(() => import('./studio/runtime/Library'));
+const PreviewStudio = lazy(() => import('./studio/PreviewStudio'));
 
 /**
  * Moteur Studio unique : `studio-runtime`.
@@ -70,6 +71,7 @@ export default function App() {
                 <Route path="/confidentialite" element={<Legal kind="confidentialite" />} />
                 <Route path="/conditions" element={<Legal kind="conditions" />} />
                 <Route path="/partage/document" element={<PartageDocument />} />
+                <Route path="/apercu-studio" element={<PreviewStudio />} />
                 <Route element={<ProtectedRoute />}>
                   <Route element={<Layout />}>
                     <Route path="/app">

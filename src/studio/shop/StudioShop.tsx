@@ -191,7 +191,7 @@ export default function StudioShop() {
                       </span>
                       {m.availability === 'soon'
                         ? <Button size="sm" variant="ghost" disabled>Bientôt</Button>
-                        : <Link to={`/app/studio/generation?model=${encodeURIComponent(m.provider_model_id)}`}>
+                        : <Link to={`/app/studio?model=${encodeURIComponent(m.provider_model_id)}`}>
                             <Button size="sm" variant="outline">{m.availability === 'operational' ? 'Configurer' : 'Voir le modèle'}</Button>
                           </Link>}
                     </div>

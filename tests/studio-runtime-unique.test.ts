@@ -102,7 +102,10 @@ describe('cohérence des identifiants entre catalogue et moteur', () => {
 
   it('le monteur transmet exactement cet identifiant', () => {
     const monteur = read('src/studio/MonteurCreation.tsx');
-    expect(monteur).toContain('new URLSearchParams({ model: model.id })');
+    // Devis, détail du modèle et suivi lisent la fiche par son identifiant fournisseur.
+    expect(monteur).toContain('requestRuntimeQuote(model.id');
+    expect(monteur).toContain('loadRuntimeModels({ query: id })');
+    expect(monteur).toContain('item.model_id === id');
     const screen = read('src/studio/runtime/StudioRuntimeGeneration.tsx');
     expect(screen).toContain("search.get('model')");
     expect(screen).toContain('item.model_id === modelId');

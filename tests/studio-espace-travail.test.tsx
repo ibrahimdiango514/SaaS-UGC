@@ -2,75 +2,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import type { CatalogueFile } from '../src/studio/catalogue/types';
-import taxonomy from '../src/studio/catalogue/taxonomy.json';
 
 /**
  * Espace de travail du Studio, rendu réellement.
  *
- * On monte le vrai composant avec un petit catalogue : entrer dans le Studio
- * affiche les trois zones, choisir une catégorie expose ses modèles, choisir un
- * modèle reconfigure le centre et la barre basse, la zone média n'existe que
- * pour un modèle qui en déclare une, et un fichier vidéo y est accepté.
+ * On monte le vrai composant en mode aperçu : données d'exemple, aucun réseau,
+ * aucune génération réelle. On vérifie que l'écran affiche dès l'entrée le rail
+ * de catégories, la colonne de configuration, la scène d'aperçu, la barre mobile
+ * et l'historique, que changer de catégorie reste dans l'espace de création,
+ * que chaque modèle n'expose que ses options réelles, et que le devis d'exemple
+ * suit les paramètres saisis.
  */
-const CATEGORIE_VIDEO = taxonomy[0].id;
-const CATEGORIE_IMAGE = taxonomy[1].id;
-
-const catalogue: CatalogueFile = {
-  models: [
-    {
-      id: 'modele-texte',
-      name: 'Modele Texte Seul',
-      description: 'Génère une image à partir d’une description.',
-      category: 'Text to Image',
-      group: null, domain: null, family: null,
-      categories: [CATEGORIE_IMAGE],
-      availability: { status: 'public', reason: '' },
-      duration: null,
-      required: ['prompt'],
-      params: [
-        { key: 'prompt', label: 'Prompt', type: 'text', required: true },
-      ],
-      outputs: ['image'],
-    },
-    {
-      id: 'modele-video',
-      name: 'Modele Video Reference',
-      description: 'Transforme une vidéo de référence.',
-      category: 'Video',
-      group: null, domain: null, family: null,
-      categories: [CATEGORIE_VIDEO],
-      availability: { status: 'public', reason: '' },
-      duration: { field: 'duration', kind: 'select', label: 'Durée', options: [5, 10], default: 5, required: true, unit: 'secondes' },
-      required: ['prompt', 'video_url'],
-      params: [
-        { key: 'prompt', label: 'Prompt', type: 'text', required: true },
-        { key: 'video_url', label: 'Reference Video', type: 'text', required: true, description: 'URL of the input video.' },
-        { key: 'aspect_ratio', label: 'Aspect Ratio', type: 'enum', required: false, options: ['16:9', '9:16', '1:1'] },
-        { key: 'resolution', label: 'Resolution', type: 'enum', required: false, options: ['720p', '1080p'] },
-        { key: 'duration', label: 'Durée', type: 'int', required: true, min: 5, max: 10 },
-      ],
-      outputs: ['video'],
-    },
-    {
-      id: 'modele-video-seul',
-      name: 'Modele Video Seul',
-      description: 'Anime une vidéo déjà tournée, sans texte à écrire.',
-      category: 'Video',
-      group: null, domain: null, family: null,
-      categories: [CATEGORIE_VIDEO],
-      availability: { status: 'public', reason: '' },
-      duration: null,
-      required: ['video_url'],
-      params: [
-        { key: 'video_url', label: 'Video URL', type: 'text', required: true },
-        { key: 'aspect_ratio', label: 'Aspect Ratio', type: 'enum', required: false, options: ['16:9', '9:16'] },
-      ],
-      outputs: ['video'],
-    },
-  ],
-};
-
 const uploaded: string[] = [];
 
 vi.mock('../src/context/AuthContext', () => ({
@@ -79,205 +21,182 @@ vi.mock('../src/context/AuthContext', () => ({
     user: { id: '11111111-1111-4111-8111-111111111111' },
     profile: { display_name: 'Awa' },
     workspace: { id: '22222222-2222-4222-8222-222222222222' },
+    quota: { credits: 350 },
+    refreshQuota: async () => {},
   }),
 }));
 
 vi.mock('../src/lib/api', () => ({
-  // Le sélecteur ne montre que les modèles publiés : on renvoie ceux du
-  // catalogue de test, comme le ferait l'Edge `studio-runtime`.
-  universalRuntime: async () => ({
-    models: [
-      { model_id: 'modele-texte', category: 'Text to Image' },
-      { model_id: 'modele-video', category: 'Video' },
-      { model_id: 'modele-video-seul', category: 'Video' },
-    ],
-    scanned: 3, plan: 'credits',
-  }),
+  universalRuntime: async () => ({ models: [], scanned: 0, plan: 'credits' }),
+  signedStorageUrl: async () => 'https://exemple.test/signe',
   uploadUniversalInput: async (_workspaceId: string, file: File) => {
     uploaded.push(file.name);
-    return 'storage://22222222-2222-4222-8222-222222222222/studio-inputs/99999999-9999-4999-8999-999999999999.mp4';
+    return `storage://22222222-2222-4222-8222-222222222222/studio-inputs/${file.name}`;
   },
 }));
 
 beforeEach(() => {
   uploaded.length = 0;
-  window.sessionStorage.clear();
-  vi.stubGlobal('fetch', vi.fn(async (_input: unknown, init?: RequestInit) => {
-    const body = typeof init?.body === 'string' ? init.body : '';
-    // Le monteur ne montre que les modèles publiés par le serveur : le harnais
-    // répond donc à `catalog_published` avec les modèles du catalogue de test.
-    if (body.includes('catalog_published')) {
-      return new Response(JSON.stringify({
-        models: catalogue.models.map((model) => ({ model_id: model.id, category: '' })),
-        scanned: catalogue.models.length, plan: 'credits',
-      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    }
-    return new Response(JSON.stringify(catalogue), { status: 200, headers: { 'Content-Type': 'application/json' } });
-  }));
-  if (typeof URL.createObjectURL !== 'function') {
-    Object.defineProperty(URL, 'createObjectURL', { value: () => 'blob:preview', writable: true });
-    Object.defineProperty(URL, 'revokeObjectURL', { value: () => {}, writable: true });
-  }
 });
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); });
 
 async function monter() {
   const { default: MonteurCreation } = await import('../src/studio/MonteurCreation');
-  render(<MemoryRouter><MonteurCreation /></MemoryRouter>);
-  await waitFor(() => expect(screen.getAllByTestId('monteur-categorie').length).toBeGreaterThan(0));
+  render(<MemoryRouter><MonteurCreation preview /></MemoryRouter>);
+  await waitFor(() => expect(screen.getAllByTestId('studio-category').length).toBeGreaterThan(0));
 }
 
-async function ouvrirModele(nom: string) {
-  // Les catégories sont en accordéon : on ouvre celle qui contient le modèle.
-  // L'ouverture est exclusive, donc on ouvre chaque catégorie une par une.
-  for (const categorie of screen.getAllByTestId('monteur-categorie')) {
-    const bouton = categorie.querySelector('button')!;
-    if (bouton.getAttribute('aria-expanded') !== 'true') fireEvent.click(bouton);
-    if (categorie.querySelector('[data-testid="monteur-liste-modeles"]')?.textContent?.includes(nom)) break;
-  }
-  const carte = await screen.findByText(nom);
-  fireEvent.click(carte);
+function rail() {
+  return screen.getByTestId('monteur-selecteur');
 }
 
-describe('Studio — l’espace de travail est là dès l’entrée', () => {
-  it('affiche la colonne gauche, le centre et la barre basse sans étape intermédiaire', async () => {
+async function choisirCategorie(nom: RegExp) {
+  fireEvent.click(within(rail()).getByRole('button', { name: nom }));
+}
+
+describe('Studio — espace de création unifié (aperçu)', () => {
+  it('affiche le rail, la configuration, l’aperçu et la barre mobile sans étape intermédiaire', async () => {
     await monter();
 
-    const colonne = screen.getByTestId('monteur-selecteur');
-    const centre = screen.getByTestId('monteur-apercu');
-    const barre = screen.getByTestId('monteur-barre-basse');
-    expect(colonne).toBeTruthy();
-    expect(centre).toBeTruthy();
-    expect(barre).toBeTruthy();
-
-    // Le centre invite à créer, la barre propose de générer.
-    expect(within(centre).getByText(/Choisissez un modèle/)).toBeTruthy();
-    expect(within(barre).getByTestId('monteur-generer').textContent).toContain('Générer');
-    // Le format est proposé dans la colonne gauche.
-    expect(within(colonne).getByText('Format')).toBeTruthy();
-    expect(within(colonne).getByRole('button', { name: '9:16' })).toBeTruthy();
-    // Aucune fiche ne s'ouvre sous la liste.
+    expect(screen.getByTestId('monteur-selecteur')).toBeTruthy();
+    expect(screen.getByTestId('studio-composer')).toBeTruthy();
+    expect(screen.getByTestId('monteur-apercu')).toBeTruthy();
+    expect(screen.getByTestId('monteur-barre-basse')).toBeTruthy();
+    expect(screen.getByTestId('studio-history')).toBeTruthy();
     expect(screen.queryByTestId('monteur-fiche')).toBeNull();
+
+    // La bannière rappelle qu'aucune génération réelle n'a lieu.
+    expect(screen.getByText(/Aperçu visuel du Studio/)).toBeTruthy();
+    expect(screen.getAllByText(/aucune génération réelle, aucun débit/).length).toBeGreaterThan(0);
+
+    // L'en-tête reste dans la catégorie active, l'aperçu invite à créer.
+    expect(screen.getByRole('heading', { level: 1, name: 'Texte → Vidéo' })).toBeTruthy();
+    expect(within(screen.getByTestId('monteur-apercu')).getByText(/Votre vidéo apparaîtra ici/)).toBeTruthy();
+    expect(within(rail()).getByText('Crédits Studio')).toBeTruthy();
+    expect(within(rail()).getByText('350')).toBeTruthy();
   });
 
-  it('choisir une catégorie affiche ses modèles dessous', async () => {
+  it('liste les catégories publiées et les quatre fonctions réelles de l’espace vidéo', async () => {
     await monter();
-    const categories = screen.getAllByTestId('monteur-categorie');
-    const ouverte = categories.find((categorie) => categorie.querySelector('[data-testid="monteur-liste-modeles"]'))
-      ?? categories[0];
-    if (!ouverte.querySelector('[data-testid="monteur-liste-modeles"]')) fireEvent.click(ouverte.querySelector('button')!);
-    const liste = ouverte.querySelector('[data-testid="monteur-liste-modeles"]');
-    expect(liste).not.toBeNull();
-    expect(liste!.textContent).toMatch(/Modele (Texte Seul|Video Reference)/);
+    const colonne = rail();
+    for (const label of ['Texte → Vidéo', 'Image → Vidéo', 'Montage vidéo', 'Prolonger', 'Texte → Image', 'Audio & Voix', 'Lipsync & Avatars']) {
+      expect(within(colonne).getByRole('button', { name: new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toBeTruthy();
+    }
+    expect(screen.getAllByTestId('studio-category')).toHaveLength(7);
+    // La catégorie active est marquée pour les lecteurs d'écran.
+    const actives = screen.getAllByTestId('studio-category').filter((item) => item.getAttribute('aria-current') === 'true');
+    expect(actives).toHaveLength(1);
+    expect(actives[0].textContent).toContain('Texte → Vidéo');
   });
 
-  it('choisir un modèle reconfigure le centre et la barre basse', async () => {
+  it('choisir un modèle met à jour la carte active, la scène et le devis d’exemple', async () => {
     await monter();
-    await ouvrirModele('Modele Video Reference');
 
-    const centre = screen.getByTestId('monteur-apercu');
-    await waitFor(() => expect(centre.textContent).toContain('Modele Video Reference'));
+    const modeles = screen.getByTestId('studio-modeles');
+    const cinema = within(modeles).getByRole('button', { name: /Cinéma 1080p/ });
+    const mouvement = within(modeles).getByRole('button', { name: /Mouvement fluide/ });
+    expect(cinema.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(mouvement);
+    await waitFor(() => expect(mouvement.getAttribute('aria-pressed')).toBe('true'));
+    expect(cinema.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByTestId('monteur-apercu').textContent).toContain('Mouvement fluide');
 
-    const barre = screen.getByTestId('monteur-barre-basse');
-    // Le prompt devient saisissable dans la barre basse.
-    const prompt = within(barre).getByTestId('monteur-prompt');
-    fireEvent.change(prompt, { target: { value: 'Un plan de produit' } });
-    expect((prompt as HTMLTextAreaElement).value).toBe('Un plan de produit');
-    // Les paramètres essentiels du modèle apparaissent (durée, résolution).
-    expect(within(barre).getByTestId('monteur-duration')).toBeTruthy();
-    expect(within(barre).getByLabelText('Resolution')).toBeTruthy();
-    // Les crédits ne sont qu'une mention, jamais un montant.
-    expect(within(barre).getByTestId('monteur-credits').textContent).toMatch(/Crédits/);
+    // Sans description, aucun devis : le bouton reste bloqué et le manque est dit.
+    expect((screen.getByTestId('monteur-generer') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Décrivez votre création/);
+
+    // Avec une description, le devis d'exemple suit la durée réelle du modèle (5 s → 8 crédits).
+    fireEvent.change(screen.getByTestId('monteur-prompt'), { target: { value: 'Un plan produit en lumière naturelle' } });
+    await waitFor(() => expect(screen.getByTestId('monteur-generer').textContent).toContain('Générer · 8 crédits'));
+    expect((screen.getByTestId('monteur-generer') as HTMLButtonElement).disabled).toBe(false);
+    const devis = screen.getByTestId('studio-quote');
+    expect(devis.textContent).toContain('Exemple');
+    expect(within(devis).getByTestId('monteur-credits').textContent).toContain('8 crédits');
+    expect(devis.textContent).toContain('342 crédits');
   });
 
-  it('la zone média n’existe que pour un modèle qui en déclare une', async () => {
+  it('générer en aperçu montre la progression puis un résultat d’exemple et l’ajoute à l’historique', async () => {
     await monter();
-    await ouvrirModele('Modele Texte Seul');
-    await waitFor(() => expect(screen.getByTestId('monteur-apercu').textContent).toContain('Modele Texte Seul'));
-    expect(screen.queryByTestId('monteur-entree-media')).toBeNull();
-    // Le prompt reste saisissable pour ce modèle texte-seul.
-    expect(screen.getByTestId('monteur-prompt')).toBeTruthy();
+    fireEvent.change(screen.getByTestId('monteur-prompt'), { target: { value: 'Un plan produit en lumière naturelle' } });
+    await waitFor(() => expect(screen.getByTestId('monteur-generer').textContent).toContain('Générer · 10 crédits'));
+
+    fireEvent.click(screen.getByTestId('monteur-generer'));
+    await waitFor(() => expect(screen.getByTestId('monteur-apercu').textContent).toContain('Aperçu de la génération'));
+
+    await screen.findByText('Résultat d’exemple', {}, { timeout: 5000 });
+    const historique = screen.getByTestId('studio-history');
+    expect(within(historique).getByText('Cinéma 1080p — Texte → Vidéo')).toBeTruthy();
   });
 
-  it('un modèle avec entrée vidéo affiche une zone vidéo et accepte un fichier', async () => {
+  it('Image → Vidéo : la référence se choisit par fichier et le devis d’exemple suit', async () => {
     await monter();
-    await ouvrirModele('Modele Video Reference');
-    await waitFor(() => expect(screen.getByTestId('monteur-entree-media')).toBeTruthy());
+    await choisirCategorie(/Image → Vidéo/);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Image → Vidéo' })).toBeTruthy());
+
+    const modeles = screen.getByTestId('studio-modeles');
+    expect(within(modeles).getByRole('button', { name: /Portrait animé/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(modeles).getByRole('button', { name: /Début et fin/ })).toBeTruthy();
 
     const zone = screen.getByTestId('monteur-entree-media');
     const champ = zone.querySelector('[data-testid="studio-file-field"]') as HTMLElement;
     expect(champ).not.toBeNull();
-    expect(champ.getAttribute('data-file-kind')).toBe('video');
-    // Aucun champ URL, aucun champ texte pour l'URL.
+    expect(champ.getAttribute('data-file-kind')).toBe('image');
     expect(zone.querySelector('input[type="url"]')).toBeNull();
     expect(zone.textContent).toContain('Aucune URL à saisir');
 
     const input = champ.querySelector('input[type="file"]') as HTMLInputElement;
-    expect(input.accept).toContain('video/mp4');
-    const fichier = new File([new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d])], 'tournage.mp4', { type: 'video/mp4' });
+    expect(input.accept).toContain('image/png');
+    const fichier = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'portrait.png', { type: 'image/png' });
     fireEvent.change(input, { target: { files: [fichier] } });
 
-    await waitFor(() => expect(uploaded).toEqual(['tournage.mp4']));
-    // Le fichier est bien pris en compte par la configuration.
-    await waitFor(() => expect(zone.textContent).toContain('tournage.mp4'));
-    expect(screen.getByTestId('monteur-video-reference').textContent).toContain('1 fichier(s)');
+    await waitFor(() => expect(uploaded).toEqual(['portrait.png']));
+    await waitFor(() => expect(zone.textContent).toContain('portrait.png'));
+    // Durée réelle du modèle : 5 s → 8 crédits pour l'exemple.
+    await waitFor(() => expect(screen.getByTestId('monteur-generer').textContent).toContain('Générer · 8 crédits'));
   });
 
-  it('le format suit les ratios du modèle et le libellé du champ média parle du fichier', async () => {
+  it('Prolonger : seulement les durées réelles du modèle et un fichier vidéo requis', async () => {
     await monter();
-    await ouvrirModele('Modele Video Reference');
-    await waitFor(() => expect(screen.getByTestId('monteur-entree-media')).toBeTruthy());
+    await choisirCategorie(/Prolonger/);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Prolonger' })).toBeTruthy());
 
-    // Le format actif est toujours un ratio réellement déclaré par la fiche.
-    const colonne = screen.getByTestId('monteur-selecteur');
-    const ratios = ['16:9', '9:16'];
-    const actifs = ratios.filter((ratio) => within(colonne).getByRole('button', { name: ratio }).getAttribute('aria-pressed') === 'true');
-    expect(actifs).toHaveLength(1);
-    // Et il se change d’un clic, sans quitter l’écran.
-    fireEvent.click(within(colonne).getByRole('button', { name: '16:9' }));
-    expect(within(colonne).getByRole('button', { name: '16:9' }).getAttribute('aria-pressed')).toBe('true');
+    const modeles = screen.getByTestId('studio-modeles');
+    expect(within(modeles).getByRole('button', { name: /Prolongement vidéo/ }).getAttribute('aria-pressed')).toBe('true');
 
-    // Un champ média s'annonce comme un fichier, pas comme une « URL ».
+    const duree = screen.getByTestId('monteur-duration');
+    expect(within(duree).getByRole('button', { name: '4 s' })).toBeTruthy();
+    expect(within(duree).getByRole('button', { name: '8 s' })).toBeTruthy();
+    expect(within(duree).queryByRole('button', { name: '5 s' })).toBeNull();
+    expect(within(duree).queryByRole('button', { name: '10 s' })).toBeNull();
+
     const zone = screen.getByTestId('monteur-entree-media');
-    expect(zone.textContent).toContain('Vidéo — fichier importé');
-    expect(zone.textContent).not.toMatch(/Video URL/);
+    const champ = zone.querySelector('[data-testid="studio-file-field"]') as HTMLElement;
+    expect(champ.getAttribute('data-file-kind')).toBe('video');
+    expect((champ.querySelector('input[type="file"]') as HTMLInputElement).accept).toContain('video/mp4');
+
+    // Sans vidéo source, le devis n'est pas calculé et le manque est nommé.
+    expect((screen.getByTestId('monteur-generer') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Vidéo source/);
+    expect(screen.getByTestId('monteur-apercu').textContent).toContain('Votre vidéo apparaîtra ici');
   });
 
-  it('un modèle sans champ de description n’affiche pas de faux prompt', async () => {
+  it('sur téléphone, le tiroir des catégories s’ouvre, garde l’espace de création et se referme', async () => {
     await monter();
-    await ouvrirModele('Modele Video Seul');
-    await waitFor(() => expect(screen.getByTestId('monteur-apercu').textContent).toContain('Modele Video Seul'));
-
-    // Aucun champ texte n'est transformé en prompt : la barre le dit clairement.
-    expect(screen.queryByTestId('monteur-prompt')).toBeNull();
-    expect(screen.getByTestId('monteur-barre-basse').textContent).toContain('Ce modèle n’attend pas de prompt');
-    // La zone média, elle, est bien là.
-    expect(screen.getByTestId('monteur-entree-media')).toBeTruthy();
-  });
-
-  it('sur téléphone, le tiroir des catégories s’ouvre et se referme sur l’aperçu', async () => {
-    await monter();
-    // La colonne est un tiroir fermé par défaut sur petit écran.
     const bascule = screen.getByTestId('monteur-basculer-categories');
     expect(bascule.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByTestId('studio-rail-mobile')).toBeNull();
+
     fireEvent.click(bascule);
-    expect(screen.getByTestId('monteur-basculer-categories').getAttribute('aria-expanded')).toBe('true');
-    // Un retour explicite ramène à l’aperçu.
-    fireEvent.click(screen.getByRole('button', { name: /Aperçu/ }));
+    await waitFor(() => expect(screen.getByTestId('monteur-basculer-categories').getAttribute('aria-expanded')).toBe('true'));
+    const tiroir = screen.getByTestId('studio-rail-mobile');
+    fireEvent.click(within(tiroir).getByRole('button', { name: /Audio & Voix/ }));
+
+    await waitFor(() => expect(screen.queryByTestId('studio-rail-mobile')).toBeNull());
     expect(screen.getByTestId('monteur-basculer-categories').getAttribute('aria-expanded')).toBe('false');
-    expect(screen.getByTestId('monteur-apercu')).toBeTruthy();
-  });
-
-  it('générer sans configuration affiche les manques, jamais un écran vide', async () => {
-    await monter();
-    await ouvrirModele('Modele Video Reference');
-    await waitFor(() => expect(screen.getByTestId('monteur-apercu').textContent).toContain('Modele Video Reference'));
-
-    fireEvent.click(screen.getByTestId('monteur-generer'));
-    const erreurs = await screen.findByTestId('monteur-erreurs');
-    expect(erreurs.textContent).toMatch(/À compléter/);
-    expect(erreurs.textContent).toMatch(/Prompt/);
-    expect(screen.getByTestId('monteur-apercu').textContent).toMatch(/Votre vidéo apparaîtra ici/);
+    // On reste dans l'espace : l'en-tête, les modèles et l'aperçu suivent la catégorie.
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Audio & Voix' })).toBeTruthy());
+    expect(screen.getByTestId('studio-composer').textContent).toContain('Voix off');
+    expect(screen.getByTestId('monteur-apercu').textContent).toContain('Voix off');
   });
 });

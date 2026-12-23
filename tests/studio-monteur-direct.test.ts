@@ -3,86 +3,107 @@ import { describe, expect, it } from 'vitest';
 import { inputFileKind } from '../src/studio/catalogue/input-files';
 
 /**
- * Garde-fous de l'ESPACE DE TRAVAIL du Studio.
+ * Garde-fous de l'ESPACE DE TRAVAIL du Studio (refonte UX/UI).
  *
- * Un écran de création, pas un catalogue avec un formulaire : colonne gauche
- * (catégories + modèles + format), centre (aperçu + entrées média), barre basse
- * (prompt, paramètres essentiels, crédits, Générer). Aucune fiche ne s'ouvre
- * sous la liste, aucune zone média ne s'affiche pour un modèle texte-seul.
+ * Un seul écran de création : bibliothèque verticale de catégories à gauche,
+ * colonne de configuration adaptée au modèle (modèles, prompt, références,
+ * réglages, devis en crédits, Générer), grande scène d'aperçu et historique.
+ * Aucune étape intermédiaire, aucune fiche séparée, aucune URL demandée.
  */
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const monteur = read('../src/studio/MonteurCreation.tsx');
 const fileField = read('../src/studio/FileField.tsx');
+const parts = read('../src/studio/workspace/parts.tsx');
+const library = read('../src/studio/workspace/library.ts');
+const preview = read('../src/studio/PreviewStudio.tsx');
 const app = read('../src/App.tsx');
-const rendu = monteur.slice(monteur.indexOf('export default function MonteurCreation'));
 
-describe('Studio — un espace de travail, sans étape intermédiaire', () => {
+describe('Studio — un espace de travail unifié, sans étape intermédiaire', () => {
   it('la route du Studio ouvre directement l’espace de création', () => {
     expect(app).toContain('path="studio" element={<MonteurCreation />}');
     expect(monteur).not.toContain('Étape ');
-    // Les trois zones sont rendues au premier rendu, sans clic préalable.
+    // Les zones sont rendues ensemble, sans clic préalable.
     expect(monteur).toContain('data-testid="monteur-selecteur"');
+    expect(monteur).toContain('data-testid="studio-composer"');
     expect(monteur).toContain('data-testid="monteur-apercu"');
     expect(monteur).toContain('data-testid="monteur-barre-basse"');
+    expect(monteur).toContain('data-testid="studio-history"');
   });
 
-  it('la colonne gauche liste les catégories, leurs modèles dessous, puis le format', () => {
-    expect(monteur).toContain('data-testid="monteur-categorie"');
-    expect(monteur).toContain('data-testid="monteur-liste-modeles"');
-    expect(monteur).toContain('aria-expanded={open}');
-    const colonne = rendu.slice(rendu.indexOf('data-testid="monteur-selecteur"'), rendu.indexOf('data-testid="monteur-apercu"'));
-    expect(colonne).toContain('Format');
-    expect(colonne).toContain('onClick={() => choisirModele(model.id)}');
+  it('expose une route d’aperçu public qui rend le même composant sans backend', () => {
+    expect(app).toContain('path="/apercu-studio"');
+    expect(app).toContain("import('./studio/PreviewStudio')");
+    expect(preview).toContain('<MonteurCreation preview />');
+    expect(monteur).toContain("searchParams.get('apercu') === '1'");
+    expect(monteur).toContain('Aperçu visuel du Studio');
   });
 
-  it('choisir un modèle reconfigure le centre et la barre basse, sans fiche', () => {
-    expect(monteur).toContain('const choisirModele = (id: string)');
-    expect(monteur).toContain('setSelectedId(id)');
+  it('la bibliothèque verticale liste les catégories et le tiroir mobile la reprend', () => {
+    expect(parts).toContain('data-testid="studio-category"');
+    expect(parts).toContain("aria-current={active ? 'true' : undefined}");
+    expect(monteur).toContain('<RailContent');
+    expect(monteur).toContain('data-testid="studio-rail-mobile"');
+    expect(monteur).toContain('data-testid="monteur-basculer-categories"');
+    expect(monteur).toContain('aria-expanded={railOpen}');
+    // Un clic dans le rail reste dans l'espace : pas de navigation.
+    expect(monteur).toContain('const selectEntry = (entryId: string)');
+    expect(monteur).toContain('setRailOpen(false)');
+    expect(library).toContain('if (list.length === 0) continue;');
+  });
+
+  it('la scène d’aperçu précède la configuration sur mobile, l’historique vient après', () => {
+    expect(monteur).toContain('order-1 min-w-0 space-y-5 xl:order-2 xl:col-start-2 xl:row-start-1');
+    expect(monteur).toContain('flex flex-col gap-3.5 xl:order-1 xl:col-start-1 xl:row-start-1 xl:max-h-[calc(100dvh-16rem)] xl:min-h-0');
+    expect(monteur).toContain('order-3 min-w-0 space-y-3 xl:col-start-2 xl:row-start-2');
+    expect(monteur).toContain('data-testid="monteur-apercu"');
+    expect(monteur).toContain('data-testid="studio-history"');
+  });
+
+  it('choisir un modèle reconfigure la scène et la configuration, sans fiche', () => {
+    expect(monteur).toContain('const selectModel = (modelId: string)');
+    expect(monteur).toContain('setSelectedModelId(modelId);');
+    expect(parts).toContain('data-testid="monteur-model-card"');
+    expect(parts).toContain('aria-pressed={active}');
+    expect(parts).toContain('onClick={() => onSelect(model.id)}');
     // Aucun panneau de fiche séparé ne s'ouvre sous la liste.
     expect(monteur).not.toContain('data-testid="monteur-fiche"');
     expect(monteur).not.toContain('function ModelSheet');
-    // Le centre et la barre lisent le modèle courant.
-    expect(rendu).toContain('{model ? model.name :');
-    expect(rendu).toContain('data-testid="monteur-generer"');
+    expect(monteur).toContain('{model ? model.name :');
+  });
+});
+
+describe('Studio — devis, génération et barre mobile', () => {
+  it('le devis en crédits et Générer restent accessibles, épinglés en bas de colonne sans masquer les réglages', () => {
+    expect(monteur).toContain('<QuotePanel');
+    // La colonne défile en interne : les réglages restent accessibles au-dessus
+    // du bloc devis + Générer, qui ne recouvre jamais le formulaire.
+    expect(monteur).toContain('xl:max-h-[calc(100dvh-16rem)]');
+    expect(monteur).toContain('xl:overflow-y-auto');
+    expect(monteur).not.toContain('xl:sticky xl:bottom-0');
+    expect(monteur).toContain('data-testid="monteur-generer"');
+    expect(monteur).toContain('Générer · ${creditsLabel}');
+    expect(monteur.indexOf('<QuotePanel')).toBeLessThan(monteur.indexOf('data-testid="monteur-generer"'));
   });
 
-  it('la barre basse reste au-dessus de la navigation mobile', () => {
-    // La barre de navigation mobile occupe le bas : la barre du Studio se place
-    // juste au-dessus, sinon « Générer » serait inaccessible sur téléphone.
-    expect(monteur).toContain('bottom-[4.5rem]');
-    expect(monteur).toContain('lg:bottom-0');
-    expect(monteur).toContain('pb-72');
-  });
-
-  it('la barre basse porte le prompt, les paramètres essentiels et Générer', () => {
-    const barre = rendu.slice(rendu.indexOf('data-testid="monteur-barre-basse"'));
-    expect(barre).toContain('data-testid="monteur-prompt"');
-    expect(barre).toContain('Générer');
-    expect(barre).toContain('DurationStrip');
-    expect(barre).toContain('resolutionParam');
-    expect(barre).toContain('data-testid="monteur-credits"');
+  it('la barre mobile reste au-dessus de la navigation et porte aussi Générer', () => {
+    expect(monteur).toContain("previewMode ? 'bottom-0' : 'bottom-[var(--nav-basse-hauteur)]'");
+    expect(monteur).toContain('data-testid="monteur-generer-mobile"');
+    expect(monteur).toContain('fixed inset-x-0 z-30');
   });
 
   it('aucune mention « renseignez les champs dans la fiche » ni écran vide', () => {
     expect(monteur).not.toMatch(/renseignez les champs/i);
     expect(monteur).not.toMatch(/Renseignez les champs obligatoires dans la fiche/i);
-    // Un écran sans modèle reste un espace de travail, avec une consigne claire.
     expect(monteur).toContain('Choisissez un modèle');
   });
 });
 
-describe('Studio — entrées média', () => {
-  it('la zone média du modèle est visible au centre, pas dans une fiche', () => {
+describe('Studio — entrées média et réglages réels', () => {
+  it('la zone média n’existe que pour un modèle qui déclare un fichier', () => {
     expect(monteur).toContain('data-testid="monteur-entree-media"');
-    expect(monteur).toContain('<FieldInput');
+    expect(monteur).toContain('{plan.mediaParams.length > 0 && (');
+    expect(monteur).toContain('<FileField');
     expect(monteur).toContain("import { FileField } from './FileField'");
-    const apercu = rendu.slice(rendu.indexOf('data-testid="monteur-apercu"'));
-    expect(apercu.indexOf('monteur-entree-media')).toBeLessThan(apercu.indexOf('monteur-barre-basse'));
-  });
-
-  it('un modèle sans entrée média n’affiche aucune zone média', () => {
-    expect(monteur).toContain('{model && mediaParams.length > 0 ? (');
-    expect(monteur).toContain('const mediaParams = model ? inputFileParams(model) : []');
   });
 
   it('aucune URL demandée : les champs média sont des fichiers', () => {
@@ -93,21 +114,34 @@ describe('Studio — entrées média', () => {
     expect(fileField).toContain('Aucune URL à saisir');
     // L'import et le contrat runtime ne sont pas réécrits ici.
     expect(fileField).toContain('uploadUniversalInput');
-    expect(monteur).toContain('validateDraft');
-    expect(monteur).toContain('initialValues');
+    expect(monteur).toContain('buildModelParams');
+    expect(monteur).toContain('initialDraft');
+    expect(library).toContain('validateDraft(model, values)');
+  });
+
+  it('le formulaire n’expose que les champs déclarés par la fiche', () => {
+    expect(library).toContain('export function formPlan');
+    expect(library).toContain('export function durationControl');
+    expect(library).toContain('if (!duration) return null;');
+    expect(monteur).toContain('durationCtl && (');
+    expect(monteur).toContain('plan.extraParams');
+    expect(monteur).toContain('plan.promptParam.required');
+    expect(parts).toContain('data-testid="monteur-duration"');
+    expect(parts).toContain('data-testid={`monteur-param-${param.key}`}');
   });
 
   it('affiche des crédits seulement, jamais un montant monétaire ni un prix', () => {
-    expect(monteur).toContain('formatCredits');
-    expect(monteur).toContain('Crédits confirmés au moment de générer');
-    expect(monteur).not.toMatch(/€|\$\s?\d/);
-    expect(monteur).not.toMatch(/\b(?:FCFA|USD|EUR|USDT)\b/);
-    expect(monteur).not.toMatch(/muapi|VITE_[A-Z_]*KEY|bearer/i);
-    expect(fileField).not.toMatch(/€|\$\s?\d/);
+    expect(parts).toContain('formatCredits');
+    expect(parts).toContain('Crédits confirmés au moment de générer');
+    for (const source of [monteur, parts, fileField, library]) {
+      expect(source).not.toMatch(/€|\$\s?\d/);
+      expect(source).not.toMatch(/\b(?:FCFA|USD|EUR|USDT)\b/);
+      expect(source).not.toMatch(/muapi|VITE_[A-Z_]*KEY|bearer/i);
+    }
   });
 
   it('reste dans le thème (aucune teinte technique interdite)', () => {
-    for (const source of [monteur, fileField]) {
+    for (const source of [monteur, parts, fileField]) {
       expect(source).not.toMatch(/\b(?:cyan|sky|blue|slate)-\d{2,3}\b/);
     }
   });

@@ -42,6 +42,9 @@ export default function Layout() {
   // Chaque navigation repart en haut, chaque retour arrière retrouve sa place.
   useScrollRestoration();
   const isHub = location.pathname === '/app';
+  // L'espace de création du Studio possède sa propre bibliothèque de catégories
+  // à gauche : la barre latérale globale est masquée sur cette route.
+  const isStudioWorkspace = location.pathname === '/app/studio';
   const isBusiness = location.pathname === '/app/business' || location.pathname.startsWith('/app/business/');
   // Le Growth OS possède sa propre sidebar : la masquer évite une double
   // navigation identique à l'écran. Les routes catalogue/abonnement gardent
@@ -171,7 +174,7 @@ export default function Layout() {
       data-vy-scope={scope === 'admin' ? 'admin' : scope}
     >
       {/* Desktop sidebar — masquée sur le canvas immersif du Studio. */}
-      <aside className={cn('relative sticky top-0 hidden h-screen w-[252px] shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-[#070310]/95 px-3 py-5 backdrop-blur-2xl lg:flex', (isHub || isGrowthOs || isAgentSpace) && 'lg:hidden')}>
+      <aside className={cn('relative sticky top-0 hidden h-screen w-[252px] shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-[#070310]/95 px-3 py-5 backdrop-blur-2xl lg:flex', (isHub || isGrowthOs || isAgentSpace || isStudioWorkspace) && 'lg:hidden')}>
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-brand-400/[0.10] blur-[80px]" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-violet-500/[0.10] blur-[80px]" />
         {/* Liseré d'identité : cyan en Studio, violet en SORAHNEX Grow. */}
@@ -312,9 +315,9 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className={cn('relative flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-10 lg:pt-8')}>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(139,43,255,0.07),transparent_70%)]" />
-          <div className="relative mx-auto w-full max-w-[1400px]"><Outlet /></div>
+        <main className={cn('relative flex-1', isStudioWorkspace ? 'px-0 pb-24 pt-0 lg:pb-0 lg:pt-0' : 'px-4 pb-28 pt-6 sm:px-6 lg:pb-10 lg:pt-8')}>
+          {!isStudioWorkspace && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(139,43,255,0.07),transparent_70%)]" />}
+          <div className={cn('relative mx-auto w-full', isStudioWorkspace ? '' : 'max-w-[1400px]')}><Outlet /></div>
         </main>
       </div>
 

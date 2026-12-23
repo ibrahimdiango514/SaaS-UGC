@@ -157,17 +157,17 @@ export function FileField({ param, value, error, onChange, multiple }: {
     <div
       data-testid="studio-file-field"
       data-file-kind={kind}
-      className={`rounded-xl border p-3 transition ${dragOver ? 'border-[#F0389E]/60 bg-[#F0389E]/[0.06]' : 'border-white/10 bg-white/[0.02]'}`}
+      className={`rounded-xl border p-3 transition ${dragOver ? 'border-[#22D3EE]/60 bg-[#22D3EE]/[0.06]' : 'border-white/10 bg-white/[0.02]'}`}
       onDragOver={(event) => { event.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={onDrop}
       onPaste={onPaste}
     >
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={inputId} className="flex items-center gap-2 text-[12px] font-medium text-[#E9E0F1]">
-          <KindIcon size={14} className="text-[#FF8A3D]" />
+        <label htmlFor={inputId} className="flex items-center gap-2 text-[12px] font-medium text-[#F4F7F8]">
+          <KindIcon size={14} className="text-[#22D3EE]" />
           {param.label}
-          {param.required ? <span aria-hidden="true" className="text-[#FF8A3D]">*</span> : null}
+          {param.required ? <span aria-hidden="true" className="text-[#22D3EE]">*</span> : null}
         </label>
         <span className="shrink-0 rounded-md bg-white/[0.05] px-1.5 py-0.5 text-[9.5px] uppercase tracking-[0.12em] text-white/40">{kindLabel}</span>
       </div>
@@ -195,14 +195,14 @@ export function FileField({ param, value, error, onChange, multiple }: {
                 type="button"
                 onClick={() => remove(multiple ? index : undefined)}
                 aria-label={`Retirer le fichier ${param.label}`}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-white/50 transition hover:border-[#FB7185]/40 hover:text-[#FFC2CE]"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-white/50 transition hover:border-[#F43F5E]/40 hover:text-[#FDA4AF]"
               >
                 <Trash2 size={13} />
               </button>
             </div>
           ))}
           {multiple ? (
-            <label htmlFor={inputId} className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 px-2.5 text-[11px] text-white/60 transition hover:border-[#F0389E]/40 hover:text-white">
+            <label htmlFor={inputId} className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 px-2.5 text-[11px] text-white/60 transition hover:border-[#22D3EE]/40 hover:text-white">
               <Plus size={12} /> Ajouter un autre fichier
               <input
                 id={`${inputId}-plus`}
@@ -219,7 +219,7 @@ export function FileField({ param, value, error, onChange, multiple }: {
       ) : (
         <label
           htmlFor={inputId}
-          className="mt-2.5 flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/15 px-3 py-3 text-center text-white/45 transition hover:border-[#F0389E]/45 hover:text-white"
+          className="mt-2.5 flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-white/15 px-3 py-3 text-center text-white/45 transition hover:border-[#22D3EE]/45 hover:text-white"
         >
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
           <span className="text-[11.5px] font-medium">{busy ? 'Import en cours…' : `Ajouter un fichier ${kindLabel.toLocaleLowerCase('fr')}`}</span>
@@ -242,8 +242,8 @@ export function FileField({ param, value, error, onChange, multiple }: {
         ? <p className="mt-1.5 text-[10.5px] leading-relaxed text-white/35">{param.description}</p>
         : null}
       <p className="mt-1 text-[10px] text-white/30">Fichier conservé dans votre espace privé. Aucune URL à saisir.</p>
-      {uploadError ? <p role="alert" className="mt-1 text-[11px] text-[#FFC2CE]">{uploadError}</p> : null}
-      {error ? <p className="mt-1 text-[11px] text-[#FFC2CE]">{error}</p> : null}
+      {uploadError ? <p role="alert" className="mt-1 text-[11px] text-[#FDA4AF]">{uploadError}</p> : null}
+      {error ? <p className="mt-1 text-[11px] text-[#FDA4AF]">{error}</p> : null}
     </div>
   );
 }
