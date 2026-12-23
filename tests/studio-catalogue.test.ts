@@ -23,20 +23,20 @@ const DURATION_FIELDS = new Set([
 ]);
 
 const OWNER_LABELS = [
-  'Text-to-Image',
-  'Image Editing',
-  'Text-to-Video',
-  'Image-to-Video',
-  'Video Editing & Extend',
-  'Audio & Voice',
-  'Lipsync & Avatars',
-  'Image-to-3D',
-  'Text-to-3D',
-  'LoRA Training',
-  'Text Generation',
-  'LLM & Assistants',
-  'LoRA Styles & Faces',
-  'Other Tools',
+  'Texte vers Image',
+  'Édition d’image',
+  'Texte vers Vidéo',
+  'Image vers Vidéo',
+  'Montage vidéo et Extend',
+  'Audio et Voix',
+  'Avatars et Lipsync',
+  'Image vers 3D',
+  'Texte vers 3D',
+  'Entraînement LoRA',
+  'Génération de texte',
+  'LLM et Assistants IA',
+  'Styles et Visages LoRA',
+  'Autres outils IA',
 ];
 
 function validValue(param: CatalogueParam): string | boolean | number | string[] {
@@ -50,20 +50,21 @@ function validValue(param: CatalogueParam): string | boolean | number | string[]
 }
 
 describe('catalogue du Studio — cohérence', () => {
-  it('classe les 878 modèles du catalogue public, sans « Autres »', () => {
+  it('classe les 878 modèles du catalogue public dans les 14 catégories officielles', () => {
     expect(coherence.totalMuapi).toBe(878);
     expect(coherence.totalStored).toBe(878);
     expect(coherence.totalClassified).toBe(878);
     expect(coherence.totalAutres).toBe(0);
     expect(models).toHaveLength(coherence.totalStored);
     expect(models.every((model) => model.categories.length > 0)).toBe(true);
-    expect(taxonomy.some((entry) => /autre/i.test(entry.id) || /autre/i.test(entry.label))).toBe(false);
+    expect(taxonomy.some((entry) => entry.id === 'other')).toBe(true);
   });
 
-  it('expose les 14 catégories officielles, dans l’ordre demandé', () => {
+  it('expose les 14 catégories officielles, dans l’ordre demandé, avec nom, description et icône', () => {
     expect(taxonomy.map((entry) => entry.label)).toEqual(OWNER_LABELS);
     expect(new Set(taxonomy.map((entry) => entry.id)).size).toBe(OWNER_LABELS.length);
     expect(taxonomy.every((entry) => entry.description.trim().length > 10)).toBe(true);
+    expect(taxonomy.every((entry) => typeof entry.icon === 'string' && entry.icon.length > 0)).toBe(true);
   });
 
   it('classe chaque modèle dans une seule catégorie officielle', () => {
@@ -77,10 +78,13 @@ describe('catalogue du Studio — cohérence', () => {
     expect(recomputed).toEqual(coherence.byCategory);
   });
 
-  it('masque les catégories vides dans le monteur', () => {
-    expect(librarySource).toContain('if (list.length === 0) continue;');
-    expect(librarySource).toContain('canonicalCategoryOf(model) === entry.id');
+  it('garde les 14 catégories visibles dans le monteur, même celles à faible inventaire', () => {
+    expect(librarySource).toContain('return TAXONOMY.map((entry) => {');
+    expect(librarySource).not.toContain('if (list.length === 0) continue;');
+    expect(librarySource).toContain('preparing: models.length < SELECTION_MIN');
     expect(source).toContain('buildLibrary(');
+    expect(source).toContain('sorahnex-studio-selection.json');
+    expect(source).not.toContain('PREVIEW_MODELS');
   });
 
   it('affiche chaque modèle avec son nom public, jamais un nom de fournisseur technique', () => {

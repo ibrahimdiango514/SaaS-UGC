@@ -48,7 +48,32 @@ describe('Studio — un espace de travail unifié, sans étape intermédiaire', 
     // Un clic dans le rail reste dans l'espace : pas de navigation.
     expect(monteur).toContain('const selectEntry = (entryId: string)');
     expect(monteur).toContain('setRailOpen(false)');
-    expect(library).toContain('if (list.length === 0) continue;');
+    // Les 14 catégories restent visibles, même celles à faible inventaire.
+    expect(library).toContain('return TAXONOMY.map((entry) => {');
+    expect(library).not.toContain('if (list.length === 0) continue;');
+    expect(parts).toContain('data-category-key={entry.categoryId}');
+    expect(parts).toContain("data-category-state={entry.preparing ? 'preparing' : 'complete'}");
+  });
+
+  it('catalogue réel : 14 catégories, sélection commerciale et statuts distincts', () => {
+    expect(monteur).toContain('sorahnex-studio-selection.json');
+    expect(monteur).toContain('data-testid="studio-category-count"');
+    expect(monteur).toContain('data-testid="studio-category-state"');
+    expect(monteur).toContain('data-testid="studio-selection-insuffisante"');
+    expect(monteur).toContain('Sélection en préparation');
+    expect(monteur).toContain('Aucun modèle fictif n’est ajouté.');
+    expect(monteur).not.toContain('PREVIEW_MODELS');
+    expect(monteur).not.toContain('PREVIEW_IDS');
+    expect(monteur).toContain('<ModelStatusBadge');
+    expect(parts).toContain('data-testid="studio-model-status"');
+    expect(parts).toContain('data-status={key}');
+    expect(parts).not.toContain('>Exemple</span>');
+    expect(library).toContain("available: 'Disponible'");
+    expect(library).toContain("verification: 'En vérification'");
+    expect(library).toContain("soon: 'Bientôt disponible'");
+    expect(library).toContain("unavailable: 'Indisponible'");
+    expect(library).toContain('export const SELECTION_MIN = 10;');
+    expect(library).toContain('export const SELECTION_MAX = 20;');
   });
 
   it('trois zones sur ordinateur : rail permanent, centre description + aperçu, droite modèles + réglages', () => {
@@ -78,8 +103,9 @@ describe('Studio — un espace de travail unifié, sans étape intermédiaire', 
     expect(monteur).toContain('data-testid="monteur-prompt"');
     expect(monteur).toContain('Exemples de prompts');
     expect(monteur).toContain('data-testid={`studio-inspiration-${inspiration.label}`}');
-    expect(monteur).toContain('promptCopy(activeEntry).placeholder');
-    expect(monteur).toContain('promptCopy(activeEntry).help');
+    expect(monteur).toContain('activeCopy?.placeholder');
+    expect(monteur).toContain('activeCopy?.help');
+    expect(library).toContain('export function promptCopy(entry: StudioEntry, model?: CatalogueModel | null)');
     // Les exemples ne s'affichent que dans les fonctions vidéo qui ont une description.
     expect(monteur).toContain('{activeEntry.videoMode && (');
   });
@@ -88,7 +114,7 @@ describe('Studio — un espace de travail unifié, sans étape intermédiaire', 
     expect(monteur).toContain('data-testid="studio-modele-actif"');
     expect(monteur).toContain('Modèle sélectionné');
     expect(parts).toContain("'stx-model group flex items-center gap-2.5'");
-    expect(monteur).toContain('className="mt-3 grid gap-1.5"');
+    expect(monteur).toContain('className="mt-3 grid grid-cols-1 gap-1.5"');
     // Plus de grande carte : la description du modèle n'est pas répétée dans chaque ligne.
     expect(parts).not.toContain('line-clamp-2 text-[11.5px]');
   });

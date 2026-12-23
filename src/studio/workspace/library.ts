@@ -1,12 +1,12 @@
 /**
  * SORAHNEX Studio — logique de l'espace de création (sans React, sans réseau).
  *
- * - La bibliothèque verticale de catégories est dérivée de la taxonomie
- *   canonique et des modèles réellement publiés. Une catégorie vide n'est
- *   jamais affichée.
- * - L'espace vidéo est découpé en quatre fonctions réelles : Texte → Vidéo,
- *   Image → Vidéo, Montage vidéo et Prolonger. Un modèle n'apparaît que dans
- *   les fonctions qu'il déclare réellement (catégorie + champs de sa fiche).
+ * - La navigation permanente affiche les 14 catégories de la taxonomie, dans
+ *   l'ordre décidé, même si une catégorie a peu de modèles.
+ * - Chaque catégorie expose la sélection commerciale réelle (10 à 20 modèles
+ *   lorsque l'inventaire le permet). Aucun modèle fictif n'est ajouté.
+ * - Le statut commercial est distinct du simple présence dans l'inventaire :
+ *   Disponible, En vérification, Bientôt disponible, Indisponible.
  * - Le formulaire d'un modèle n'expose que ses champs déclarés : prompt,
  *   fichiers de référence, durée, format, résolution et options réelles.
  * - Aucun prix monétaire n'est calculé ici : le coût en crédits vient du devis
@@ -19,98 +19,53 @@ import {
   buildPayload, durationValueLabel, initialValues, validateDraft,
   type DraftValues, type FieldValue,
 } from '../catalogue/payload';
-import type { CatalogueDuration, CatalogueModel, CatalogueParam, TaxonomyEntry } from '../catalogue/types';
+import type {
+  CatalogueDuration, CatalogueModel, CatalogueParam, ModelStatus, SelectionFile, TaxonomyEntry,
+} from '../catalogue/types';
 
 export const TAXONOMY = taxonomyData as TaxonomyEntry[];
 
 /** Plafond d'affichage du Studio vidéo (les fiches qui déclarent plus restent bornées). */
 export const DUREE_STUDIO_MAX = 30;
 
-export type VideoSpaceMode = 'text-to-video' | 'image-to-video' | 'video-editing' | 'extend';
+/** Sélection commerciale : 10 à 20 modèles par catégorie lorsque l'inventaire le permet. */
+export const SELECTION_MIN = 10;
+export const SELECTION_MAX = 20;
 
-export interface VideoSpaceDef {
-  id: VideoSpaceMode;
-  label: string;
-  description: string;
+export const MODEL_STATUS_LABELS: Record<ModelStatus, string> = {
+  available: 'Disponible',
+  verification: 'En vérification',
+  soon: 'Bientôt disponible',
+  unavailable: 'Indisponible',
+};
+
+export function modelStatusLabel(status: ModelStatus | undefined): string {
+  return MODEL_STATUS_LABELS[status ?? 'verification'];
 }
 
-/** Les quatre fonctions de l'espace vidéo (ordre d'affichage). */
-export const VIDEO_SPACE: VideoSpaceDef[] = [
-  {
-    id: 'text-to-video', label: 'Texte → Vidéo',
-    description: 'Créez une vidéo à partir d’une description écrite. Choisissez un modèle, ajustez la durée et le format, puis lancez la génération.',
-  },
-  {
-    id: 'image-to-video', label: 'Image → Vidéo',
-    description: 'Animez une image fixe. Importez votre visuel de référence, décrivez le mouvement et choisissez le format adapté.',
-  },
-  {
-    id: 'video-editing', label: 'Montage vidéo',
-    description: 'Transformez une vidéo existante : nettoyage, restyle, remontage ou effets. Importez votre clip source et réglez l’effet.',
-  },
-  {
-    id: 'extend', label: 'Prolonger',
-    description: 'Prolongez une vidéo existante. Le modèle reprend le plan là où il s’arrête, avec la durée et le format qu’il prend en charge.',
-  },
-];
+export type VideoSpaceMode = 'text-to-video' | 'image-to-video' | 'video-editing' | 'extend';
 
 export interface StudioEntry {
-  /** Identifiant stable de l'entrée dans le rail (`video:…` ou `cat:…`). */
+  /** Identifiant stable de l'entrée dans le rail (`cat:…`). */
   id: string;
-  /** Catégorie canonique sous-jacente (clé de `taxonomy.json`). */
+  /** Catégorie canonique (clé de `taxonomy.json`). */
   categoryId: string;
-  /** Fonction vidéo quand l'entrée appartient à l'espace vidéo. */
+  /** Fonction vidéo quand la catégorie appartient à l'espace vidéo. */
   videoMode: VideoSpaceMode | null;
   label: string;
   description: string;
   models: CatalogueModel[];
-}
-
-export interface StudioGroup {
-  id: string;
-  label: string;
-  entries: StudioEntry[];
+  /** Seuil commercial minimal. */
+  minimum: number;
+  /** Plafond commercial. */
+  maximum: number;
+  /** Taille totale de l'inventaire réel de la catégorie. */
+  totalInventory: number;
+  /** Vrai quand la sélection est sous le seuil de 10 modèles. */
+  preparing: boolean;
 }
 
 const VIDEO_CATEGORY_IDS = new Set(['video-generation', 'video-from-image', 'video-editing']);
-
-const CATEGORY_GROUP: Record<string, { id: string; label: string }> = {
-  'image-generation': { id: 'image', label: 'Image' },
-  'image-editing': { id: 'image', label: 'Image' },
-  audio: { id: 'audio', label: 'Audio & Voix' },
-  'lipsync-avatar': { id: 'avatar', label: 'Avatars & Lipsync' },
-  'image-to-3d': { id: '3d', label: '3D' },
-  'text-to-3d': { id: '3d', label: '3D' },
-  training: { id: 'tools', label: 'Styles & Outils' },
-  lora: { id: 'tools', label: 'Styles & Outils' },
-  'text-assistant': { id: 'text', label: 'Texte & Outils' },
-  llm: { id: 'text', label: 'Texte & Outils' },
-  other: { id: 'text', label: 'Texte & Outils' },
-};
-
-/** Libellés français lisibles des catégories (la taxonomie reste la source des clés). */
-const CATEGORY_LABELS: Record<string, string> = {
-  'image-generation': 'Texte → Image',
-  'image-editing': 'Retouche d’image',
-  audio: 'Audio & Voix',
-  'lipsync-avatar': 'Lipsync & Avatars',
-  'image-to-3d': 'Image → 3D',
-  'text-to-3d': 'Texte → 3D',
-  training: 'Entraînement LoRA',
-  lora: 'Styles & visages LoRA',
-  'text-assistant': 'Rédaction',
-  llm: 'Assistants & LLM',
-  other: 'Autres outils',
-};
-
-const GROUP_ORDER: Array<{ id: string; label: string }> = [
-  { id: 'image', label: 'Image' },
-  { id: 'audio', label: 'Audio & Voix' },
-  { id: 'avatar', label: 'Avatars & Lipsync' },
-  { id: '3d', label: '3D' },
-  { id: 'text', label: 'Texte & Outils' },
-  { id: 'tools', label: 'Styles & Outils' },
-];
 
 /* ------------------------------------------------------------------ */
 /* Détection des fonctions réelles d'un modèle vidéo                   */
@@ -151,81 +106,87 @@ export function isVideoModel(model: CatalogueModel): boolean {
 /* Bibliothèque verticale de catégories                                */
 /* ------------------------------------------------------------------ */
 
-/**
- * Construit les groupes et entrées du rail de gauche. Seuls les modèles
- * publiés par le serveur sont retenus ; toute entrée vide est masquée.
- */
-export function buildLibrary(models: CatalogueModel[], published: Set<string>): StudioGroup[] {
-  const visible = models.filter((model) => published.has(model.id));
-  const groups: StudioGroup[] = [];
-
-  const videoEntries: StudioEntry[] = VIDEO_SPACE.map((def) => ({
-    id: `video:${def.id}`,
-    categoryId: def.id === 'extend' ? 'video-editing' : `video-${def.id === 'text-to-video' ? 'generation' : def.id === 'image-to-video' ? 'from-image' : 'editing'}`,
-    videoMode: def.id,
-    label: def.label,
-    description: def.description,
-    models: visible.filter((model) => videoModesOf(model).includes(def.id)),
-  })).filter((entry) => entry.models.length > 0);
-
-  if (videoEntries.length) groups.push({ id: 'video', label: 'Vidéo', entries: videoEntries });
-
-  const byGroup = new Map<string, StudioEntry[]>();
-  for (const entry of TAXONOMY) {
-    if (VIDEO_CATEGORY_IDS.has(entry.id)) continue;
-    const list = visible.filter((model) => canonicalCategoryOf(model) === entry.id);
-    if (list.length === 0) continue;
-    const group = CATEGORY_GROUP[entry.id] ?? { id: 'text', label: 'Texte & Outils' };
-    const entries = byGroup.get(group.id) ?? [];
-    entries.push({
-      id: `cat:${entry.id}`,
-      categoryId: entry.id,
-      videoMode: null,
-      label: CATEGORY_LABELS[entry.id] ?? entry.label,
-      description: entry.description,
-      models: list,
-    });
-    byGroup.set(group.id, entries);
-  }
-
-  for (const group of GROUP_ORDER) {
-    const entries = byGroup.get(group.id);
-    if (entries && entries.length) groups.push({ id: group.id, label: group.label, entries });
-  }
-  return groups;
+function videoModeOfCategory(categoryId: string): VideoSpaceMode | null {
+  if (categoryId === 'video-generation') return 'text-to-video';
+  if (categoryId === 'video-from-image') return 'image-to-video';
+  if (categoryId === 'video-editing') return 'video-editing';
+  return null;
 }
 
-/** Filtre le rail et les modèles par une recherche libre (nom, usage, catégorie). */
-export function filterLibrary(groups: StudioGroup[], query: string): StudioGroup[] {
-  const needle = query.trim().toLocaleLowerCase('fr');
-  if (!needle) return groups;
-  const out: StudioGroup[] = [];
-  for (const group of groups) {
-    const entries: StudioEntry[] = [];
-    for (const entry of group.entries) {
-      const entryMatch = `${entry.label} ${entry.description}`.toLocaleLowerCase('fr').includes(needle);
-      const models = entryMatch
-        ? entry.models
-        : entry.models.filter((model) => `${model.name} ${model.description} ${model.id}`.toLocaleLowerCase('fr').includes(needle));
-      if (models.length) entries.push({ ...entry, models });
+/**
+ * Construit la bibliothèque permanente : les 14 catégories de la taxonomie,
+ * dans l'ordre décidé, avec la sélection commerciale réelle de chacune.
+ *
+ * - une catégorie n'est jamais masquée parce qu'elle a peu de modèles ;
+ * - un modèle n'est marqué « Disponible » que s'il figure dans la liste
+ *   opérationnelle du serveur (`operationalIds`) ; sinon son statut vient de
+ *   la sélection (En vérification, Bientôt disponible, Indisponible) ;
+ * - les fiches absentes du catalogue statique viennent des compléments réels
+ *   de la sélection (aucun modèle inventé).
+ */
+export function buildLibrary(
+  catalogue: CatalogueModel[],
+  selection: SelectionFile | null,
+  operationalIds: Set<string> = new Set(),
+): StudioEntry[] {
+  const fiches = new Map<string, CatalogueModel>();
+  for (const model of catalogue) fiches.set(model.id, model);
+  for (const model of selection?.catalogue_complements ?? []) fiches.set(model.id, model);
+
+  const selectedByCategory = new Map<string, Array<{ id: string; order: number; status: ModelStatus }>>();
+  for (const picked of selection?.models ?? []) {
+    const list = selectedByCategory.get(picked.category) ?? [];
+    list.push({ id: picked.id, order: picked.order, status: picked.status });
+    selectedByCategory.set(picked.category, list);
+  }
+
+  return TAXONOMY.map((entry) => {
+    const meta = selection?.categories.find((category) => category.key === entry.id);
+    const picks = [...(selectedByCategory.get(entry.id) ?? [])].sort((a, b) => a.order - b.order);
+    const models: CatalogueModel[] = [];
+    for (const pick of picks) {
+      const fiche = fiches.get(pick.id);
+      if (!fiche) continue;
+      const status: ModelStatus = operationalIds.has(pick.id) ? 'available' : pick.status;
+      models.push({ ...fiche, commercialStatus: status });
     }
-    if (entries.length) out.push({ ...group, entries });
+    return {
+      id: `cat:${entry.id}`,
+      categoryId: entry.id,
+      videoMode: videoModeOfCategory(entry.id),
+      label: entry.label,
+      description: entry.description,
+      models,
+      minimum: SELECTION_MIN,
+      maximum: SELECTION_MAX,
+      totalInventory: meta?.total ?? 0,
+      preparing: models.length < SELECTION_MIN,
+    };
+  });
+}
+
+/** Filtre les catégories et les modèles par une recherche libre (nom, usage, catégorie). */
+export function filterLibrary(entries: StudioEntry[], query: string): StudioEntry[] {
+  const needle = query.trim().toLocaleLowerCase('fr');
+  if (!needle) return entries;
+  const out: StudioEntry[] = [];
+  for (const entry of entries) {
+    const entryMatch = `${entry.label} ${entry.description}`.toLocaleLowerCase('fr').includes(needle);
+    const models = entryMatch
+      ? entry.models
+      : entry.models.filter((model) => `${model.name} ${model.description} ${model.id}`.toLocaleLowerCase('fr').includes(needle));
+    if (models.length) out.push(entryMatch ? entry : { ...entry, models });
   }
   return out;
 }
 
 /** Entrée contenant un identifiant de modèle donné, ou `null`. */
-export function entryForModel(groups: StudioGroup[], modelId: string): StudioEntry | null {
-  for (const group of groups) {
-    for (const entry of group.entries) {
-      if (entry.models.some((model) => model.id === modelId)) return entry;
-    }
-  }
-  return null;
+export function entryForModel(entries: StudioEntry[], modelId: string): StudioEntry | null {
+  return entries.find((entry) => entry.models.some((model) => model.id === modelId)) ?? null;
 }
 
-export function allEntries(groups: StudioGroup[]): StudioEntry[] {
-  return groups.flatMap((group) => group.entries);
+export function allEntries(entries: StudioEntry[]): StudioEntry[] {
+  return entries;
 }
 
 /* ------------------------------------------------------------------ */
@@ -465,7 +426,13 @@ export function exampleQuoteCredits(model: CatalogueModel, values: DraftValues):
   if (VIDEO_CATEGORY_IDS.has(category)) return Math.max(2, Math.round((Number.isFinite(duration) ? duration : 5) * 1.6));
   if (category === 'image-generation' || category === 'image-editing') return 4;
   if (category === 'audio' || category === 'lipsync-avatar') return 3;
+  if (category === 'image-to-3d' || category === 'text-to-3d') return 3;
   return 1;
+}
+
+/** Un modèle n'est opérationnel que si le serveur l'a vérifié et publié. */
+export function isOperational(model: CatalogueModel): boolean {
+  return model.commercialStatus === 'available';
 }
 
 export interface PromptCopy {
@@ -474,8 +441,15 @@ export interface PromptCopy {
   help: string;
 }
 
-/** Textes du champ d'instruction adaptés à la fonction sélectionnée. */
-export function promptCopy(entry: StudioEntry): PromptCopy {
+/** Textes du champ d'instruction adaptés à la catégorie et au modèle (prolongement). */
+export function promptCopy(entry: StudioEntry, model?: CatalogueModel | null): PromptCopy {
+  if (model && isExtendModel(model) && entry.videoMode === 'video-editing') {
+    return {
+      title: 'Décrivez la suite',
+      placeholder: 'Ex. Le personnage continue de marcher et s’éloigne vers la rue éclairée…',
+      help: 'Décrivez la suite du plan à prolonger.',
+    };
+  }
   if (entry.videoMode === 'text-to-video') {
     return {
       title: 'Décrivez votre vidéo',
@@ -497,13 +471,6 @@ export function promptCopy(entry: StudioEntry): PromptCopy {
       help: 'Décrivez uniquement ce qui doit changer dans la vidéo.',
     };
   }
-  if (entry.videoMode === 'extend') {
-    return {
-      title: 'Décrivez la suite',
-      placeholder: 'Ex. Le personnage continue de marcher et s’éloigne vers la rue éclairée…',
-      help: 'Décrivez la suite du plan à prolonger.',
-    };
-  }
   if (entry.categoryId === 'image-generation' || entry.categoryId === 'image-editing') {
     return {
       title: 'Décrivez votre image',
@@ -516,6 +483,48 @@ export function promptCopy(entry: StudioEntry): PromptCopy {
       title: 'Texte ou consigne audio',
       placeholder: 'Ex. Voix posée et chaleureuse pour une publicité de 10 secondes…',
       help: 'Indiquez le ton et le contenu attendu.',
+    };
+  }
+  if (entry.categoryId === 'image-to-3d') {
+    return {
+      title: 'Décrivez l’objet 3D',
+      placeholder: 'Ex. Un fauteuil en bois sculpté, texture naturelle, objet prêt pour l’impression…',
+      help: 'Décrivez la forme, les matériaux et le niveau de détail attendu.',
+    };
+  }
+  if (entry.categoryId === 'text-to-3d') {
+    return {
+      title: 'Décrivez votre objet 3D',
+      placeholder: 'Ex. Une lampe design en métal brossé, socle rond, style minimaliste…',
+      help: 'Décrivez l’objet, sa matière et son style.',
+    };
+  }
+  if (entry.categoryId === 'training') {
+    return {
+      title: 'Décrivez le style ou le visage à entraîner',
+      placeholder: 'Ex. Style aquarelle douce, portraits lumineux sur fond clair…',
+      help: 'Décrivez ce que le modèle LoRA doit apprendre, puis ajoutez vos exemples.',
+    };
+  }
+  if (entry.categoryId === 'lora') {
+    return {
+      title: 'Décrivez la création avec votre style',
+      placeholder: 'Ex. Portrait d’un personnage dans une rue enneigée, style aquarelle douce…',
+      help: 'Décrivez la scène et sélectionnez votre LoRA dans les options.',
+    };
+  }
+  if (entry.categoryId === 'text-assistant') {
+    return {
+      title: 'Rédigez votre demande',
+      placeholder: 'Ex. Rédige une fiche produit claire et persuasive pour un sérum naturel…',
+      help: 'Précisez le format, le ton et le public attendu.',
+    };
+  }
+  if (entry.categoryId === 'llm') {
+    return {
+      title: 'Posez votre question ou donnez une consigne',
+      placeholder: 'Ex. Explique simplement le fonctionnement d’un devis en crédits…',
+      help: 'Donnez le contexte et le résultat attendu.',
     };
   }
   return {

@@ -1,18 +1,27 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import type { CatalogueFile, SelectionFile } from '../src/studio/catalogue/types';
 
 /**
- * Espace de travail du Studio, rendu réellement.
+ * Espace de travail du Studio, rendu réellement — PHASE 3.2.
  *
- * On monte le vrai composant en mode aperçu : données d'exemple, aucun réseau,
- * aucune génération réelle. On vérifie que l'écran affiche dès l'entrée le rail
- * de catégories, la colonne de configuration, la scène d'aperçu, la barre mobile
- * et l'historique, que changer de catégorie reste dans l'espace de création,
- * que chaque modèle n'expose que ses options réelles, et que le devis d'exemple
- * suit les paramètres saisis.
+ * On monte le vrai composant en mode aperçu avec le catalogue réel et la
+ * sélection commerciale réelle (lus par fetch, remplacés ici par le contenu
+ * des fichiers publics). Aucun réseau, aucune génération réelle.
+ *
+ * On vérifie les 14 catégories, leurs effectifs réels, la sélection et le
+ * changement de modèle, les paramètres propres à chaque type de création,
+ * les champs de prompt et de fichiers de référence, les devis et états des
+ * boutons, le manque signalé pour les catégories à faible inventaire, et
+ * l'absence de modèle fictif présenté comme opérationnel.
  */
+const readJson = <T,>(path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
+const catalogue = readJson<CatalogueFile>('../public/catalogue/sorahnex-studio.json');
+const selection = readJson<SelectionFile>('../public/catalogue/sorahnex-studio-selection.json');
+
 const uploaded: string[] = [];
 
 vi.mock('../src/context/AuthContext', () => ({
@@ -35,30 +44,153 @@ vi.mock('../src/lib/api', () => ({
   },
 }));
 
-beforeEach(() => {
-  uploaded.length = 0;
+const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const url = String(input);
+  if (url.includes('sorahnex-studio-selection.json')) {
+    return { ok: true, status: 200, json: async () => selection } as Response;
+  }
+  if (url.includes('sorahnex-studio.json')) {
+    return { ok: true, status: 200, json: async () => catalogue } as Response;
+  }
+  return { ok: false, status: 404, json: async () => ({}) } as Response;
 });
 
-afterEach(() => { cleanup(); });
+beforeEach(() => {
+  uploaded.length = 0;
+  fetchMock.mockClear();
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const CATEGORIES = selection.categories.map((category) => category.key).sort((a, b) => {
+  const order = [
+    'image-generation', 'image-editing', 'video-generation', 'video-from-image', 'video-editing',
+    'audio', 'lipsync-avatar', 'image-to-3d', 'text-to-3d', 'training', 'text-assistant', 'llm',
+    'lora', 'other',
+  ];
+  return order.indexOf(a) - order.indexOf(b);
+});
+
+const LIBELLES: Record<string, string> = {
+  'image-generation': 'Texte vers Image',
+  'image-editing': 'Édition d’image',
+  'video-generation': 'Texte vers Vidéo',
+  'video-from-image': 'Image vers Vidéo',
+  'video-editing': 'Montage vidéo et Extend',
+  audio: 'Audio et Voix',
+  'lipsync-avatar': 'Avatars et Lipsync',
+  'image-to-3d': 'Image vers 3D',
+  'text-to-3d': 'Texte vers 3D',
+  training: 'Entraînement LoRA',
+  'text-assistant': 'Génération de texte',
+  llm: 'LLM et Assistants IA',
+  lora: 'Styles et Visages LoRA',
+  other: 'Autres outils IA',
+};
+
+const EFFECTIF_ATTENDU: Record<string, number> = {
+  'image-generation': 20,
+  'image-editing': 20,
+  'video-generation': 18,
+  'video-from-image': 20,
+  'video-editing': 18,
+  audio: 20,
+  'lipsync-avatar': 16,
+  'image-to-3d': 7,
+  'text-to-3d': 3,
+  training: 11,
+  lora: 15,
+  'text-assistant': 20,
+  llm: 20,
+  other: 1,
+};
 
 async function monter() {
   const { default: MonteurCreation } = await import('../src/studio/MonteurCreation');
   render(<MemoryRouter><MonteurCreation preview /></MemoryRouter>);
-  await waitFor(() => expect(screen.getAllByTestId('studio-category').length).toBeGreaterThan(0));
+  await waitFor(() => expect(screen.getAllByTestId('studio-category').length).toBe(14));
+  await waitFor(() => expect(screen.getByTestId('studio-modele-actif')).toBeTruthy());
+  // Laisse le brouillon initial du modèle s'initialiser avant toute saisie.
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 function rail() {
   return screen.getByTestId('monteur-selecteur');
 }
 
-async function choisirCategorie(nom: RegExp) {
-  fireEvent.click(within(rail()).getByRole('button', { name: nom }));
+function boutonCategorie(key: string) {
+  return rail().querySelector(`[data-category-key="${key}"]`) as HTMLElement;
 }
 
-describe('Studio — espace de création unifié (aperçu)', () => {
-  it('affiche le rail, la configuration, l’aperçu et la barre mobile sans étape intermédiaire', async () => {
+async function ouvrirCategorie(key: string) {
+  fireEvent.click(boutonCategorie(key));
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(LIBELLES[key]));
+}
+
+function modeles() {
+  return screen.getByTestId('studio-modeles');
+}
+
+function champFichier(kind?: 'image' | 'video' | 'audio') {
+  const zone = screen.getByTestId('monteur-entree-media');
+  const selector = kind
+    ? `[data-testid="studio-file-field"][data-file-kind="${kind}"]`
+    : '[data-testid="studio-file-field"]';
+  const champ = zone.querySelector(selector) as HTMLElement;
+  expect(champ, `champ fichier attendu${kind ? ` (${kind})` : ''}`).not.toBeNull();
+  return { zone, champ };
+}
+
+function fichierImage(nom = 'reference.png') {
+  return new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], nom, { type: 'image/png' });
+}
+
+function fichierAudio(nom = 'voix.mp3') {
+  return new File([new Uint8Array([73, 68, 51, 3, 0, 0, 0, 0, 0, 0])], nom, { type: 'audio/mpeg' });
+}
+
+async function remplirPrompt(valeur: string) {
+  fireEvent.change(screen.getByTestId('monteur-prompt'), { target: { value: valeur } });
+}
+
+async function cliquerModele(nom: RegExp) {
+  const carte = within(modeles()).getByRole('button', { name: nom });
+  fireEvent.click(carte);
+  await waitFor(() => expect(screen.getByTestId('studio-modele-actif').textContent).toMatch(nom));
+  // Changer de modèle réinitialise le brouillon : attendre le nouveau formulaire.
+  await waitFor(() => {
+    const champ = screen.queryByTestId('monteur-prompt') as HTMLTextAreaElement | null;
+    if (champ) expect(champ.value).toBe('');
+  });
+  return carte;
+}
+
+function generer() {
+  return screen.getByTestId('monteur-generer') as HTMLButtonElement;
+}
+
+describe('Studio — 14 catégories réelles, aucun modèle fictif', () => {
+  it('affiche le rail des 14 catégories, les trois zones et la bannière d’aperçu', async () => {
     await monter();
 
+    expect(fetchMock).toHaveBeenCalledWith('/catalogue/sorahnex-studio.json', expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith('/catalogue/sorahnex-studio-selection.json', expect.anything());
+
+    // Les 14 catégories sont présentes, dans l'ordre demandé, avec leur icône et leur compteur.
+    const boutons = within(rail()).getAllByTestId('studio-category');
+    expect(boutons).toHaveLength(14);
+    expect(boutons.map((bouton) => bouton.getAttribute('data-category-key'))).toEqual(CATEGORIES);
+    expect(boutons.map((bouton) => bouton.querySelector('span.min-w-0')?.textContent)).toEqual(CATEGORIES.map((key) => LIBELLES[key]));
+    for (const bouton of boutons) {
+      expect(bouton.querySelector('svg')).not.toBeNull();
+      expect(bouton.querySelector('span.min-w-0')?.textContent).not.toBe('');
+    }
+
+    // Trois zones et barre mobile, sans étape intermédiaire.
     expect(screen.getByTestId('monteur-selecteur')).toBeTruthy();
     expect(screen.getByTestId('studio-composer')).toBeTruthy();
     expect(screen.getByTestId('monteur-apercu')).toBeTruthy();
@@ -70,198 +202,464 @@ describe('Studio — espace de création unifié (aperçu)', () => {
     expect(screen.getByText(/Aperçu visuel du Studio/)).toBeTruthy();
     expect(screen.getAllByText(/aucune génération réelle, aucun débit/).length).toBeGreaterThan(0);
 
-    // L'en-tête reste dans la catégorie active, l'aperçu invite à créer.
-    expect(screen.getByRole('heading', { level: 1, name: 'Texte → Vidéo' })).toBeTruthy();
-    expect(within(screen.getByTestId('monteur-apercu')).getByText(/Votre vidéo apparaîtra ici/)).toBeTruthy();
+    // Première catégorie par défaut : Texte vers Image, avec 20 modèles sélectionnés.
+    expect(screen.getByRole('heading', { level: 1, name: 'Texte vers Image' })).toBeTruthy();
+    expect(screen.getByTestId('studio-category-count').textContent).toContain('20 modèles sélectionnés');
+    expect(screen.getByTestId('studio-category-state').textContent).toBe('Sélection commerciale');
+
+    // Les modèles affichés sont réels : aucun identifiant d'exemple, aucun statut « Disponible ».
+    const cartes = within(modeles()).getAllByTestId('monteur-model-card');
+    expect(cartes).toHaveLength(6);
+    const idsReels = new Set([...catalogue.models, ...(selection.catalogue_complements ?? [])].map((model) => model.id));
+    for (const carte of cartes) {
+      const id = carte.getAttribute('data-model-id') ?? '';
+      expect(id.startsWith('apercu-')).toBe(false);
+      expect(idsReels.has(id), id).toBe(true);
+      expect(carte.getAttribute('data-model-status')).toBe('verification');
+      expect(within(carte).getByTestId('studio-model-status').textContent).toBe('En vérification');
+    }
+    expect(within(screen.getByTestId('studio-composer')).queryByText('Disponible')).toBeNull();
+    expect(screen.getByTestId('studio-modele-actif').textContent).toContain('En vérification');
     expect(within(rail()).getByText('Crédits Studio')).toBeTruthy();
     expect(within(rail()).getByText('350')).toBeTruthy();
+
+    // Les compléments récents (Nano Banana 3) sont bien exposés.
+    expect(within(modeles()).getByRole('button', { name: /Nano Banana 3/ })).toBeTruthy();
   });
 
-  it('liste les catégories publiées et les quatre fonctions réelles de l’espace vidéo', async () => {
+  it('les 14 catégories gardent le workspace ouvert, leur effectif réel et l’état de préparation', async () => {
     await monter();
-    const colonne = rail();
-    for (const label of ['Texte → Vidéo', 'Image → Vidéo', 'Montage vidéo', 'Prolonger', 'Texte → Image', 'Audio & Voix', 'Lipsync & Avatars']) {
-      expect(within(colonne).getByRole('button', { name: new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toBeTruthy();
+    for (const key of CATEGORIES) {
+      await ouvrirCategorie(key);
+      const attendu = EFFECTIF_ATTENDU[key];
+      const selectionnes = selection.models.filter((model) => model.category === key).length;
+      expect(selectionnes, key).toBe(attendu);
+      expect(screen.getByTestId('studio-category-count').textContent).toContain(`${attendu} modèle${attendu > 1 ? 's' : ''} sélectionné${attendu > 1 ? 's' : ''}`);
+
+      if (attendu < 10) {
+        expect(screen.getByTestId('studio-category-state').textContent).toBe('Sélection en préparation');
+        const alerte = screen.getByTestId('studio-selection-insuffisante');
+        expect(alerte.textContent).toContain(`${attendu} modèle${attendu > 1 ? 's' : ''} réel${attendu > 1 ? 's' : ''} sur 10 minimums`);
+        expect(alerte.textContent).toContain('Aucun modèle fictif n’est ajouté.');
+        expect(boutonCategorie(key).getAttribute('data-category-state')).toBe('preparing');
+      } else {
+        expect(screen.getByTestId('studio-category-state').textContent).toBe('Sélection commerciale');
+        expect(screen.queryByTestId('studio-selection-insuffisante')).toBeNull();
+        expect(boutonCategorie(key).getAttribute('data-category-state')).toBe('complete');
+      }
+
+      // Le même espace reste ouvert : modèles réels, modèle actif, aperçu et devis présents.
+      const cartes = within(modeles()).getAllByTestId('monteur-model-card');
+      expect(cartes.length).toBe(Math.min(6, attendu));
+      const carteActive = cartes.find((carte) => carte.getAttribute('aria-pressed') === 'true');
+      expect(carteActive, `${key} : modèle actif`).toBeTruthy();
+      const idActif = carteActive!.getAttribute('data-model-id') ?? '';
+      expect(selection.models.some((model) => model.id === idActif && model.category === key), idActif).toBe(true);
+      expect(idActif.startsWith('apercu-')).toBe(false);
+      expect(screen.getByTestId('studio-modele-actif').textContent).toContain('En vérification');
+      expect(screen.getByTestId('monteur-apercu')).toBeTruthy();
+      expect(screen.getByTestId('studio-composer')).toBeTruthy();
+      expect(screen.queryByTestId('monteur-fiche')).toBeNull();
+      // Aucun champ URL : les références sont des fichiers.
+      expect(screen.getByTestId('monteur-selecteur').querySelectorAll('input[type="url"]').length).toBe(0);
+      expect(screen.getByTestId('studio-composer').querySelectorAll('input[type="url"]').length).toBe(0);
     }
-    expect(screen.getAllByTestId('studio-category')).toHaveLength(7);
-    // La catégorie active est marquée pour les lecteurs d'écran.
-    const actives = screen.getAllByTestId('studio-category').filter((item) => item.getAttribute('aria-current') === 'true');
-    expect(actives).toHaveLength(1);
-    expect(actives[0].textContent).toContain('Texte → Vidéo');
   });
+});
 
-  it('choisir un modèle met à jour la carte active, la scène et le devis d’exemple', async () => {
+describe('Studio — paramètres, prompt, fichiers, devis et bouton par catégorie', () => {
+  it('Texte vers Image : prompt, résolution, ni durée ni URL, devis 4 crédits, changement de modèle', async () => {
     await monter();
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez votre image');
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    expect(screen.queryByTestId('monteur-entree-media')).toBeNull();
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '1K' })).toBeTruthy();
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '4K' })).toBeTruthy();
+    expect(screen.getByTestId('studio-composer').querySelectorAll('input[type="url"]').length).toBe(0);
 
-    const modeles = screen.getByTestId('studio-modeles');
-    const cinema = within(modeles).getByRole('button', { name: /Cinéma 1080p/ });
-    const mouvement = within(modeles).getByRole('button', { name: /Mouvement fluide/ });
-    expect(cinema.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(mouvement);
-    await waitFor(() => expect(mouvement.getAttribute('aria-pressed')).toBe('true'));
-    expect(cinema.getAttribute('aria-pressed')).toBe('false');
-    expect(screen.getByTestId('monteur-apercu').textContent).toContain('Mouvement fluide');
-
-    // Sans description, aucun devis : le bouton reste bloqué et le manque est dit.
-    expect((screen.getByTestId('monteur-generer') as HTMLButtonElement).disabled).toBe(true);
+    expect(generer().disabled).toBe(true);
     expect(screen.getByTestId('studio-issue').textContent).toMatch(/Décrivez votre création/);
 
-    // Avec une description, le devis d'exemple suit la durée réelle du modèle (5 s → 8 crédits).
-    fireEvent.change(screen.getByTestId('monteur-prompt'), { target: { value: 'Un plan produit en lumière naturelle' } });
-    await waitFor(() => expect(screen.getByTestId('monteur-generer').textContent).toContain('Générer · 8 crédits'));
-    expect((screen.getByTestId('monteur-generer') as HTMLButtonElement).disabled).toBe(false);
+    await remplirPrompt('Portrait studio lumineux, fond neutre');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 4 crédits');
     const devis = screen.getByTestId('studio-quote');
     expect(devis.textContent).toContain('Exemple');
-    expect(within(devis).getByTestId('monteur-credits').textContent).toContain('8 crédits');
-    expect(devis.textContent).toContain('342 crédits');
+    expect(within(devis).getByTestId('monteur-credits').textContent).toContain('4 crédits');
+
+    // Nano Banana 3 (complément réel) : 8K disponible, toujours sans URL.
+    // Changer de modèle réinitialise le brouillon : la description redevient requise.
+    await cliquerModele(/Nano Banana 3/);
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '8K' })).toBeTruthy();
+    expect(screen.getByTestId('studio-composer').querySelectorAll('input[type="url"]').length).toBe(0);
+    expect(generer().disabled).toBe(true);
+    await remplirPrompt('Portrait studio lumineux, fond neutre');
+    await new Promise((r) => setTimeout(r, 100));
+        await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 4 crédits');
   });
 
-  it('générer en aperçu montre la progression puis un résultat d’exemple et l’ajoute à l’historique', async () => {
+  it('Édition d’image : fichier image de référence obligatoire, prompt et devis', async () => {
     await monter();
-    fireEvent.change(screen.getByTestId('monteur-prompt'), { target: { value: 'Un plan produit en lumière naturelle' } });
-    await waitFor(() => expect(screen.getByTestId('monteur-generer').textContent).toContain('Générer · 10 crédits'));
+    await ouvrirCategorie('image-editing');
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez votre image');
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
 
-    fireEvent.click(screen.getByTestId('monteur-generer'));
-    await waitFor(() => expect(screen.getByTestId('monteur-apercu').textContent).toContain('Aperçu de la génération'));
-
-    await screen.findByText('Résultat d’exemple', {}, { timeout: 5000 });
-    const historique = screen.getByTestId('studio-history');
-    expect(within(historique).getByText('Cinéma 1080p — Texte → Vidéo')).toBeTruthy();
-  });
-
-  it('Image → Vidéo : la référence se choisit par fichier et le devis d’exemple suit', async () => {
-    await monter();
-    await choisirCategorie(/Image → Vidéo/);
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Image → Vidéo' })).toBeTruthy());
-
-    const modeles = screen.getByTestId('studio-modeles');
-    expect(within(modeles).getByRole('button', { name: /Portrait animé/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(within(modeles).getByRole('button', { name: /Début et fin/ })).toBeTruthy();
-
-    const zone = screen.getByTestId('monteur-entree-media');
-    const champ = zone.querySelector('[data-testid="studio-file-field"]') as HTMLElement;
-    expect(champ).not.toBeNull();
+    const { zone, champ } = champFichier();
     expect(champ.getAttribute('data-file-kind')).toBe('image');
+    expect((champ.querySelector('input[type="file"]') as HTMLInputElement).accept).toContain('image/png');
     expect(zone.querySelector('input[type="url"]')).toBeNull();
     expect(zone.textContent).toContain('Aucune URL à saisir');
 
-    const input = champ.querySelector('input[type="file"]') as HTMLInputElement;
-    expect(input.accept).toContain('image/png');
-    const fichier = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'portrait.png', { type: 'image/png' });
-    fireEvent.change(input, { target: { files: [fichier] } });
+    await remplirPrompt('Remplacer le fond par un décor clair');
+    await waitFor(() => expect(screen.getByTestId('studio-issue').textContent).toMatch(/Images de référence/));
+    expect(generer().disabled).toBe(true);
 
-    await waitFor(() => expect(uploaded).toEqual(['portrait.png']));
-    await waitFor(() => expect(zone.textContent).toContain('portrait.png'));
-    // Durée réelle du modèle : 5 s → 8 crédits pour l'exemple.
-    await waitFor(() => expect(screen.getByTestId('monteur-generer').textContent).toContain('Générer · 8 crédits'));
+    fireEvent.change(champ.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [fichierImage('fond.png')] },
+    });
+    await waitFor(() => expect(uploaded).toEqual(['fond.png']));
+    await waitFor(() => expect(zone.textContent).toContain('fond.png'));
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 4 crédits');
   });
 
-  it('Prolonger : seulement les durées réelles du modèle et un fichier vidéo requis', async () => {
+  it('Texte vers Vidéo : durée, format, résolution, options réelles, exemples et devis qui suit la durée', async () => {
     await monter();
-    await choisirCategorie(/Prolonger/);
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Prolonger' })).toBeTruthy());
+    await ouvrirCategorie('video-generation');
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez votre vidéo');
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Exemples de prompts');
 
-    const modeles = screen.getByTestId('studio-modeles');
-    expect(within(modeles).getByRole('button', { name: /Prolongement vidéo/ }).getAttribute('aria-pressed')).toBe('true');
+    const slider = within(screen.getByTestId('monteur-duration')).getByRole('slider') as HTMLInputElement;
+    expect(slider.min).toBe('1');
+    expect(slider.max).toBe('15');
+    expect(slider.value).toBe('5');
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '720p' })).toBeTruthy();
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '1080p' })).toBeTruthy();
+    expect(within(screen.getByTestId('studio-format')).getByRole('button', { name: '16:9' })).toBeTruthy();
+    expect(screen.getByTestId('monteur-param-seed')).toBeTruthy();
 
-    const duree = screen.getByTestId('monteur-duration');
-    expect(within(duree).getByRole('button', { name: '4 s' })).toBeTruthy();
-    expect(within(duree).getByRole('button', { name: '8 s' })).toBeTruthy();
-    expect(within(duree).queryByRole('button', { name: '5 s' })).toBeNull();
-    expect(within(duree).queryByRole('button', { name: '10 s' })).toBeNull();
+    // Pixverse V6 T2v ne déclare pas de graine : le réglage disparaît.
+    await cliquerModele(/Pixverse V6 T2v/);
+    expect(screen.queryByTestId('monteur-param-seed')).toBeNull();
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '360p' })).toBeTruthy();
 
-    const zone = screen.getByTestId('monteur-entree-media');
-    const champ = zone.querySelector('[data-testid="studio-file-field"]') as HTMLElement;
-    expect(champ.getAttribute('data-file-kind')).toBe('video');
-    expect((champ.querySelector('input[type="file"]') as HTMLInputElement).accept).toContain('video/mp4');
+    expect(generer().disabled).toBe(true);
+    await remplirPrompt('Un plan produit en lumière naturelle');
+    await waitFor(() => expect(generer().textContent).toContain('Générer · 8 crédits'));
+    expect(generer().disabled).toBe(false);
 
-    // Sans vidéo source, le devis n'est pas calculé et le manque est nommé.
-    expect((screen.getByTestId('monteur-generer') as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Vidéo source/);
-    expect(screen.getByTestId('monteur-apercu').textContent).toContain('Votre vidéo apparaîtra ici');
+    // Le devis d'exemple suit la durée réelle choisie (10 s → 16 crédits).
+    fireEvent.change(within(screen.getByTestId('monteur-duration')).getByRole('slider'), { target: { value: '10' } });
+    await waitFor(() => expect(generer().textContent).toContain('Générer · 16 crédits'));
+    expect(within(screen.getByTestId('studio-quote')).getByTestId('monteur-credits').textContent).toContain('16 crédits');
+    expect(screen.getByTestId('studio-quote').textContent).toContain('334 crédits');
   });
 
-  it('Montage vidéo : les réglages et le devis suivent uniquement ce que chaque modèle déclare', async () => {
+  it('Image vers Vidéo : image de départ par fichier, prompt, devis et retrait du fichier', async () => {
     await monter();
-    await choisirCategorie(/Montage vidéo/);
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Montage vidéo' })).toBeTruthy());
+    await ouvrirCategorie('video-from-image');
+    await cliquerModele(/Pixverse V6 Transition/);
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez le mouvement');
 
-    const modeles = screen.getByTestId('studio-modeles');
-    expect(within(modeles).getByRole('button', { name: /Nettoyage vidéo/ }).getAttribute('aria-pressed')).toBe('true');
-    expect(within(modeles).getByRole('button', { name: /Restyle vidéo/ })).toBeTruthy();
-    // Nettoyage vidéo : pas de durée déclarée, mais une option son.
-    expect(within(modeles).getByRole('button', { name: /Restyle vidéo/ })).toBeTruthy();
-    expect(screen.queryByTestId('monteur-duration')).toBeNull();
-    expect(screen.getByTestId('monteur-param-generate_audio')).toBeTruthy();
-    expect(screen.queryByTestId('monteur-param-strength')).toBeNull();
-
-    // Restyle vidéo : intensité de style, pas d'option son.
-    fireEvent.click(within(modeles).getByRole('button', { name: /Restyle vidéo/ }));
-    await waitFor(() => expect(screen.getByTestId('monteur-param-strength')).toBeTruthy());
-    expect(screen.queryByTestId('monteur-param-generate_audio')).toBeNull();
-    expect(screen.queryByTestId('monteur-duration')).toBeNull();
-
-    // Vidéo source obligatoire et description obligatoire pour le devis.
-    const zone = screen.getByTestId('monteur-entree-media');
-    const champ = zone.querySelector('[data-testid="studio-file-field"]') as HTMLElement;
-    expect(champ.getAttribute('data-file-kind')).toBe('video');
-    expect((screen.getByTestId('monteur-generer') as HTMLButtonElement).disabled).toBe(true);
+    const { zone, champ } = champFichier();
+    expect(champ.getAttribute('data-file-kind')).toBe('image');
+    expect(champ.querySelector('input[type="url"]')).toBeNull();
+    expect(generer().disabled).toBe(true);
     expect(screen.getByTestId('studio-issue').textContent).toMatch(/Décrivez votre création/);
-  });
 
-  it('les réglages changent de modèle en modèle, sans option inventée', async () => {
-    await monter();
-    const modeles = screen.getByTestId('studio-modeles');
-    // Cinéma 1080p : durée au curseur (4–12 s), résolutions 720p et 1080p seulement.
-    expect(within(screen.getByTestId('monteur-duration')).queryByRole('button', { name: '5 s' })).toBeNull();
-    expect(within(screen.getByTestId('monteur-duration')).getByRole('slider')).toBeTruthy();
-    const cinemaResolution = screen.getByTestId('studio-resolution');
-    expect(within(cinemaResolution).getByRole('button', { name: '720p' })).toBeTruthy();
-    expect(within(cinemaResolution).getByRole('button', { name: '1080p' })).toBeTruthy();
-    expect(within(cinemaResolution).queryByRole('button', { name: '480p' })).toBeNull();
-
-    // Mouvement fluide : durées proposées 5 / 10 / 15 s et 480p en plus.
-    fireEvent.click(within(modeles).getByRole('button', { name: /Mouvement fluide/ }));
-    await waitFor(() => expect(screen.getByTestId('studio-modele-actif').textContent).toContain('Mouvement fluide'));
-    const duree = screen.getByTestId('monteur-duration');
-    for (const option of ['5 s', '10 s', '15 s']) {
-      expect(within(duree).getByRole('button', { name: option })).toBeTruthy();
-    }
-    expect(within(duree).queryByRole('button', { name: '4 s' })).toBeNull();
-    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '480p' })).toBeTruthy();
-  });
-
-  it('les exemples de prompts insèrent une description dans la zone centrale', async () => {
-    await monter();
-    const zone = screen.getByTestId('studio-prompt');
-    expect(zone.textContent).toContain('Exemples de prompts');
-    const exemple = within(zone).getByRole('button', { name: /Beauté/ });
-    fireEvent.click(exemple);
-    await waitFor(() => expect((screen.getByTestId('monteur-prompt') as HTMLTextAreaElement).value).toContain('sérum cosmétique'));
-    await waitFor(() => expect(screen.getByTestId('monteur-generer').textContent).toContain('Générer · 10 crédits'));
-  });
-
-  it('Image → Vidéo : le fichier de référence peut être remplacé puis retiré', async () => {
-    await monter();
-    await choisirCategorie(/Image → Vidéo/);
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Image → Vidéo' })).toBeTruthy());
-    const zone = screen.getByTestId('monteur-entree-media');
-    const champ = zone.querySelector('[data-testid="studio-file-field"]') as HTMLElement;
-    const input = champ.querySelector('input[type="file"]') as HTMLInputElement;
-    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
-    fireEvent.change(input, { target: { files: [new File([png], 'portrait.png', { type: 'image/png' })] } });
+    fireEvent.change(champ.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [fichierImage('portrait.png')] },
+    });
     await waitFor(() => expect(zone.textContent).toContain('portrait.png'));
+    await waitFor(() => expect(uploaded).toContain('portrait.png'));
+    // Fichier seul : la description reste obligatoire.
+    expect(generer().disabled).toBe(true);
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Décrivez votre création/);
 
-    const remplacer = champ.querySelector('input[aria-label="Remplacer le fichier Image de départ"]') as HTMLInputElement;
-    expect(remplacer).not.toBeNull();
-    fireEvent.change(remplacer, { target: { files: [new File([png], 'portrait-2.png', { type: 'image/png' })] } });
-    await waitFor(() => expect(zone.textContent).toContain('portrait-2.png'));
+    await remplirPrompt('Le personnage tourne doucement la tête, caméra fixe');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 8 crédits');
+    expect(within(screen.getByTestId('studio-quote')).getByTestId('monteur-credits').textContent).toContain('8 crédits');
 
     fireEvent.click(within(champ).getByRole('button', { name: /Retirer le fichier Image de départ/ }));
-    await waitFor(() => expect(zone.textContent).toContain('Ajouter un fichier image'));
+    await waitFor(() => expect(generer().disabled).toBe(true));
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Image de départ/);
   });
 
-  it('sur téléphone, le tiroir des catégories s’ouvre, garde l’espace de création et se referme', async () => {
+  it('Montage vidéo et Extend : prolongement puis montage dans la même catégorie', async () => {
+    await monter();
+    await ouvrirCategorie('video-editing');
+
+    // 1er modèle : Flux 3 Video Extend → texte « Décrivez la suite ».
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez la suite');
+    let { champ } = champFichier();
+    expect(champ.getAttribute('data-file-kind')).toBe('video');
+    expect((champ.querySelector('input[type="file"]') as HTMLInputElement).accept).toContain('video/mp4');
+    let slider = within(screen.getByTestId('monteur-duration')).getByRole('slider') as HTMLInputElement;
+    expect(slider.min).toBe('5');
+    expect(slider.max).toBe('20');
+
+    // Seedance 2 Motion Control : montage sans prolongement, durée 4–15 s, vidéo requise.
+    await cliquerModele(/Seedance 2 Motion Control/);
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez la modification');
+    slider = within(screen.getByTestId('monteur-duration')).getByRole('slider') as HTMLInputElement;
+    expect(slider.min).toBe('4');
+    expect(slider.max).toBe('15');
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Vidéo source/);
+    expect(generer().disabled).toBe(true);
+
+    // Filtre puis Seedance 2.5 Video Edit : description obligatoire + vidéo source.
+    fireEvent.change(within(modeles()).getByLabelText('Filtrer les modèles'), { target: { value: 'Video Edit' } });
+    await waitFor(() => expect(
+      within(modeles()).getAllByTestId('monteur-model-card').some((carte) => carte.getAttribute('data-model-id') === 'seedance-2.5-video-edit'),
+    ).toBe(true));
+    await cliquerModele(/Seedance 2\.5 Video Edit/);
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez la modification');
+    const label = screen.getByTestId('studio-prompt').querySelector('label') as HTMLElement;
+    expect(label.textContent).toContain('*');
+    ({ champ } = champFichier());
+    expect(champ.getAttribute('data-file-kind')).toBe('video');
+    await remplirPrompt('Retire l’élément au centre et stabilise l’image');
+    await waitFor(() => expect(screen.getByTestId('studio-issue').textContent).toMatch(/Vidéo source/));
+    expect(generer().disabled).toBe(true);
+  });
+
+  it('Audio et Voix : prompt, voix déclarée, ni durée ni fichier requis, devis 3 crédits', async () => {
+    await monter();
+    await ouvrirCategorie('audio');
+    await cliquerModele(/Elevenlabs V4 Turbo/);
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Texte ou consigne audio');
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    expect(screen.queryByTestId('monteur-entree-media')).toBeNull();
+    expect(generer().disabled).toBe(true);
+
+    // Voix déclarée par la fiche : options réelles, dépliées dans « Options avancées ».
+    fireEvent.click(within(screen.getByTestId('studio-reglages')).getByRole('button', { name: /Options avancées/ }));
+    await waitFor(() => expect(screen.getByTestId('monteur-param-voice_id')).toBeTruthy());
+
+    await remplirPrompt('Voix posée et chaleureuse pour une publicité de 10 secondes');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 3 crédits');
+    expect(within(screen.getByTestId('studio-quote')).getByTestId('monteur-credits').textContent).toContain('3 crédits');
+  });
+
+  it('Avatars et Lipsync : audio puis image selon le modèle, aucun champ URL, devis 3 crédits', async () => {
+    await monter();
+    await ouvrirCategorie('lipsync-avatar');
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Texte ou consigne audio');
+    // 1er modèle : LTX 2 19b Lipsync → pas de durée, prompt optionnel, audio seul obligatoire.
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    expect(screen.getByTestId('studio-prompt').querySelector('label')?.textContent).toBe('Texte ou consigne audio');
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '1080p' })).toBeTruthy();
+    let { zone, champ } = champFichier('audio');
+    expect(champ.getAttribute('data-file-kind')).toBe('audio');
+    expect(zone.querySelector('input[type="url"]')).toBeNull();
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Audio source/);
+    expect(generer().disabled).toBe(true);
+
+    fireEvent.change(champ.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [fichierAudio('voix.mp3')] },
+    });
+    await waitFor(() => expect(zone.textContent).toContain('voix.mp3'));
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 3 crédits');
+
+    // Wan2.2 Speech To Video : audio ET image requis, résolutions 480p/720p seulement.
+    await cliquerModele(/Wan2\.2 Speech To Video/);
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '480p' })).toBeTruthy();
+    expect(within(screen.getByTestId('studio-resolution')).queryByRole('button', { name: '1080p' })).toBeNull();
+    const image = champFichier('image');
+    expect(image.champ.getAttribute('data-file-kind')).toBe('image');
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Audio source/);
+    expect(generer().disabled).toBe(true);
+
+    fireEvent.change(image.champ.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [fichierImage('visage.png')] },
+    });
+    await waitFor(() => expect(image.zone.textContent).toContain('visage.png'));
+    const audio = champFichier('audio');
+    fireEvent.change(audio.champ.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [fichierAudio('voix-2.mp3')] },
+    });
+    await waitFor(() => expect(audio.zone.textContent).toContain('voix-2.mp3'));
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 3 crédits');
+  });
+
+  it('Image vers 3D : sélection insuffisante signalée (7/10), images de référence obligatoires, devis 3 crédits', async () => {
+    await monter();
+    await ouvrirCategorie('image-to-3d');
+    const alerte = screen.getByTestId('studio-selection-insuffisante');
+    expect(alerte.textContent).toContain('7 modèles réels sur 10 minimums');
+    expect(alerte.textContent).toContain('Aucun modèle fictif n’est ajouté.');
+    // Tripo3d H31 Multiview To 3d : pas de prompt, images_list obligatoire.
+    expect(screen.queryByTestId('studio-prompt')).toBeNull();
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Images de référence/);
+
+    const { zone, champ } = champFichier();
+    expect(champ.getAttribute('data-file-kind')).toBe('image');
+    expect(zone.querySelector('input[type="url"]')).toBeNull();
+    fireEvent.change(champ.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [fichierImage('objet.png')] },
+    });
+    await waitFor(() => expect(zone.textContent).toContain('objet.png'));
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 3 crédits');
+    expect(within(screen.getByTestId('studio-quote')).getByTestId('monteur-credits').textContent).toContain('3 crédits');
+    // Plus de 6 options : les réglages non essentiels sont repliés, pas inventés.
+    expect(within(screen.getByTestId('studio-reglages')).getByRole('button', { name: /Options avancées/ })).toBeTruthy();
+  });
+
+  it('Texte vers 3D : sélection insuffisante signalée (3/10), prompt seul obligatoire, devis 3 crédits', async () => {
+    await monter();
+    await ouvrirCategorie('text-to-3d');
+    expect(screen.getByTestId('studio-selection-insuffisante').textContent).toContain('3 modèles réels sur 10 minimums');
+    expect(within(modeles()).getAllByTestId('monteur-model-card')).toHaveLength(3);
+    await cliquerModele(/Meshy 6 Text To 3d/);
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez votre objet 3D');
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    expect(screen.queryByTestId('monteur-entree-media')).toBeNull();
+    expect(generer().disabled).toBe(true);
+
+    await remplirPrompt('Une lampe design en métal brossé, socle rond');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 3 crédits');
+  });
+
+  it('Entraînement LoRA : prompt, image d’entraînement et durée déclarée', async () => {
+    await monter();
+    await ouvrirCategorie('training');
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez le style ou le visage à entraîner');
+    // Wan2.1 Lora I2v : prompt + image_url requis, durée 5–10 s (pas de 5).
+    const slider = within(screen.getByTestId('monteur-duration')).getByRole('slider') as HTMLInputElement;
+    expect(slider.min).toBe('5');
+    expect(slider.max).toBe('10');
+    const { zone, champ } = champFichier();
+    expect(champ.getAttribute('data-file-kind')).toBe('image');
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Décrivez votre création/);
+
+    await remplirPrompt('Style aquarelle douce, portraits lumineux');
+    await waitFor(() => expect(screen.getByTestId('studio-issue').textContent).toMatch(/Image de départ/));
+    fireEvent.change(champ.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [fichierImage('modele.png')] },
+    });
+    await waitFor(() => expect(zone.textContent).toContain('modele.png'));
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toMatch(/Générer · \d+ crédits?/);
+  });
+
+  it('Styles et Visages LoRA : prompt, durée 3–15 s et LoRA déclaré dans les options avancées', async () => {
+    await monter();
+    await ouvrirCategorie('lora');
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez la création avec votre style');
+    const slider = within(screen.getByTestId('monteur-duration')).getByRole('slider') as HTMLInputElement;
+    expect(slider.min).toBe('3');
+    expect(slider.max).toBe('15');
+    fireEvent.click(within(screen.getByTestId('studio-reglages')).getByRole('button', { name: /Options avancées/ }));
+    await waitFor(() => expect(screen.getByTestId('monteur-param-loras')).toBeTruthy());
+    // Références facultatives déclarées par la fiche : fichiers uniquement, jamais d'URL.
+    expect(screen.getByTestId('monteur-entree-media').querySelector('input[type="url"]')).toBeNull();
+
+    expect(generer().disabled).toBe(true);
+    await remplirPrompt('Portrait d’un personnage dans une rue enneigée, style aquarelle');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toMatch(/Générer · \d+ crédits?/);
+  });
+
+  it('Génération de texte : vidéo source par fichier pour le captioner, prompt et options pour le modèle texte', async () => {
+    await monter();
+    await ouvrirCategorie('text-assistant');
+    // Molmo2 Video Captioner : vidéo requise, pas de prompt écrit.
+    expect(screen.getByTestId('studio-modele-actif').textContent).toContain('Molmo2 Video Captioner');
+    expect(screen.queryByTestId('studio-prompt')).toBeNull();
+    let { zone, champ } = champFichier();
+    expect(champ.getAttribute('data-file-kind')).toBe('video');
+    expect(zone.querySelector('input[type="url"]')).toBeNull();
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Vidéo source/);
+
+    // Neuraldaredevil 8b Abliterated : prompt requis, système et tokens déclarés.
+    await cliquerModele(/Neuraldaredevil 8b Abliterated/);
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Rédigez votre demande');
+    expect(screen.queryByTestId('monteur-entree-media')).toBeNull();
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    expect(screen.getByTestId('monteur-param-max_tokens')).toBeTruthy();
+    expect(generer().disabled).toBe(true);
+
+    await remplirPrompt('Rédige une fiche produit claire pour un sérum naturel');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 1 crédit');
+  });
+
+  it('LLM et Assistants IA : prompt, image facultative par fichier, devis 1 crédit', async () => {
+    await monter();
+    await ouvrirCategorie('llm');
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Posez votre question ou donnez une consigne');
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    const { champ } = champFichier();
+    expect(champ.getAttribute('data-file-kind')).toBe('image');
+    expect(screen.getByTestId('studio-composer').querySelectorAll('input[type="url"]').length).toBe(0);
+
+    expect(generer().disabled).toBe(true);
+    await remplirPrompt('Explique simplement le fonctionnement d’un devis en crédits');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toContain('Générer · 1 crédit');
+    expect(within(screen.getByTestId('studio-quote')).getByTestId('monteur-credits').textContent).toContain('1 crédit');
+  });
+
+  it('Autres outils IA : sélection insuffisante signalée (1/10), audio source obligatoire, devis d’exemple', async () => {
+    await monter();
+    await ouvrirCategorie('other');
+    expect(screen.getByTestId('studio-selection-insuffisante').textContent).toContain('1 modèle réel sur 10 minimums');
+    expect(screen.getByTestId('studio-selection-insuffisante').textContent).toContain('Inventaire réel : 17 modèles.');
+    expect(within(modeles()).getAllByTestId('monteur-model-card')).toHaveLength(1);
+    expect(screen.getByTestId('studio-modele-actif').textContent).toContain('Openai Whisper');
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+
+    const { zone, champ } = champFichier();
+    expect(champ.getAttribute('data-file-kind')).toBe('audio');
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Audio source/);
+    expect(generer().disabled).toBe(true);
+
+    fireEvent.change(champ.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [fichierAudio('entretien.mp3')] },
+    });
+    await waitFor(() => expect(zone.textContent).toContain('entretien.mp3'));
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    // Devis d'exemple fondé sur la catégorie canonique audio de la fiche.
+    expect(generer().textContent).toContain('Générer · 3 crédits');
+  });
+});
+
+describe('Studio — aperçu, historique et mobile', () => {
+  it('générer en aperçu montre la progression puis un résultat étiqueté et l’ajoute à l’historique', async () => {
+    await monter();
+    await ouvrirCategorie('video-generation');
+    await remplirPrompt('Un plan produit en lumière naturelle');
+    await waitFor(() => expect(generer().textContent).toContain('Générer · 8 crédits'));
+    expect(generer().disabled).toBe(false);
+
+    fireEvent.click(generer());
+    await waitFor(() => expect(screen.getByTestId('monteur-apercu').textContent).toContain('Aperçu de la génération'));
+    await screen.findByText('Résultat d’exemple', {}, { timeout: 5000 });
+
+    const historique = screen.getByTestId('studio-history');
+    expect(within(historique).getByText('Pixverse V6 Max Text To Video — Texte vers Vidéo')).toBeTruthy();
+  });
+
+  it('les exemples de prompts n’apparaissent que dans les catégories vidéo', async () => {
+    await monter();
+    expect(screen.queryByText('Exemples de prompts')).toBeNull();
+    await ouvrirCategorie('video-generation');
+    expect(screen.getByText('Exemples de prompts')).toBeTruthy();
+    const zone = screen.getByTestId('studio-prompt');
+    fireEvent.click(within(zone).getByRole('button', { name: /Beauté/ }));
+    await waitFor(() => expect((screen.getByTestId('monteur-prompt') as HTMLTextAreaElement).value).toContain('sérum cosmétique'));
+  });
+
+  it('sur téléphone, le tiroir des catégories garde les 14 entrées et l’espace de création', async () => {
     await monter();
     const bascule = screen.getByTestId('monteur-basculer-categories');
     expect(bascule.getAttribute('aria-expanded')).toBe('false');
@@ -270,13 +668,13 @@ describe('Studio — espace de création unifié (aperçu)', () => {
     fireEvent.click(bascule);
     await waitFor(() => expect(screen.getByTestId('monteur-basculer-categories').getAttribute('aria-expanded')).toBe('true'));
     const tiroir = screen.getByTestId('studio-rail-mobile');
-    fireEvent.click(within(tiroir).getByRole('button', { name: /Audio & Voix/ }));
+    expect(within(tiroir).getAllByTestId('studio-category')).toHaveLength(14);
+    fireEvent.click(tiroir.querySelector('[data-category-key="audio"]') as HTMLElement);
 
     await waitFor(() => expect(screen.queryByTestId('studio-rail-mobile')).toBeNull());
     expect(screen.getByTestId('monteur-basculer-categories').getAttribute('aria-expanded')).toBe('false');
-    // On reste dans l'espace : l'en-tête, les modèles et l'aperçu suivent la catégorie.
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Audio & Voix' })).toBeTruthy());
-    expect(screen.getByTestId('studio-composer').textContent).toContain('Voix off');
-    expect(screen.getByTestId('monteur-apercu').textContent).toContain('Voix off');
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Audio et Voix' })).toBeTruthy());
+    expect(screen.getByTestId('studio-composer').textContent).toContain('Suno Create Music');
+    expect(screen.getByTestId('monteur-apercu').textContent).toContain('Suno Create Music');
   });
 });

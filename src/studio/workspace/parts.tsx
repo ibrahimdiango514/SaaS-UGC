@@ -8,30 +8,29 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AudioLines, Box, Brain, Check, Clock3, Coins, CreditCard, Film, FolderKanban,
+  AudioLines, Box, Brain, Check, Coins, CreditCard, Film, FolderKanban,
   Image as ImageIcon, Layers3, Scissors, Search, Sparkles, Type, UserRound, Video, Wand2, X,
 } from 'lucide-react';
 import { cn } from '../../components/ui';
 import { formatCredits } from '../catalogue/payload';
 import type { CatalogueParam } from '../catalogue/types';
 import {
-  durationControl, friendlyLabel, modelSummary, optionsOf,
-  type DurationControl, type StudioEntry, type StudioGroup,
+  durationControl, friendlyLabel, modelStatusLabel, modelSummary, optionsOf,
+  type DurationControl, type StudioEntry,
 } from './library';
-import type { CatalogueModel } from '../catalogue/types';
+import type { CatalogueModel, ModelStatus } from '../catalogue/types';
 
 /* ------------------------------------------------------------------ */
 /* Icônes                                                              */
 /* ------------------------------------------------------------------ */
 
 export function entryIcon(entry: StudioEntry) {
-  if (entry.videoMode === 'text-to-video') return Wand2;
-  if (entry.videoMode === 'image-to-video') return ImageIcon;
-  if (entry.videoMode === 'video-editing') return Scissors;
-  if (entry.videoMode === 'extend') return Clock3;
   switch (entry.categoryId) {
     case 'image-generation': return ImageIcon;
     case 'image-editing': return Wand2;
+    case 'video-generation': return Video;
+    case 'video-from-image': return ImageIcon;
+    case 'video-editing': return Scissors;
     case 'audio': return AudioLines;
     case 'lipsync-avatar': return UserRound;
     case 'image-to-3d':
@@ -44,14 +43,28 @@ export function entryIcon(entry: StudioEntry) {
   }
 }
 
+/** Badge lisible du statut commercial d'un modèle. */
+export function ModelStatusBadge({ status, className }: { status: ModelStatus | undefined; className?: string }) {
+  const key = status ?? 'verification';
+  return (
+    <span
+      data-testid="studio-model-status"
+      data-status={key}
+      className={cn('stx-status', `stx-status-${key}`, className)}
+    >
+      {modelStatusLabel(key)}
+    </span>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /* Rail de catégories                                                  */
 /* ------------------------------------------------------------------ */
 
 export function RailContent({
-  groups, activeId, onSelect, query, onQuery, balance, preview,
+  entries, activeId, onSelect, query, onQuery, balance, preview,
 }: {
-  groups: StudioGroup[];
+  entries: StudioEntry[];
   activeId: string;
   onSelect: (entryId: string) => void;
   query: string;
@@ -97,43 +110,46 @@ export function RailContent({
         )}
       </label>
 
-      <nav aria-label="Bibliothèque de catégories" className="stx-scroll mt-4 min-h-0 flex-1 space-y-5 overflow-y-auto pb-4 pr-1">
-        {groups.length === 0 && (
+      <nav aria-label="Bibliothèque de catégories" className="stx-scroll mt-4 min-h-0 flex-1 space-y-1 overflow-y-auto pb-4 pr-1">
+        {entries.length === 0 && (
           <p className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-[11.5px] leading-relaxed text-[#7b8792]">
-            Aucun modèle ne correspond à cette recherche.
+            Aucune catégorie ne correspond à cette recherche.
           </p>
         )}
-        {groups.map((group) => (
-          <div key={group.id}>
-            <p className="stx-label px-2 pb-1.5">{group.label}</p>
-            <div className="space-y-0.5">
-              {group.entries.map((entry) => {
-                const Icon = entryIcon(entry);
-                const active = entry.id === activeId;
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    data-testid="studio-category"
-                    data-category-id={entry.id}
-                    onClick={() => onSelect(entry.id)}
-                    aria-current={active ? 'true' : undefined}
-                    className={cn('stx-rail-item', active && 'stx-rail-item-active')}
-                  >
-                    <span className="stx-rail-icon"><Icon size={14} /></span>
-                    <span className="min-w-0 flex-1 truncate">{entry.label}</span>
-                    <span className={cn(
-                      'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums',
-                      active ? 'bg-[#22D3EE]/15 text-[#A5F3FC]' : 'bg-white/[0.04] text-[#7b8792]',
-                    )}>
-                      {entry.models.length}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        {entries.map((entry) => {
+          const Icon = entryIcon(entry);
+          const active = entry.id === activeId;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              data-testid="studio-category"
+              data-category-id={entry.id}
+              data-category-key={entry.categoryId}
+              data-category-state={entry.preparing ? 'preparing' : 'complete'}
+              title={entry.description}
+              onClick={() => onSelect(entry.id)}
+              aria-current={active ? 'true' : undefined}
+              className={cn('stx-rail-item', active && 'stx-rail-item-active')}
+            >
+              <span className="stx-rail-icon"><Icon size={14} /></span>
+              <span className="min-w-0 flex-1 text-left leading-snug">{entry.label}</span>
+              {entry.preparing && (
+                <span
+                  aria-label="Sélection en préparation"
+                  title="Sélection en préparation"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
+                />
+              )}
+              <span className={cn(
+                'shrink-0 rounded-md px-1.5 py-0.5 text-[10px] tabular-nums',
+                active ? 'bg-[#22D3EE]/15 text-[#A5F3FC]' : 'bg-white/[0.04] text-[#7b8792]',
+              )}>
+                {entry.models.length}
+              </span>
+            </button>
+          );
+        })}
       </nav>
 
       <div className="mt-2 space-y-2 border-t border-white/[0.06] pt-3">
@@ -178,15 +194,14 @@ export function RailContent({
 /* ------------------------------------------------------------------ */
 
 export function ModelCard({
-  model, active, preview, onSelect,
+  model, active, onSelect,
 }: {
   model: CatalogueModel;
   active: boolean;
-  preview: boolean;
   onSelect: (modelId: string) => void;
 }) {
   const summary = modelSummary(model);
-  const requiredMedia = model.params.filter((param) => param.required && ['image_url', 'last_image', 'end_image_url', 'video_url', 'input_video', 'audio_url', 'videos_list', 'video_files'].includes(param.key));
+  const requiredMedia = model.params.filter((param) => param.required && ['image_url', 'last_image', 'end_image_url', 'video_url', 'input_video', 'audio_url', 'videos_list', 'video_files', 'images_list', 'videos_list', 'audios_list'].includes(param.key));
   const meta = [
     summary.duration,
     summary.formats.slice(0, 2).join(' / '),
@@ -197,6 +212,7 @@ export function ModelCard({
       type="button"
       data-testid="monteur-model-card"
       data-model-id={model.id}
+      data-model-status={model.commercialStatus ?? 'verification'}
       onClick={() => onSelect(model.id)}
       aria-pressed={active}
       className={cn('stx-model group flex items-center gap-2.5', active && 'stx-model-active')}
@@ -214,8 +230,7 @@ export function ModelCard({
           {requiredMedia.length > 0 && <span className="text-[#67E8F9]"> · Fichier requis</span>}
         </span>
       </span>
-      {preview && <span className="stx-chip stx-chip-cyan shrink-0">Exemple</span>}
-      {!preview && requiredMedia.length > 0 && <ImageIcon size={12} className="shrink-0 text-[#67E8F9]/70" />}
+      <ModelStatusBadge status={model.commercialStatus} className="shrink-0" />
     </button>
   );
 }

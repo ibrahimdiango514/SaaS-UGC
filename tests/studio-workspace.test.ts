@@ -1,19 +1,64 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { CatalogueDuration, CatalogueModel, CatalogueParam } from '../src/studio/catalogue/types';
+import type {
+  CatalogueDuration, CatalogueFile, CatalogueModel, CatalogueParam, ModelStatus, SelectionFile,
+} from '../src/studio/catalogue/types';
 import {
-  allEntries, buildLibrary, buildModelParams, durationControl, entryForModel, exampleQuoteCredits,
-  filterLibrary, formPlan, initialDraft, isExtendModel, modelSummary, videoModesOf,
+  MODEL_STATUS_LABELS, SELECTION_MAX, SELECTION_MIN, TAXONOMY, allEntries, buildLibrary,
+  buildModelParams, durationControl, entryForModel, exampleQuoteCredits, filterLibrary, formPlan,
+  initialDraft, isExtendModel, isOperational, modelStatusLabel, modelSummary, promptCopy,
+  videoModesOf, type StudioEntry,
 } from '../src/studio/workspace/library';
 
 /**
  * Logique pure de l'espace de création (sans React, sans réseau).
  *
- * - la bibliothèque masque les catégories vides et découpe l'espace vidéo en
- *   quatre fonctions réelles ;
+ * - la bibliothèque permanente affiche les 14 catégories de la taxonomie,
+ *   même celles qui ont peu de modèles ;
+ * - chaque catégorie expose la sélection commerciale réelle (10 à 20 modèles
+ *   lorsque l'inventaire le permet), avec un statut distinct de la présence ;
  * - les durées et options proposées viennent de la fiche du modèle, plafonnées
  *   à 30 s pour le Studio ;
  * - le devis d'aperçu suit la durée réelle ; aucune valeur n'est inventée.
  */
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const catalogue = JSON.parse(read('../public/catalogue/sorahnex-studio.json')) as CatalogueFile;
+const selection = JSON.parse(read('../public/catalogue/sorahnex-studio-selection.json')) as SelectionFile;
+
+const CATEGORIES_ATTENDUES = [
+  'Texte vers Image',
+  'Édition d’image',
+  'Texte vers Vidéo',
+  'Image vers Vidéo',
+  'Montage vidéo et Extend',
+  'Audio et Voix',
+  'Avatars et Lipsync',
+  'Image vers 3D',
+  'Texte vers 3D',
+  'Entraînement LoRA',
+  'Génération de texte',
+  'LLM et Assistants IA',
+  'Styles et Visages LoRA',
+  'Autres outils IA',
+];
+
+const EFFECTIFS_ATTENDUS: Record<string, number> = {
+  'image-generation': 20,
+  'image-editing': 20,
+  'video-generation': 18,
+  'video-from-image': 20,
+  'video-editing': 18,
+  audio: 20,
+  'lipsync-avatar': 16,
+  'image-to-3d': 7,
+  'text-to-3d': 3,
+  training: 11,
+  lora: 15,
+  'text-assistant': 20,
+  llm: 20,
+  other: 1,
+};
+
 function model(overrides: Partial<CatalogueModel> & Pick<CatalogueModel, 'id' | 'name' | 'category' | 'categories'>): CatalogueModel {
   return {
     description: '',
@@ -94,47 +139,163 @@ const modeleLong = model({
 });
 
 const MODELES = [modeleImage, modeleT2V, modeleI2V, modeleV2V, modeleExtend, modeleAudio, modeleLong];
-const TOUS_PUBLIES = new Set(MODELES.map((entry) => entry.id));
 
-describe('bibliothèque verticale — catégories réelles, jamais vides', () => {
-  it('groupe l’espace vidéo en quatre fonctions réelles', () => {
-    const library = buildLibrary(MODELES, TOUS_PUBLIES);
-    const video = library.find((group) => group.id === 'video')!;
-    expect(video.label).toBe('Vidéo');
-    expect(video.entries.map((entry) => entry.id)).toEqual([
-      'video:text-to-video', 'video:image-to-video', 'video:video-editing', 'video:extend',
+function selectionAvec(ids: Array<{ id: string; category: string; status?: ModelStatus; order?: number }>): SelectionFile {
+  return {
+    generated_at: '2026-12-23',
+    source: {},
+    categories: [],
+    models: ids.map((item, index) => ({
+      id: item.id, category: item.category, order: item.order ?? index + 1, status: item.status ?? 'verification',
+    })),
+  };
+}
+
+const SELECTION_TEST = selectionAvec([
+  { id: 'modele-image', category: 'image-generation' },
+  { id: 'modele-t2v', category: 'video-generation' },
+  { id: 'modele-long', category: 'video-generation' },
+  { id: 'modele-i2v', category: 'video-from-image' },
+  { id: 'modele-v2v', category: 'video-editing' },
+  { id: 'modele-extend', category: 'video-editing' },
+  { id: 'modele-voix', category: 'audio' },
+]);
+
+function entree(categoryId: string, videoMode: StudioEntry['videoMode'] = null, models: CatalogueModel[] = []): StudioEntry {
+  const meta = TAXONOMY.find((entry) => entry.id === categoryId)!;
+  return {
+    id: `cat:${categoryId}`, categoryId, videoMode,
+    label: meta.label, description: meta.description, models,
+    minimum: SELECTION_MIN, maximum: SELECTION_MAX, totalInventory: 0, preparing: models.length < SELECTION_MIN,
+  };
+}
+
+describe('sélection commerciale réelle — 14 catégories, 10 à 20 modèles', () => {
+  const library = buildLibrary(catalogue.models, selection, new Set());
+
+  it('affiche les 14 catégories, dans l’ordre demandé, sans jamais en masquer une', () => {
+    expect(library).toHaveLength(14);
+    expect(library.map((entry) => entry.label)).toEqual(CATEGORIES_ATTENDUES);
+    expect(library.map((entry) => entry.categoryId)).toEqual(TAXONOMY.map((entry) => entry.id));
+    expect(allEntries(library)).toEqual(library);
+  });
+
+  it('expose la sélection réelle par catégorie, entre 10 et 20 quand l’inventaire le permet', () => {
+    for (const entry of library) {
+      expect(entry.models.length, entry.categoryId).toBe(EFFECTIFS_ATTENDUS[entry.categoryId]);
+      expect(entry.totalInventory, `${entry.categoryId} : inventaire réel`).toBeGreaterThanOrEqual(entry.models.length);
+      expect(entry.maximum).toBe(20);
+      if (entry.models.length >= 10) {
+        expect(entry.preparing, `${entry.categoryId} ne doit pas être en préparation`).toBe(false);
+      } else {
+        expect(entry.preparing, `${entry.categoryId} doit signaler le manque`).toBe(true);
+        // Aucun modèle fictif n'est ajouté pour atteindre 10.
+        expect(entry.models.length).toBeLessThan(10);
+        // Seules « Autres outils IA » ont un inventaire plus large que leur sélection publiable.
+        if (entry.categoryId === 'other') {
+          expect(entry.totalInventory).toBe(17);
+        } else {
+          expect(entry.totalInventory).toBeLessThan(10);
+        }
+      }
+    }
+    expect(library.reduce((total, entry) => total + entry.models.length, 0)).toBe(209);
+    expect(library.filter((entry) => entry.preparing).map((entry) => entry.categoryId)).toEqual([
+      'image-to-3d', 'text-to-3d', 'other',
     ]);
-    expect(video.entries.map((entry) => entry.label)).toEqual(['Texte → Vidéo', 'Image → Vidéo', 'Montage vidéo', 'Prolonger']);
-    expect(video.entries.find((entry) => entry.videoMode === 'text-to-video')!.models.map((m) => m.id)).toEqual(['modele-t2v', 'modele-long']);
-    expect(video.entries.find((entry) => entry.videoMode === 'extend')!.models.map((m) => m.id)).toEqual(['modele-extend']);
   });
 
-  it('affiche des libellés français et masque les catégories sans modèle publié', () => {
-    const library = buildLibrary(MODELES, TOUS_PUBLIES);
-    expect(library.map((group) => group.id)).toEqual(['video', 'image', 'audio']);
-    const image = library.find((group) => group.id === 'image')!;
-    expect(image.entries[0].label).toBe('Texte → Image');
-    const audio = library.find((group) => group.id === 'audio')!;
-    expect(audio.entries[0].label).toBe('Audio & Voix');
-
-    // Seul le modèle image est publié : aucun groupe vidéo ou audio vide.
-    const partielle = buildLibrary(MODELES, new Set(['modele-image']));
-    expect(partielle.map((group) => group.id)).toEqual(['image']);
-    expect(allEntries(partielle).map((entry) => entry.id)).toEqual(['cat:image-generation']);
-
-    // Rien de publié : bibliothèque vide, aucun repli sur le catalogue complet.
-    expect(buildLibrary(MODELES, new Set())).toEqual([]);
+  it('n’invente aucun modèle : chaque identifiant existe dans le catalogue ou ses compléments réels', () => {
+    const reels = new Set([...catalogue.models, ...(selection.catalogue_complements ?? [])].map((item) => item.id));
+    for (const picked of selection.models) {
+      expect(reels.has(picked.id), picked.id).toBe(true);
+    }
+    // Les modèles des compléments sont bien exposés (ex. Nano Banana 3).
+    const image = library.find((entry) => entry.categoryId === 'image-generation')!;
+    expect(image.models.map((item) => item.id)).toContain('nano-banana-3');
+    // Aucun identifiant d'exemple de l'ancien aperçu.
+    expect(library.some((entry) => entry.models.some((item) => item.id.startsWith('apercu-')))).toBe(false);
   });
 
-  it('filtre le rail et retrouve l’entrée d’un modèle', () => {
-    const library = buildLibrary(MODELES, TOUS_PUBLIES);
-    expect(entryForModel(library, 'modele-i2v')?.id).toBe('video:image-to-video');
+  it('sépare présence et opérationnalité : aucun modèle vérifié n’est déclaré disponible', () => {
+    expect(Object.values(MODEL_STATUS_LABELS)).toEqual(['Disponible', 'En vérification', 'Bientôt disponible', 'Indisponible']);
+    expect(modelStatusLabel(undefined)).toBe('En vérification');
+    const statuts = new Set(library.flatMap((entry) => entry.models.map((item) => item.commercialStatus)));
+    expect(statuts).toEqual(new Set(['verification']));
+    expect(library.flatMap((entry) => entry.models).every((item) => isOperational(item) === false)).toBe(true);
+
+    // Le serveur seul accorde « Disponible » via la liste opérationnelle.
+    const avecServeur = buildLibrary(catalogue.models, selection, new Set(['nano-banana-3']));
+    const nano = avecServeur.find((entry) => entry.categoryId === 'image-generation')!.models
+      .find((item) => item.id === 'nano-banana-3')!;
+    expect(nano.commercialStatus).toBe('available');
+    expect(isOperational(nano)).toBe(true);
+    expect(avecServeur.flatMap((entry) => entry.models).filter((item) => item.commercialStatus === 'available')).toHaveLength(1);
+    // Le statut de la sélection est préservé pour les autres.
+    expect(avecServeur.flatMap((entry) => entry.models).filter((item) => item.commercialStatus === 'verification')).toHaveLength(208);
+  });
+});
+
+describe('bibliothèque permanente — catégories, filtre et modèle associé', () => {
+  const library = buildLibrary(MODELES, SELECTION_TEST, new Set());
+
+  it('garde les 14 catégories même quand elles n’ont aucun modèle sélectionné', () => {
+    expect(library).toHaveLength(14);
+    const vide = library.find((entry) => entry.categoryId === 'lipsync-avatar')!;
+    expect(vide.models).toEqual([]);
+    expect(vide.preparing).toBe(true);
+    expect(allEntries(library).map((entry) => entry.id)).toContain('cat:lipsync-avatar');
+  });
+
+  it('porte le mode vidéo des trois catégories vidéo et le statut de chaque modèle', () => {
+    expect(library.find((entry) => entry.categoryId === 'video-generation')!.videoMode).toBe('text-to-video');
+    expect(library.find((entry) => entry.categoryId === 'video-from-image')!.videoMode).toBe('image-to-video');
+    expect(library.find((entry) => entry.categoryId === 'video-editing')!.videoMode).toBe('video-editing');
+    expect(library.find((entry) => entry.categoryId === 'image-generation')!.videoMode).toBeNull();
+    const video = library.find((entry) => entry.categoryId === 'video-generation')!;
+    expect(video.models.map((item) => item.id)).toEqual(['modele-t2v', 'modele-long']);
+    expect(video.models.every((item) => item.commercialStatus === 'verification')).toBe(true);
+  });
+
+  it('filtre les catégories et retrouve l’entrée d’un modèle', () => {
+    expect(entryForModel(library, 'modele-i2v')?.id).toBe('cat:video-from-image');
     expect(entryForModel(library, 'inconnu')).toBeNull();
 
     const filtree = filterLibrary(library, 'portrait');
-    expect(filtree.map((group) => group.id)).toEqual(['video', 'image']);
-    expect(filtree.flatMap((group) => group.entries).map((entry) => entry.id)).toEqual(['video:image-to-video', 'cat:image-generation']);
+    expect(filtree.map((entry) => entry.categoryId).sort()).toEqual(['image-generation', 'video-from-image']);
+    expect(filtree.every((entry) => entry.models.length > 0)).toBe(true);
     expect(filterLibrary(library, '   ')).toBe(library);
+    // Une catégorie dont le libellé correspond garde ses modèles.
+    const parCategorie = filterLibrary(library, 'Audio');
+    expect(parCategorie.map((entry) => entry.categoryId)).toEqual(['audio']);
+    expect(parCategorie[0].models.map((item) => item.id)).toEqual(['modele-voix']);
+  });
+});
+
+describe('prompt adapté à la catégorie et au modèle', () => {
+  it('adapte titre et aide à chaque type de création', () => {
+    expect(promptCopy(entree('image-generation'), modeleImage).title).toBe('Décrivez votre image');
+    expect(promptCopy(entree('image-editing'), modeleImage).title).toBe('Décrivez votre image');
+    expect(promptCopy(entree('video-generation', 'text-to-video'), modeleT2V).title).toBe('Décrivez votre vidéo');
+    expect(promptCopy(entree('video-from-image', 'image-to-video'), modeleI2V).title).toBe('Décrivez le mouvement');
+    expect(promptCopy(entree('audio'), modeleAudio).title).toBe('Texte ou consigne audio');
+    expect(promptCopy(entree('lipsync-avatar'), modeleAudio).title).toBe('Texte ou consigne audio');
+    expect(promptCopy(entree('image-to-3d'), modeleImage).title).toBe('Décrivez l’objet 3D');
+    expect(promptCopy(entree('text-to-3d'), modeleImage).title).toBe('Décrivez votre objet 3D');
+    expect(promptCopy(entree('training'), modeleT2V).title).toBe('Décrivez le style ou le visage à entraîner');
+    expect(promptCopy(entree('lora'), modeleT2V).title).toBe('Décrivez la création avec votre style');
+    expect(promptCopy(entree('text-assistant'), modeleT2V).title).toBe('Rédigez votre demande');
+    expect(promptCopy(entree('llm'), modeleT2V).title).toBe('Posez votre question ou donnez une consigne');
+    expect(promptCopy(entree('other'), modeleAudio).title).toBe('Description');
+  });
+
+  it('distingue prolongement et montage dans « Montage vidéo et Extend »', () => {
+    const montage = entree('video-editing', 'video-editing');
+    expect(isExtendModel(modeleExtend)).toBe(true);
+    expect(promptCopy(montage, modeleExtend).title).toBe('Décrivez la suite');
+    expect(promptCopy(montage, modeleExtend).help).toContain('suite du plan');
+    expect(promptCopy(montage, modeleV2V).title).toBe('Décrivez la modification');
+    expect(promptCopy(montage, undefined).title).toBe('Décrivez la modification');
   });
 });
 

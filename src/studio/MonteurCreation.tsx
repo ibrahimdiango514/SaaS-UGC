@@ -26,7 +26,7 @@ import { useOptionalToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
 import { cn } from '../components/ui';
 import { FileField } from './FileField';
-import type { CatalogueFile, CatalogueModel } from './catalogue/types';
+import type { CatalogueFile, CatalogueModel, SelectionFile } from './catalogue/types';
 import type { DraftValues, FieldValue } from './catalogue/payload';
 import {
   isTerminalRuntimeStatus, listPublishedModels, listRuntimeJobs, loadRuntimeModels,
@@ -36,13 +36,13 @@ import {
 } from './runtime/client';
 import {
   allEntries, buildLibrary, buildModelParams, durationControl, durationText, entryForModel,
-  exampleQuoteCredits, filterLibrary, formPlan, friendlyLabel, initialDraft, modelSummary,
+  exampleQuoteCredits, filterLibrary, formPlan, friendlyLabel, initialDraft, isExtendModel, modelSummary,
   optionsOf, promptCopy, requiredMissingLabel,
   type StudioEntry,
 } from './workspace/library';
-import { INSPIRATIONS, PREVIEW_BALANCE, PREVIEW_HISTORY, PREVIEW_IDS, PREVIEW_MODELS, type DemoJob, type Inspiration } from './workspace/preview';
+import { INSPIRATIONS, PREVIEW_BALANCE, PREVIEW_HISTORY, type DemoJob, type Inspiration } from './workspace/preview';
 import {
-  ChoiceChips, DurationPicker, ExtraField, ModelCard, QuotePanel, RailContent, entryIcon,
+  ChoiceChips, DurationPicker, ExtraField, ModelCard, ModelStatusBadge, QuotePanel, RailContent, entryIcon,
 } from './workspace/parts';
 
 const ACTIVE_STATUSES = ['queued', 'submitting', 'processing', 'uncertain'];
@@ -152,10 +152,11 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const [searchParams] = useSearchParams();
   const previewMode = preview || searchParams.get('apercu') === '1';
 
-  /* ---------------- catalogue et publication ---------------- */
+  /* ---------------- catalogue, sélection et publication ---------------- */
   const [models, setModels] = useState<CatalogueModel[]>([]);
-  const [publies, setPublies] = useState<Set<string> | null>(previewMode ? PREVIEW_IDS : null);
-  const [loading, setLoading] = useState(!previewMode);
+  const [selection, setSelection] = useState<SelectionFile | null>(null);
+  const [publies, setPublies] = useState<Set<string> | null>(null);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [publicationError, setPublicationError] = useState('');
 
@@ -202,31 +203,35 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const lastModelRef = useRef('');
 
   /* ---------------- chargement ---------------- */
+  // L'aperçu comme le Studio réel lisent le catalogue réel et la sélection
+  // commerciale réelle : aucune fiche d'exemple limitée.
   const load = useCallback(async () => {
-    if (previewMode) {
-      setModels(PREVIEW_MODELS);
-      setPublies(PREVIEW_IDS);
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setLoadError('');
     try {
-      const res = await fetch('/catalogue/sorahnex-studio.json', { headers: { accept: 'application/json' } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as CatalogueFile;
+      const [catalogueRes, selectionRes] = await Promise.all([
+        fetch('/catalogue/sorahnex-studio.json', { headers: { accept: 'application/json' } }),
+        fetch('/catalogue/sorahnex-studio-selection.json', { headers: { accept: 'application/json' } }),
+      ]);
+      if (!catalogueRes.ok) throw new Error(`HTTP ${catalogueRes.status}`);
+      if (!selectionRes.ok) throw new Error(`HTTP ${selectionRes.status}`);
+      const data = (await catalogueRes.json()) as CatalogueFile;
+      const picked = (await selectionRes.json()) as SelectionFile;
       if (!Array.isArray(data.models)) throw new Error('catalogue illisible');
+      if (!Array.isArray(picked.categories) || !Array.isArray(picked.models)) throw new Error('sélection illisible');
       setModels(data.models);
+      setSelection(picked);
     } catch {
       setLoadError('Le catalogue n’a pas pu être chargé. Réessayez.');
     } finally {
       setLoading(false);
     }
-  }, [previewMode]);
+  }, []);
 
   const loadPublication = useCallback(async () => {
     if (previewMode) {
-      setPublies(PREVIEW_IDS);
+      // Aucun modèle n'est déclaré opérationnel sans la liste du serveur.
+      setPublies(new Set());
       setPublicationError('');
       return;
     }
@@ -262,7 +267,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
     () => (publies ? models.filter((model) => publies.has(model.id)) : []),
     [models, publies],
   );
-  const library = useMemo(() => buildLibrary(models, publies ?? new Set()), [models, publies]);
+  const library = useMemo(() => buildLibrary(models, selection, publies ?? new Set()), [models, selection, publies]);
   const visibleLibrary = useMemo(() => filterLibrary(library, railQuery), [library, railQuery]);
   const entries = useMemo(() => allEntries(library), [library]);
   const activeEntry: StudioEntry | null = useMemo(
@@ -273,7 +278,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
 
   // Premier rendu : respecte un lien profond `?model=` ou `?categorie=`.
   useEffect(() => {
-    if (loading || publies === null || !entries.length) return;
+    if (loading || publies === null || selection === null || !entries.length) return;
     if (!bootstrapped.current) {
       bootstrapped.current = true;
       const requestedModel = searchParams.get('model') ?? '';
@@ -293,7 +298,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
     if (!entries.some((entry) => entry.id === activeEntryId)) {
       setActiveEntryId(entries[0].id);
     }
-  }, [loading, publies, entries, library, activeEntryId, searchParams]);
+  }, [loading, publies, selection, entries, library, activeEntryId, searchParams]);
 
   // Changer de catégorie garde l'utilisateur dans l'espace et sélectionne un modèle réel.
   useEffect(() => {
@@ -704,12 +709,14 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   };
 
   const extendCurrent = () => {
-    const target = entries.find((entry) => entry.videoMode === 'extend');
+    const target = entries.find((entry) => entry.videoMode === 'video-editing' && entry.models.some(isExtendModel));
     if (!target) {
-      toast.info('Aucun modèle de prolongement publié pour le moment.');
+      toast.info('Aucun modèle de prolongement sélectionné pour le moment.');
       return;
     }
     selectEntry(target.id);
+    const extendModel = target.models.find(isExtendModel);
+    if (extendModel) selectModel(extendModel.id);
   };
 
   /* ---------------- dérivés d'affichage ---------------- */
@@ -737,9 +744,11 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const primaryOutput = outputs.find((output) => output.kind === 'file' && output.path);
   const signedUrl = primaryOutput?.path ? signed[primaryOutput.path] ?? primaryOutput.url ?? '' : '';
   const StageIcon = activeEntry ? entryIcon(activeEntry) : Sparkles;
+  const activeCopy = activeEntry ? promptCopy(activeEntry, model) : null;
   const historyJobs = previewMode ? [] : history;
+  const aucunModele = entries.length > 0 && entries.every((entry) => entry.models.length === 0);
 
-  if (loading || publies === null) {
+  if (loading || publies === null || selection === null) {
     return (
       <div className="stx min-h-[80dvh]" data-testid="studio-workspace">
         <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-3 px-4 py-24 text-center">
@@ -762,7 +771,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
         <div className="stx-banner-preview flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px] text-[#A5F3FC] sm:px-6">
           <p className="flex items-center gap-2">
             <span className="grid h-6 w-6 place-items-center rounded-lg border border-[#22D3EE]/30 bg-[#22D3EE]/10"><Sparkles size={12} /></span>
-            <span><b className="font-semibold text-white">Aperçu visuel du Studio</b> · données d’exemple, aucune génération réelle, aucun débit.</span>
+            <span><b className="font-semibold text-white">Aperçu visuel du Studio</b> · catalogue commercial réel, aucune génération réelle, aucun débit.</span>
           </p>
           <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[10px] text-[#c6f6ff]">SORAHNEX · refonte UX/UI</span>
         </div>
@@ -776,7 +785,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
             data-testid="studio-rail-mobile"
           >
             <RailContent
-              groups={visibleLibrary}
+              entries={visibleLibrary}
               activeId={activeEntry?.id ?? ''}
               onSelect={selectEntry}
               query={railQuery}
@@ -796,7 +805,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
           className="stx-rail stx-scroll hidden w-[248px] shrink-0 flex-col overflow-y-auto px-3 py-4 lg:flex"
         >
           <RailContent
-            groups={visibleLibrary}
+            entries={visibleLibrary}
             activeId={activeEntry?.id ?? ''}
             onSelect={selectEntry}
             query={railQuery}
@@ -843,15 +852,25 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {activeEntry && (
-                    <span className="stx-chip stx-chip-cyan">
-                      {activeEntry.models.length} modèle{activeEntry.models.length > 1 ? 's' : ''}
+                    <span className="stx-chip stx-chip-cyan" data-testid="studio-category-count">
+                      {activeEntry.models.length} modèle{activeEntry.models.length > 1 ? 's' : ''} sélectionné{activeEntry.models.length > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  {activeEntry && (
+                    <span
+                      className={cn('stx-chip', activeEntry.preparing && 'stx-chip-warn')}
+                      data-testid="studio-category-state"
+                    >
+                      {activeEntry.preparing ? 'Sélection en préparation' : 'Sélection commerciale'}
                     </span>
                   )}
                   {previewMode ? (
                     <span className="stx-chip">Aperçu visuel</span>
                   ) : (
                     <>
-                      <span className="stx-chip"><ShieldCheck size={11} /> Devis vérifié avant génération</span>
+                      <span className="stx-chip" data-testid="studio-operational-count">
+                        <ShieldCheck size={11} /> {modelsValides.length} opérationnel{modelsValides.length > 1 ? 's' : ''}
+                      </span>
                       <Link to="/app/studio/boutique" className="stx-btn-ghost min-h-8 px-3 text-[11px]">
                         <Film size={11} /> Catalogue complet
                       </Link>
@@ -859,6 +878,20 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                   )}
                 </div>
               </header>
+
+              {activeEntry?.preparing && (
+                <div
+                  role="status"
+                  data-testid="studio-selection-insuffisante"
+                  className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-[12px] leading-relaxed text-amber-200"
+                >
+                  <AlertCircle size={14} className="shrink-0" />
+                  <span>
+                    <b className="font-semibold text-amber-100">Sélection en préparation</b> — {activeEntry.models.length} modèle{activeEntry.models.length > 1 ? 's' : ''} réel{activeEntry.models.length > 1 ? 's' : ''} sur {activeEntry.minimum} minimum{activeEntry.minimum > 1 ? 's' : ''}.
+                    {activeEntry.totalInventory > activeEntry.models.length ? ` Inventaire réel : ${activeEntry.totalInventory} modèles.` : ''} Aucun modèle fictif n’est ajouté.
+                  </span>
+                </div>
+              )}
 
               {loadError && (
                 <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/25 bg-rose-400/[0.06] px-4 py-3 text-[12px] text-rose-200">
@@ -874,18 +907,18 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                 </div>
               )}
 
-              {publies !== null && modelsValides.length === 0 && !loadError && !publicationError && (
+              {aucunModele && !loadError && !publicationError && (
                 <div role="status" data-testid="monteur-catalogue-vide" className="mt-5 rounded-2xl border border-[#22D3EE]/20 bg-[#22D3EE]/[0.04] p-5 text-center">
                   <p className="text-[13px] font-semibold text-white">Catalogue en préparation</p>
                   <p className="mx-auto mt-1.5 max-w-lg text-[11.5px] leading-relaxed text-[#8c99a4]">
-                    Aucun modèle n’a encore passé la validation d’accès, de paramètres et de devis. Un modèle
-                    n’apparaît ici qu’après cette vérification. Aucune génération n’est possible pour le moment.
+                    La sélection commerciale n’est pas encore disponible. Aucun modèle n’est proposé et aucune
+                    génération n’est possible pour le moment.
                   </p>
                 </div>
               )}
 
               {activeEntry && (
-                <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)] xl:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
+                <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)] xl:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
                   {/* Zone centrale : description, références importées (l'aperçu suit dans la scène) */}
                   <div className="order-1 min-w-0 space-y-4 lg:col-start-1 lg:row-start-1" data-testid="studio-creation">
                     {model && plan && (
@@ -896,10 +929,10 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                             <div className="flex items-start justify-between gap-3">
                               <div className="min-w-0">
                                 <label htmlFor={`studio-${plan.promptParam.key}`} className="flex items-center gap-1.5 text-[13.5px] font-semibold text-white">
-                                  {promptCopy(activeEntry).title}
+                                  {activeCopy?.title}
                                   {plan.promptParam.required ? <span className="text-[#67E8F9]">*</span> : null}
                                 </label>
-                                <p className="mt-1 text-[11.5px] leading-relaxed text-[#8c99a4]">{promptCopy(activeEntry).help}</p>
+                                <p className="mt-1 text-[11.5px] leading-relaxed text-[#8c99a4]">{activeCopy?.help}</p>
                               </div>
                               <span className="shrink-0 text-[10.5px] tabular-nums text-[#7b8792]">{promptValue.length}/4000</span>
                             </div>
@@ -911,7 +944,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                               value={promptValue}
                               disabled={starting}
                               onChange={(event) => setValue(plan.promptParam!.key, event.target.value)}
-                              placeholder={promptCopy(activeEntry).placeholder}
+                              placeholder={activeCopy?.placeholder}
                               className="stx-input stx-prompt-zone mt-3 min-h-[148px] resize-y text-[13.5px] leading-relaxed"
                             />
                             {activeEntry.videoMode && (
@@ -999,7 +1032,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                             <p className="stx-label text-[#A5F3FC]/80">Modèle sélectionné</p>
                             <p className="mt-1 truncate text-[14px] font-semibold leading-tight text-white">{model.name}</p>
                           </div>
-                          <span className="stx-chip stx-chip-cyan shrink-0"><Check size={10} /> Actif</span>
+                          <ModelStatusBadge status={model.commercialStatus} className="shrink-0" />
                         </div>
                         {model.description ? (
                           <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-[#8c99a4]">{model.description}</p>
@@ -1041,19 +1074,20 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                           />
                         </label>
                       )}
-                      <div className="mt-3 grid gap-1.5">
+                      <div className="mt-3 grid grid-cols-1 gap-1.5">
                         {shownModels.map((entryModel) => (
                           <ModelCard
                             key={entryModel.id}
                             model={entryModel}
                             active={entryModel.id === model?.id}
-                            preview={previewMode}
                             onSelect={selectModel}
                           />
                         ))}
                         {filteredEntryModels.length === 0 && (
-                          <p className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-[11.5px] text-[#7b8792]">
-                            Aucun modèle ne correspond à ce filtre.
+                          <p className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-[11.5px] leading-relaxed text-[#7b8792]" data-testid="studio-category-vide">
+                            {activeEntry.models.length === 0
+                              ? 'Sélection en préparation : aucun modèle réel n’est encore retenu pour cette catégorie.'
+                              : 'Aucun modèle ne correspond à ce filtre.'}
                           </p>
                         )}
                       </div>
@@ -1419,11 +1453,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                 </div>
               )}
 
-              {publies !== null && modelsValides.length === 0 && (
-                <div className="mt-6 grid place-items-center rounded-2xl border border-dashed border-white/[0.08] px-4 py-10 text-center">
-                  <p className="text-[12px] text-[#7b8792]">Le Studio affichera ici les modèles publiés et validés.</p>
-                </div>
-              )}
+
             </div>
           </div>
         </div>
