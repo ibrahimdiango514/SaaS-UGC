@@ -51,12 +51,46 @@ describe('Studio — un espace de travail unifié, sans étape intermédiaire', 
     expect(library).toContain('if (list.length === 0) continue;');
   });
 
-  it('la scène d’aperçu précède la configuration sur mobile, l’historique vient après', () => {
-    expect(monteur).toContain('order-1 min-w-0 space-y-5 xl:order-2 xl:col-start-2 xl:row-start-1');
-    expect(monteur).toContain('flex flex-col gap-3.5 xl:order-1 xl:col-start-1 xl:row-start-1 xl:max-h-[calc(100dvh-16rem)] xl:min-h-0');
-    expect(monteur).toContain('order-3 min-w-0 space-y-3 xl:col-start-2 xl:row-start-2');
-    expect(monteur).toContain('data-testid="monteur-apercu"');
-    expect(monteur).toContain('data-testid="studio-history"');
+  it('trois zones sur ordinateur : rail permanent, centre description + aperçu, droite modèles + réglages', () => {
+    // Le rail desktop est visible en permanence, sans bouton « Catégories » à ouvrir.
+    expect(monteur).toContain('stx-rail stx-scroll hidden w-[248px] shrink-0 flex-col overflow-y-auto px-3 py-4 lg:flex');
+    expect(monteur).toContain('lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]');
+    // Centre : description, références puis aperçu.
+    expect(monteur).toContain('order-1 min-w-0 space-y-4 lg:col-start-1 lg:row-start-1');
+    expect(monteur).toContain('order-2 min-w-0 space-y-5 lg:col-start-1 lg:row-start-2');
+    // Droite : modèle actif, modèles, réglages, devis et génération.
+    expect(monteur).toContain('order-3 flex flex-col gap-3.5 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:max-h-[calc(100dvh-14rem)] lg:min-h-0 lg:self-start');
+    // Mobile : description + aperçu d'abord, puis modèles/réglages, puis historique.
+    expect(monteur).toContain('order-4 min-w-0 space-y-3 lg:col-start-1 lg:row-start-3');
+    expect(monteur).toContain('data-testid="studio-creation"');
+    expect(monteur).toContain('data-testid="studio-prompt"');
+    expect(monteur).toContain('data-testid="studio-modele-actif"');
+    // Ordre du document : centre (description) → colonne droite (modèles, réglages, devis) → scène → historique.
+    const order = ['studio-creation', 'studio-prompt', 'studio-composer', 'studio-modeles', 'studio-reglages', 'monteur-apercu', 'studio-history'];
+    for (let index = 1; index < order.length; index += 1) {
+      expect(monteur.indexOf(order[index - 1])).toBeLessThan(monteur.indexOf(order[index]));
+    }
+  });
+
+  it('la description est une grande zone dédiée avec indications et exemples de prompts', () => {
+    expect(monteur).toContain('data-testid="studio-prompt"');
+    expect(monteur).toContain('rows={6}');
+    expect(monteur).toContain('data-testid="monteur-prompt"');
+    expect(monteur).toContain('Exemples de prompts');
+    expect(monteur).toContain('data-testid={`studio-inspiration-${inspiration.label}`}');
+    expect(monteur).toContain('promptCopy(activeEntry).placeholder');
+    expect(monteur).toContain('promptCopy(activeEntry).help');
+    // Les exemples ne s'affichent que dans les fonctions vidéo qui ont une description.
+    expect(monteur).toContain('{activeEntry.videoMode && (');
+  });
+
+  it('le modèle sélectionné reste identifiable sans grandes cartes', () => {
+    expect(monteur).toContain('data-testid="studio-modele-actif"');
+    expect(monteur).toContain('Modèle sélectionné');
+    expect(parts).toContain("'stx-model group flex items-center gap-2.5'");
+    expect(monteur).toContain('className="mt-3 grid gap-1.5"');
+    // Plus de grande carte : la description du modèle n'est pas répétée dans chaque ligne.
+    expect(parts).not.toContain('line-clamp-2 text-[11.5px]');
   });
 
   it('choisir un modèle reconfigure la scène et la configuration, sans fiche', () => {
@@ -75,10 +109,11 @@ describe('Studio — un espace de travail unifié, sans étape intermédiaire', 
 describe('Studio — devis, génération et barre mobile', () => {
   it('le devis en crédits et Générer restent accessibles, épinglés en bas de colonne sans masquer les réglages', () => {
     expect(monteur).toContain('<QuotePanel');
-    // La colonne défile en interne : les réglages restent accessibles au-dessus
+    // La colonne droite défile en interne : les réglages restent accessibles au-dessus
     // du bloc devis + Générer, qui ne recouvre jamais le formulaire.
-    expect(monteur).toContain('xl:max-h-[calc(100dvh-16rem)]');
-    expect(monteur).toContain('xl:overflow-y-auto');
+    expect(monteur).toContain('lg:max-h-[calc(100dvh-14rem)]');
+    expect(monteur).toContain('lg:overflow-y-auto');
+    expect(monteur).not.toContain('lg:sticky lg:bottom-0');
     expect(monteur).not.toContain('xl:sticky xl:bottom-0');
     expect(monteur).toContain('data-testid="monteur-generer"');
     expect(monteur).toContain('Générer · ${creditsLabel}');
@@ -128,6 +163,19 @@ describe('Studio — entrées média et réglages réels', () => {
     expect(monteur).toContain('plan.promptParam.required');
     expect(parts).toContain('data-testid="monteur-duration"');
     expect(parts).toContain('data-testid={`monteur-param-${param.key}`}');
+    // Ordre des réglages : durée, résolution, format d'image, puis options réelles du modèle.
+    expect(monteur.indexOf('{durationCtl && (')).toBeLessThan(monteur.indexOf('testId="studio-resolution"'));
+    expect(monteur.indexOf('testId="studio-resolution"')).toBeLessThan(monteur.indexOf('testId="studio-format"'));
+    expect(monteur.indexOf('testId="studio-format"')).toBeLessThan(monteur.indexOf('primaryExtras.map'));
+    // Aucun paramètre inventé : rien n'est ajouté hors des champs de la fiche.
+    expect(library).not.toContain('duration_seconds: 5');
+  });
+
+  it('un fichier de référence peut être remplacé ou retiré avant l’envoi', () => {
+    expect(fileField).toContain('title={`Remplacer le fichier ${param.label}`}');
+    expect(fileField).toContain('aria-label={`Remplacer le fichier ${param.label}`}');
+    expect(fileField).toContain('aria-label={`Retirer le fichier ${param.label}`}');
+    expect(fileField).toContain('Ajouter un autre fichier');
   });
 
   it('affiche des crédits seulement, jamais un montant monétaire ni un prix', () => {

@@ -1886,14 +1886,24 @@
   }
   .stx-model {
     position: relative;
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     width: 100%;
-    padding: 13px 14px;
+    padding: 8px 11px;
     text-align: left;
-    border-radius: 16px;
+    border-radius: 12px;
     border: 1px solid var(--stx-line);
     background: rgba(255, 255, 255, 0.025);
-    transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .stx-prompt {
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.045), rgba(10, 13, 16, 0) 42%), var(--stx-panel);
+  }
+  .stx-prompt-zone {
+    border-radius: 16px;
+    padding: 14px 16px;
+    background: rgba(0, 0, 0, 0.42);
   }
   .stx-model:hover {
     border-color: var(--stx-line-2);

@@ -181,6 +181,86 @@ describe('Studio — espace de création unifié (aperçu)', () => {
     expect(screen.getByTestId('monteur-apercu').textContent).toContain('Votre vidéo apparaîtra ici');
   });
 
+  it('Montage vidéo : les réglages et le devis suivent uniquement ce que chaque modèle déclare', async () => {
+    await monter();
+    await choisirCategorie(/Montage vidéo/);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Montage vidéo' })).toBeTruthy());
+
+    const modeles = screen.getByTestId('studio-modeles');
+    expect(within(modeles).getByRole('button', { name: /Nettoyage vidéo/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(within(modeles).getByRole('button', { name: /Restyle vidéo/ })).toBeTruthy();
+    // Nettoyage vidéo : pas de durée déclarée, mais une option son.
+    expect(within(modeles).getByRole('button', { name: /Restyle vidéo/ })).toBeTruthy();
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+    expect(screen.getByTestId('monteur-param-generate_audio')).toBeTruthy();
+    expect(screen.queryByTestId('monteur-param-strength')).toBeNull();
+
+    // Restyle vidéo : intensité de style, pas d'option son.
+    fireEvent.click(within(modeles).getByRole('button', { name: /Restyle vidéo/ }));
+    await waitFor(() => expect(screen.getByTestId('monteur-param-strength')).toBeTruthy());
+    expect(screen.queryByTestId('monteur-param-generate_audio')).toBeNull();
+    expect(screen.queryByTestId('monteur-duration')).toBeNull();
+
+    // Vidéo source obligatoire et description obligatoire pour le devis.
+    const zone = screen.getByTestId('monteur-entree-media');
+    const champ = zone.querySelector('[data-testid="studio-file-field"]') as HTMLElement;
+    expect(champ.getAttribute('data-file-kind')).toBe('video');
+    expect((screen.getByTestId('monteur-generer') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('studio-issue').textContent).toMatch(/Décrivez votre création/);
+  });
+
+  it('les réglages changent de modèle en modèle, sans option inventée', async () => {
+    await monter();
+    const modeles = screen.getByTestId('studio-modeles');
+    // Cinéma 1080p : durée au curseur (4–12 s), résolutions 720p et 1080p seulement.
+    expect(within(screen.getByTestId('monteur-duration')).queryByRole('button', { name: '5 s' })).toBeNull();
+    expect(within(screen.getByTestId('monteur-duration')).getByRole('slider')).toBeTruthy();
+    const cinemaResolution = screen.getByTestId('studio-resolution');
+    expect(within(cinemaResolution).getByRole('button', { name: '720p' })).toBeTruthy();
+    expect(within(cinemaResolution).getByRole('button', { name: '1080p' })).toBeTruthy();
+    expect(within(cinemaResolution).queryByRole('button', { name: '480p' })).toBeNull();
+
+    // Mouvement fluide : durées proposées 5 / 10 / 15 s et 480p en plus.
+    fireEvent.click(within(modeles).getByRole('button', { name: /Mouvement fluide/ }));
+    await waitFor(() => expect(screen.getByTestId('studio-modele-actif').textContent).toContain('Mouvement fluide'));
+    const duree = screen.getByTestId('monteur-duration');
+    for (const option of ['5 s', '10 s', '15 s']) {
+      expect(within(duree).getByRole('button', { name: option })).toBeTruthy();
+    }
+    expect(within(duree).queryByRole('button', { name: '4 s' })).toBeNull();
+    expect(within(screen.getByTestId('studio-resolution')).getByRole('button', { name: '480p' })).toBeTruthy();
+  });
+
+  it('les exemples de prompts insèrent une description dans la zone centrale', async () => {
+    await monter();
+    const zone = screen.getByTestId('studio-prompt');
+    expect(zone.textContent).toContain('Exemples de prompts');
+    const exemple = within(zone).getByRole('button', { name: /Beauté/ });
+    fireEvent.click(exemple);
+    await waitFor(() => expect((screen.getByTestId('monteur-prompt') as HTMLTextAreaElement).value).toContain('sérum cosmétique'));
+    await waitFor(() => expect(screen.getByTestId('monteur-generer').textContent).toContain('Générer · 10 crédits'));
+  });
+
+  it('Image → Vidéo : le fichier de référence peut être remplacé puis retiré', async () => {
+    await monter();
+    await choisirCategorie(/Image → Vidéo/);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Image → Vidéo' })).toBeTruthy());
+    const zone = screen.getByTestId('monteur-entree-media');
+    const champ = zone.querySelector('[data-testid="studio-file-field"]') as HTMLElement;
+    const input = champ.querySelector('input[type="file"]') as HTMLInputElement;
+    const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+    fireEvent.change(input, { target: { files: [new File([png], 'portrait.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(zone.textContent).toContain('portrait.png'));
+
+    const remplacer = champ.querySelector('input[aria-label="Remplacer le fichier Image de départ"]') as HTMLInputElement;
+    expect(remplacer).not.toBeNull();
+    fireEvent.change(remplacer, { target: { files: [new File([png], 'portrait-2.png', { type: 'image/png' })] } });
+    await waitFor(() => expect(zone.textContent).toContain('portrait-2.png'));
+
+    fireEvent.click(within(champ).getByRole('button', { name: /Retirer le fichier Image de départ/ }));
+    await waitFor(() => expect(zone.textContent).toContain('Ajouter un fichier image'));
+  });
+
   it('sur téléphone, le tiroir des catégories s’ouvre, garde l’espace de création et se referme', async () => {
     await monter();
     const bascule = screen.getByTestId('monteur-basculer-categories');

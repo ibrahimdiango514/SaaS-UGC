@@ -14,7 +14,7 @@
  * instruction.
  */
 import { useEffect, useRef, useState } from 'react';
-import { FileAudio, FileImage, FileVideo, Loader2, Plus, Trash2, Upload } from 'lucide-react';
+import { FileAudio, FileImage, FileVideo, Loader2, Plus, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { uploadUniversalInput } from '../lib/api';
 import { inputFileKind, type InputFileKind } from './catalogue/input-files';
@@ -191,6 +191,22 @@ export function FileField({ param, value, error, onChange, multiple }: {
                   {meta ? `${formatBytes(meta.size)}${meta.duration !== null ? ` · ${meta.duration.toFixed(1)} s` : ''}` : 'Fichier prêt à être envoyé'}
                 </p>
               </div>
+              {!multiple && index === 0 ? (
+                <label
+                  title={`Remplacer le fichier ${param.label}`}
+                  className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-white/10 text-white/50 transition hover:border-[#22D3EE]/40 hover:text-white"
+                >
+                  <RefreshCw size={13} />
+                  <input
+                    type="file"
+                    accept={acceptForKind(kind)}
+                    disabled={busy}
+                    aria-label={`Remplacer le fichier ${param.label}`}
+                    className="sr-only"
+                    onChange={(event) => { const file = event.target.files?.[0]; if (file) void acceptFile(file); event.target.value = ''; }}
+                  />
+                </label>
+              ) : null}
               <button
                 type="button"
                 onClick={() => remove(multiple ? index : undefined)}

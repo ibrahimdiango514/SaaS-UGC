@@ -718,8 +718,9 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const promptValue = plan?.promptParam ? String(values[plan.promptParam.key] ?? '') : '';
   const requiredExtras = plan ? plan.extraParams.filter((param) => param.required) : [];
   const optionalBooleans = plan ? plan.extraParams.filter((param) => !param.required && param.type === 'boolean') : [];
-  const advancedExtras = plan ? plan.extraParams.filter((param) => !param.required && param.type !== 'boolean') : [];
-  const primaryExtras = [...requiredExtras, ...optionalBooleans];
+  const primaryNumeric = plan ? plan.extraParams.filter((param) => !param.required && (param.type === 'int' || param.type === 'number')) : [];
+  const advancedExtras = plan ? plan.extraParams.filter((param) => !param.required && param.type !== 'boolean' && param.type !== 'int' && param.type !== 'number') : [];
+  const primaryExtras = [...requiredExtras, ...optionalBooleans, ...primaryNumeric];
   const filteredEntryModels = useMemo(() => {
     const needle = modelQuery.trim().toLocaleLowerCase('fr');
     if (!needle) return entryModels;
@@ -826,7 +827,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
           </div>
 
           <div className="stx-scroll min-w-0 flex-1 lg:overflow-y-auto">
-            <div className="mx-auto w-full max-w-[1500px] px-4 pb-44 pt-4 sm:px-6 sm:pb-10 lg:pb-10 lg:pt-6">
+            <div className="mx-auto w-full max-w-[1500px] px-4 pb-36 pt-4 sm:px-6 sm:pb-10 lg:pb-10 lg:pt-6">
               {/* En-tête de catégorie : titre + explication courte */}
               <header className="flex flex-wrap items-end justify-between gap-4">
                 <div className="min-w-0">
@@ -884,78 +885,61 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
               )}
 
               {activeEntry && (
-                <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(360px,420px)_minmax(0,1fr)]">
-                  {/* Colonne de configuration */}
-                  <div className="flex flex-col gap-3.5 xl:order-1 xl:col-start-1 xl:row-start-1 xl:max-h-[calc(100dvh-16rem)] xl:min-h-0" data-testid="studio-composer">
-                    <div className="stx-scroll min-h-0 space-y-3.5 xl:flex-1 xl:overflow-y-auto xl:pr-1.5">
-                    {/* 1. Sélection du modèle */}
-                    <section className="stx-panel p-4" data-testid="studio-modeles">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <h2 className="text-[13px] font-semibold text-white">Modèle</h2>
-                          <p className="mt-0.5 text-[11px] text-[#7b8792]">Choisissez le moteur adapté à votre création.</p>
-                        </div>
-                        <span className="stx-chip shrink-0">{activeEntry.models.length}</span>
-                      </div>
-                      {activeEntry.models.length > 6 && (
-                        <label className="relative mt-3 block">
-                          <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#5f6c77]" />
-                          <input
-                            value={modelQuery}
-                            onChange={(event) => { setModelQuery(event.target.value); setVisibleModels(6); }}
-                            placeholder="Filtrer les modèles…"
-                            aria-label="Filtrer les modèles"
-                            className="stx-input min-h-9 py-2 pl-8 text-[12px]"
-                          />
-                        </label>
-                      )}
-                      <div className="mt-3 grid gap-2">
-                        {shownModels.map((entryModel) => (
-                          <ModelCard
-                            key={entryModel.id}
-                            model={entryModel}
-                            active={entryModel.id === model?.id}
-                            preview={previewMode}
-                            onSelect={selectModel}
-                          />
-                        ))}
-                        {filteredEntryModels.length === 0 && (
-                          <p className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-[11.5px] text-[#7b8792]">
-                            Aucun modèle ne correspond à ce filtre.
-                          </p>
-                        )}
-                      </div>
-                      {filteredEntryModels.length > visibleModels && (
-                        <button type="button" onClick={() => setVisibleModels((count) => count + 8)} className="stx-btn-ghost mt-3 w-full text-[11.5px]">
-                          Afficher plus de modèles ({filteredEntryModels.length - visibleModels})
-                        </button>
-                      )}
-                    </section>
-
+                <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)] xl:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
+                  {/* Zone centrale : description, références importées (l'aperçu suit dans la scène) */}
+                  <div className="order-1 min-w-0 space-y-4 lg:col-start-1 lg:row-start-1" data-testid="studio-creation">
                     {model && plan && (
                       <>
-                        {/* 2. Description / instruction adaptée à la catégorie */}
+                        {/* Description / instruction adaptée à la catégorie */}
                         {plan.promptParam ? (
-                          <section className="stx-panel p-4">
-                            <label htmlFor={`studio-${plan.promptParam.key}`} className="stx-label">
-                              {promptCopy(activeEntry).title}
-                              {plan.promptParam.required ? <span className="ml-1 text-[#67E8F9]">*</span> : null}
-                            </label>
+                          <section className="stx-panel stx-prompt p-4 sm:p-5" data-testid="studio-prompt">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <label htmlFor={`studio-${plan.promptParam.key}`} className="flex items-center gap-1.5 text-[13.5px] font-semibold text-white">
+                                  {promptCopy(activeEntry).title}
+                                  {plan.promptParam.required ? <span className="text-[#67E8F9]">*</span> : null}
+                                </label>
+                                <p className="mt-1 text-[11.5px] leading-relaxed text-[#8c99a4]">{promptCopy(activeEntry).help}</p>
+                              </div>
+                              <span className="shrink-0 text-[10.5px] tabular-nums text-[#7b8792]">{promptValue.length}/4000</span>
+                            </div>
                             <textarea
                               id={`studio-${plan.promptParam.key}`}
                               data-testid="monteur-prompt"
-                              rows={4}
+                              rows={6}
                               maxLength={4000}
                               value={promptValue}
                               disabled={starting}
                               onChange={(event) => setValue(plan.promptParam!.key, event.target.value)}
                               placeholder={promptCopy(activeEntry).placeholder}
-                              className="stx-input mt-2 min-h-[112px] resize-y leading-relaxed"
+                              className="stx-input stx-prompt-zone mt-3 min-h-[148px] resize-y text-[13.5px] leading-relaxed"
                             />
-                            <div className="mt-2 flex items-start justify-between gap-3 text-[10.5px] text-[#7b8792]">
-                              <span>{promptCopy(activeEntry).help}</span>
-                              <span className="shrink-0 tabular-nums">{promptValue.length}/4000</span>
-                            </div>
+                            {activeEntry.videoMode && (
+                              <div className="mt-3.5">
+                                <p className="stx-label">Exemples de prompts</p>
+                                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                  {INSPIRATIONS.map((inspiration) => (
+                                    <button
+                                      key={inspiration.label}
+                                      type="button"
+                                      data-testid={`studio-inspiration-${inspiration.label}`}
+                                      onClick={() => applyInspiration(inspiration)}
+                                      className="group relative overflow-hidden rounded-xl border border-white/[0.08] bg-black/40 text-left transition hover:border-[#22D3EE]/40"
+                                    >
+                                      <img
+                                        src={inspiration.src}
+                                        alt={`Exemple ${inspiration.label} — image de démonstration`}
+                                        loading="lazy"
+                                        className="h-16 w-full object-cover opacity-80 transition group-hover:opacity-100"
+                                      />
+                                      <span className="absolute left-1.5 top-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[8.5px] uppercase tracking-wide text-white/80">Démo</span>
+                                      <span className="block px-2 py-1.5 text-[11px] font-medium text-white/85">{inspiration.label}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                                <p className="mt-2 text-[10.5px] leading-relaxed text-[#6f7c87]">Un clic insère un exemple de description. Modifiez-le avant de générer.</p>
+                              </div>
+                            )}
                           </section>
                         ) : (
                           <p className="rounded-2xl border border-dashed border-white/[0.08] px-4 py-3 text-[11.5px] text-[#7b8792]">
@@ -963,9 +947,9 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                           </p>
                         )}
 
-                        {/* 3. Références importées (uniquement si le modèle en déclare) */}
+                        {/* Références importées (uniquement si le modèle en déclare) */}
                         {plan.mediaParams.length > 0 && (
-                          <section className="stx-panel p-4" data-testid="monteur-entree-media">
+                          <section className="stx-panel p-4 sm:p-4.5" data-testid="monteur-entree-media">
                             <div className="flex items-center justify-between gap-2">
                               <div>
                                 <h2 className="text-[13px] font-semibold text-white">
@@ -1000,8 +984,89 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                             )}
                           </section>
                         )}
+                      </>
+                    )}
+                  </div>
 
-                        {/* 4. Réglages propres au modèle */}
+                  {/* Colonne de droite : modèle actif, modèles, paramètres, devis et génération */}
+                  <div className="order-3 flex flex-col gap-3.5 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:max-h-[calc(100dvh-14rem)] lg:min-h-0 lg:self-start" data-testid="studio-composer">
+                    <div className="stx-scroll min-h-0 space-y-3.5 lg:flex-1 lg:overflow-y-auto lg:pr-1.5">
+                    {/* Modèle sélectionné, clairement identifiable */}
+                    {model && (
+                      <section className="stx-panel p-3.5" data-testid="studio-modele-actif">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="stx-label text-[#A5F3FC]/80">Modèle sélectionné</p>
+                            <p className="mt-1 truncate text-[14px] font-semibold leading-tight text-white">{model.name}</p>
+                          </div>
+                          <span className="stx-chip stx-chip-cyan shrink-0"><Check size={10} /> Actif</span>
+                        </div>
+                        {model.description ? (
+                          <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-[#8c99a4]">{model.description}</p>
+                        ) : null}
+                        {summary && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                            <span className="stx-chip"><Clock3 size={10} /> {summary.duration}</span>
+                            {summary.formats.slice(0, 3).map((format) => <span key={format} className="stx-chip">{format}</span>)}
+                            {summary.formats.length > 3 && <span className="stx-chip">+{summary.formats.length - 3}</span>}
+                            {summary.resolutions.slice(0, 2).map((resolution) => <span key={resolution} className="stx-chip">{resolution}</span>)}
+                            {summary.inputs.filter((input) => input !== 'prompt').map((input) => (
+                              <span key={input} className="stx-chip stx-chip-cyan">
+                                {input === 'image' ? 'Image' : input === 'video' ? 'Vidéo' : 'Audio'}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+                    )}
+
+                    {/* 1. Sélection du modèle */}
+                    <section className="stx-panel p-4" data-testid="studio-modeles">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h2 className="text-[13px] font-semibold text-white">Modèle</h2>
+                          <p className="mt-0.5 text-[11px] text-[#7b8792]">Choisissez le moteur adapté à votre création.</p>
+                        </div>
+                        <span className="stx-chip shrink-0">{activeEntry.models.length}</span>
+                      </div>
+                      {activeEntry.models.length > 6 && (
+                        <label className="relative mt-3 block">
+                          <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#5f6c77]" />
+                          <input
+                            value={modelQuery}
+                            onChange={(event) => { setModelQuery(event.target.value); setVisibleModels(6); }}
+                            placeholder="Filtrer les modèles…"
+                            aria-label="Filtrer les modèles"
+                            className="stx-input min-h-9 py-2 pl-8 text-[12px]"
+                          />
+                        </label>
+                      )}
+                      <div className="mt-3 grid gap-1.5">
+                        {shownModels.map((entryModel) => (
+                          <ModelCard
+                            key={entryModel.id}
+                            model={entryModel}
+                            active={entryModel.id === model?.id}
+                            preview={previewMode}
+                            onSelect={selectModel}
+                          />
+                        ))}
+                        {filteredEntryModels.length === 0 && (
+                          <p className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-[11.5px] text-[#7b8792]">
+                            Aucun modèle ne correspond à ce filtre.
+                          </p>
+                        )}
+                      </div>
+                      {filteredEntryModels.length > visibleModels && (
+                        <button type="button" onClick={() => setVisibleModels((count) => count + 8)} className="stx-btn-ghost mt-3 w-full text-[11.5px]">
+                          Afficher plus de modèles ({filteredEntryModels.length - visibleModels})
+                        </button>
+                      )}
+                    </section>
+
+                    {model && plan && (
+                      <>
+                        {/* 2. Réglages propres au modèle */}
                         {(durationCtl || plan.ratioParam || plan.resolutionParam || plan.extraParams.length > 0) && (
                           <section className="stx-panel p-4" data-testid="studio-reglages">
                             <div className="flex items-center justify-between gap-2">
@@ -1020,16 +1085,6 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                                   onChange={(next) => setValue(durationCtl.field, next)}
                                 />
                               )}
-                              {plan.ratioParam && (
-                                <ChoiceChips
-                                  testId="studio-format"
-                                  label={friendlyLabel(plan.ratioParam)}
-                                  options={optionsOf(plan.ratioParam)}
-                                  value={formatValue}
-                                  disabled={starting || active}
-                                  onChange={(next) => setValue(plan.ratioParam!.key, next)}
-                                />
-                              )}
                               {plan.resolutionParam && (
                                 <ChoiceChips
                                   testId="studio-resolution"
@@ -1038,6 +1093,16 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                                   value={resolutionValue}
                                   disabled={starting || active}
                                   onChange={(next) => setValue(plan.resolutionParam!.key, next)}
+                                />
+                              )}
+                              {plan.ratioParam && (
+                                <ChoiceChips
+                                  testId="studio-format"
+                                  label={friendlyLabel(plan.ratioParam)}
+                                  options={optionsOf(plan.ratioParam)}
+                                  value={formatValue}
+                                  disabled={starting || active}
+                                  onChange={(next) => setValue(plan.ratioParam!.key, next)}
                                 />
                               )}
                               {primaryExtras.map((param) => (
@@ -1087,7 +1152,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
 
                     {/* 5-6. Devis exact en crédits et génération : épinglés en bas de la colonne, sans masquer les réglages */}
                     {model && plan && (
-                      <div className="shrink-0 space-y-2.5 xl:rounded-2xl xl:border xl:border-white/[0.06] xl:bg-[#050607]/95 xl:p-2.5">
+                      <div className="shrink-0 space-y-2.5 lg:rounded-2xl lg:border lg:border-white/[0.06] lg:bg-[#050607]/95 lg:p-2.5">
                           <QuotePanel
                             preview={previewMode}
                             quoting={quoting}
@@ -1136,7 +1201,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                   </div>
 
                   {/* Grande zone d'aperçu et résultat (l'historique suit sur mobile) */}
-                  <div className="order-1 min-w-0 space-y-5 xl:order-2 xl:col-start-2 xl:row-start-1" data-testid="studio-stage">
+                  <div className="order-2 min-w-0 space-y-5 lg:col-start-1 lg:row-start-2" data-testid="studio-stage">
                     <section className="stx-stage" data-testid="monteur-apercu" aria-label="Aperçu de la création">
                       <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3 sm:px-5">
                         <div className="flex min-w-0 items-center gap-2">
@@ -1249,34 +1314,10 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                             </h2>
                             <p className="mx-auto mt-2.5 max-w-md text-[12.5px] leading-relaxed text-[#8c99a4]">
                               {model
-                                ? 'Complétez la description et les réglages à gauche, vérifiez le devis puis lancez la génération.'
+                                ? 'Complétez la description et les réglages, vérifiez le devis puis lancez la génération.'
                                 : 'Sélectionnez une fonction dans la bibliothèque de gauche pour afficher ses modèles et ses réglages.'}
                             </p>
                             {!model && <p className="mt-4 text-[12px] text-[#9aa7b2]">Choisissez un modèle</p>}
-                            {model && (
-                              <div className="mt-6">
-                                <p className="stx-label">Inspiration</p>
-                                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                  {INSPIRATIONS.map((inspiration) => (
-                                    <button
-                                      key={inspiration.label}
-                                      type="button"
-                                      onClick={() => applyInspiration(inspiration)}
-                                      className="group relative overflow-hidden rounded-xl border border-white/[0.08] bg-black/40 text-left transition hover:border-[#22D3EE]/40"
-                                    >
-                                      <img
-                                        src={inspiration.src}
-                                        alt={`Inspiration ${inspiration.label} — image de démonstration`}
-                                        loading="lazy"
-                                        className="h-20 w-full object-cover opacity-80 transition group-hover:opacity-100"
-                                      />
-                                      <span className="absolute left-1.5 top-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[8.5px] uppercase tracking-wide text-white/80">Démo</span>
-                                      <span className="block px-2 py-1.5 text-[11px] font-medium text-white/85">{inspiration.label}</span>
-                                    </button>
-                                  ))}
-                                </div>
-                              </div>
-                            )}
                           </div>
                         )}
                       </div>
@@ -1320,7 +1361,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                   </div>
 
                   {/* 9. Historique des créations (sous l'aperçu sur grand écran, après la configuration sur mobile) */}
-                  <section className="order-3 min-w-0 space-y-3 xl:col-start-2 xl:row-start-2" data-testid="studio-history">
+                  <section className="order-4 min-w-0 space-y-3 lg:col-start-1 lg:row-start-3" data-testid="studio-history">
                       <div className="flex flex-wrap items-end justify-between gap-2">
                         <div>
                           <h2 className="text-[14px] font-semibold text-white">Historique</h2>
@@ -1392,7 +1433,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
       {activeEntry && model && (
         <div
           className={cn(
-            'fixed inset-x-0 z-30 border-t border-white/10 bg-[#06090b]/95 px-3 py-2.5 backdrop-blur-xl lg:hidden',
+            'fixed inset-x-0 z-30 border-t border-white/10 bg-[#06090b]/95 px-3 py-2 backdrop-blur-xl lg:hidden',
             previewMode ? 'bottom-0' : 'bottom-[var(--nav-basse-hauteur)]',
           )}
           data-testid="monteur-barre-basse"
@@ -1407,7 +1448,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
             <button
               type="button"
               data-testid="monteur-generer-mobile"
-              className="stx-btn-primary min-h-11 w-auto min-w-[128px] shrink-0 px-5 text-[12.5px]"
+              className="stx-btn-primary min-h-10 w-auto min-w-[120px] shrink-0 px-5 text-[12.5px]"
               disabled={Boolean(issue)}
               onClick={() => void onGenerate()}
             >

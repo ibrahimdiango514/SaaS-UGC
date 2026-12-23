@@ -44,13 +44,6 @@ export function entryIcon(entry: StudioEntry) {
   }
 }
 
-const INPUT_LABELS: Record<string, string> = {
-  prompt: 'Texte',
-  image: 'Image',
-  video: 'Vidéo',
-  audio: 'Audio',
-};
-
 /* ------------------------------------------------------------------ */
 /* Rail de catégories                                                  */
 /* ------------------------------------------------------------------ */
@@ -194,6 +187,11 @@ export function ModelCard({
 }) {
   const summary = modelSummary(model);
   const requiredMedia = model.params.filter((param) => param.required && ['image_url', 'last_image', 'end_image_url', 'video_url', 'input_video', 'audio_url', 'videos_list', 'video_files'].includes(param.key));
+  const meta = [
+    summary.duration,
+    summary.formats.slice(0, 2).join(' / '),
+    summary.resolutions[0] ?? '',
+  ].filter(Boolean).join(' · ');
   return (
     <button
       type="button"
@@ -201,35 +199,23 @@ export function ModelCard({
       data-model-id={model.id}
       onClick={() => onSelect(model.id)}
       aria-pressed={active}
-      className={cn('stx-model group', active && 'stx-model-active')}
+      className={cn('stx-model group flex items-center gap-2.5', active && 'stx-model-active')}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate text-[13.5px] font-semibold text-white">{model.name}</p>
-          {model.description && (
-            <p className="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-[#8c99a4]">{model.description}</p>
-          )}
-        </div>
-        <span className={cn(
-          'mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border transition',
-          active ? 'border-[#22D3EE] bg-[#22D3EE] text-[#03181d]' : 'border-white/15 text-transparent group-hover:border-[#22D3EE]/50',
-        )}>
-          <Check size={12} />
+      <span className={cn(
+        'grid h-5 w-5 shrink-0 place-items-center rounded-full border transition',
+        active ? 'border-[#22D3EE] bg-[#22D3EE] text-[#03181d]' : 'border-white/15 text-transparent group-hover:border-[#22D3EE]/50',
+      )}>
+        <Check size={11} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[12.5px] font-semibold text-white">{model.name}</span>
+        <span className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-[#7b8792]">
+          {meta}
+          {requiredMedia.length > 0 && <span className="text-[#67E8F9]"> · Fichier requis</span>}
         </span>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-        {preview && <span className="stx-chip stx-chip-cyan">Exemple</span>}
-        <span className="stx-chip"><Clock3 size={10} /> {summary.duration}</span>
-        {summary.formats.slice(0, 3).map((format) => <span key={format} className="stx-chip">{format}</span>)}
-        {summary.formats.length > 3 && <span className="stx-chip">+{summary.formats.length - 3}</span>}
-        {summary.resolutions.slice(0, 2).map((resolution) => <span key={resolution} className="stx-chip">{resolution}</span>)}
-        {summary.inputs.filter((input) => input !== 'prompt').map((input) => (
-          <span key={input} className="stx-chip"><ImageIcon size={10} /> {INPUT_LABELS[input]}</span>
-        ))}
-        {requiredMedia.length > 0 && (
-          <span className="stx-chip stx-chip-cyan">Fichier requis</span>
-        )}
-      </div>
+      </span>
+      {preview && <span className="stx-chip stx-chip-cyan shrink-0">Exemple</span>}
+      {!preview && requiredMedia.length > 0 && <ImageIcon size={12} className="shrink-0 text-[#67E8F9]/70" />}
     </button>
   );
 }
