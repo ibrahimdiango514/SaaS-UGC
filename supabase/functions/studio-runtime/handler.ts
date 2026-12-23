@@ -57,6 +57,8 @@ const MESSAGES: Record<string,string> = {
   ADMIN_REQUIRED: 'Cette action est réservée aux administrateurs.',
   MODEL_NOT_CONFIGURED: 'Ce modèle n’a pas encore d’intégration technique complète (endpoint, schéma, protocole).',
   MODEL_NOT_PRICED: 'Ce modèle n’a pas de coût fournisseur ni de devis estimate-cost exploitables.',
+  QUOTE_UNAVAILABLE: 'Le devis fournisseur est indisponible pour ces paramètres. Aucun crédit n’est réservé.',
+  PROMPT_REQUIRED: 'Ce modèle demande une instruction pour prolonger la vidéo.',
   MODEL_NOT_FOUND: 'Ce modèle est absent du catalogue fournisseur.',
   INVALID_CATEGORY: 'Catégorie commerciale inconnue.',
   INVALID_TIER: 'Niveau commercial invalide.',
@@ -804,6 +806,35 @@ export function createHandler(deps:Dependencies) {
     // Les crédits sont calculés en base depuis ce coût, avec la formule unique.
     // Le taux de frais de paiement n'est pas confirmé : marge nette `null`.
     return reply({...quote,balance:ctx.credits,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits),null,await pricingSettings())});
+   }
+   // Devis par modèle pour la liste du sélecteur : même chemin que `quote`
+   // (modèle commercial, opérationnel, paramètres validés, coût mesuré, formule
+   // unique en base). Un modèle non opérationnel, sans prix fiable ou avec des
+   // paramètres non pris en charge est refusé explicitement, jamais inventé.
+   if(action==='catalog_quotes') {
+    if(!Array.isArray(body!.items)||body!.items.length===0||body!.items.length>20)error('INVALID_REQUEST');
+    if(!await rpc('studio_runtime_rate',{p_user_id:user.id,p_action:'quote'}))error('RATE_LIMITED',429);
+    const allowed=await commercialIds(jwt);
+    const settings=await pricingSettings();
+    const quotes:Json[]=[];
+    for(const raw of body!.items){
+     const item=record(raw);
+     const modelId=typeof item.model_id==='string'?item.model_id:'';
+     if(!modelId)continue;
+     try {
+      if(!allowed.has(modelId))throw new RuntimeError('MODEL_NOT_OPERATIONAL',409);
+      const model=await rpc('studio_runtime_model',{p_model_id:modelId});
+      if(!model||!assessment(model,ctx.plan).operational)throw new RuntimeError('MODEL_NOT_OPERATIONAL',409);
+      const params=await inputParams(model,item.params??{},jwt,ctx);
+      const measured=await measuredCost(model,params,false);
+      const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:params,p_cost:measured.cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});
+      quotes.push({model_id:model.provider_model_id,available:true,quote_id:quote.quote_id,credits:quote.credits,expires_at:quote.expires_at,balance:ctx.credits,pricing:pricingFor(measured.cost,Number(quote.credits),null,settings)});
+     } catch(e) {
+      const code=e instanceof RuntimeError?e.code:'QUOTE_UNAVAILABLE';
+      quotes.push({model_id:modelId,available:false,reason:code});
+     }
+    }
+    return reply({quotes});
    }
    // Soumission fournisseur : une seule implémentation pour une génération et
    // pour une extension. Un échec marque la tâche `uncertain` ; elle n'est

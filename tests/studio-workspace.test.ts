@@ -4,7 +4,7 @@ import type {
   CatalogueDuration, CatalogueFile, CatalogueModel, CatalogueParam, ModelStatus, SelectionFile,
 } from '../src/studio/catalogue/types';
 import {
-  MODEL_STATUS_LABELS, SELECTION_MAX, SELECTION_MIN, TAXONOMY, allEntries, buildLibrary,
+  MODEL_STATUS_LABELS, SELECTION_MAX, SELECTION_MIN, TAXONOMY, allEntries, buildExtendTools, buildLibrary,
   buildModelParams, durationControl, entryForModel, exampleQuoteCredits, filterLibrary, formPlan,
   initialDraft, isExtendModel, isOperational, modelStatusLabel, modelSummary, promptCopy,
   videoModesOf, type StudioEntry,
@@ -30,7 +30,7 @@ const CATEGORIES_ATTENDUES = [
   'Édition d’image',
   'Texte vers Vidéo',
   'Image vers Vidéo',
-  'Montage vidéo et Extend',
+  'Montage vidéo',
   'Audio et Voix',
   'Avatars et Lipsync',
   'Image vers 3D',
@@ -47,7 +47,7 @@ const EFFECTIFS_ATTENDUS: Record<string, number> = {
   'image-editing': 20,
   'video-generation': 18,
   'video-from-image': 20,
-  'video-editing': 18,
+  'video-editing': 9,
   audio: 20,
   'lipsync-avatar': 16,
   'image-to-3d': 7,
@@ -56,7 +56,7 @@ const EFFECTIFS_ATTENDUS: Record<string, number> = {
   lora: 15,
   'text-assistant': 20,
   llm: 20,
-  other: 1,
+  other: 3,
 };
 
 function model(overrides: Partial<CatalogueModel> & Pick<CatalogueModel, 'id' | 'name' | 'category' | 'categories'>): CatalogueModel {
@@ -191,18 +191,20 @@ describe('sélection commerciale réelle — 14 catégories, 10 à 20 modèles',
         expect(entry.preparing, `${entry.categoryId} doit signaler le manque`).toBe(true);
         // Aucun modèle fictif n'est ajouté pour atteindre 10.
         expect(entry.models.length).toBeLessThan(10);
-        // Seules « Autres outils IA » ont un inventaire plus large que leur sélection publiable.
-        if (entry.categoryId === 'other') {
-          expect(entry.totalInventory).toBe(17);
-        } else {
-          expect(entry.totalInventory).toBeLessThan(10);
-        }
+        if (entry.categoryId === 'other') expect(entry.totalInventory).toBe(17);
       }
     }
-    expect(library.reduce((total, entry) => total + entry.models.length, 0)).toBe(209);
+    // Les 9 modèles Extend restent dans la sélection technique, hors navigation.
+    const extendTools = buildExtendTools(catalogue.models, selection, new Set());
+    expect(extendTools).toHaveLength(9);
+    expect(extendTools.every((item) => isExtendModel(item))).toBe(true);
+    expect(library.reduce((total, entry) => total + entry.models.length, 0) + extendTools.length).toBe(selection.models.length);
+    expect(selection.models).toHaveLength(211);
     expect(library.filter((entry) => entry.preparing).map((entry) => entry.categoryId)).toEqual([
-      'image-to-3d', 'text-to-3d', 'other',
+      'video-editing', 'image-to-3d', 'text-to-3d', 'other',
     ]);
+    // Extend n'est plus une catégorie de la navigation : aucun modèle Extend dans le rail.
+    expect(library.find((entry) => entry.categoryId === 'video-editing')!.models.some((item) => /extend/i.test(item.id))).toBe(false);
   });
 
   it('n’invente aucun modèle : chaque identifiant existe dans le catalogue ou ses compléments réels', () => {
@@ -221,7 +223,7 @@ describe('sélection commerciale réelle — 14 catégories, 10 à 20 modèles',
     expect(Object.values(MODEL_STATUS_LABELS)).toEqual(['Disponible', 'En vérification', 'Bientôt disponible', 'Indisponible']);
     expect(modelStatusLabel(undefined)).toBe('En vérification');
     const statuts = new Set(library.flatMap((entry) => entry.models.map((item) => item.commercialStatus)));
-    expect(statuts).toEqual(new Set(['verification']));
+    expect(statuts).toEqual(new Set(['verification', 'soon']));
     expect(library.flatMap((entry) => entry.models).every((item) => isOperational(item) === false)).toBe(true);
 
     // Le serveur seul accorde « Disponible » via la liste opérationnelle.
@@ -232,7 +234,8 @@ describe('sélection commerciale réelle — 14 catégories, 10 à 20 modèles',
     expect(isOperational(nano)).toBe(true);
     expect(avecServeur.flatMap((entry) => entry.models).filter((item) => item.commercialStatus === 'available')).toHaveLength(1);
     // Le statut de la sélection est préservé pour les autres.
-    expect(avecServeur.flatMap((entry) => entry.models).filter((item) => item.commercialStatus === 'verification')).toHaveLength(208);
+    expect(avecServeur.flatMap((entry) => entry.models).filter((item) => item.commercialStatus === 'verification')).toHaveLength(199);
+    expect(avecServeur.flatMap((entry) => entry.models).filter((item) => item.commercialStatus === 'soon')).toHaveLength(2);
   });
 });
 
@@ -286,10 +289,10 @@ describe('prompt adapté à la catégorie et au modèle', () => {
     expect(promptCopy(entree('lora'), modeleT2V).title).toBe('Décrivez la création avec votre style');
     expect(promptCopy(entree('text-assistant'), modeleT2V).title).toBe('Rédigez votre demande');
     expect(promptCopy(entree('llm'), modeleT2V).title).toBe('Posez votre question ou donnez une consigne');
-    expect(promptCopy(entree('other'), modeleAudio).title).toBe('Description');
+    expect(promptCopy(entree('other'), modeleAudio).title).toBe('Consigne de l’outil');
   });
 
-  it('distingue prolongement et montage dans « Montage vidéo et Extend »', () => {
+  it('distingue prolongement et montage dans « Montage vidéo »', () => {
     const montage = entree('video-editing', 'video-editing');
     expect(isExtendModel(modeleExtend)).toBe(true);
     expect(promptCopy(montage, modeleExtend).title).toBe('Décrivez la suite');
@@ -318,27 +321,27 @@ describe('fonctions vidéo — déduites de la fiche, jamais inventées', () => 
   });
 });
 
-describe('durées et options — uniquement celles du modèle, plafonnées à 30 s', () => {
+describe('durées et options — toutes celles du modèle, sans plafond arbitraire', () => {
   it('ne propose aucune durée quand la fiche n’en déclare pas', () => {
     expect(durationControl(modeleImage)).toBeNull();
     expect(durationControl(modeleI2V)).toBeNull();
   });
 
-  it('garde les options réelles et retire celles au-delà de 30 s', () => {
+  it('garde toutes les options réelles déclarées', () => {
     const extend = durationControl(modeleExtend)!;
     expect(extend.kind).toBe('select');
-    expect(extend.options).toEqual([4, 8]);
+    expect(extend.options).toEqual([4, 8, 60]);
     expect(extend.defaultValue).toBe(4);
-    expect(extend.capped).toBe(true);
+    expect(extend.capped).toBe(false);
     expect(durationControl(modeleAudio)!.options).toEqual([5, 10, 15]);
   });
 
-  it('borne une plage réelle à 30 s pour le Studio', () => {
+  it('expose la plage réelle complète du modèle', () => {
     const long = durationControl(modeleLong)!;
     expect(long.kind).toBe('range');
     expect(long.min).toBe(2);
-    expect(long.max).toBe(30);
-    expect(long.capped).toBe(true);
+    expect(long.max).toBe(120);
+    expect(long.capped).toBe(false);
     const cinema = durationControl(modeleT2V)!;
     expect(cinema).toMatchObject({ min: 4, max: 12, defaultValue: 6, capped: false });
   });
@@ -364,7 +367,7 @@ describe('formulaire adapté au modèle', () => {
       duration: '4–12 s', formats: ['16:9', '9:16'], resolutions: ['720p', '1080p'], inputs: ['prompt'], extendable: false,
     });
     expect(modelSummary(modeleI2V)).toMatchObject({ duration: 'Durée libre', inputs: ['prompt', 'image'] });
-    expect(modelSummary(modeleExtend)).toMatchObject({ duration: '4 / 8 s', extendable: true, hasPrompt: false });
+    expect(modelSummary(modeleExtend)).toMatchObject({ duration: '4 / 8 / 60 s', extendable: true, hasPrompt: false });
   });
 
   it('prépare les valeurs initiales depuis les défauts déclarés', () => {

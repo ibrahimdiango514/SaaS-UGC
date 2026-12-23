@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowUpRight, Check, ChevronDown, Clock3, Coins, Download,
-  ExternalLink, Film, Loader2, Play, RefreshCw, RotateCcw, Search,
+  ExternalLink, Film, Loader2, Play, RefreshCw, RotateCcw, Scissors, Search,
   ShieldCheck, SlidersHorizontal, Sparkles, Wand2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -29,17 +29,19 @@ import { FileField } from './FileField';
 import type { CatalogueFile, CatalogueModel, SelectionFile } from './catalogue/types';
 import type { DraftValues, FieldValue } from './catalogue/payload';
 import {
-  isTerminalRuntimeStatus, listPublishedModels, listRuntimeJobs, loadRuntimeModels,
-  newRuntimeRequestKey, readRuntimeJob, requestRuntimeQuote, runtimeOutputsOf,
-  runtimeOutputUrl, startRuntimeJob,
-  type RuntimeOutput, type UniversalStudioJob, type UniversalStudioModel, type UniversalStudioQuote,
+  isTerminalRuntimeStatus, listPublishedModels, listRuntimeExtensionModels, listRuntimeJobs,
+  listRuntimeLibrary, loadRuntimeModels, newRuntimeRequestKey, readRuntimeJob, requestCatalogQuotes,
+  requestRuntimeQuote, runtimeOutputsOf, runtimeOutputUrl, startRuntimeJob,
+  type RuntimeExtensionModel, type RuntimeLibraryItem, type RuntimeOutput, type UniversalCatalogQuoteItem,
+  type UniversalStudioJob, type UniversalStudioModel, type UniversalStudioQuote,
 } from './runtime/client';
 import {
-  allEntries, buildLibrary, buildModelParams, durationControl, durationText, entryForModel,
-  exampleQuoteCredits, filterLibrary, formPlan, friendlyLabel, initialDraft, isExtendModel, modelSummary,
+  allEntries, buildExtendTools, buildLibrary, buildModelParams, durationControl, durationText, entryForModel,
+  exampleQuoteCredits, filterLibrary, formPlan, friendlyLabel, initialDraft, modelSummary,
   optionsOf, promptCopy, requiredMissingLabel,
   type StudioEntry,
 } from './workspace/library';
+import { ExtendPanel, type ExtendSource } from './workspace/ExtendPanel';
 import { INSPIRATIONS, PREVIEW_BALANCE, PREVIEW_HISTORY, type DemoJob, type Inspiration } from './workspace/preview';
 import {
   ChoiceChips, DurationPicker, ExtraField, ModelCard, ModelStatusBadge, QuotePanel, RailContent, entryIcon,
@@ -193,6 +195,11 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const [demoResult, setDemoResult] = useState<DemoJob | null>(null);
   const [demoProgress, setDemoProgress] = useState(0);
   const [demoGenerating, setDemoGenerating] = useState(false);
+  const [libraryFiles, setLibraryFiles] = useState<RuntimeLibraryItem[]>([]);
+  const [catalogQuotes, setCatalogQuotes] = useState<Record<string, UniversalCatalogQuoteItem>>({});
+  const [catalogQuotesLoading, setCatalogQuotesLoading] = useState(false);
+  const [extendSource, setExtendSource] = useState<ExtendSource | null>(null);
+  const [extendCandidates, setExtendCandidates] = useState<RuntimeExtensionModel[]>([]);
 
   const pollRef = useRef<number | null>(null);
   const demoTimers = useRef<number[]>([]);
@@ -257,17 +264,31 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
     }
   }, [previewMode]);
 
+  const refreshLibraryFiles = useCallback(async () => {
+    if (previewMode) return [];
+    try {
+      const page = await listRuntimeLibrary({ limit: 100 });
+      const items = page.items ?? [];
+      setLibraryFiles(items);
+      return items;
+    } catch {
+      return [];
+    }
+  }, [previewMode]);
+
   useEffect(() => {
     void load();
     void loadPublication();
     void refreshHistory();
-  }, [load, loadPublication, refreshHistory]);
+    void refreshLibraryFiles();
+  }, [load, loadPublication, refreshHistory, refreshLibraryFiles]);
 
   const modelsValides = useMemo(
     () => (publies ? models.filter((model) => publies.has(model.id)) : []),
     [models, publies],
   );
   const library = useMemo(() => buildLibrary(models, selection, publies ?? new Set()), [models, selection, publies]);
+  const extendTools = useMemo(() => buildExtendTools(models, selection, publies ?? new Set()), [models, selection, publies]);
   const visibleLibrary = useMemo(() => filterLibrary(library, railQuery), [library, railQuery]);
   const entries = useMemo(() => allEntries(library), [library]);
   const activeEntry: StudioEntry | null = useMemo(
@@ -417,6 +438,48 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   );
   const paramsKey = useMemo(() => JSON.stringify(build.ok ? build.params : null), [build]);
 
+  /* ---------------- devis serveur par modèle (liste du sélecteur) -------- */
+  // Seuls les modèles dont les paramètres par défaut sont complets sont
+  // interrogés. Le backend refuse explicitement les autres : aucun montant
+  // n'est calculé dans le navigateur.
+  useEffect(() => {
+    if (previewMode) {
+      setCatalogQuotes({});
+      setCatalogQuotesLoading(false);
+      return;
+    }
+    const items: Array<{ model_id: string; params: Record<string, unknown> }> = [];
+    for (const entryModel of entryModels) {
+      const built = buildModelParams(entryModel, initialDraft(entryModel));
+      if (built.ok) items.push({ model_id: entryModel.id, params: built.params });
+    }
+    if (!items.length) {
+      setCatalogQuotes({});
+      setCatalogQuotesLoading(false);
+      return;
+    }
+    let alive = true;
+    setCatalogQuotesLoading(true);
+    setCatalogQuotes({});
+    const timer = window.setTimeout(() => {
+      requestCatalogQuotes(items)
+        .then((quotes) => {
+          if (!alive) return;
+          const map: Record<string, UniversalCatalogQuoteItem> = {};
+          for (const item of quotes) map[item.model_id] = item;
+          setCatalogQuotes(map);
+        })
+        .catch(() => {
+          if (!alive) return;
+          const map: Record<string, UniversalCatalogQuoteItem> = {};
+          for (const item of items) map[item.model_id] = { model_id: item.model_id, available: false, reason: 'QUOTE_UNAVAILABLE' };
+          setCatalogQuotes(map);
+        })
+        .finally(() => { if (alive) setCatalogQuotesLoading(false); });
+    }, 350);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [previewMode, entryModels]);
+
   /* ---------------- devis serveur (ou exemple en aperçu) ---------------- */
   useEffect(() => {
     if (!model) {
@@ -520,6 +583,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
       stopPolling();
       if (state.status === 'succeeded') {
         const jobs = await refreshHistory();
+        void refreshLibraryFiles();
         const job = jobs.find((entry) => entry.id === id);
         const list = runtimeOutputsOf(job);
         setOutputs(list);
@@ -530,7 +594,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
       }
       try { await refreshQuota(); } catch { /* solde secondaire */ }
     } catch { /* un tick peut échouer sans perdre la tâche */ }
-  }, [refreshHistory, refreshQuota, signOutputs, stopPolling, toast]);
+  }, [refreshHistory, refreshLibraryFiles, refreshQuota, signOutputs, stopPolling, toast]);
 
   const startPolling = useCallback((id: string) => {
     stopPolling();
@@ -590,7 +654,8 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const runDemoGeneration = () => {
     if (!model || !activeEntry) return;
     clearDemoTimers();
-    const kind: DemoJob['kind'] = model.outputs.includes('image') ? 'image' : model.outputs.includes('audio') ? 'audio' : 'video';
+    const kind: DemoJob['kind'] = activeEntry.categoryId === 'image-generation' || activeEntry.categoryId === 'image-editing' ? 'image'
+      : activeEntry.categoryId === 'audio' ? 'audio' : 'video';
     const poster = kind === 'image' ? '/studio-examples/cosmetique.jpg'
       : kind === 'audio' ? '/studio-examples/ecommerce.jpg' : '/studio-examples/mode.jpg';
     const job: DemoJob = {
@@ -708,15 +773,38 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
     setRunError('');
   };
 
-  const extendCurrent = () => {
-    const target = entries.find((entry) => entry.videoMode === 'video-editing' && entry.models.some(isExtendModel));
-    if (!target) {
-      toast.info('Aucun modèle de prolongement sélectionné pour le moment.');
-      return;
+  const handleExtendDone = async (id: string) => {
+    setExtendSource(null);
+    const jobs = await refreshHistory();
+    void refreshLibraryFiles();
+    const job = jobs.find((entry) => entry.id === id);
+    if (job) {
+      setJobId(job.id);
+      setStatus(job.status);
+      setErrorCode(job.error_code);
+      setRunError('');
+      const list = runtimeOutputsOf(job);
+      setOutputs(list);
+      await signOutputs(list);
     }
-    selectEntry(target.id);
-    const extendModel = target.models.find(isExtendModel);
-    if (extendModel) selectModel(extendModel.id);
+    toast.success('Extension terminée : la nouvelle vidéo est dans votre historique.');
+  };
+
+  const handlePreviewExtendDone = (result: { title: string; credits: number; modelName: string; sourceTitle: string; poster: string }) => {
+    const job: DemoJob = {
+      id: `apercu-ext-${Date.now()}`,
+      title: result.title,
+      modelId: 'extend-apercu',
+      status: 'succeeded',
+      credits: result.credits,
+      createdAt: new Date().toISOString(),
+      poster: result.poster,
+      kind: 'video',
+    };
+    setDemoJobs((previous) => [job, ...previous]);
+    setDemoResult(job);
+    setExtendSource(null);
+    toast.info('Prolongement d’exemple ajouté à l’historique.');
   };
 
   /* ---------------- dérivés d'affichage ---------------- */
@@ -747,6 +835,65 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const activeCopy = activeEntry ? promptCopy(activeEntry, model) : null;
   const historyJobs = previewMode ? [] : history;
   const aucunModele = entries.length > 0 && entries.every((entry) => entry.models.length === 0);
+
+  /* ---------------- Extend contextuel sur un résultat vidéo ---------------- */
+  const resultVideo = outputs.find((output) => output.kind === 'file' && (output.mime ?? '').startsWith('video/') && output.path) ?? null;
+  const demoVideo = previewMode && demoResult?.kind === 'video' ? demoResult : null;
+  const sourceVideoItem = useMemo(
+    () => (resultVideo?.path ? libraryFiles.find((file) => file.storage_path === resultVideo.path) ?? null : null),
+    [resultVideo?.path, libraryFiles],
+  );
+  useEffect(() => {
+    if (previewMode || !resultVideo?.path || !sourceVideoItem) {
+      setExtendCandidates([]);
+      return;
+    }
+    let alive = true;
+    listRuntimeExtensionModels(sourceVideoItem.id)
+      .then((list) => { if (alive) setExtendCandidates(list); })
+      .catch(() => { if (alive) setExtendCandidates([]); });
+    return () => { alive = false; };
+  }, [previewMode, resultVideo?.path, sourceVideoItem?.id]);
+  const usableExtend = extendCandidates.filter((entry) => entry.enabled && entry.access_confirmed && entry.source_ready !== false);
+  const canExtendResult = previewMode
+    ? Boolean(demoVideo && extendTools.length > 0)
+    : Boolean(resultVideo && sourceVideoItem && usableExtend.length > 0);
+
+  const openExtend = () => {
+    if (previewMode) {
+      if (!demoVideo) return;
+      setExtendSource({ preview: true, title: demoVideo.title, poster: demoVideo.poster, modelId: demoVideo.modelId });
+      return;
+    }
+    if (!resultVideo || !sourceVideoItem) return;
+    const title = history.find((job) => job.id === jobId)?.display_name ?? 'Vidéo générée';
+    setExtendSource({ preview: false, fileId: sourceVideoItem.id, title });
+  };
+
+  const quoteInfoFor = (entryModel: CatalogueModel): { label: string; state: 'idle' | 'loading' | 'ready' | 'unavailable' } => {
+    const draft = initialDraft(entryModel);
+    const built = buildModelParams(entryModel, draft);
+    if (!built.ok) return { label: 'Devis après saisie des champs requis', state: 'idle' };
+    if (previewMode) {
+      const credits = exampleQuoteCredits(entryModel, draft);
+      return { label: `Exemple · ${credits} crédit${credits > 1 ? 's' : ''}`, state: 'ready' };
+    }
+    const item = catalogQuotes[entryModel.id];
+    if (item?.available && typeof item.credits === 'number') {
+      const control = durationControl(entryModel);
+      const suffix = control ? ` pour ${durationText(entryModel, draft)}` : '';
+      return { label: `${item.credits} crédit${item.credits > 1 ? 's' : ''}${suffix}`, state: 'ready' };
+    }
+    if (item && !item.available) {
+      const reason = item.reason === 'MODEL_NOT_OPERATIONAL' ? 'modèle non vérifié'
+        : item.reason === 'PARAMETER_INVALID' ? 'paramètres non pris en charge'
+          : item.reason === 'PRIVATE_UPLOAD_REQUIRED' ? 'fichier requis'
+            : 'devis indisponible';
+      return { label: `Devis indisponible (${reason})`, state: 'unavailable' };
+    }
+    if (catalogQuotesLoading) return { label: 'Calcul du devis…', state: 'loading' };
+    return { label: 'Devis indisponible', state: 'unavailable' };
+  };
 
   if (loading || publies === null || selection === null) {
     return (
@@ -1075,14 +1222,19 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                         </label>
                       )}
                       <div className="mt-3 grid grid-cols-1 gap-1.5">
-                        {shownModels.map((entryModel) => (
-                          <ModelCard
-                            key={entryModel.id}
-                            model={entryModel}
-                            active={entryModel.id === model?.id}
-                            onSelect={selectModel}
-                          />
-                        ))}
+                        {shownModels.map((entryModel) => {
+                          const quoteInfo = quoteInfoFor(entryModel);
+                          return (
+                            <ModelCard
+                              key={entryModel.id}
+                              model={entryModel}
+                              active={entryModel.id === model?.id}
+                              onSelect={selectModel}
+                              quoteLabel={quoteInfo.label}
+                              quoteState={quoteInfo.state}
+                            />
+                          );
+                        })}
                         {filteredEntryModels.length === 0 && (
                           <p className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-[11.5px] leading-relaxed text-[#7b8792]" data-testid="studio-category-vide">
                             {activeEntry.models.length === 0
@@ -1378,9 +1530,9 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                             <button type="button" className="stx-btn-ghost" onClick={resetResult}>
                               <RotateCcw size={12} /> Réutiliser les réglages
                             </button>
-                            {model && summary?.extendable && (
-                              <button type="button" className="stx-btn-ghost" onClick={extendCurrent}>
-                                <Clock3 size={12} /> Prolonger
+                            {canExtendResult && (
+                              <button type="button" data-testid="studio-extend-action" className="stx-btn-ghost" onClick={openExtend}>
+                                <Scissors size={12} /> Étendre la vidéo
                               </button>
                             )}
                           </div>
@@ -1458,6 +1610,17 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
           </div>
         </div>
       </div>
+
+      {extendSource && (
+        <ExtendPanel
+          source={extendSource}
+          previewModels={extendTools}
+          previewBalance={balanceValue}
+          onClose={() => setExtendSource(null)}
+          onDone={(id) => { void handleExtendDone(id); }}
+          onPreviewDone={handlePreviewExtendDone}
+        />
+      )}
 
       {/* Barre de génération mobile : devis + bouton, au-dessus de la navigation basse */}
       {activeEntry && model && (

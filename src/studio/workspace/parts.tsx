@@ -194,11 +194,13 @@ export function RailContent({
 /* ------------------------------------------------------------------ */
 
 export function ModelCard({
-  model, active, onSelect,
+  model, active, onSelect, quoteLabel, quoteState = 'idle',
 }: {
   model: CatalogueModel;
   active: boolean;
   onSelect: (modelId: string) => void;
+  quoteLabel?: string;
+  quoteState?: 'idle' | 'loading' | 'ready' | 'unavailable';
 }) {
   const summary = modelSummary(model);
   const requiredMedia = model.params.filter((param) => param.required && ['image_url', 'last_image', 'end_image_url', 'video_url', 'input_video', 'audio_url', 'videos_list', 'video_files', 'images_list', 'videos_list', 'audios_list'].includes(param.key));
@@ -229,6 +231,20 @@ export function ModelCard({
           {meta}
           {requiredMedia.length > 0 && <span className="text-[#67E8F9]"> · Fichier requis</span>}
         </span>
+        {quoteLabel && (
+          <span
+            data-testid="studio-model-quote"
+            data-quote-state={quoteState}
+            className={cn(
+              'mt-0.5 block truncate text-[10px]',
+              quoteState === 'ready' && 'text-[#A5F3FC]',
+              quoteState === 'unavailable' && 'text-amber-200/80',
+              quoteState === 'idle' && 'text-[#6f7c87]',
+            )}
+          >
+            {quoteLabel}
+          </span>
+        )}
       </span>
       <ModelStatusBadge status={model.commercialStatus} className="shrink-0" />
     </button>

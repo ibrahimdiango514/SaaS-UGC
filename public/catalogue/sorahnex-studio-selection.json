@@ -7,7 +7,7 @@
     "commercial_inventory": 928,
     "unmapped_inventory": 51,
     "published_inventory": 218,
-    "selected": 209,
+    "selected": 211,
     "operational_verified": 0,
     "status_rule": "available = vérifié et opérationnel ; verification = publié, en attente de test réel ; soon = conservé mais non publiable ; unavailable = bloqué ou mal configuré",
     "audit_date": "2026-12-23",
@@ -27,6 +27,38 @@
       "training": [
         "flux-lora-trainer"
       ]
+    },
+    "other_audit": {
+      "inventory": 17,
+      "documented": 16,
+      "selected": 3,
+      "added_compatible": [
+        "ocr-recognize-text",
+        "moderate-video"
+      ],
+      "still_blocked": 13,
+      "reasons": {
+        "publication_reseau_compte_connecte": [
+          "facebook-publish",
+          "instagram-publish",
+          "linkedin-publish",
+          "pinterest-publish",
+          "threads-publish",
+          "tiktok-publish",
+          "x-publish",
+          "youtube-publish",
+          "youtube-set-thumbnail",
+          "youtube-update-metadata"
+        ],
+        "lien_public_externe": [
+          "youtube-download",
+          "moderate-image"
+        ],
+        "sans_tarif_fournisseur_fiable": [
+          "gemini-omni-audio"
+        ],
+        "inventaire_sans_fiche_publique": 1
+      }
     }
   },
   "categories": [
@@ -104,8 +136,8 @@
     },
     {
       "key": "video-editing",
-      "label": "Montage vidéo et Extend",
-      "description": "Transformer, remonter, appliquer un effet ou prolonger une vidéo existante.",
+      "label": "Montage vidéo",
+      "description": "Transformer, remonter ou appliquer un effet à une vidéo existante. Le prolongement (Extend) se lance depuis un résultat vidéo compatible.",
       "icon": "scissors",
       "total": 104,
       "prepared": 102,
@@ -118,7 +150,8 @@
       "selected": 18,
       "minimum": 10,
       "maximum": 20,
-      "state": "complete"
+      "state": "complete",
+      "contextual_extend": 9
     },
     {
       "key": "audio",
@@ -267,7 +300,7 @@
     {
       "key": "other",
       "label": "Autres outils IA",
-      "description": "Outils complémentaires hors des familles principales (transcription, etc.).",
+      "description": "Outils complémentaires hors des familles principales (transcription, OCR, modération, publication).",
       "icon": "sparkles",
       "total": 17,
       "prepared": 1,
@@ -277,7 +310,7 @@
       "published": 1,
       "blocked": 16,
       "duplicates": 0,
-      "selected": 1,
+      "selected": 3,
       "minimum": 10,
       "maximum": 20,
       "state": "preparing"
@@ -1746,6 +1779,20 @@
       "order": 18,
       "status": "verification",
       "visibility": "published"
+    },
+    {
+      "id": "ocr-recognize-text",
+      "category": "other",
+      "order": 2,
+      "status": "soon",
+      "visibility": "draft"
+    },
+    {
+      "id": "moderate-video",
+      "category": "other",
+      "order": 3,
+      "status": "soon",
+      "visibility": "draft"
     }
   ],
   "catalogue_complements": [
@@ -2373,9 +2420,11 @@
   "updated_at": "2026-12-23",
   "notes": [
     "Sélection commerciale réelle : 209 modèles publiés issus de l inventaire Supabase (928 modèles commerciaux).",
-    "Montage vidéo et Extend : 18 modèles retenus ; 7 publiés écartés (brouillon, variantes, workflow request_id non autonome).",
     "Avatars et Lipsync : 16 modèles ; ltx-2.5-fast-audio-to-video écarté (audio_url déclaré « Public URL », bloqué par la règle de protection du Studio).",
     "Entraînement LoRA : 11 modèles ; flux-lora-trainer écarté (archive ZIP publique requise).",
-    "Tous les modèles sélectionnés restent En vérification : aucun verified_at en base, blockers CONSTRAINT_REVIEW_REQUIRED et REAL_TEST_PENDING."
+    "Tous les modèles sélectionnés restent En vérification : aucun verified_at en base, blockers CONSTRAINT_REVIEW_REQUIRED et REAL_TEST_PENDING.",
+    "Montage vidéo : 9 modèles de montage dans la navigation ; 9 modèles Extend conservés dans la sélection et proposés uniquement depuis l’action contextuelle sur une vidéo compatible.",
+    "Autres outils IA : 3 modèles retenus (Openai Whisper, Ocr Recognize Text, Moderate Video) ; 13 modèles bloqués (comptes sociaux connectés, lien public externe, tarif fournisseur absent, fiche manquante).",
+    "Tous les modèles sélectionnés restent En vérification ou Bientôt disponible : aucun verified_at en base, aucun modèle déclaré opérationnel."
   ]
 }

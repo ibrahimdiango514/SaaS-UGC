@@ -80,7 +80,7 @@ const LIBELLES: Record<string, string> = {
   'image-editing': 'Édition d’image',
   'video-generation': 'Texte vers Vidéo',
   'video-from-image': 'Image vers Vidéo',
-  'video-editing': 'Montage vidéo et Extend',
+  'video-editing': 'Montage vidéo',
   audio: 'Audio et Voix',
   'lipsync-avatar': 'Avatars et Lipsync',
   'image-to-3d': 'Image vers 3D',
@@ -97,7 +97,7 @@ const EFFECTIF_ATTENDU: Record<string, number> = {
   'image-editing': 20,
   'video-generation': 18,
   'video-from-image': 20,
-  'video-editing': 18,
+  'video-editing': 9,
   audio: 20,
   'lipsync-avatar': 16,
   'image-to-3d': 7,
@@ -106,7 +106,7 @@ const EFFECTIF_ATTENDU: Record<string, number> = {
   lora: 15,
   'text-assistant': 20,
   llm: 20,
-  other: 1,
+  other: 3,
 };
 
 async function monter() {
@@ -232,8 +232,6 @@ describe('Studio — 14 catégories réelles, aucun modèle fictif', () => {
     for (const key of CATEGORIES) {
       await ouvrirCategorie(key);
       const attendu = EFFECTIF_ATTENDU[key];
-      const selectionnes = selection.models.filter((model) => model.category === key).length;
-      expect(selectionnes, key).toBe(attendu);
       expect(screen.getByTestId('studio-category-count').textContent).toContain(`${attendu} modèle${attendu > 1 ? 's' : ''} sélectionné${attendu > 1 ? 's' : ''}`);
 
       if (attendu < 10) {
@@ -255,6 +253,10 @@ describe('Studio — 14 catégories réelles, aucun modèle fictif', () => {
       expect(carteActive, `${key} : modèle actif`).toBeTruthy();
       const idActif = carteActive!.getAttribute('data-model-id') ?? '';
       expect(selection.models.some((model) => model.id === idActif && model.category === key), idActif).toBe(true);
+      if (key === 'video-editing') {
+        // Les modèles Extend sont hors navigation, accessibles depuis un résultat vidéo.
+        expect(within(modeles()).queryByText(/Video Extend/)).toBeNull();
+      }
       expect(idActif.startsWith('apercu-')).toBe(false);
       expect(screen.getByTestId('studio-modele-actif').textContent).toContain('En vérification');
       expect(screen.getByTestId('monteur-apercu')).toBeTruthy();
@@ -387,27 +389,23 @@ describe('Studio — paramètres, prompt, fichiers, devis et bouton par catégor
     expect(screen.getByTestId('studio-issue').textContent).toMatch(/Image de départ/);
   });
 
-  it('Montage vidéo et Extend : prolongement puis montage dans la même catégorie', async () => {
+  it('Montage vidéo : uniquement le montage dans la navigation, sans modèle Extend', async () => {
     await monter();
     await ouvrirCategorie('video-editing');
 
-    // 1er modèle : Flux 3 Video Extend → texte « Décrivez la suite ».
-    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez la suite');
+    // 1er modèle de montage : Seedance 2 Motion Control, durée réelle 4–15 s, vidéo requise.
+    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez la modification');
     let { champ } = champFichier();
     expect(champ.getAttribute('data-file-kind')).toBe('video');
     expect((champ.querySelector('input[type="file"]') as HTMLInputElement).accept).toContain('video/mp4');
-    let slider = within(screen.getByTestId('monteur-duration')).getByRole('slider') as HTMLInputElement;
-    expect(slider.min).toBe('5');
-    expect(slider.max).toBe('20');
-
-    // Seedance 2 Motion Control : montage sans prolongement, durée 4–15 s, vidéo requise.
-    await cliquerModele(/Seedance 2 Motion Control/);
-    expect(screen.getByTestId('studio-prompt').textContent).toContain('Décrivez la modification');
-    slider = within(screen.getByTestId('monteur-duration')).getByRole('slider') as HTMLInputElement;
+    const slider = within(screen.getByTestId('monteur-duration')).getByRole('slider') as HTMLInputElement;
     expect(slider.min).toBe('4');
     expect(slider.max).toBe('15');
     expect(screen.getByTestId('studio-issue').textContent).toMatch(/Vidéo source/);
     expect(generer().disabled).toBe(true);
+    // Aucun modèle Extend dans la catégorie : il est proposé depuis un résultat vidéo.
+    expect(within(modeles()).queryByText(/Extend/)).toBeNull();
+    expect(screen.queryByTestId('studio-extend-action')).toBeNull();
 
     // Filtre puis Seedance 2.5 Video Edit : description obligatoire + vidéo source.
     fireEvent.change(within(modeles()).getByLabelText('Filtrer les modèles'), { target: { value: 'Video Edit' } });
@@ -609,12 +607,15 @@ describe('Studio — paramètres, prompt, fichiers, devis et bouton par catégor
     expect(within(screen.getByTestId('studio-quote')).getByTestId('monteur-credits').textContent).toContain('1 crédit');
   });
 
-  it('Autres outils IA : sélection insuffisante signalée (1/10), audio source obligatoire, devis d’exemple', async () => {
+  it('Autres outils IA : sélection élargie (3/10), audio source obligatoire, devis d’exemple', async () => {
     await monter();
     await ouvrirCategorie('other');
-    expect(screen.getByTestId('studio-selection-insuffisante').textContent).toContain('1 modèle réel sur 10 minimums');
+    expect(screen.getByTestId('studio-selection-insuffisante').textContent).toContain('3 modèles réels sur 10 minimums');
     expect(screen.getByTestId('studio-selection-insuffisante').textContent).toContain('Inventaire réel : 17 modèles.');
-    expect(within(modeles()).getAllByTestId('monteur-model-card')).toHaveLength(1);
+    const cartesOther = within(modeles()).getAllByTestId('monteur-model-card');
+    expect(cartesOther).toHaveLength(3);
+    expect(cartesOther.some((carte) => carte.getAttribute('data-model-id') === 'ocr-recognize-text')).toBe(true);
+    expect(cartesOther.some((carte) => carte.getAttribute('data-model-id') === 'moderate-video')).toBe(true);
     expect(screen.getByTestId('studio-modele-actif').textContent).toContain('Openai Whisper');
     expect(screen.queryByTestId('monteur-duration')).toBeNull();
 
@@ -647,6 +648,72 @@ describe('Studio — aperçu, historique et mobile', () => {
 
     const historique = screen.getByTestId('studio-history');
     expect(within(historique).getByText('Pixverse V6 Max Text To Video — Texte vers Vidéo')).toBeTruthy();
+  });
+
+  it('Extend contextuel : action sur un résultat vidéo, panneau compatible, devis exemple et historique', async () => {
+    await monter();
+    expect(screen.queryByTestId('studio-extend-action')).toBeNull();
+    await ouvrirCategorie('video-generation');
+    await remplirPrompt('Un plan produit en lumière naturelle');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    fireEvent.click(generer());
+    await screen.findByText('Résultat d’exemple', {}, { timeout: 5000 });
+
+    const action = screen.getByTestId('studio-extend-action');
+    expect(action.textContent).toContain('Étendre la vidéo');
+    fireEvent.click(action);
+    const panneau = await screen.findByTestId('studio-extend-panel');
+    expect(panneau.textContent).toContain('Source associée');
+    // Seuls les modèles Extend réels sont proposés, aucun modèle non Extend.
+    const modelesExtend = within(panneau).getAllByTestId('studio-extend-model');
+    expect(modelesExtend).toHaveLength(9);
+    expect(modelesExtend.every((bouton) => /extend/i.test(bouton.getAttribute('data-model-id') ?? ''))).toBe(true);
+
+    const lancer = within(panneau).getByTestId('studio-extend-launch') as HTMLButtonElement;
+    expect(lancer.disabled).toBe(true);
+    // La durée du modèle est affichée et le prompt de suite est demandé.
+    expect(panneau.textContent).toContain('Durées prises en charge par ce modèle');
+    fireEvent.change(within(panneau).getByTestId('studio-extend-prompt'), {
+      target: { value: 'Le personnage continue de marcher vers la rue éclairée.' },
+    });
+    await waitFor(() => expect(within(panneau).getByTestId('studio-extend-credits').textContent).toMatch(/crédit/));
+    expect(panneau.textContent).toContain('Exemple');
+    await waitFor(() => expect(lancer.disabled).toBe(false));
+
+    // Changer de modèle réinitialise le prompt et met à jour durées et devis.
+    fireEvent.click(modelesExtend[1]);
+    expect(within(panneau).getByTestId('studio-extend-prompt')).toBeTruthy();
+    expect((within(panneau).getByTestId('studio-extend-prompt') as HTMLTextAreaElement).value).toBe('');
+    fireEvent.change(within(panneau).getByTestId('studio-extend-prompt'), {
+      target: { value: 'La caméra recule doucement dans la rue.' },
+    });
+    await waitFor(() => expect(within(panneau).getByTestId('studio-extend-credits').textContent).toMatch(/crédit/));
+
+    fireEvent.click(within(panneau).getByTestId('studio-extend-launch'));
+    await waitFor(() => expect(screen.queryByTestId('studio-extend-panel')).toBeNull(), { timeout: 2500 });
+    const historique = screen.getByTestId('studio-history');
+    await waitFor(() => expect(within(historique).getByText(/extension de/)).toBeTruthy());
+    // Le nouveau résultat vidéo permet encore d’étendre la vidéo.
+    expect(screen.getByTestId('studio-extend-action')).toBeTruthy();
+  });
+
+  it('un résultat image n’affiche pas l’action Étendre la vidéo', async () => {
+    await monter();
+    await ouvrirCategorie('image-generation');
+    await remplirPrompt('Un flacon de sérum sur fond clair');
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    fireEvent.click(generer());
+    await screen.findByText('Résultat d’exemple', {}, { timeout: 5000 });
+    expect(screen.queryByTestId('studio-extend-action')).toBeNull();
+  });
+
+  it('les cartes de modèles affichent le devis d’exemple en aperçu', async () => {
+    await monter();
+    await ouvrirCategorie('text-assistant');
+    const devis = within(modeles()).getAllByTestId('studio-model-quote');
+    expect(devis.length).toBeGreaterThan(0);
+    expect(devis.some((element) => element.textContent?.startsWith('Exemple · '))).toBe(true);
+    expect(devis.every((element) => ['idle', 'ready', 'loading', 'unavailable'].includes(element.getAttribute('data-quote-state') ?? ''))).toBe(true);
   });
 
   it('les exemples de prompts n’apparaissent que dans les catégories vidéo', async () => {

@@ -10,12 +10,12 @@
  */
 import {
   universalRuntime, uploadUniversalInput, signedStorageUrl,
-  type UniversalStudioJob, type UniversalStudioModel, type UniversalStudioPage,
+  type UniversalCatalogQuoteItem, type UniversalStudioJob, type UniversalStudioModel, type UniversalStudioPage,
   type UniversalStudioPricing, type UniversalStudioQuote, type UniversalQuotas,
 } from '../../lib/api';
 
 export type {
-  UniversalStudioJob, UniversalStudioModel, UniversalStudioPage, UniversalStudioPricing,
+  UniversalCatalogQuoteItem, UniversalStudioJob, UniversalStudioModel, UniversalStudioPage, UniversalStudioPricing,
   UniversalStudioQuote, UniversalQuotas,
 };
 
@@ -94,6 +94,7 @@ export interface RuntimeOutput {
   url?: string;
   mime?: string;
   text?: string;
+  file_id?: string;
 }
 
 const TERMINAL = ['succeeded', 'failed', 'cancelled', 'canceled'];
@@ -137,6 +138,19 @@ export function requestRuntimeQuote(
   modelId: string, params: Record<string, unknown>, refresh = false,
 ): Promise<UniversalStudioQuote> {
   return universalRuntime<UniversalStudioQuote>('quote', { model_id: modelId, params, refresh });
+}
+
+/**
+ * Devis serveur pour plusieurs modèles (liste du sélecteur). Le backend
+ * recalcule chaque coût fournisseur et refuse un modèle non opérationnel ou
+ * sans prix fiable ; le frontend n'invente jamais de montant.
+ */
+export async function requestCatalogQuotes(
+  items: Array<{ model_id: string; params: Record<string, unknown> }>,
+): Promise<UniversalCatalogQuoteItem[]> {
+  if (!items.length) return [];
+  const data = await universalRuntime<{ quotes: UniversalCatalogQuoteItem[] }>('catalog_quotes', { items });
+  return Array.isArray(data.quotes) ? data.quotes : [];
 }
 
 /** Réservation des crédits puis soumission fournisseur, une seule fois. */

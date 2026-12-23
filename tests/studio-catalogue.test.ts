@@ -27,7 +27,7 @@ const OWNER_LABELS = [
   'Édition d’image',
   'Texte vers Vidéo',
   'Image vers Vidéo',
-  'Montage vidéo et Extend',
+  'Montage vidéo',
   'Audio et Voix',
   'Avatars et Lipsync',
   'Image vers 3D',

@@ -25,9 +25,6 @@ import type {
 
 export const TAXONOMY = taxonomyData as TaxonomyEntry[];
 
-/** Plafond d'affichage du Studio vidéo (les fiches qui déclarent plus restent bornées). */
-export const DUREE_STUDIO_MAX = 30;
-
 /** Sélection commerciale : 10 à 20 modèles par catégorie lorsque l'inventaire le permet. */
 export const SELECTION_MIN = 10;
 export const SELECTION_MAX = 20;
@@ -147,6 +144,10 @@ export function buildLibrary(
     for (const pick of picks) {
       const fiche = fiches.get(pick.id);
       if (!fiche) continue;
+      // Extend n'est plus une catégorie de la navigation : les modèles vidéo
+      // de prolongement restent dans la sélection technique et sont proposés
+      // uniquement depuis un résultat vidéo compatible.
+      if (entry.id === 'video-editing' && isExtendModel(fiche)) continue;
       const status: ModelStatus = operationalIds.has(pick.id) ? 'available' : pick.status;
       models.push({ ...fiche, commercialStatus: status });
     }
@@ -187,6 +188,30 @@ export function entryForModel(entries: StudioEntry[], modelId: string): StudioEn
 
 export function allEntries(entries: StudioEntry[]): StudioEntry[] {
   return entries;
+}
+
+/**
+ * Modèles vidéo Extend retenus dans la sélection technique, hors navigation.
+ * Utilisés en aperçu ; en réel, `extension_candidates` reste l'autorité qui
+ * filtre les modèles compatibles avec la vidéo source.
+ */
+export function buildExtendTools(
+  catalogue: CatalogueModel[],
+  selection: SelectionFile | null,
+  operationalIds: Set<string> = new Set(),
+): CatalogueModel[] {
+  const fiches = new Map<string, CatalogueModel>();
+  for (const model of catalogue) fiches.set(model.id, model);
+  for (const model of selection?.catalogue_complements ?? []) fiches.set(model.id, model);
+  const out: Array<{ order: number; model: CatalogueModel }> = [];
+  for (const pick of selection?.models ?? []) {
+    if (pick.category !== 'video-editing') continue;
+    const fiche = fiches.get(pick.id);
+    if (!fiche || !isExtendModel(fiche)) continue;
+    const status: ModelStatus = operationalIds.has(pick.id) ? 'available' : pick.status;
+    out.push({ order: pick.order, model: { ...fiche, commercialStatus: status } });
+  }
+  return out.sort((a, b) => a.order - b.order).map((item) => item.model);
 }
 
 /* ------------------------------------------------------------------ */
@@ -303,31 +328,32 @@ export interface DurationControl {
   unit: 's' | 'images';
 }
 
-/** Durées réellement proposées par le modèle, plafonnées à 30 s pour le Studio. */
+/**
+ * Durées réellement proposées par le modèle, sans plafond arbitraire.
+ * Les bornes et les choix viennent de la fiche (schéma du fournisseur),
+ * et le serveur revalide chaque valeur au devis et à la génération.
+ */
 export function durationControl(model: CatalogueModel): DurationControl | null {
   const duration = model.duration;
   if (!duration) return null;
   const unit: 's' | 'images' = duration.unit === 'images' ? 'images' : 's';
   const label = friendlyLabel({ key: duration.field, label: duration.label });
   if (duration.kind === 'select') {
-    const all = [...(duration.options ?? [])].filter((option) => Number.isFinite(option)).sort((a, b) => a - b);
-    const kept = all.filter((option) => option <= DUREE_STUDIO_MAX);
-    const options = kept.length ? kept : all;
+    const options = [...(duration.options ?? [])].filter((option) => Number.isFinite(option)).sort((a, b) => a - b);
     const defaultValue = options.includes(duration.default) ? duration.default : (options[0] ?? duration.default);
     return {
       field: duration.field, label, kind: 'select', options,
       min: options[0] ?? 0, max: options[options.length - 1] ?? 0, step: 1,
-      defaultValue, capped: kept.length < all.length, unit,
+      defaultValue, capped: false, unit,
     };
   }
   const min = duration.min ?? 1;
-  const realMax = duration.max ?? Math.max(min, DUREE_STUDIO_MAX);
-  const max = Math.min(realMax, Math.max(DUREE_STUDIO_MAX, min));
+  const max = duration.max ?? Math.max(min, min + 5);
   const step = duration.step ?? 1;
   const defaultValue = Math.min(Math.max(duration.default, min), max);
   return {
     field: duration.field, label, kind: 'range', options: [],
-    min, max, step, defaultValue, capped: max < realMax, unit,
+    min, max, step, defaultValue, capped: false, unit,
   };
 }
 
@@ -443,7 +469,7 @@ export interface PromptCopy {
 
 /** Textes du champ d'instruction adaptés à la catégorie et au modèle (prolongement). */
 export function promptCopy(entry: StudioEntry, model?: CatalogueModel | null): PromptCopy {
-  if (model && isExtendModel(model) && entry.videoMode === 'video-editing') {
+  if (model && isExtendModel(model)) {
     return {
       title: 'Décrivez la suite',
       placeholder: 'Ex. Le personnage continue de marcher et s’éloigne vers la rue éclairée…',
@@ -525,6 +551,13 @@ export function promptCopy(entry: StudioEntry, model?: CatalogueModel | null): P
       title: 'Posez votre question ou donnez une consigne',
       placeholder: 'Ex. Explique simplement le fonctionnement d’un devis en crédits…',
       help: 'Donnez le contexte et le résultat attendu.',
+    };
+  }
+  if (entry.categoryId === 'other') {
+    return {
+      title: 'Consigne de l’outil',
+      placeholder: 'Ex. Transcris cet audio, extrais le texte de cette image…',
+      help: 'Précisez la consigne ou laissez vide si l’outil travaille seul sur le fichier.',
     };
   }
   return {
