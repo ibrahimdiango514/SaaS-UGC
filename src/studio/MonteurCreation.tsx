@@ -57,6 +57,7 @@ const STATUS_LABELS: Record<string, string> = {
   failed: 'Échec',
   cancelled: 'Annulé',
   canceled: 'Annulé',
+  expired: 'Expiré',
 };
 
 const NOOP_TOAST = { success: () => {}, error: () => {}, info: () => {}, warning: () => {} };
@@ -72,13 +73,13 @@ function progressFor(status: string): number {
 
 function statusTone(status: string): string {
   if (status === 'succeeded') return 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300';
-  if (status === 'failed' || status === 'cancelled' || status === 'canceled') return 'border-rose-400/25 bg-rose-400/10 text-rose-300';
+  if (status === 'failed' || status === 'cancelled' || status === 'canceled' || status === 'expired') return 'border-rose-400/25 bg-rose-400/10 text-rose-300';
   return 'border-[#22D3EE]/30 bg-[#22D3EE]/10 text-[#A5F3FC]';
 }
 
 function statusBadge(status: string): string {
   if (status === 'succeeded') return 'bg-emerald-400/10 text-emerald-200';
-  if (status === 'failed' || status === 'cancelled' || status === 'canceled') return 'bg-rose-400/10 text-rose-200';
+  if (status === 'failed' || status === 'cancelled' || status === 'canceled' || status === 'expired') return 'bg-rose-400/10 text-rose-200';
   return 'bg-[#22D3EE]/10 text-[#A5F3FC]';
 }
 
@@ -267,8 +268,18 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const refreshLibraryFiles = useCallback(async () => {
     if (previewMode) return [];
     try {
-      const page = await listRuntimeLibrary({ limit: 100 });
-      const items = page.items ?? [];
+      // Le résultat vidéo d’une tâche ancienne doit rester retrouvable pour
+      // Extend : on parcourt plusieurs pages (500 médias max) au lieu de la
+      // seule première page de 100.
+      const items: RuntimeLibraryItem[] = [];
+      let before: string | null = null;
+      for (let page = 0; page < 5; page += 1) {
+        const result = await listRuntimeLibrary({ limit: 100, ...(before ? { before } : {}) });
+        const batch = result.items ?? [];
+        items.push(...batch);
+        before = result.next_cursor ?? null;
+        if (!before || batch.length < 100) break;
+      }
       setLibraryFiles(items);
       return items;
     } catch {

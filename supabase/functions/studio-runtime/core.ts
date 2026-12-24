@@ -26,9 +26,12 @@ export function assessment(model: Json, plan?: string) {
   else if (model.quota_policy_ready===false) blockers.push('QUOTA_POLICY_MISSING');
   if (typeof c.estimate_path !== 'string' || !/^\/api\/v1\/models\/[A-Za-z0-9._~-]{1,160}\/estimate-cost$/.test(c.estimate_path)) blockers.push('ESTIMATE_ENDPOINT_UNVERIFIED');
   if (c.adapter !== 'muapi_prediction_v1') blockers.push('ADAPTER_UNVERIFIED');
-  // La disponibilité ne dépend plus d'une génération payante : l'accès API,
-  // l'endpoint, le schéma, le devis et l'activation suffisent. Un test réel
-  // réussi (`verified_at`) reste une information de fiabilité.
+  // La base exige un test réel réussi et une empreinte à jour pour émettre un
+  // devis, démarrer une tâche et publier un modèle (`studio_runtime_issue_quote`,
+  // `studio_runtime_start`, `studio_publication_guard`). Sans ce verrou,
+  // `assessment` annoncerait opérationnel un modèle que la base refuserait au
+  // devis : les deux règles restent alignées.
+  if (!c.verified_at || c.verified_hash !== model.spec_hash) blockers.push('PAID_VALIDATION_PENDING');
   if (c.enabled !== true) blockers.push('ADMIN_DISABLED');
   if (!model.runtime_enabled) blockers.push('RUNTIME_DISABLED');
   // Le droit d'abonnement est distinct de la préparation technique : un modèle

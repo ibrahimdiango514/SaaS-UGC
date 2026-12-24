@@ -97,7 +97,10 @@ export interface RuntimeOutput {
   file_id?: string;
 }
 
-const TERMINAL = ['succeeded', 'failed', 'cancelled', 'canceled'];
+// `expired` est un état terminal produit par `studio_runtime_expire`
+// (réservation libérée, tâche non rejouable) : sans lui, l’interface
+// interrogeait indéfiniment une tâche terminée.
+const TERMINAL = ['succeeded', 'failed', 'cancelled', 'canceled', 'expired'];
 
 export function isTerminalRuntimeStatus(status: string): boolean {
   return TERMINAL.includes(status);

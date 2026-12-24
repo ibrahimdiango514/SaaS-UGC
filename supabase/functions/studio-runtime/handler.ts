@@ -58,6 +58,22 @@ const MESSAGES: Record<string,string> = {
   MODEL_NOT_CONFIGURED: 'Ce modèle n’a pas encore d’intégration technique complète (endpoint, schéma, protocole).',
   MODEL_NOT_PRICED: 'Ce modèle n’a pas de coût fournisseur ni de devis estimate-cost exploitables.',
   QUOTE_UNAVAILABLE: 'Le devis fournisseur est indisponible pour ces paramètres. Aucun crédit n’est réservé.',
+  QUOTE_EXPIRED: 'Le devis a expiré. Demandez un nouveau devis avant de lancer la génération.',
+  SOURCE_TOO_LARGE: 'La vidéo source dépasse la taille maximale acceptée par ce modèle de prolongement.',
+  SOURCE_TOO_LONG: 'La vidéo source dépasse la durée maximale acceptée par ce modèle de prolongement.',
+  SOURCE_DURATION_UNKNOWN: 'La durée de la vidéo source est inconnue. Choisissez une vidéo dont la durée est enregistrée.',
+  SOURCE_FORMAT_UNSUPPORTED: 'Ce format de vidéo n’est pas accepté par le prolongement.',
+  INVALID_EXTENSION_SECONDS: 'La durée ajoutée demandée n’est pas prise en charge par ce modèle.',
+  INVALID_EXTENSION_KIND: 'Ce type de prolongement n’est pas disponible.',
+  VIDEO_FIELDS_REQUIRED: 'Ce modèle de prolongement exige une vidéo source.',
+  PROVIDER_NOT_CONFIGURED: 'Le fournisseur de génération n’est pas configuré sur ce serveur.',
+  PROVIDER_TIMEOUT: 'Le fournisseur n’a pas répondu à temps. Aucun crédit n’est débité sans résultat.',
+  PROVIDER_REQUEST_FAILED: 'Le fournisseur a refusé la demande. Aucun crédit n’est débité sans résultat.',
+  PROVIDER_RESPONSE_INVALID: 'La réponse du fournisseur est illisible. La tâche reste vérifiable.',
+  SUBMISSION_UNCERTAIN: 'L’envoi au fournisseur est incertain. La tâche est vérifiée avant tout nouveau débit.',
+  PARAMETER_INVALID: 'Un paramètre fourni n’est pas accepté par ce modèle.',
+  PRIVATE_UPLOAD_REQUIRED: 'Ce modèle demande un fichier téléversé dans votre espace Studio.',
+  FILE_UNAVAILABLE: 'Le fichier demandé n’est pas disponible pour le moment.',
   PROMPT_REQUIRED: 'Ce modèle demande une instruction pour prolonger la vidéo.',
   MODEL_NOT_FOUND: 'Ce modèle est absent du catalogue fournisseur.',
   INVALID_CATEGORY: 'Catégorie commerciale inconnue.',
@@ -895,12 +911,17 @@ export function createHandler(deps:Dependencies) {
        if(action==='extension_candidates') {
      const listed=await rpc('studio_extension_candidates',{p_source_file_id:UUID.test(body!.source_file_id??'')?body!.source_file_id:null},jwt);
      const entries=Array.isArray(listed)?listed:[];
-     const models=await Promise.all(entries.map(async(entry:Json)=>{
+     // Un modèle n’est proposé que s’il passe la même règle que le devis
+     // (`assessment` : test réel, empreinte, schéma, activation). Sinon le
+     // panneau afficherait un modèle que `extension_quote` refuse ensuite.
+     const models:Json[]=[];
+     for(const entry of entries){
       try{
        const full=await rpc('studio_runtime_model',{p_model_id:entry.model_id});
-       return full?.input_schema?{...entry,schema:customerSchema(full.input_schema)}:entry;
-      }catch{return entry;}
-     }));
+       if(!full||!assessment(full,ctx.plan).operational)continue;
+       models.push({...entry,...(full.input_schema?{schema:customerSchema(full.input_schema)}:{})});
+      }catch{/* fiche indisponible : modèle non proposé */}
+     }
      return reply({models});
     }
    if(action==='extension_quote') {
