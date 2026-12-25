@@ -11,9 +11,16 @@ vi.mock('../src/studio/runtime/contentRequests', async (importOriginal) => {
 });
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { StudioCreationsRecovery } from '../src/business/growth/StudioCreationsRecovery';
 import type { StudioContentRequest } from '../src/studio/runtime/contentRequests';
+
+const client = vi.hoisted(() => ({ runtimeOutputUrl: vi.fn() }));
+
+vi.mock('../src/studio/runtime/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/studio/runtime/client')>();
+  return { ...actual, runtimeOutputUrl: client.runtimeOutputUrl };
+});
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -39,6 +46,20 @@ const renderPanel = () => render(
     <StudioCreationsRecovery />
   </MemoryRouter>,
 );
+
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location-probe">{location.pathname}</div>;
+}
+
+function renderPanelWithProbe() {
+  return render(
+    <MemoryRouter>
+      <LocationProbe />
+      <StudioCreationsRecovery />
+    </MemoryRouter>,
+  );
+}
 
 describe('Récupération des créations issues de Grow — lecture seule', () => {
   it('affiche un état vide honnête sans demande Grow', async () => {
@@ -123,5 +144,58 @@ describe('Récupération des créations issues de Grow — lecture seule', () =>
     const boutons = screen.getAllByRole('button').map((bouton) => (bouton.textContent ?? '').trim().toLowerCase());
     expect(boutons.some((texte) => /générer|lancer|relancer|rejouer/i.test(texte))).toBe(false);
     expect(boutons.every((texte) => /rafraîchir|réessayer/i.test(texte))).toBe(true);
+  });
+});
+
+
+describe('Médias des créations terminées — consultation et réutilisation', () => {
+  const completedGrow = () => request({
+    id: 'grow-1',
+    status: 'completed',
+    linked_job_id: 'job-1',
+    linked_job_status: 'succeeded',
+    linked_outputs: [
+      { kind: 'file', mime: 'video/mp4', path: 'studio-outputs/job-1/video.mp4' },
+      { kind: 'text', text: 'caption' },
+    ],
+  });
+
+  it('affiche le média et ses actions Consulter / Réutiliser', async () => {
+    api.listStudioContentRequests.mockResolvedValue([completedGrow()]);
+    renderPanel();
+    const item = await screen.findByTestId('studio-media-item');
+    await waitFor(() => expect(item.textContent).toContain('Vidéo'));
+    expect(screen.getByRole('button', { name: /consulter/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /réutiliser/i })).toBeTruthy();
+  });
+
+  it('consulte le média via le lien signé à la demande (jamais à l’ouverture)', async () => {
+    client.runtimeOutputUrl.mockResolvedValue('https://signed.example.test/video.mp4');
+    window.open = vi.fn();
+    api.listStudioContentRequests.mockResolvedValue([completedGrow()]);
+    renderPanel();
+    await screen.findByTestId('studio-media-item');
+    expect(client.runtimeOutputUrl).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /consulter/i }));
+    await waitFor(() => expect(client.runtimeOutputUrl).toHaveBeenCalledWith('studio-outputs/job-1/video.mp4'));
+    await waitFor(() => expect((window.open as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith('https://signed.example.test/video.mp4', '_blank', 'noopener,noreferrer'));
+  });
+
+  it('réutilise le média vers Marketing (navigation, sans débit ni conversion)', async () => {
+    api.listStudioContentRequests.mockResolvedValue([completedGrow()]);
+    renderPanelWithProbe();
+    await screen.findByTestId('studio-media-item');
+    fireEvent.click(screen.getByRole('button', { name: /réutiliser/i }));
+    await waitFor(() => expect(screen.getByTestId('location-probe').textContent).toContain('/app/business/marketing'));
+    // Le média n'est pas sérialisé dans le state : il transite via le singleton.
+    expect(screen.getByTestId('location-probe').textContent).not.toContain('requestId');
+  });
+
+  it('ne montre aucune actions média pour une demande non terminée', async () => {
+    api.listStudioContentRequests.mockResolvedValue([request({ id: 'grow-live', status: 'in_progress', linked_job_status: 'processing' })]);
+    renderPanel();
+    await screen.findByTestId('studio-recovery-row');
+    expect(screen.queryByTestId('studio-media-item')).toBeNull();
+    expect(screen.queryByRole('button', { name: /réutiliser/i })).toBeNull();
   });
 });

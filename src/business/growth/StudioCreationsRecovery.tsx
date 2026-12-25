@@ -9,15 +9,19 @@
  * n'est modifié depuis cet espace.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ExternalLink, RefreshCw, Sparkles } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ExternalLink, Loader2, RefreshCw, Sparkles, ThumbsUp } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState } from '../../components/ui';
 import { formatDate } from '../../lib/format';
+import { useOptionalToast } from '../../context/ToastContext';
+import { runtimeOutputUrl } from '../../studio/runtime/client';
 import {
   listStudioContentRequests,
   requestSummary,
   type StudioContentRequest,
 } from '../../studio/runtime/contentRequests';
+import { studioMediaFromRequests, type StudioMediaItem } from './studioMedia';
+import { stashReuseStudioMedia } from './pendingReuse';
 
 const STATUS_LABELS: Record<StudioContentRequest['status'], string> = {
   submitted: 'Soumise',
@@ -91,7 +95,43 @@ function outputSummary(outputs: unknown[]): string {
   return parts.join(' · ');
 }
 
-function GrowRequestRow({ request }: { request: StudioContentRequest }) {
+function MediaItemRow({ item, opening, onOpen, onReuse }: {
+  item: StudioMediaItem;
+  opening: boolean;
+  onOpen: (item: StudioMediaItem) => void;
+  onReuse: (item: StudioMediaItem) => void;
+}) {
+  const kindLabel = ({ video: 'Vidéo', image: 'Image', audio: 'Audio', file: 'Fichier' } as Record<StudioMediaItem['kind'], string>)[item.kind];
+  return (
+    <li className="flex flex-wrap items-center gap-2 rounded-lg border border-white/[0.05] bg-black/25 px-2 py-1.5 text-[10.5px]" data-testid="studio-media-item">
+      <Badge tone={item.kind === 'video' ? 'info' : item.kind === 'image' ? 'success' : 'neutral'}>{kindLabel}</Badge>
+      <span className="min-w-0 flex-1 truncate text-gris-200" title={item.title}>{item.title}</span>
+      <button
+        type="button"
+        onClick={() => onOpen(item)}
+        disabled={opening}
+        className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[10.5px] font-semibold text-gris-100 hover:border-cyan-300/30 hover:text-cyan-200 disabled:opacity-50"
+      >
+        {opening ? <Loader2 size={11} className="animate-spin" /> : <ExternalLink size={11} />} Consulter
+      </button>
+      <button
+        type="button"
+        onClick={() => onReuse(item)}
+        className="inline-flex items-center gap-1 rounded-md border border-violet-300/25 bg-violet-500/10 px-2 py-1 text-[10.5px] font-semibold text-violet-200 hover:border-violet-300/40"
+      >
+        <ThumbsUp size={11} /> Réutiliser
+      </button>
+    </li>
+  );
+}
+
+function GrowRequestRow({ request, media, openingKey, onOpen, onReuse }: {
+  request: StudioContentRequest;
+  media: StudioMediaItem[];
+  openingKey: string | null;
+  onOpen: (item: StudioMediaItem, key: string) => void;
+  onReuse: (item: StudioMediaItem) => void;
+}) {
   const outputs = useMemo<unknown[]>(() => (Array.isArray(request.linked_outputs) ? request.linked_outputs : []), [request]);
   const summary = outputSummary(outputs);
   const jobLabel = linkedJobLabel(request.linked_job_status);
@@ -119,6 +159,16 @@ function GrowRequestRow({ request }: { request: StudioContentRequest }) {
             : 'La récupération suit la demande dans Studio ; aucun crédit n’est débité ici.'}
         </p>
       )}
+      {request.status === 'completed' && media.length > 0 && (
+        <ul className="mt-2 space-y-1.5">
+          {media.map((item, index) => {
+            const key = `${item.requestId}-${index}`;
+            return (
+              <MediaItemRow key={key} item={item} opening={openingKey === key} onOpen={(item_) => onOpen(item_, key)} onReuse={onReuse} />
+            );
+          })}
+        </ul>
+      )}
       <Link
         to="/app/studio"
         className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200"
@@ -130,9 +180,12 @@ function GrowRequestRow({ request }: { request: StudioContentRequest }) {
 }
 
 export function StudioCreationsRecovery() {
+  const toast = useOptionalToast();
+  const navigate = useNavigate();
   const [requests, setRequests] = useState<StudioContentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [openingKey, setOpeningKey] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -151,6 +204,30 @@ export function StudioCreationsRecovery() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Médias des demandes terminées : seul chemin vers les fichiers, jamais un
+  // accès direct à Storage. La signature du lien se fait à la demande, jamais
+  // en masse dès l'ouverture.
+  const mediaItems = useMemo(() => studioMediaFromRequests(requests), [requests]);
+
+  const openMedia = useCallback(async (item: StudioMediaItem, key: string) => {
+    setOpeningKey(key);
+    try {
+      const url = await runtimeOutputUrl(item.path);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch {
+      toast?.error('Lien du média indisponible. Studio reste la source de vérité.');
+    } finally {
+      setOpeningKey(null);
+    }
+  }, [toast]);
+
+  const reuseMedia = useCallback((item: StudioMediaItem) => {
+    // Le singleton est consommé une seule fois par la fiche marketing ; la
+    // navigation n'est qu'un routage, aucune donnée n'est persistée.
+    stashReuseStudioMedia(item);
+    navigate('/app/business/marketing');
+  }, [navigate]);
 
   const pending = requests.filter((request) => request.status !== 'completed' && request.status !== 'cancelled').length;
   const done = requests.filter((request) => request.status === 'completed').length;
@@ -192,7 +269,16 @@ export function StudioCreationsRecovery() {
             <span>{requests.length - done - pending} annulée{requests.length - done - pending > 1 ? 's' : ''}</span>
           </div>
           <ul className="space-y-2">
-            {requests.map((request) => <GrowRequestRow key={request.id} request={request} />)}
+            {requests.map((request) => (
+              <GrowRequestRow
+                key={request.id}
+                request={request}
+                media={mediaItems.filter((item) => item.requestId === request.id)}
+                openingKey={openingKey}
+                onOpen={openMedia}
+                onReuse={reuseMedia}
+              />
+            ))}
           </ul>
           <p className="mt-3 text-[10px] text-gris-500">
             Lecture seule. Studio reste la source de vérité et seule la génération y lance le débit.
