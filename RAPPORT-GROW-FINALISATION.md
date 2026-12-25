@@ -43,7 +43,7 @@ isolation, quotas IA, persistence, permissions.
 | Recouvrement | `finance/RecouvrementWorkspace` | ✅ Priorités, promesses, litiges, risques |
 | Litiges et contestations | `finance/LitigesWorkspace` | ✅ Dossiers, preuves, réponse préparée |
 | Assistant IA | `BusinessGrowWorkspace.AssistantView` (+ `BusinessAssistant`) | ✅ AI Director (rôle/routage), quota, historiques, outils d'action |
-| Historique de l'agent | `agent/HistoriqueAgent` | ✅ Journal persistant, annulation sûre (voir §4) |
+| Historique de l'agent | `agent/HistoriqueAgent` | ✅ Journal persistant, exécution réelle (Valider écrit la fiche métier), refus et annulation sûrs (voir §4) |
 | Automatisations | `automation/AutomationWorkspace` | ✅ Signaux, règles, actions confirmées |
 | Marketing et fidélisation | `marketing/MarketingWorkspace` | ✅ Campagnes, segmentation, messages, média rattaché |
 | Messages préparés | `marketing/MessagesWorkspace` | ✅ Modèles par situation, canaux (email/WhatsApp), pas d'envoi |
@@ -95,6 +95,7 @@ isolation, quotas IA, persistence, permissions.
 | 1 | L'espace Agent IA (`/app/agent/*`) était servi par la route mais **inatteignable depuis la navigation** | Câblé depuis le module Assistant IA de Growth OS (lien « Espace Agent complet ») | ✅ test ajouté |
 | 2 | Badge latéral « Modules métier » figé en dur à « 21 » contre 13 outils + 4 fondations = 17 modules | Badge dérivé du registre réel (`MODULE_DEFINITIONS.length + FOUNDATION_MODULES.length`) | ✅ test ajouté |
 | 3 | Vitrine commerciale : « Copier le lien » préparait une URL morte (`/boutique/<slug>` sans page publique servie) | Page publique `/boutique/:slug` réelle (`pages/BoutiquePublic`) : vitrine publiée encodée dans le fragment, identité, coordonnées et produits visibles affichés, état de rupture propre | ✅ tests ajoutés (modèle, page, flux de publication) |
+| 4 | L'agent IA n'exécutait rien : « Valider » journalisait un statut sans rien écrire | Chemin d'exécution câblé : `construireFiche` mappe chaque outil → enregistrement réel (tâche/contact/relance/litige/paiement), écriture dédupliquée (`agent:journal:{id}`), transition du journal (`executee` / `validee` acceptation-seule), contrôle d'existence des créances au clic | ✅ tests ajoutés (`agent-executer` 7/7, `agent-history-validation` 6/6) |
 
 ---
 
@@ -104,6 +105,12 @@ isolation, quotas IA, persistence, permissions.
 
 - ✅ **L'espace Agent IA n'était accessible depuis aucune navigation.**
   → Câblé depuis le module Assistant IA de Growth OS. Voir la ligne n°1.
+- ✅ **L'agent IA n'exécutait aucune action réelle.**
+  → `Valider` écrit désormais l'enregistrement métier réel (et journalise la
+    transition) ; `Refuser` refuse ; l'annulation conserve sa route. Les
+    outils acceptation-seule (facture/devis/message) ne créent pas de fiche.
+    Le contrôle d'existence des créances (relance) se fait au moment du clic,
+    jamais au chargement de l'historique.
 - ✅ **Le partage de la vitrine était un bouton sans effet.**
   → Page publique réelle (`/boutique`, `/boutique/:slug`), sans backend dédié :
     la vitrine publiée transite dans le fragment d'URL qui n'est jamais envoyé
