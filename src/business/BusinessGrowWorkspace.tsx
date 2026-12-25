@@ -520,6 +520,17 @@ function AssistantView({
               <Sparkles size={12} />
               AI Director
             </span>
+            {/* Espace Agent IA : l'espace autonome (Conversation · Historique · Capacités).
+                Il est servi par /app/agent/* et n'est volontairement pas un troisième
+                espace de même rang — il vit dans Grow. On le propose ici, en un geste,
+                sans dupliquer sa navigation. */}
+            <Link
+              to="/app/agent/conversation"
+              className="inline-flex items-center gap-1 rounded-lg border border-violet-300/25 bg-violet-400/[0.08] px-2 py-1 text-[10px] font-semibold text-violet-200 transition hover:border-violet-300/40 hover:text-white"
+              title="Ouvrir l’espace Agent IA complet : conversation, historique et capacités"
+            >
+              <Sparkles size={10} /> Espace Agent complet
+            </Link>
             <label className="flex items-center gap-1.5 text-[11px] text-gris-400">
               <span>Rôle</span>
               <select

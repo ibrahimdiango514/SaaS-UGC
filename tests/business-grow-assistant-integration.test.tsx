@@ -148,6 +148,17 @@ describe('SORAHNEX Grow — l’interface SORAHNEX remplace l’ancienne section
     expect(screen.queryByRole('link', { name: 'Croissance' })).toBeNull();
   });
 
+  it('propose l’espace Agent IA complet depuis le module Assistant IA', async () => {
+    monter();
+    await waitFor(() => expect(screen.getByTestId('business-assistant')).toBeTruthy());
+
+    // L’espace Agent IA (conversation · historique · capacités) reste servi par
+    // /app/agent/*. Il ne doit jamais être invisible depuis Grow : il est
+    // proposé en une seule action, sans dupliquer sa navigation.
+    const lienAgent = screen.getByRole('link', { name: /Espace Agent complet/i });
+    expect(lienAgent.getAttribute('href')).toBe('/app/agent/conversation');
+  });
+
   it('s’appuie sur le socle de SORAHNEX Grow, pas sur un service inventé', async () => {
     monter();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Lancement karité' })).toBeTruthy());

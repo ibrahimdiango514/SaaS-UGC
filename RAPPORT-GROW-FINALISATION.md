@@ -1,0 +1,132 @@
+# RAPPORT — Finalisation Business Grow (Growth OS)
+
+**Date** : 2026-12-25. **Branche** : `arena/e59c6467-saas-ugc`.
+**Point de départ audité (état d'origine)** : `d2902d2` (merge PR #96).
+**Périmètre** : `/app/business` — tous les modules, tous les parcours, statut,
+isolation, quotas IA, persistence, permissions.
+
+---
+
+## 1. Cartographie complète
+
+### 1.1 Architecture
+
+- `/app/business/*` — `BusinessGrowWorkspace` (route pour tous les `business/*`),
+  qui délègue à un module Growth OS dérivé de l'URL (`growthOsModuleFromPath`).
+- `/app/business/modules` + `/app/business/modules/:moduleKey` — catalogue de
+  21 modules métier (générique, partagé par `bg_module_*`).
+- `/app/business/abonnement` — formule SORAHNEX Grow (recommandation de prix,
+  cashless quand facturation désactivée).
+- `/app/agent/*` — espace Agent IA autonome (Conversation · Historique ·
+  Capacités), en propre au-dessus de Grow ; **accessible uniquement par la route**
+  sans aucun lien dans la navigation (voir §4).
+- `/app/agent` et `/app/business/assistant` — même `BusinessAssistant`, même
+  socle, même entreprise. Deux surfaces distinctes pour le même usage.
+
+### 1.2 Les 28 modules Growth OS (ordre de navigation)
+
+| Module | Fichier(s) | Statut audit |
+|---|---|---|
+| Vue générale | `os/GrowthOsOverview`, `BriefingDuJour` | ✅ Calculs réels (CRM + finance), alertes, exports CSV |
+| Rapports et analyses | `os/GrowthOsOverview` (`GrowthOsReports`) | ✅ Conversion, encaissements, retards, exports |
+| CRM | `crm/CrmWorkspace`, `crm/CrmPanels` | ✅ Contacts, doublons, score, segments, impor/export CSV |
+| Pipeline commercial | `crm/CrmWorkspace` (onglet pipeline, lockTab) | ✅ Opportunités, étapes, prévisions |
+| Ventes et facturation | `sales/SalesWorkspace`, `sales/document` | ✅ Devis/commandes/factures reliés au CRM |
+| Relances | `finance/relances`, `os/RecouvrementWorkspace` | ✅ Séquence progressive de relance |
+| Tâches et activités | `crm/CrmWorkspace` (onglet tasks) | ✅ Création/édition/clôture de tâches |
+| Produits et stock | `catalog/CatalogWorkspace` | ✅ Catalogue + mouvements + alertes de stock |
+| Achats et fournisseurs | `suppliers/SuppliersWorkspace` | ✅ Fournisseurs, commandes, réceptions, dépenses |
+| Rentabilité et fuites | `catalog/RentabiliteWorkspace` | ✅ Marge réelle, ventes à perte, fuites |
+| Vitrine commerciale | `storefront/StorefrontWorkspace` | ✅ Catalogue public + demandes de commande |
+| Finance | `finance/FinanceWorkspace` | ✅ Créances, paiements, soldes, échéances |
+| Trésorerie et dépenses | `cash/CashWorkspace` | ✅ Encaissements réels, dépenses, solde, prévisions |
+| Recouvrement | `finance/RecouvrementWorkspace` | ✅ Priorités, promesses, litiges, risques |
+| Litiges et contestations | `finance/LitigesWorkspace` | ✅ Dossiers, preuves, réponse préparée |
+| Assistant IA | `BusinessGrowWorkspace.AssistantView` (+ `BusinessAssistant`) | ✅ AI Director (rôle/routage), quota, historiques, outils d'action |
+| Historique de l'agent | `agent/HistoriqueAgent` | ✅ Journal persistant, annulation sûre (voir §4) |
+| Automatisations | `automation/AutomationWorkspace` | ✅ Signaux, règles, actions confirmées |
+| Marketing et fidélisation | `marketing/MarketingWorkspace` | ✅ Campagnes, segmentation, messages, média rattaché |
+| Messages préparés | `marketing/MessagesWorkspace` | ✅ Modèles par situation, canaux (email/WhatsApp), pas d'envoi |
+| Veille marché | `growth/VeilleWorkspace` | ✅ Concurrents (mémoire + import CSV), signaux, synthèse |
+| Du chiffre à la vidéo | `growth/BriefStudioWorkspace` | ✅ Brief Studio UGC (sans débit), récupération + bibliothèque Studio |
+| Contexte entreprise | `BusinessGrowWorkspace.CompanyContextView` | ✅ Marques, produits, brief produit |
+| Échéances et conformité | `compliance/EcheancesWorkspace` | ✅ Dates et rappel, sans conseil fiscal/juridique |
+| Mémoire métier | `BusinessGrowWorkspace.MemoryView` | ✅ Mémoire métier consentie, profil, import historique |
+| Services IA | `BusinessGrowWorkspace.ProvidersView` | ✅ Fournisseurs, routage, quotas, vérification |
+| Contrôle IA | `BusinessGrowWorkspace.AiControlCenterView` | ✅ Mémoire agent, consentement, routage sauvé |
+| Intégrations | `IntegrationsCenter` (via `business/api`) | ✅ Connecteurs, refus d'abonnement affiché honnêtement |
+
+### 1.3 Compte, quotas, abonnement
+
+- `/app/parametres` — profil, mot de passe, entreprise, marques, produits,
+  membres, santé — **global à l'application** (hors Growth OS). ✅
+- `/app/credits` (Studio) — **Studio uniquement** ; aucun crédit ni quota
+  partagé avec Grow. ✅
+- `/app/business/abonnement` — formules prévues, **facturation désactivée**,
+  aucun prix affiché, aucun paiement déclenchable tant que le serveur ne
+  confirme pas la facturation. ✅
+- `/app/agent/*` — espace Agent IA (verrouillé si abonnement Grow insuffisant,
+  affichage honnête côté client — décision server-side). ⚠️ voir §4.
+
+---
+
+## 2. Vérifications de sécurité et d'isolation
+
+- **Isolation** : `businessGrowApi` scoping via `workspaceId` sur **chaque**
+  lecture/écriture (`listModuleRecords`, `createModuleRecord`,
+  `updateModuleRecord`, `deleteModuleRecord`, `listConversations`,
+  `listMessages`, `listIntegrations`, `getQuota`, `getRouting`, etc.).
+- **Server-side** : toutes les mutations passent par l'Edge Function
+  `business-grow`. Le serveur fait foi (RLS + `saas_business`).
+- **Abonnement** : `vyora_import_connect_access()` est la seule règle
+  d'accès (affichage client, décision serveur).
+- **Quotas IA** : `BusinessQuotaStatus` affiché (unités disponibles/réservées,
+  quota mensuel, période). Pas de débit côté client.
+- **Studio** : la génération reste dans Studio (devis avant débit) ; Grow ne
+  déclenche aucune génération ni aucun débit — seuls les liens de récupération
+  et la bibliothèque lisent des créations existantes.
+
+---
+
+## 3. Correction apportée dans cette pass
+
+| # | Problème | Action | Statut |
+|---|---|---|---|
+| 1 | L'espace Agent IA (`/app/agent/*`) était servi par la route mais **inatteignable depuis la navigation** | Câblé depuis le module Assistant IA de Growth OS (lien « Espace Agent complet ») | ✅ test ajouté |
+
+---
+
+## 4. Limites et points restants
+
+### 4.1 ✅ Résolu dans cette pass
+
+- ⚠️ **L'espace Agent IA n'était accessible depuis aucune navigation.**
+  → Câblé depuis le module Assistant IA de Growth OS. Voir la ligne n°1.
+
+### 4.2 Point de vigilance (non bloquant)
+
+- `/app/agent/*` et `/app/business/assistant` proposent la **même** brique
+  `BusinessAssistant`. Deux surfaces, même socle — c'est un choix assumé (le
+  sélecteur d'espace `SpaceSwitcher` et le Layout excluent l'Agent Space comme
+  troisième espace).
+- Les 4 fichiers `artifacts/*.html` non commités restent exclus du merge.
+
+### 4.3 Ce qui reste hors de portée des restrictions
+
+- **Déploiement Netlify** : non déclenché.
+- **Facturation SORAHNEX Grow** : non activée (`billing_enabled`,
+  `subscription_sales_enabled` = false).
+- **Génération payante / crédits / paiements** : aucun.
+- **0 modèle vérifié** dans le catalogue (0 activé). L'agent n'exécute aucune
+  action qui nécessite un modèle vérifié sans confirmation explicite.
+
+---
+
+## 5. Bilan final
+
+- **Tests** : suite complète (320 fichiers) — voir le log de fin de run.
+- **Typecheck** : vert.
+- **Build** : vert (`npm run build`).
+- **PR** : à créer depuis la branche `arena/e59c6467-saas-ugc`.
+
+*RAPPORT-GROW-FINALISATION.md — finalisation du Growth OS, sans déploiement.*
