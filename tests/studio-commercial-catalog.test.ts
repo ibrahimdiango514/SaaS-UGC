@@ -5,7 +5,7 @@ import { creditsForCost, pricingFor, retailPriceXof } from '../supabase/function
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const sql = read('supabase/migrations/20261211180000_studio_commercial_catalog.sql');
 const unlockSql = read('supabase/migrations/20261216130000_studio_pricing_markup_categories.sql');
-const adminSql = read('supabase/migrations/20261216130300_studio_admin_catalog_states.sql');
+const verifiedAdminSql = read('supabase/migrations/20261226090000_studio_catalog_verified_publication.sql');
 const handler = read('supabase/functions/studio-runtime/handler.ts');
 const shop = read('src/studio/shop/StudioShop.tsx');
 const admin = read('src/pages/admin/CommercialCatalog.tsx');
@@ -71,12 +71,16 @@ describe('catalogue commercial — séparation fournisseur / SORAHNEX', () => {
     expect(sql).not.toMatch(/values\s*\([^)]*'published'/i);
   });
 
-  it('la publication exige la technique et le tarif, plus de validation payante préalable', () => {
-    expect(adminSql).not.toContain('model_not_verified');
-    expect(adminSql).not.toContain('v_verified');
-    expect(adminSql).toContain("raise exception 'model_not_priced'");
-    expect(adminSql).toContain("raise exception 'model_not_configured'");
-    expect(adminSql).toContain('update saas_ugc.studio_runtime_configs set enabled = true');
+  it('la publication exige la technique, le tarif ET une vérification réelle réussie', () => {
+    // La dernière migration d'administration impose la vérification ; l'ancienne
+    // définition sans ce contrôle est remplacée et ne doit plus faire foi.
+    expect(verifiedAdminSql).toContain("raise exception 'model_not_verified'");
+    expect(verifiedAdminSql).toContain("v_reason := 'model_not_verified'");
+    expect(verifiedAdminSql).toContain("raise exception 'model_not_priced'");
+    expect(verifiedAdminSql).toContain("raise exception 'model_not_configured'");
+    expect(verifiedAdminSql).toContain('publishable');
+    expect(verifiedAdminSql).toContain('v_can_publish := coalesce(p_publish, false) and coalesce(r.publishable, false)');
+    expect(verifiedAdminSql).not.toContain("visibility = case when p_publish then 'published' else 'listed' end");
     expect(unlockSql).toContain('alter column margin_target set default 0.5000');
     expect(unlockSql).toContain("'image-to-3d'");
     expect(unlockSql).toContain("'text-to-3d'");
@@ -118,9 +122,13 @@ describe('interface — aucun prix codé en dur', () => {
     expect(shop).toContain("m.availability === 'soon'");
   });
 
-  it('l’administration ne permet pas de saisir un prix fournisseur et n’exige plus de test payant', () => {
-    expect(admin).toContain('sans génération payante obligatoire');
-    expect(admin).toContain('sans verrou');
+  it('l’administration ne permet pas de saisir un prix fournisseur et bloque les modèles non vérifiés', () => {
+    expect(admin).toContain('Publication réservée aux modèles réellement vérifiés');
+    expect(admin).toContain('Modèle non vérifié : la publication pour la génération est bloquée.');
+    expect(admin).toContain("m.verified ? 'Vérifié' : 'Non vérifié'");
+    expect(admin).toContain('unverifiedSelected.length > 0');
+    expect(admin).not.toContain('sans génération payante obligatoire');
+    expect(admin).not.toContain('Test non requis');
     expect(admin).not.toMatch(/label=["'](Prix|Coût fournisseur)["']/i);
   });
 });

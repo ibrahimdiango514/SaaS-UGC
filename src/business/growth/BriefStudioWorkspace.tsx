@@ -7,7 +7,6 @@
  * devis est présenté avant tout crédit consommé.
  */
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Clapperboard, Copy, ExternalLink } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, EmptyState, Select } from '../../components/ui';
 import { useOptionalToast } from '../../context/ToastContext';
@@ -15,6 +14,7 @@ import { useRecords } from '../records/useRecords';
 import { SALES_CATEGORIES, invoiceFromRecord } from '../sales/model';
 import { CATALOG_CATEGORIES, productFromRecord } from '../catalog/model';
 import { construireBriefStudio, chiffresParProduit } from './briefStudio';
+import { StudioHandoffLink } from './StudioHandoffLink';
 
 export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
   workspaceId: string | null;
@@ -119,17 +119,16 @@ export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
 
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Button size="sm" variant="outline" icon={<Copy size={12} />} onClick={() => void copier()}>Copier le brief</Button>
-            <Link
-              to="/app/studio"
-              state={brief.state}
+            <StudioHandoffLink
+              rawBrief={brief.state.ugcBrief}
               className="btn btn-primary btn-sm"
-              data-testid="ouvrir-studio-sans-debit"
+              testId="ouvrir-studio-sans-debit"
             >
               Ouvrir dans Studio UGC (sans débit) <ExternalLink size={12} className="ml-1 inline" />
-            </Link>
+            </StudioHandoffLink>
           </div>
           <p className="mt-2 text-[10px] text-gris-500">
-            Le brief ne consomme aucun crédit. La génération vidéo se fait dans Studio, où le coût est affiché avant validation.
+            Le brief est enregistré comme demande de contenu sécurisée, sans consommer aucun crédit. La génération se fait dans Studio, où le coût est affiché avant validation.
           </p>
         </>
       )}

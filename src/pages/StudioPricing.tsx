@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertCircle, Check, Coins, CreditCard, History, Loader2, Sparkles, Star, Wand2,
+  AlertCircle, Check, Coins, CreditCard, History, Loader2, Sparkles, Star,
 } from 'lucide-react';
 import { Badge, Button, LoadingState, ErrorState, Banner, cn } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -276,6 +276,23 @@ export default function StudioPricing() {
         la génération est bloquée — jamais estimée au hasard.
       </Banner>
 
+      <section
+        aria-label="Permanence des crédits Studio"
+        data-testid="studio-credits-permanence"
+        className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.05] p-4"
+      >
+        <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-emerald-100">
+          <Check size={12} /> Vos crédits sont permanents
+        </p>
+        <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-emerald-100/80">
+          <li>· Les crédits achetés n’expirent jamais.</li>
+          <li>· Aucun reset mensuel ou périodique, aucune suppression automatique du solde inutilisé.</li>
+          <li>· Aucun frais de conservation et aucun abonnement requis pour garder votre solde.</li>
+          <li>· Un débit n’a lieu que lorsqu’une opération facturable est lancée ; en cas d’échec, les crédits réservés sont restitués.</li>
+          <li>· Chaque mouvement est inscrit dans le registre des crédits.</li>
+        </ul>
+      </section>
+
       {!online && (
         <Banner tone="warning" title="Paiement non branché : aucun encaissement possible">
           Aucun moyen de paiement n’est branché : aucun bouton de paiement n’est actif et aucun débit
@@ -510,9 +527,6 @@ export default function StudioPricing() {
           SORAHNEX Grow fonctionne avec ses propres abonnements et son propre portefeuille : aucun crédit,
           aucun historique et aucune règle de marge ne sont partagés entre les deux produits.
         </p>
-        <Link to="/app/business" className="mt-2 inline-flex items-center gap-1 text-[11px] text-violet-200 hover:text-white">
-          <Wand2 size={11} /> Voir SORAHNEX Grow
-        </Link>
       </section>
 
       <p className="flex items-center gap-1.5 text-[10px] text-gris-600">

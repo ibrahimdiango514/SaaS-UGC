@@ -9,7 +9,6 @@ import { useAuth } from '../context/AuthContext';
 import { listBrands, listProducts } from '../lib/api';
 import { asAppError, humanizeError } from '../lib/errors';
 import {
-  buildStudioLocationStateFromBrief,
   parseBusinessGrowEntryIntent,
   type BusinessGrowEntryIntent,
 } from '../contracts/business-grow';
@@ -33,6 +32,7 @@ import { MessagesWorkspace } from './marketing/MessagesWorkspace';
 import { EcheancesWorkspace } from './compliance/EcheancesWorkspace';
 import { VeilleWorkspace } from './growth/VeilleWorkspace';
 import { BriefStudioWorkspace } from './growth/BriefStudioWorkspace';
+import { StudioHandoffLink } from './growth/StudioHandoffLink';
 import { RentabiliteWorkspace } from './catalog/RentabiliteWorkspace';
 import { growthOsModule, growthOsModuleFromPath, legacyGrowthOsPath, type GrowthOsModule } from './os/modules';
 import { readProspects } from './growth/model';
@@ -726,16 +726,13 @@ function AssistantView({
                     Rejeter
                   </Button>
                   {tool.tool_name === 'handoff_ugc_brief' && (
-                    <Link
-                      to="/app/studio"
-                      state={buildStudioLocationStateFromBrief(tool.input_args, {
-                        executionId: tool.id,
-                        conversationId: tool.conversation_id,
-                      }) ?? { ugcBrief: tool.input_args }}
+                    <StudioHandoffLink
+                      rawBrief={tool.input_args}
+                      meta={{ executionId: tool.id, conversationId: tool.conversation_id }}
                       className="btn btn-outline btn-sm"
                     >
                       Ouvrir dans Studio UGC (sans débit) <ArrowUpRight size={13} />
-                    </Link>
+                    </StudioHandoffLink>
                   )}
                 </div>
               </div>
@@ -752,16 +749,13 @@ function AssistantView({
               return (
                 <div key={tool.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-emerald-100">Brief approuvé prêt pour Studio UGC</span>
-                  <Link
-                    to="/app/studio"
-                    state={buildStudioLocationStateFromBrief(draftPayload, {
-                      executionId: tool.id,
-                      conversationId: tool.conversation_id,
-                    }) ?? { ugcBrief: draftPayload }}
+                  <StudioHandoffLink
+                    rawBrief={draftPayload}
+                    meta={{ executionId: tool.id, conversationId: tool.conversation_id }}
                     className="btn btn-outline btn-sm"
                   >
                     Ouvrir dans Studio UGC (sans débit) <ArrowUpRight size={13} />
-                  </Link>
+                  </StudioHandoffLink>
                 </div>
               );
             })}
