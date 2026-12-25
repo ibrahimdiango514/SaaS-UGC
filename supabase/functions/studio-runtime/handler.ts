@@ -57,6 +57,24 @@ const MESSAGES: Record<string,string> = {
   ADMIN_REQUIRED: 'Cette action est réservée aux administrateurs.',
   MODEL_NOT_CONFIGURED: 'Ce modèle n’a pas encore d’intégration technique complète (endpoint, schéma, protocole).',
   MODEL_NOT_PRICED: 'Ce modèle n’a pas de coût fournisseur ni de devis estimate-cost exploitables.',
+  QUOTE_UNAVAILABLE: 'Le devis fournisseur est indisponible pour ces paramètres. Aucun crédit n’est réservé.',
+  QUOTE_EXPIRED: 'Le devis a expiré. Demandez un nouveau devis avant de lancer la génération.',
+  SOURCE_TOO_LARGE: 'La vidéo source dépasse la taille maximale acceptée par ce modèle de prolongement.',
+  SOURCE_TOO_LONG: 'La vidéo source dépasse la durée maximale acceptée par ce modèle de prolongement.',
+  SOURCE_DURATION_UNKNOWN: 'La durée de la vidéo source est inconnue. Choisissez une vidéo dont la durée est enregistrée.',
+  SOURCE_FORMAT_UNSUPPORTED: 'Ce format de vidéo n’est pas accepté par le prolongement.',
+  INVALID_EXTENSION_SECONDS: 'La durée ajoutée demandée n’est pas prise en charge par ce modèle.',
+  INVALID_EXTENSION_KIND: 'Ce type de prolongement n’est pas disponible.',
+  VIDEO_FIELDS_REQUIRED: 'Ce modèle de prolongement exige une vidéo source.',
+  PROVIDER_NOT_CONFIGURED: 'Le fournisseur de génération n’est pas configuré sur ce serveur.',
+  PROVIDER_TIMEOUT: 'Le fournisseur n’a pas répondu à temps. Aucun crédit n’est débité sans résultat.',
+  PROVIDER_REQUEST_FAILED: 'Le fournisseur a refusé la demande. Aucun crédit n’est débité sans résultat.',
+  PROVIDER_RESPONSE_INVALID: 'La réponse du fournisseur est illisible. La tâche reste vérifiable.',
+  SUBMISSION_UNCERTAIN: 'L’envoi au fournisseur est incertain. La tâche est vérifiée avant tout nouveau débit.',
+  PARAMETER_INVALID: 'Un paramètre fourni n’est pas accepté par ce modèle.',
+  PRIVATE_UPLOAD_REQUIRED: 'Ce modèle demande un fichier téléversé dans votre espace Studio.',
+  FILE_UNAVAILABLE: 'Le fichier demandé n’est pas disponible pour le moment.',
+  PROMPT_REQUIRED: 'Ce modèle demande une instruction pour prolonger la vidéo.',
   MODEL_NOT_FOUND: 'Ce modèle est absent du catalogue fournisseur.',
   INVALID_CATEGORY: 'Catégorie commerciale inconnue.',
   INVALID_TIER: 'Niveau commercial invalide.',
@@ -110,8 +128,7 @@ export function createHandler(deps:Dependencies) {
  async function costFromProvider(model:Json,params:Json):Promise<number> {
   const estimated=await provider(model.runtime_config.estimate_path,params);
   const cost=extractProviderCostUsd(estimated);
-  const free=model.runtime_config.billing==='free';
-  if(extractProviderCurrency(estimated,'')!=='USD'||cost===null||(free?cost!==0:cost<=0)||(!free&&cost>Number(model.runtime_config.max_cost_usd)))error('QUOTE_UNAVAILABLE',409);
+  if(model.runtime_config.billing!=='metered'||extractProviderCurrency(estimated,'')!=='USD'||cost===null||cost<=0||cost>Number(model.runtime_config.max_cost_usd))error('QUOTE_UNAVAILABLE',409);
   return cost as number;
  }
  async function measuredCost(model:Json,params:Json,refresh:boolean):Promise<{cost:number;fingerprint:string;hit:boolean}> {
@@ -120,8 +137,7 @@ export function createHandler(deps:Dependencies) {
   if(!refresh) {
    const cached=record(await rpc('studio_quote_cache_get',{p_model_id:model.id,p_params_hash:fingerprint,p_hash:model.spec_hash,p_revision:config.revision}));
    const value=Number(cached.cost_usd);
-   const free=config.billing==='free';
-   if(Number.isFinite(value)&&(free?value===0:value>0)&&value<=Number(config.max_cost_usd))return {cost:value,fingerprint,hit:true};
+   if(config.billing==='metered'&&Number.isFinite(value)&&value>0&&value<=Number(config.max_cost_usd))return {cost:value,fingerprint,hit:true};
   }
   const cost=await costFromProvider(model,params);
   await rpc('studio_quote_cache_put',{p_model_id:model.id,p_params_hash:fingerprint,p_hash:model.spec_hash,p_revision:config.revision,p_cost:cost,p_ttl_seconds:QUOTE_CACHE_TTL_SECONDS});
@@ -484,11 +500,11 @@ export function createHandler(deps:Dependencies) {
       const cost=extractProviderCostUsd(raw); const currency=extractProviderCurrency(raw,'');
       if(currency!=='USD')return {ok:false,error:'CURRENCY_INVALID',currency,cost_usd:cost};
       if(cost===null)return {ok:false,error:'COST_INVALID',currency,cost_usd:null};
-      const free=model.runtime_config.billing==='free';
-      if(free?cost!==0:cost<=0)return {ok:false,error:free?'FREE_COST_INVALID':'COST_INVALID',currency,cost_usd:cost};
+      // Aucune génération gratuite : seul un modèle payant `metered` avec un coût > 0 est accepté.
+      if(model.runtime_config.billing!=='metered'||cost<=0)return {ok:false,error:'COST_INVALID',currency,cost_usd:cost};
       const cap=Number(model.runtime_config.max_cost_usd);
-      if(!free&&Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
-      const credits=free?0:creditsForCost(cost,settings);
+      if(Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
+      const credits=creditsForCost(cost,settings);
       return {ok:true,currency,cost_usd:cost,cap,credits,price_xof:credits*settings.credit_value_xof};
      } catch(e) {
       const name=e&&typeof e==='object'&&'name' in e?String((e as {name?:unknown}).name):'';
@@ -807,6 +823,35 @@ export function createHandler(deps:Dependencies) {
     // Le taux de frais de paiement n'est pas confirmé : marge nette `null`.
     return reply({...quote,balance:ctx.credits,cache:{hit:measured.hit,fingerprint:measured.fingerprint},pricing:pricingFor(measured.cost,Number(quote.credits),null,await pricingSettings())});
    }
+   // Devis par modèle pour la liste du sélecteur : même chemin que `quote`
+   // (modèle commercial, opérationnel, paramètres validés, coût mesuré, formule
+   // unique en base). Un modèle non opérationnel, sans prix fiable ou avec des
+   // paramètres non pris en charge est refusé explicitement, jamais inventé.
+   if(action==='catalog_quotes') {
+    if(!Array.isArray(body!.items)||body!.items.length===0||body!.items.length>20)error('INVALID_REQUEST');
+    if(!await rpc('studio_runtime_rate',{p_user_id:user.id,p_action:'quote'}))error('RATE_LIMITED',429);
+    const allowed=await commercialIds(jwt);
+    const settings=await pricingSettings();
+    const quotes:Json[]=[];
+    for(const raw of body!.items){
+     const item=record(raw);
+     const modelId=typeof item.model_id==='string'?item.model_id:'';
+     if(!modelId)continue;
+     try {
+      if(!allowed.has(modelId))throw new RuntimeError('MODEL_NOT_OPERATIONAL',409);
+      const model=await rpc('studio_runtime_model',{p_model_id:modelId});
+      if(!model||!assessment(model,ctx.plan).operational)throw new RuntimeError('MODEL_NOT_OPERATIONAL',409);
+      const params=await inputParams(model,item.params??{},jwt,ctx);
+      const measured=await measuredCost(model,params,false);
+      const quote=await rpc('studio_runtime_issue_quote',{p_user_id:user.id,p_model_id:model.id,p_params:params,p_cost:measured.cost,p_hash:model.spec_hash,p_revision:model.runtime_config.revision});
+      quotes.push({model_id:model.provider_model_id,available:true,quote_id:quote.quote_id,credits:quote.credits,expires_at:quote.expires_at,balance:ctx.credits,pricing:pricingFor(measured.cost,Number(quote.credits),null,settings)});
+     } catch(e) {
+      const code=e instanceof RuntimeError?e.code:'QUOTE_UNAVAILABLE';
+      quotes.push({model_id:modelId,available:false,reason:code});
+     }
+    }
+    return reply({quotes});
+   }
    // Soumission fournisseur : une seule implémentation pour une génération et
    // pour une extension. Un échec marque la tâche `uncertain` ; elle n'est
    // jamais resoumise automatiquement.
@@ -866,12 +911,17 @@ export function createHandler(deps:Dependencies) {
        if(action==='extension_candidates') {
      const listed=await rpc('studio_extension_candidates',{p_source_file_id:UUID.test(body!.source_file_id??'')?body!.source_file_id:null},jwt);
      const entries=Array.isArray(listed)?listed:[];
-     const models=await Promise.all(entries.map(async(entry:Json)=>{
+     // Un modèle n’est proposé que s’il passe la même règle que le devis
+     // (`assessment` : test réel, empreinte, schéma, activation). Sinon le
+     // panneau afficherait un modèle que `extension_quote` refuse ensuite.
+     const models:Json[]=[];
+     for(const entry of entries){
       try{
        const full=await rpc('studio_runtime_model',{p_model_id:entry.model_id});
-       return full?.input_schema?{...entry,schema:customerSchema(full.input_schema)}:entry;
-      }catch{return entry;}
-     }));
+       if(!full||!assessment(full,ctx.plan).operational)continue;
+       models.push({...entry,...(full.input_schema?{schema:customerSchema(full.input_schema)}:{})});
+      }catch{/* fiche indisponible : modèle non proposé */}
+     }
      return reply({models});
     }
    if(action==='extension_quote') {

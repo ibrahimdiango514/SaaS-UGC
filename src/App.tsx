@@ -20,15 +20,14 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
 const Home = lazy(() => import('./pages/Home'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
-const Subscription = lazy(() => import('./pages/Subscription'));
 const StudioPricing = lazy(() => import('./pages/StudioPricing'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Admin = lazy(() => import('./pages/Admin'));
 const MonteurCreation = lazy(() => import('./studio/MonteurCreation'));
 const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
-const StudioRuntimeGeneration = lazy(() => import('./studio/runtime/StudioRuntimeGeneration'));
 const StudioShop = lazy(() => import('./studio/shop/StudioShop'));
 const StudioLibrary = lazy(() => import('./studio/runtime/Library'));
+const PreviewStudio = lazy(() => import('./studio/PreviewStudio'));
 
 /**
  * Moteur Studio unique : `studio-runtime`.
@@ -71,6 +70,7 @@ export default function App() {
                 <Route path="/confidentialite" element={<Legal kind="confidentialite" />} />
                 <Route path="/conditions" element={<Legal kind="conditions" />} />
                 <Route path="/partage/document" element={<PartageDocument />} />
+                <Route path="/apercu-studio" element={<PreviewStudio />} />
                 <Route element={<ProtectedRoute />}>
                   <Route element={<Layout />}>
                     <Route path="/app">
@@ -82,7 +82,7 @@ export default function App() {
                       {/* L'inventaire fournisseur n'est plus présenté aux clients. */}
                       <Route path="studio/catalogue" element={<Navigate to="/app/studio/boutique" replace />} />
                       <Route path="studio/boutique" element={<StudioShop />} />
-                      <Route path="studio/generation" element={<StudioRuntimeGeneration />} />
+                      <Route path="studio/generation" element={<MonteurCreation />} />
                       <Route path="studio/bibliotheque" element={<StudioLibrary />} />
                       {/* Retour arrière temporaire, jamais actif par défaut. */}
                       <Route
@@ -112,7 +112,8 @@ export default function App() {
                       <Route path="studio/montage" element={<ZoneEdition />} />
                       <Route path="studio/scripts" element={<Navigate to="/app/studio/montage" replace />} />
                       <Route path="studio/avance" element={<Navigate to="/app/studio" replace />} />
-                      <Route path="abonnement" element={<Subscription />} />
+                      {/* Studio : vente de crédits uniquement, aucun abonnement mensuel. */}
+                      <Route path="abonnement" element={<Navigate to="/app/credits" replace />} />
                       <Route path="credits" element={<StudioPricing />} />
                       <Route path="paiement/retour" element={<PaymentReturn />} />
                       <Route path="parametres" element={<Settings />} />

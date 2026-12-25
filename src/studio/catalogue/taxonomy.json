@@ -1,20 +1,86 @@
 [
-  { "id": "t2i", "label": "Texte converti en image", "description": "Créer une image à partir d’une description écrite.", "owner": true },
-  { "id": "t2v", "label": "Texte converti en vidéo", "description": "Créer une vidéo à partir d’une description écrite.", "owner": true },
-  { "id": "i2v", "label": "Image vers vidéo", "description": "Animer une image fixe, avec ou sans instruction écrite.", "owner": true },
-  { "id": "v2v", "label": "Vidéo vers vidéo", "description": "Transformer une vidéo existante en une autre vidéo.", "owner": true },
-  { "id": "retouche", "label": "Retouche d’images", "description": "Modifier, nettoyer ou améliorer une image existante.", "owner": true },
-  { "id": "montage", "label": "Montage vidéo", "description": "Assembler, découper, prolonger ou remonter des plans vidéo.", "owner": true },
-  { "id": "outils-video", "label": "Outils vidéo", "description": "Upscale, nettoyage, filigrane, conversion, extraction : utilitaires vidéo.", "owner": true },
-  { "id": "audio", "label": "Audio IA", "description": "Générer, transformer ou transcrire de la voix et de la musique.", "owner": true },
-  { "id": "troisd", "label": "Génération 3D", "description": "Produire un objet ou une scène en trois dimensions.", "owner": true },
-  { "id": "llm", "label": "Modèles LLM", "description": "Rédiger, raisonner et transformer du texte.", "owner": true },
-  { "id": "effets", "label": "Effets vidéo", "description": "Appliquer un effet animé ou une transformation visuelle à une vidéo.", "owner": false },
-  { "id": "avatars", "label": "Avatars et synchronisation labiale", "description": "Faire parler un avatar ou synchroniser des lèvres sur une piste audio.", "owner": false },
-  { "id": "donnees", "label": "Enrichissement de données", "description": "Compléter, extraire ou vérifier des données d’entreprises, de marchés et de contacts.", "owner": false },
-  { "id": "seo", "label": "SEO", "description": "Recherche de mots-clés, analyse de position et production de contenu optimisé.", "owner": false },
-  { "id": "social", "label": "Publication sur les réseaux", "description": "Publier une image ou une vidéo sur un compte social connecté.", "owner": false },
-  { "id": "lora", "label": "LoRA et personnalisation", "description": "Entraîner ou appliquer un style, un visage ou un produit récurrent.", "owner": false },
-  { "id": "moderation", "label": "Modération", "description": "Détecter un contenu non conforme dans une image ou une vidéo.", "owner": false },
-  { "id": "code", "label": "Exécution de code", "description": "Exécuter un programme dans un environnement isolé.", "owner": false }
+  {
+    "id": "image-generation",
+    "label": "Texte vers Image",
+    "description": "Créer une image à partir d’une description écrite : visuels produits, décors et illustrations.",
+    "icon": "image"
+  },
+  {
+    "id": "image-editing",
+    "label": "Édition d’image",
+    "description": "Modifier, nettoyer ou améliorer une image existante à partir d’une ou plusieurs références.",
+    "icon": "wand"
+  },
+  {
+    "id": "video-generation",
+    "label": "Texte vers Vidéo",
+    "description": "Créer une vidéo à partir d’une description écrite.",
+    "icon": "video"
+  },
+  {
+    "id": "video-from-image",
+    "label": "Image vers Vidéo",
+    "description": "Animer une image fixe en vidéo, avec ou sans description du mouvement.",
+    "icon": "play"
+  },
+  {
+    "id": "video-editing",
+    "label": "Montage vidéo",
+    "description": "Transformer, remonter ou appliquer un effet à une vidéo existante. Le prolongement (Extend) se lance depuis un résultat vidéo compatible.",
+    "icon": "scissors"
+  },
+  {
+    "id": "audio",
+    "label": "Audio et Voix",
+    "description": "Générer, transformer ou cloner une voix, de la musique ou un son.",
+    "icon": "audio"
+  },
+  {
+    "id": "lipsync-avatar",
+    "label": "Avatars et Lipsync",
+    "description": "Faire parler un avatar ou synchroniser les lèvres d’un visage sur une piste audio.",
+    "icon": "user"
+  },
+  {
+    "id": "image-to-3d",
+    "label": "Image vers 3D",
+    "description": "Transformer une image en objet 3D.",
+    "icon": "cube"
+  },
+  {
+    "id": "text-to-3d",
+    "label": "Texte vers 3D",
+    "description": "Créer un objet 3D à partir d’une description écrite.",
+    "icon": "box"
+  },
+  {
+    "id": "training",
+    "label": "Entraînement LoRA",
+    "description": "Entraîner un style, un visage ou un produit récurrent (LoRA).",
+    "icon": "brain"
+  },
+  {
+    "id": "text-assistant",
+    "label": "Génération de texte",
+    "description": "Rédiger, optimiser et transformer du contenu texte, des scripts et des fiches.",
+    "icon": "type"
+  },
+  {
+    "id": "llm",
+    "label": "LLM et Assistants IA",
+    "description": "Assistants et modèles de langage pour dialoguer, raisonner et analyser.",
+    "icon": "brain"
+  },
+  {
+    "id": "lora",
+    "label": "Styles et Visages LoRA",
+    "description": "Appliquer un style ou un visage LoRA entraîné à une génération.",
+    "icon": "layers"
+  },
+  {
+    "id": "other",
+    "label": "Autres outils IA",
+    "description": "Outils complémentaires hors des familles principales (transcription, etc.).",
+    "icon": "sparkles"
+  }
 ]

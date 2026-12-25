@@ -149,7 +149,10 @@ describe('Preuve de routage — la nouvelle coquille est bien celle affichée', 
 
     // Marqueurs propres à `Layout` / `WorkspaceNav` : leur présence signifierait
     // que la page est de nouveau imbriquée dans l'ancienne coquille.
-    expect(screen.queryByText(/Crédits Studio UGC/i)).toBeNull();
+    // Le bloc solde Studio s'appelle désormais « Crédits Studio » (achat de
+    // crédits uniquement) et son bouton « Acheter des crédits ».
+    expect(screen.queryByText(/Crédits Studio/i)).toBeNull();
+    expect(screen.queryByText(/Acheter des crédits/i)).toBeNull();
     expect(screen.queryByText(/Vue d’ensemble/i)).toBeNull();
     expect(screen.queryByText(/Création et génération/i)).toBeNull();
   });
@@ -164,8 +167,9 @@ describe('Preuve de routage — la nouvelle coquille est bien celle affichée', 
     monterAvecLayout();
     await waitFor(() => expect(screen.getByLabelText(/Votre message/i)).toBeTruthy());
 
-    const ancienneNav = screen.queryByText(/Crédits Studio UGC/i);
+    const ancienneNav = screen.queryByText(/Crédits Studio/i);
+    const bouton = screen.queryByText(/Acheter des crédits/i);
     const groupes = screen.queryByText(/Vue d’ensemble/i);
-    expect(ancienneNav !== null || groupes !== null).toBe(true);
+    expect(ancienneNav !== null || bouton !== null || groupes !== null).toBe(true);
   });
 });

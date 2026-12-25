@@ -292,7 +292,7 @@ describe('System prompt interne, routes et ressources de démonstration', () => 
   it('câble le monteur unique et redirige les anciennes adresses', () => {
     const app = read('src/App.tsx');
     expect(app).toContain('path="studio" element={<MonteurCreation />}');
-    expect(app).toContain('path="studio/generation" element={<StudioRuntimeGeneration />}');
+    expect(app).toContain('path="studio/generation" element={<MonteurCreation />}');
     // L'ancien moteur n'est plus joignable par défaut : uniquement derrière le
     // drapeau de retour arrière, sinon redirection vers le moteur unique.
     expect(app).toContain('LEGACY_STUDIO_ENGINE ? <GenerationStudio /> : <Navigate to="/app/studio/generation" replace />');

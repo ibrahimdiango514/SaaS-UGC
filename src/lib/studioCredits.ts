@@ -1,11 +1,12 @@
 /**
- * Politique de crédits du Studio (marge de 60 %).
+ * Politique de crédits du Studio (majoration × 2, marge de 50 %).
  *
- * Décision du 2026-12-03 :
- *   - 100 FCFA le crédit, partout (packs et curseur), aucune remise ;
- *   - coût par crédit = (1 − 0,60) × 100 ÷ 620 USD ;
- *   - crédits = plafond( (coût USD + 0,01) ÷ coût par crédit ), minimum 1 ;
- *   - un modèle sans prix publié reste « Prix non publié » et n'a aucun crédit.
+ * Décision finale :
+ *   - 1 USD = 620 FCFA, 1 crédit = 100 FCFA ;
+ *   - majoration du coût fournisseur × 2 (marge cible 50 %), sans frais fixe ;
+ *   - crédits = plafond( coût fournisseur USD × 620 × 2 ÷ 100 ), minimum 1 ;
+ *   - un modèle sans prix publié reste « Prix non publié » et n'a aucun crédit ;
+ *   - aucune génération gratuite : un coût nul ne donne jamais 0 crédit.
  *
  * Ce module ne remplace pas le serveur : la base reste l'autorité pour le prix
  * final et les crédits réellement accordés. Il sert à afficher la grille, le
@@ -15,15 +16,15 @@
 export const STUDIO_CREDIT_POLICY = {
   /** Valeur faciale d'un crédit, en FCFA. */
   creditValueXof: 100,
-  /** Marge cible sur le prix de vente (60 %). */
-  targetMarginPercent: 60,
+  /** Marge cible sur le prix de vente (50 % → majoration × 2). */
+  targetMarginPercent: 50,
   /** Change de référence de la grille. */
   usdToXof: 620,
-  /** Traitement fixe ajouté au coût fournisseur. */
-  processingCostUsd: 0.01,
+  /** Frais fixes ajoutés au coût fournisseur (aucun). */
+  processingCostUsd: 0,
 } as const;
 
-/** Coût fournisseur couvert par un crédit, en USD (0,0645161290…). */
+/** Coût fournisseur couvert par un crédit, en USD (0,0806451613…). */
 export const CREDIT_COST_USD =
   ((1 - STUDIO_CREDIT_POLICY.targetMarginPercent / 100) * STUDIO_CREDIT_POLICY.creditValueXof)
   / STUDIO_CREDIT_POLICY.usdToXof;

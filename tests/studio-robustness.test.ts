@@ -24,7 +24,7 @@ const model = {
   } } } } },
   runtime_config: {
     adapter: 'muapi_prediction_v1', estimate_path: '/api/v1/models/model/estimate-cost',
-    credits: 4, quota_kind: 'image', max_cost_usd: 0.1, verified_hash: 'hash', verified_at: '2026-11-20',
+    credits: 4, quota_kind: 'image', max_cost_usd: 0.1, billing: 'metered', verified_hash: 'hash', verified_at: '2026-11-20',
     enabled: true, allowed_plans: ['pro'],
   },
 };

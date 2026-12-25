@@ -221,13 +221,16 @@ export default function StudioPricing() {
     }
     setBusy('custom');
     try {
-      await rpc('ugc_create_recharge_order', {
-        p_amount_minor: Math.round(customAmount),
-        p_country_code: 'ML',
+      // Circuit Studio isolé : 100 FCFA = 1 crédit, sans barème générique ML.
+      const result = await rpc<{ credits?: number; price_xof?: number; status?: string }>('studio_purchase_recharge', {
+        p_amount_xof: Math.round(customAmount),
         p_provider: 'admin',
         p_idempotency_key: `studio-custom:${Math.round(customAmount)}:${Date.now()}`,
       });
-      toast.success('Recharge personnalisée créée. Les crédits sont accordés après confirmation du paiement.');
+      toast.success(
+        `Commande créée : ${result?.credits ?? creditsForCustom ?? 0} crédits pour ${formatXof(result?.price_xof ?? Math.round(customAmount))}. `
+        + 'Les crédits sont ajoutés après confirmation du paiement par un administrateur.',
+      );
       await load();
       await refreshQuota();
     } catch (err) {
@@ -263,7 +266,7 @@ export default function StudioPricing() {
           {grid?.credit_value_xof ? (
             <span className="vyora-badge-soft">1 crédit ≈ {formatXof(grid.credit_value_xof)}</span>
           ) : null}
-          <Link to="/app/abonnement" className="vyora-badge-soft hover:text-white">Abonnement & historique complet</Link>
+          <Link to="/app/projets?vue=generations" className="vyora-badge-soft hover:text-white">Historique des générations</Link>
         </div>
       </header>
 

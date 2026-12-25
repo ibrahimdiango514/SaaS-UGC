@@ -16,20 +16,24 @@ import {
 } from '../src/lib/studioCredits';
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
-const GRILLE = 'preuves/grille-credits-modeles-marge60.csv';
+const GRILLE = 'preuves/grille-credits-modeles-marge50.csv';
 
-describe('Grille à 60 % — coût par crédit', () => {
-  it('applique (1 − 0,60) × 100 ÷ 620 puis plafond((coût + 0,01) ÷ coût par crédit)', () => {
+describe('Grille à 50 % (majoration × 2) — coût par crédit', () => {
+  it('applique plafond(coût USD × 620 × 2 ÷ 100), sans frais fixe', () => {
     expect(STUDIO_CREDIT_POLICY).toMatchObject({
-      creditValueXof: 100, targetMarginPercent: 60, usdToXof: 620, processingCostUsd: 0.01,
+      creditValueXof: 100, targetMarginPercent: 50, usdToXof: 620, processingCostUsd: 0,
     });
-    expect(CREDIT_COST_USD).toBeCloseTo(0.064516129, 9);
-    // (0,40 + 0,01) ÷ 0,0645161290 = 6,355 → 7
-    expect(creditsForProviderCostUsd(0.4)).toBe(7);
-    // (2,50 + 0,01) ÷ 0,0645161290 = 38,905 → 39
-    expect(creditsForProviderCostUsd(2.5)).toBe(39);
-    // (9,35 + 0,01) ÷ 0,0645161290 = 145,08 → 146
-    expect(creditsForProviderCostUsd(9.35)).toBe(146);
+    expect(CREDIT_COST_USD).toBeCloseTo(0.080645161, 9);
+    // 0,25 USD × 620 × 2 ÷ 100 = 3,1 → 4 crédits
+    expect(creditsForProviderCostUsd(0.25)).toBe(4);
+    // 0,50 USD × 620 × 2 ÷ 100 = 6,2 → 7 crédits
+    expect(creditsForProviderCostUsd(0.5)).toBe(7);
+    // 1,00 USD × 620 × 2 ÷ 100 = 12,4 → 13 crédits
+    expect(creditsForProviderCostUsd(1)).toBe(13);
+    // 2,50 USD × 620 × 2 ÷ 100 = 31 crédits
+    expect(creditsForProviderCostUsd(2.5)).toBe(31);
+    // 9,35 USD × 620 × 2 ÷ 100 = 115,94 → 116 crédits
+    expect(creditsForProviderCostUsd(9.35)).toBe(116);
   });
 
   it('ne rend jamais 0 crédit et laisse « Prix non publié » sans prix', () => {
@@ -101,9 +105,9 @@ describe('Fichier de grille complet', () => {
     expect(new Set(rangees.map((row) => row.modele)).size).toBe(878);
   });
 
-  it('recalcule chaque crédit publié avec la formule à 60 %', () => {
+  it('recalcule chaque crédit publié avec la formule à 50 %', () => {
     for (const row of rangees) {
-      expect(row.marge).toBe('60');
+      expect(row.marge).toBe('50');
       expect(row.valeur).toBe('100');
       if (row.publie === 'non') {
         expect(row.prix).toBe('');
@@ -134,6 +138,20 @@ describe('Migration : marge, packs et administration datée', () => {
     expect(sql).toContain("'credits', 350");
     expect(sql).toContain('pack_ladder_must_be_flat');
     expect(sql).toContain('(1 - margin / 100)');
+  });
+
+  it('la migration finale fixe ×2 (marge 50 %), 100 FCFA le crédit et interdit le gratuit', () => {
+    const finalSql = read('supabase/migrations/20261222120000_studio_credits_50_single_library.sql');
+    expect(finalSql).toContain('margin_target = 0.5000');
+    expect(finalSql).toContain("'target_margin_percent', 50");
+    expect(finalSql).toContain("'processing_cost_usd', 0");
+    expect(finalSql).toContain("'credits', 50");
+    expect(finalSql).toContain("'credits', 150");
+    expect(finalSql).toContain("'credits', 350");
+    expect(finalSql).toContain("billing = 'free'");
+    expect(finalSql).toContain("raise exception 'cost_invalid'");
+    expect(finalSql).toContain('studio_publish_ready_selection');
+    expect(finalSql).not.toMatch(/(from|into|update|references)\s+saas_business/);
   });
 
   it('refuse un crédit sans prix publié et journalise date et auteur', () => {

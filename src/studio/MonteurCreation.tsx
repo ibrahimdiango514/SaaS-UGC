@@ -1,375 +1,248 @@
 /**
- * SORAHNEX Studio — espace de création unique.
+ * SORAHNEX Studio — espace de création unifié (refonte UX/UI).
  *
- * UN écran de travail, pas un catalogue avec un formulaire :
- *  - colonne gauche permanente (repliable sur téléphone) : catégories en
- *    accordéon, modèles de la catégorie ouverte juste dessous, puis le format ;
- *  - zone centrale : aperçu du résultat et entrée média du modèle choisi,
- *    visible immédiatement ;
- *  - barre basse : prompt, paramètres essentiels (durée, résolution…), rappel
- *    des crédits et bouton Générer.
+ * Un seul écran de travail, inspiré de la référence :
+ *  - bibliothèque verticale de catégories à gauche (Vidéo, Image, Audio…) ;
+ *  - rester dans l'espace de création quand on change de catégorie : titre,
+ *    explication, modèles, réglages et formulaire s'adaptent sur place ;
+ *  - colonne de configuration (modèle, description, références, réglages,
+ *    devis en crédits, génération) et grande zone d'aperçu / résultat ;
+ *  - historique des créations sous l'aperçu.
  *
- * Choisir un modèle reconfigure le centre et la barre basse : aucun panneau ne
- * s'ouvre sous la liste, rien n'est dupliqué. Les entrées média passent par
- * `FileField` (stockage privé, `storage://…`) et le contrat de payload reste
- * celui de `catalogue/payload.ts` : ce fichier ne réimplémente ni l'import ni
- * la validation côté serveur.
- *
- * Aucun prix monétaire, aucun nom de fournisseur, aucune clé : le catalogue
- * est un fichier statique généré par `scripts/build-studio-catalogue.mjs`.
+ * Le catalogue statique sert de fiche ; seuls les modèles publiés par le
+ * serveur (`catalog_published`) sont proposés. Le devis, la réservation, le
+ * débit et le suivi passent exclusivement par le moteur `studio-runtime` :
+ * aucun prix n'est calculé ici, aucune génération n'est déclenchée en aperçu.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowLeft, Check, ChevronDown, Clock3, Coins, CreditCard,
-  FileAudio, FileImage, FileText, FileVideo, ImagePlus, Film, Loader2,
-  Search, ShieldCheck, SlidersHorizontal, Sparkles, Upload, Wand2,
+  AlertCircle, ArrowUpRight, Check, ChevronDown, Clock3, Coins, Download,
+  ExternalLink, Film, Loader2, Play, RefreshCw, RotateCcw, Scissors, Search,
+  ShieldCheck, SlidersHorizontal, Sparkles, Wand2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { uploadUniversalInput } from '../lib/api';
-import { validate as validateFile, upload as uploadFile } from '../files/api';
-import { listPublishedModels } from './runtime/client';
-import taxonomyData from './catalogue/taxonomy.json';
-import type {
-  CatalogueDuration, CatalogueFile, CatalogueModel, CatalogueParam, TaxonomyEntry,
-} from './catalogue/types';
-import {
-  durationValueLabel, formatCredits, initialValues,
-  validateDraft, type DraftValues, type FieldValue,
-} from './catalogue/payload';
+import { useOptionalToast } from '../context/ToastContext';
+import { asAppError } from '../lib/errors';
+import { cn } from '../components/ui';
 import { FileField } from './FileField';
+import type { CatalogueFile, CatalogueModel, SelectionFile } from './catalogue/types';
+import type { DraftValues, FieldValue } from './catalogue/payload';
 import {
-  declaredPublicLink, inputFileKind, inputFileParams, missingRequiredFiles, publicLinkParams,
-  referenceVideoStatus, storageRefs,
-} from './catalogue/input-files';
+  isTerminalRuntimeStatus, listPublishedModels, listRuntimeExtensionModels, listRuntimeJobs,
+  listRuntimeLibrary, loadRuntimeModels, newRuntimeRequestKey, readRuntimeJob, requestCatalogQuotes,
+  requestRuntimeQuote, runtimeOutputsOf, runtimeOutputUrl, startRuntimeJob,
+  type RuntimeExtensionModel, type RuntimeLibraryItem, type RuntimeOutput, type UniversalCatalogQuoteItem,
+  type UniversalStudioJob, type UniversalStudioModel, type UniversalStudioQuote,
+} from './runtime/client';
+import {
+  allEntries, buildExtendTools, buildLibrary, buildModelParams, durationControl, durationText, entryForModel,
+  exampleQuoteCredits, filterLibrary, formPlan, friendlyLabel, initialDraft, modelSummary,
+  optionsOf, promptCopy, requiredMissingLabel,
+  type StudioEntry,
+} from './workspace/library';
+import { ExtendPanel, type ExtendSource } from './workspace/ExtendPanel';
+import { INSPIRATIONS, PREVIEW_BALANCE, PREVIEW_HISTORY, type DemoJob, type Inspiration } from './workspace/preview';
+import {
+  ChoiceChips, DurationPicker, ExtraField, ModelCard, ModelStatusBadge, QuotePanel, RailContent, entryIcon,
+} from './workspace/parts';
 
-const TAXONOMY = taxonomyData as TaxonomyEntry[];
+const ACTIVE_STATUSES = ['queued', 'submitting', 'processing', 'uncertain'];
+const STATUS_LABELS: Record<string, string> = {
+  queued: 'En file',
+  submitting: 'Envoi au fournisseur',
+  processing: 'Génération en cours',
+  uncertain: 'Vérification en cours',
+  succeeded: 'Terminé',
+  failed: 'Échec',
+  cancelled: 'Annulé',
+  canceled: 'Annulé',
+  expired: 'Expiré',
+};
 
-/** Formats proposés quand aucun modèle n'est choisi : les quatre usuels. */
-const FORMATS_USUELS = ['16:9', '9:16', '1:1', '4:5'];
+const NOOP_TOAST = { success: () => {}, error: () => {}, info: () => {}, warning: () => {} };
 
-/**
- * Plafond d'affichage du Studio vidéo. Les modèles qui déclarent plus restent
- * dans le catalogue, marqués « hors Studio vidéo » : aucun curseur ne dépasse
- * 30 s ici, quelle que soit la borne de la fiche.
- */
-const DUREE_STUDIO_MAX = 30;
-
-/**
- * Modes de création vidéo, déduits des champs RÉELLEMENT déclarés par chaque
- * fiche (aucun mode n'est inventé : un modèle n'apparaît dans un mode que s'il
- * accepte l'entrée correspondante).
- */
-interface ModeVideo {
-  id: string;
-  label: string;
-  test: (model: CatalogueModel) => boolean;
+function progressFor(status: string): number {
+  if (status === 'queued') return 18;
+  if (status === 'submitting') return 36;
+  if (status === 'processing') return 68;
+  if (status === 'uncertain') return 84;
+  if (status === 'succeeded') return 100;
+  return 0;
 }
 
-const MODES_VIDEO: ModeVideo[] = [
-  { id: 'tout', label: 'Tout', test: () => true },
-  {
-    id: 'animer', label: 'Animer une image',
-    test: (model) => model.params.some((param) => param.key === 'image_url') && !model.params.some((param) => param.key === 'last_image'),
-  },
-  {
-    id: 'debut-fin', label: 'Début et fin',
-    test: (model) => model.params.some((param) => param.key === 'last_image'),
-  },
-  {
-    id: 'reference', label: 'Utiliser une référence',
-    test: (model) => model.params.some((param) => ['images_list', 'image_urls', 'reference_images'].includes(param.key)),
-  },
-  {
-    id: 'modifier', label: 'Modifier une vidéo',
-    test: (model) => model.params.some((param) => ['video_url', 'input_video', 'mask_video_url'].includes(param.key))
-      && !/extend/i.test(model.id),
-  },
-  {
-    id: 'prolonger', label: 'Prolonger une vidéo',
-    test: (model) => /extend/i.test(model.id) || model.params.some((param) => /^extend(_times)?$/i.test(param.key)),
-  },
-];
-
-function categoryLabel(id: string): string {
-  return TAXONOMY.find((entry) => entry.id === id)?.label ?? id;
+function statusTone(status: string): string {
+  if (status === 'succeeded') return 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300';
+  if (status === 'failed' || status === 'cancelled' || status === 'canceled' || status === 'expired') return 'border-rose-400/25 bg-rose-400/10 text-rose-300';
+  return 'border-[#22D3EE]/30 bg-[#22D3EE]/10 text-[#A5F3FC]';
 }
 
-function availabilityTone(status: CatalogueModel['availability']['status']): string {
-  if (status === 'public') return 'border-emerald-400/25 bg-emerald-400/[0.07] text-emerald-200';
-  if (status === 'coming_soon') return 'border-[#FF8A3D]/30 bg-[#FF8A3D]/[0.08] text-[#FFC49B]';
-  return 'border-[#FB7185]/30 bg-[#FB7185]/[0.08] text-[#FFC2CE]';
+function statusBadge(status: string): string {
+  if (status === 'succeeded') return 'bg-emerald-400/10 text-emerald-200';
+  if (status === 'failed' || status === 'cancelled' || status === 'canceled' || status === 'expired') return 'bg-rose-400/10 text-rose-200';
+  return 'bg-[#22D3EE]/10 text-[#A5F3FC]';
 }
 
-function availabilityLabel(model: CatalogueModel): string {
-  switch (model.availability.status) {
-    case 'public': return 'Disponible';
-    case 'coming_soon': return 'Bientôt';
-    case 'disabled': return 'Désactivé';
-    default: return 'À vérifier';
+function formatExpiry(iso: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  } catch {
+    return '';
   }
 }
 
-/** Le prompt est un champ texte de la fiche, jamais un champ média. */
-function promptParamDe(model: CatalogueModel): CatalogueParam | null {
-  // Un vrai champ de description, reconnu par sa clé : « audio_url » ou
-  // « video_url » ne deviennent jamais le prompt de la barre basse.
-  return model.params.find((param) => /^(prompt|text|texte|description|script|instruction|instructions)$/i.test(param.key) && param.type === 'text')
-    ?? null;
-}
-
-/** Paramètres « essentiels » de la barre basse : format, résolution, mode. */
-function parametreEssentielDe(model: CatalogueModel, motif: RegExp): CatalogueParam | null {
-  return model.params.find((param) => param.type === 'enum' && motif.test(param.key)) ?? null;
-}
-
-/* ------------------------------------------------------------------ champs */
-
-const CHAMP_BASE = 'w-full rounded-xl border border-white/12 bg-black/35 px-3 py-2.5 text-[13px] text-[#F7F2FA] outline-none transition placeholder:text-white/25 focus:border-[#F0389E]/70 focus:ring-2 focus:ring-[#F0389E]/20 min-h-11';
-
-function FieldInput({ param, value, error, onChange }: {
-  param: CatalogueParam;
-  value: FieldValue | undefined;
-  error?: string;
-  onChange: (value: FieldValue) => void;
-}) {
-  // Fichiers d'abord : image, vidéo ou audio → sélecteur de fichier, jamais d'URL.
-  const fileKind = inputFileKind(param);
-  if (fileKind) {
-    const multiple = param.type === 'array';
-    // Un champ média est un FICHIER : son nom catalogue (« Audio URL ») ne
-    // décrit pas ce qu'on demande. Le libellé visible parle du fichier.
-    const libelleFichier = { image: 'Image', video: 'Vidéo', audio: 'Audio' }[fileKind];
-    const stored = Array.isArray(value) ? value.map(String) : value ? String(value) : multiple ? [] : '';
-    return (
-      <FileField
-        param={{ ...param, label: `${libelleFichier} — fichier importé` }}
-        value={stored}
-        error={error}
-        multiple={multiple}
-        onChange={(next) => onChange(next as FieldValue)}
-      />
-    );
-  }
-  // Un champ média que la fiche déclare « lien public » n'est jamais saisi ici.
-  if (declaredPublicLink(param)) {
-    return (
-      <div data-testid="monteur-lien-public" className="rounded-xl border border-[#FF8A3D]/25 bg-[#FF8A3D]/[0.06] p-3">
-        <p className="text-[12px] font-medium text-[#FFD1B3]">{param.label}</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-[#FFD1B3]/80">
-          Cette fiche attend un lien public fourni par le fournisseur. Le Studio n’accepte aucune URL : le modèle est
-          proposé en lecture seule, sans génération, tant que ce champ reste obligatoire.
-        </p>
-      </div>
-    );
-  }
-
-  const inputId = `champ-${param.key}`;
-  const describedBy = error ? `${inputId}-erreur` : undefined;
-  const label = (
-    <span className="flex items-baseline justify-between gap-2">
-      <label htmlFor={inputId} className="text-[12px] font-medium text-[#E9E0F1]">
-        {param.label}
-        {param.required ? <span aria-hidden="true" className="ml-1 text-[#FF8A3D]">*</span> : null}
-      </label>
-      <span className="shrink-0 text-[9.5px] uppercase tracking-[0.12em] text-white/30">{param.type}</span>
-    </span>
-  );
-
-  if (param.type === 'boolean') {
-    return (
-      <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2.5">
-        <label htmlFor={inputId} className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-[12px] text-[#E9E0F1]">
-          <span>{param.label}{param.required ? <span className="ml-1 text-[#FF8A3D]">*</span> : null}</span>
-          <input
-            id={inputId}
-            type="checkbox"
-            checked={value === true}
-            onChange={(event) => onChange(event.target.checked)}
-            className="h-5 w-5 accent-[#F0389E]"
-          />
-        </label>
-        {param.description ? <p className="mt-1 text-[10.5px] leading-relaxed text-white/35">{param.description}</p> : null}
-        {error ? <p id={describedBy} className="mt-1 text-[11px] text-[#FFC2CE]">{error}</p> : null}
-      </div>
-    );
-  }
-
-  if (param.type === 'enum') {
-    return (
-      <div>
-        {label}
-        <select
-          id={inputId}
-          value={value === undefined || value === null ? '' : String(value)}
-          aria-describedby={describedBy}
-          onChange={(event) => onChange(event.target.value)}
-          className={`mt-1.5 ${CHAMP_BASE}`}
-        >
-          <option value="">— Choisir une valeur —</option>
-          {(param.options ?? []).map((option) => (
-            <option key={String(option)} value={String(option)}>{String(option)}</option>
-          ))}
-        </select>
-        {error ? <p id={describedBy} className="mt-1 text-[11px] text-[#FFC2CE]">{error}</p> : null}
-      </div>
-    );
-  }
-
-  if (param.type === 'array' || param.type === 'object') {
-    const text = Array.isArray(value) ? value.join('\n') : value === null || value === undefined ? '' : String(value);
-    return (
-      <div>
-        {label}
-        <textarea
-          id={inputId}
-          rows={3}
-          value={text}
-          aria-describedby={describedBy}
-          placeholder={param.type === 'array' ? 'Une valeur par ligne (ou séparées par des virgules)' : '{ "clé": "valeur" }'}
-          onChange={(event) => onChange(event.target.value)}
-          className={`mt-1.5 resize-y font-mono text-[12px] ${CHAMP_BASE}`}
-        />
-        {error ? <p id={describedBy} className="mt-1 text-[11px] text-[#FFC2CE]">{error}</p> : null}
-      </div>
-    );
-  }
-
-  // Jamais d'URL : les champs média sont traités plus haut, le reste est du texte.
-  const inputType = param.type === 'int' || param.type === 'number' ? 'number' : 'text';
+function RuntimeOutputsView({ outputs, signed }: { outputs: RuntimeOutput[]; signed: Record<string, string> }) {
   return (
-    <div>
-      {label}
-      <input
-        id={inputId}
-        type={inputType}
-        value={value === undefined || value === null ? '' : String(value)}
-        aria-describedby={describedBy}
-        step={param.type === 'int' ? 1 : param.step ?? 'any'}
-        min={param.min}
-        max={param.max}
-        inputMode={param.type === 'int' || param.type === 'number' ? 'numeric' : undefined}
-        placeholder={param.default !== undefined ? `Valeur par défaut : ${String(param.default)}` : ''}
-        onChange={(event) => onChange(event.target.value)}
-        className={`mt-1.5 ${CHAMP_BASE}`}
-      />
-      {param.description ? <p className="mt-1 text-[10.5px] leading-relaxed text-white/35">{param.description}</p> : null}
-      {error ? <p id={describedBy} className="mt-1 text-[11px] text-[#FFC2CE]">{error}</p> : null}
+    <div className="animate-fadeUp w-full max-w-3xl space-y-3">
+      {outputs.map((output, index) => {
+        if (output.kind === 'text') {
+          return (
+            <pre key={index} className="max-h-72 overflow-auto whitespace-pre-wrap rounded-2xl border border-white/10 bg-black/40 p-4 text-[12px] leading-relaxed text-white/85">
+              {output.text}
+            </pre>
+          );
+        }
+        const url = output.path ? signed[output.path] ?? output.url ?? '' : output.url ?? '';
+        if (!url) {
+          return <p key={index} className="text-center text-[11.5px] text-[#7b8792]">Lien du résultat indisponible pour le moment.</p>;
+        }
+        const mime = output.mime ?? '';
+        if (mime.startsWith('video/')) {
+          return <video key={index} controls playsInline preload="metadata" src={url} className="mx-auto max-h-[480px] w-full rounded-2xl border border-white/10 bg-black" />;
+        }
+        if (mime.startsWith('image/')) {
+          return <img key={index} src={url} alt="Résultat généré" className="mx-auto max-h-[480px] w-full rounded-2xl border border-white/10 bg-black object-contain" />;
+        }
+        if (mime.startsWith('audio/')) {
+          return <audio key={index} controls preload="metadata" src={url} className="w-full" />;
+        }
+        return (
+          <a key={index} href={url} target="_blank" rel="noreferrer" className="stx-btn-ghost mx-auto">
+            <ExternalLink size={12} /> Ouvrir le fichier généré
+          </a>
+        );
+      })}
     </div>
   );
 }
 
-/**
- * Durée : le bloc n'apparaît que si la fiche en déclare une.
- *
- * Le curseur suit la plage RÉELLE du modèle, plafonnée à 30 s : au-delà, la
- * fiche reste dans le catalogue mais l'option n'est pas proposée dans le
- * Studio vidéo. Aucune valeur n'est inventée entre deux options déclarées.
- */
-function DurationStrip({ duration, value, onChange }: {
-  duration: CatalogueDuration;
-  value: FieldValue | undefined;
-  onChange: (value: number) => void;
-}) {
-  const unite = duration.unit === 'images' ? 'images' : 's';
-  const plafonne = duration.kind === 'range' && (duration.max ?? 0) > DUREE_STUDIO_MAX;
-  const maxAffiche = duration.max !== undefined ? Math.min(duration.max, DUREE_STUDIO_MAX) : DUREE_STUDIO_MAX;
-  const optionsAffichees = (duration.options ?? []).filter((option) => option <= DUREE_STUDIO_MAX);
-  const courant = typeof value === 'number' ? value : Number(value);
-  const sur = Number.isFinite(courant)
-    ? Math.min(courant, maxAffiche)
-    : Math.min(duration.default, maxAffiche);
+function DemoHistoryCard({ job, onOpen }: { job: DemoJob; onOpen: (job: DemoJob) => void }) {
   return (
-    <div data-testid="monteur-duration" className="min-w-0">
-      <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-white/35">
-        <Clock3 size={11} /> {duration.label}
-        {duration.required ? <span aria-hidden="true" className="text-[#FF8A3D]">*</span> : null}
-      </p>
-      {duration.kind === 'range' ? (
-        <div className="mt-1 flex items-center gap-2">
-          <input
-            aria-label={`${duration.label}, de ${duration.min} à ${maxAffiche}`}
-            type="range"
-            min={duration.min}
-            max={maxAffiche}
-            step={duration.step ?? 1}
-            value={sur}
-            onChange={(event) => onChange(Number(event.target.value))}
-            className="studio-range h-1.5 w-28 cursor-pointer appearance-none rounded-full bg-white/15 accent-[#F0389E]"
-          />
-          <span className="rounded-md bg-[#F0389E]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#FFB3D6]">{durationValueLabel(duration, sur)}</span>
-        </div>
-      ) : (
-        <select
-          aria-label={duration.label}
-          value={sur}
-          onChange={(event) => onChange(Number(event.target.value))}
-          className="mt-1 min-h-9 rounded-lg border border-white/12 bg-black/40 px-2 text-[12px] text-white outline-none focus:border-[#F0389E]/70"
-        >
-          {optionsAffichees.map((option) => (
-            <option key={option} value={option}>{option} {unite}</option>
-          ))}
-        </select>
-      )}
-      {plafonne ? (
-        <p className="mt-1 text-[9.5px] leading-snug text-white/30">
-          Plage réelle {duration.min}–{duration.max} s · Studio limité à {DUREE_STUDIO_MAX} s.
-        </p>
-      ) : null}
-    </div>
+    <button type="button" onClick={() => onOpen(job)} className="stx-history flex items-center gap-3 p-2.5 text-left">
+      <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/40">
+        <img src={job.poster} alt={`Exemple — ${job.title}`} className="h-full w-full object-cover opacity-85" loading="lazy" />
+        {job.kind === 'video' && job.status === 'succeeded' && (
+          <span className="absolute inset-0 grid place-items-center bg-black/25 text-white"><Play size={16} /></span>
+        )}
+        <span className="absolute left-1 top-1 rounded bg-black/70 px-1 py-0.5 text-[8px] uppercase tracking-wide text-white/85">Exemple</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[12.5px] font-medium text-white">{job.title}</span>
+        <span className="mt-0.5 block text-[10.5px] text-[#7b8792]">
+          {new Date(job.createdAt).toLocaleString('fr-FR')} · {job.credits} crédit{job.credits > 1 ? 's' : ''}
+        </span>
+      </span>
+      <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium', statusBadge(job.status))}>
+        {STATUS_LABELS[job.status] ?? job.status}
+      </span>
+    </button>
   );
 }
 
-/* -------------------------------------------------------------------- page */
+export default function MonteurCreation({ preview = false }: { preview?: boolean } = {}) {
+  const toast = useOptionalToast() ?? NOOP_TOAST;
+  const { quota, refreshQuota } = useAuth();
+  const [searchParams] = useSearchParams();
+  const previewMode = preview || searchParams.get('apercu') === '1';
 
-export default function MonteurCreation() {
-  const navigate = useNavigate();
-  const { workspaceId, quota } = useAuth();
-  const solde = quota?.credits ?? 0;
+  /* ---------------- catalogue, sélection et publication ---------------- */
   const [models, setModels] = useState<CatalogueModel[]>([]);
+  const [selection, setSelection] = useState<SelectionFile | null>(null);
+  const [publies, setPublies] = useState<Set<string> | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
-  // Identifiants publiés par le serveur, ou `null` tant que la liste n'est pas
-  // connue. Aucun modèle n'est affiché avant cette réponse : le catalogue
-  // statique sert de fiche, jamais d'autorisation.
-  const [publies, setPublies] = useState<Set<string> | null>(null);
   const [publicationError, setPublicationError] = useState('');
-  const [query, setQuery] = useState('');
-  const [openCategory, setOpenCategory] = useState<string | null>(TAXONOMY[0]?.id ?? null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [values, setValues] = useState<DraftValues>({});
-  const [format, setFormat] = useState(FORMATS_USUELS[1]);
-  const [submitted, setSubmitted] = useState(false);
-  const [plusDeParams, setPlusDeParams] = useState(false);
-  const [colonneOuverte, setColonneOuverte] = useState(false);
-  const [modeSelectionne, setModeSelectionne] = useState<string>('tout');
-  const [documents, setDocuments] = useState<{ name: string; path: string }[]>([]);
-  const [importEnCours, setImportEnCours] = useState(false);
-  const [importErreur, setImportErreur] = useState('');
-  const [survol, setSurvol] = useState(false);
-  const centreRef = useRef<HTMLDivElement | null>(null);
-  const importRef = useRef<HTMLInputElement | null>(null);
-  /** Référence importée dans la zone vide, posée sur le champ du modèle choisi. */
-  const importEnAttente = useRef<{ cle: string; ref: string } | null>(null);
 
-  const load = useCallback(async (signal?: AbortSignal) => {
+  /* ---------------- navigation interne ---------------- */
+  const [railQuery, setRailQuery] = useState('');
+  const [railOpen, setRailOpen] = useState(false);
+  const [activeEntryId, setActiveEntryId] = useState('');
+  const [selectedModelId, setSelectedModelId] = useState('');
+  const [modelQuery, setModelQuery] = useState('');
+  const [visibleModels, setVisibleModels] = useState(6);
+  const [values, setValues] = useState<DraftValues>({});
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  /* ---------------- devis et moteur ---------------- */
+  const [runtimeModel, setRuntimeModel] = useState<UniversalStudioModel | null>(null);
+  const [runtimeLoading, setRuntimeLoading] = useState(false);
+  const [runtimeError, setRuntimeError] = useState('');
+  const [quote, setQuote] = useState<UniversalStudioQuote | null>(null);
+  const [quoting, setQuoting] = useState(false);
+  const [quoteError, setQuoteError] = useState('');
+  const [balance, setBalance] = useState<number | null>(previewMode ? PREVIEW_BALANCE : null);
+  const [now, setNow] = useState(() => Date.now());
+
+  /* ---------------- génération et historique ---------------- */
+  const [history, setHistory] = useState<UniversalStudioJob[]>([]);
+  const [demoJobs, setDemoJobs] = useState<DemoJob[]>(previewMode ? PREVIEW_HISTORY : []);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [outputs, setOutputs] = useState<RuntimeOutput[]>([]);
+  const [signed, setSigned] = useState<Record<string, string>>({});
+  const [runError, setRunError] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [demoResult, setDemoResult] = useState<DemoJob | null>(null);
+  const [demoProgress, setDemoProgress] = useState(0);
+  const [demoGenerating, setDemoGenerating] = useState(false);
+  const [libraryFiles, setLibraryFiles] = useState<RuntimeLibraryItem[]>([]);
+  const [catalogQuotes, setCatalogQuotes] = useState<Record<string, UniversalCatalogQuoteItem>>({});
+  const [catalogQuotesLoading, setCatalogQuotesLoading] = useState(false);
+  const [extendSource, setExtendSource] = useState<ExtendSource | null>(null);
+  const [extendCandidates, setExtendCandidates] = useState<RuntimeExtensionModel[]>([]);
+
+  const pollRef = useRef<number | null>(null);
+  const demoTimers = useRef<number[]>([]);
+  const runtimeCache = useRef<Map<string, UniversalStudioModel | null>>(new Map());
+  const initialPromptRef = useRef(searchParams.get('prompt') ?? '');
+  const bootstrapped = useRef(false);
+  const lastEntryRef = useRef('');
+  const lastModelRef = useRef('');
+
+  /* ---------------- chargement ---------------- */
+  // L'aperçu comme le Studio réel lisent le catalogue réel et la sélection
+  // commerciale réelle : aucune fiche d'exemple limitée.
+  const load = useCallback(async () => {
     setLoading(true);
     setLoadError('');
     try {
-      const res = await fetch('/catalogue/sorahnex-studio.json', { signal, headers: { accept: 'application/json' } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as CatalogueFile;
+      const [catalogueRes, selectionRes] = await Promise.all([
+        fetch('/catalogue/sorahnex-studio.json', { headers: { accept: 'application/json' } }),
+        fetch('/catalogue/sorahnex-studio-selection.json', { headers: { accept: 'application/json' } }),
+      ]);
+      if (!catalogueRes.ok) throw new Error(`HTTP ${catalogueRes.status}`);
+      if (!selectionRes.ok) throw new Error(`HTTP ${selectionRes.status}`);
+      const data = (await catalogueRes.json()) as CatalogueFile;
+      const picked = (await selectionRes.json()) as SelectionFile;
       if (!Array.isArray(data.models)) throw new Error('catalogue illisible');
+      if (!Array.isArray(picked.categories) || !Array.isArray(picked.models)) throw new Error('sélection illisible');
       setModels(data.models);
+      setSelection(picked);
     } catch {
-      if (signal?.aborted) return;
       setLoadError('Le catalogue n’a pas pu être chargé. Réessayez.');
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      setLoading(false);
     }
   }, []);
 
   const loadPublication = useCallback(async () => {
+    if (previewMode) {
+      // Aucun modèle n'est déclaré opérationnel sans la liste du serveur.
+      setPublies(new Set());
+      setPublicationError('');
+      return;
+    }
     setPublicationError('');
     try {
       const list = await listPublishedModels();
@@ -379,737 +252,1443 @@ export default function MonteurCreation() {
       setPublies(new Set());
       setPublicationError('La liste des modèles validés n’a pas pu être chargée. Aucun modèle n’est proposé.');
     }
-  }, []);
+  }, [previewMode]);
+
+  const refreshHistory = useCallback(async () => {
+    if (previewMode) return [];
+    try {
+      const jobs = await listRuntimeJobs();
+      setHistory(jobs);
+      return jobs;
+    } catch {
+      return [];
+    }
+  }, [previewMode]);
+
+  const refreshLibraryFiles = useCallback(async () => {
+    if (previewMode) return [];
+    try {
+      // Le résultat vidéo d’une tâche ancienne doit rester retrouvable pour
+      // Extend : on parcourt plusieurs pages (500 médias max) au lieu de la
+      // seule première page de 100.
+      const items: RuntimeLibraryItem[] = [];
+      let before: string | null = null;
+      for (let page = 0; page < 5; page += 1) {
+        const result = await listRuntimeLibrary({ limit: 100, ...(before ? { before } : {}) });
+        const batch = result.items ?? [];
+        items.push(...batch);
+        before = result.next_cursor ?? null;
+        if (!before || batch.length < 100) break;
+      }
+      setLibraryFiles(items);
+      return items;
+    } catch {
+      return [];
+    }
+  }, [previewMode]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
+    void load();
     void loadPublication();
-    return () => controller.abort();
-  }, [load, loadPublication]);
+    void refreshHistory();
+    void refreshLibraryFiles();
+  }, [load, loadPublication, refreshHistory, refreshLibraryFiles]);
 
-  // Sélection stricte : catalogue statique ∩ modèles publiés par le serveur.
   const modelsValides = useMemo(
     () => (publies ? models.filter((model) => publies.has(model.id)) : []),
     [models, publies],
   );
+  const library = useMemo(() => buildLibrary(models, selection, publies ?? new Set()), [models, selection, publies]);
+  const extendTools = useMemo(() => buildExtendTools(models, selection, publies ?? new Set()), [models, selection, publies]);
+  const visibleLibrary = useMemo(() => filterLibrary(library, railQuery), [library, railQuery]);
+  const entries = useMemo(() => allEntries(library), [library]);
+  const activeEntry: StudioEntry | null = useMemo(
+    () => entries.find((entry) => entry.id === activeEntryId) ?? entries[0] ?? null,
+    [entries, activeEntryId],
+  );
+  const entryModels = activeEntry?.models ?? [];
 
-  const modeActif = MODES_VIDEO.find((mode) => mode.id === modeSelectionne) ?? MODES_VIDEO[0];
-
-  const modelsParCategorie = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase('fr');
-    const map = new Map<string, CatalogueModel[]>();
-    for (const entry of TAXONOMY) {
-      map.set(entry.id, modelsValides.filter((model) => {
-        if (!model.categories.includes(entry.id)) return false;
-        if (!modeActif.test(model)) return false;
-        if (!needle) return true;
-        const haystack = `${model.name} ${model.description} ${model.id} ${model.categories.map(categoryLabel).join(' ')}`
-          .toLocaleLowerCase('fr');
-        return haystack.includes(needle);
-      }));
-    }
-    return map;
-  }, [modelsValides, query, modeActif]);
-
-  const model = selectedId ? modelsValides.find((model) => model.id === selectedId) ?? null : null;
-
-  // Changer de modèle réinitialise le brouillon et aligne le format déclaré.
+  // Premier rendu : respecte un lien profond `?model=` ou `?categorie=`.
   useEffect(() => {
-    if (!model) { setValues({}); setSubmitted(false); return; }
-    const base = initialValues(model);
-    const ratio = parametreEssentielDe(model, /aspect|ratio|format/i);
-    const options = (ratio?.options ?? []).map(String);
-    // On garde le format déjà choisi s'il existe dans la fiche ; sinon le
-    // premier ratio déclaré, sinon le portrait par défaut de la plateforme.
-    const retenu = options.find((option) => option === format) ?? options[0] ?? format;
-    if (ratio && retenu) base[ratio.key] = retenu;
-    // Fichier importé depuis la zone vide : il rejoint le champ RÉEL du modèle.
-    const attente = importEnAttente.current;
-    if (attente && model.params.some((parametre) => parametre.key === attente.cle)) {
-      base[attente.cle] = attente.ref;
-      importEnAttente.current = null;
+    if (loading || publies === null || selection === null || !entries.length) return;
+    if (!bootstrapped.current) {
+      bootstrapped.current = true;
+      const requestedModel = searchParams.get('model') ?? '';
+      const requestedEntry = searchParams.get('categorie') ?? '';
+      const byModel = requestedModel ? entryForModel(library, requestedModel) : null;
+      const byEntry = requestedEntry ? entries.find((entry) => entry.id === requestedEntry) ?? null : null;
+      const initialEntry = byModel ?? byEntry ?? entries[0];
+      lastEntryRef.current = initialEntry.id;
+      setActiveEntryId(initialEntry.id);
+      setSelectedModelId(
+        requestedModel && initialEntry.models.some((entryModel) => entryModel.id === requestedModel)
+          ? requestedModel
+          : initialEntry.models[0]?.id ?? '',
+      );
+      return;
     }
-    setFormat(retenu);
-    setValues(base);
-    setSubmitted(false);
-    setPlusDeParams(false);
-  }, [selectedId]);
+    if (!entries.some((entry) => entry.id === activeEntryId)) {
+      setActiveEntryId(entries[0].id);
+    }
+  }, [loading, publies, selection, entries, library, activeEntryId, searchParams]);
 
-  const durationKey = model?.duration?.field;
-  const promptParam = model ? promptParamDe(model) : null;
-  const mediaParams = model ? inputFileParams(model) : [];
-  const ratioParam = model ? parametreEssentielDe(model, /aspect|ratio|format/i) : null;
-  const resolutionParam = model ? parametreEssentielDe(model, /resolution|qualite|quality/i) : null;
-  const modeParam = model ? parametreEssentielDe(model, /mode|mouvement|motion|style/i) : null;
-  // Champs qui ne tiennent pas dans la barre basse : ils restent saisissables
-  // dans « Autres paramètres », jamais masqués ni inventés.
-  const resteSaisissable = (param: CatalogueParam) => param.key !== durationKey
-    && param.key !== promptParam?.key && inputFileKind(param) === null
-    && param.key !== ratioParam?.key && param.key !== resolutionParam?.key && param.key !== modeParam?.key;
-  const requiredParams = model ? model.params.filter((param) => param.required && resteSaisissable(param)) : [];
-  const optionalParams = model ? model.params.filter((param) => !param.required && resteSaisissable(param)) : [];
+  // Changer de catégorie garde l'utilisateur dans l'espace et sélectionne un modèle réel.
+  useEffect(() => {
+    if (!activeEntry) return;
+    const changed = lastEntryRef.current !== activeEntry.id;
+    lastEntryRef.current = activeEntry.id;
+    if (changed || !activeEntry.models.some((entryModel) => entryModel.id === selectedModelId)) {
+      setSelectedModelId(activeEntry.models[0]?.id ?? '');
+    }
+  }, [activeEntry, selectedModelId]);
 
-  const validation = model ? validateDraft(model, values) : { ok: false, missing: [] as string[], errors: {} as Record<string, string> };
-  const missingFiles = model ? missingRequiredFiles(model, values) : [];
-  const reference = model ? referenceVideoStatus(model, values) : { declared: false, keys: [], received: [], missing: [] };
-  const fichiersChoisis = model
-    ? mediaParams.reduce((total, { param }) => total + storageRefs(values[param.key]).length, 0)
-    : 0;
-  const formatsDisponibles = ratioParam ? (ratioParam.options ?? []).map(String) : FORMATS_USUELS;
-  const pretAGenerer = Boolean(model) && validation.ok;
+  useEffect(() => {
+    setModelQuery('');
+    setVisibleModels(6);
+    setShowAdvanced(false);
+  }, [activeEntryId]);
 
-  const setValue = (key: string, value: FieldValue) => {
+  const model = useMemo(
+    () => entryModels.find((entryModel) => entryModel.id === selectedModelId) ?? null,
+    [entryModels, selectedModelId],
+  );
+  const plan = useMemo(() => (model ? formPlan(model) : null), [model]);
+  const durationCtl = useMemo(() => (model ? durationControl(model) : null), [model]);
+  const summary = useMemo(() => (model ? modelSummary(model) : null), [model]);
+
+  /* ---------------- valeurs du formulaire ---------------- */
+  useEffect(() => {
+    if (!model) {
+      lastModelRef.current = '';
+      setValues({});
+      return;
+    }
+    if (lastModelRef.current === model.id) return;
+    lastModelRef.current = model.id;
+    const draft = initialDraft(model);
+    const modelPlan = formPlan(model);
+    if (initialPromptRef.current && modelPlan.promptParam) {
+      draft[modelPlan.promptParam.key] = initialPromptRef.current.slice(0, 4000);
+      initialPromptRef.current = '';
+    }
+    setValues(draft);
+    setShowAdvanced(false);
+    setRunError('');
+    setErrorCode(null);
+    if (pollRef.current === null) {
+      setJobId(null);
+      setStatus('');
+      setOutputs([]);
+      setSigned({});
+      setDemoResult(null);
+      setDemoProgress(0);
+      setDemoGenerating(false);
+    }
+  }, [model?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setValue = useCallback((key: string, value: FieldValue) => {
     setValues((current) => ({ ...current, [key]: value }));
-  };
+  }, []);
 
-  const choisirFormat = (ratio: string) => {
-    setFormat(ratio);
-    if (ratioParam) setValue(ratioParam.key, ratio);
-  };
-
-  const choisirModele = (id: string) => {
-    setSelectedId(id);
-    setColonneOuverte(false);
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      window.setTimeout(() => centreRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 30);
-    }
-  };
-
-  const generer = () => {
-    setSubmitted(true);
-    // Sur téléphone, le tiroir des catégories ne doit pas cacher le résultat.
-    setColonneOuverte(false);
-    centreRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    // Configuration complète : le bouton ouvre la génération RÉELLE avec ce
-    // modèle et cette instruction, au lieu de s'arrêter sur un message.
-    if (!model || !validation.ok) return;
-    const instruction = promptParam ? String(values[promptParam.key] ?? '').trim() : '';
-    const requete = new URLSearchParams({ model: model.id });
-    if (instruction) requete.set('prompt', instruction.slice(0, 1500));
-    navigate(`/app/studio/generation?${requete.toString()}`);
-  };
-
-  /**
-   * Import universel de la zone de génération : image, vidéo, audio (stockage
-   * privé du Studio) et PDF (signature vérifiée puis enregistrement dans
-   * `vyora_files`). Le contenu d'un fichier n'est jamais lu comme une consigne.
-   */
-  const importerFichier = async (fichier: File) => {
-    setImportErreur('');
-    if (!workspaceId) {
-      setImportErreur('Espace de travail indisponible : reconnectez-vous puis réessayez.');
+  /* ---------------- modèle runtime (serveur) ---------------- */
+  useEffect(() => {
+    if (previewMode) {
+      setRuntimeModel(null);
+      setRuntimeLoading(false);
+      setRuntimeError('');
       return;
     }
-    if (fichier.size <= 0 || fichier.size > 50 * 1024 * 1024) {
-      setImportErreur('Fichier vide ou trop volumineux (50 Mo maximum).');
+    if (!model) {
+      setRuntimeModel(null);
+      setRuntimeError('');
       return;
     }
-    setImportEnCours(true);
+    const id = model.id;
+    if (runtimeCache.current.has(id)) {
+      const cached = runtimeCache.current.get(id) ?? null;
+      setRuntimeModel(cached);
+      setRuntimeLoading(false);
+      setRuntimeError(cached ? '' : 'Ce modèle n’est pas ouvert dans le moteur Studio.');
+      return;
+    }
+    let alive = true;
+    setRuntimeLoading(true);
+    setRuntimeError('');
+    setRuntimeModel(null);
+    loadRuntimeModels({ query: id })
+      .then((page) => {
+        if (!alive) return;
+        const found = (page.items ?? []).find((item) => item.model_id === id) ?? null;
+        runtimeCache.current.set(id, found);
+        setRuntimeModel(found);
+        if (!found) setRuntimeError('Ce modèle n’est pas ouvert dans le moteur Studio.');
+        if (typeof page.credits === 'number') setBalance(page.credits);
+      })
+      .catch((error) => {
+        if (!alive) return;
+        setRuntimeModel(null);
+        setRuntimeError(asAppError(error).message);
+      })
+      .finally(() => {
+        if (alive) setRuntimeLoading(false);
+      });
+    return () => { alive = false; };
+  }, [previewMode, model?.id]);
+
+  useEffect(() => {
+    if (previewMode) {
+      setBalance(PREVIEW_BALANCE);
+      return;
+    }
+    if (typeof quota?.credits === 'number') setBalance(quota.credits);
+  }, [previewMode, quota?.credits]);
+
+  const build = useMemo(
+    () => (model ? buildModelParams(model, values) : { ok: false, params: {} as Record<string, unknown>, missing: [] as string[], errors: {} as Record<string, string> }),
+    [model, values],
+  );
+  const paramsKey = useMemo(() => JSON.stringify(build.ok ? build.params : null), [build]);
+
+  /* ---------------- devis serveur par modèle (liste du sélecteur) -------- */
+  // Seuls les modèles dont les paramètres par défaut sont complets sont
+  // interrogés. Le backend refuse explicitement les autres : aucun montant
+  // n'est calculé dans le navigateur.
+  useEffect(() => {
+    if (previewMode) {
+      setCatalogQuotes({});
+      setCatalogQuotesLoading(false);
+      return;
+    }
+    const items: Array<{ model_id: string; params: Record<string, unknown> }> = [];
+    for (const entryModel of entryModels) {
+      const built = buildModelParams(entryModel, initialDraft(entryModel));
+      if (built.ok) items.push({ model_id: entryModel.id, params: built.params });
+    }
+    if (!items.length) {
+      setCatalogQuotes({});
+      setCatalogQuotesLoading(false);
+      return;
+    }
+    let alive = true;
+    setCatalogQuotesLoading(true);
+    setCatalogQuotes({});
+    const timer = window.setTimeout(() => {
+      requestCatalogQuotes(items)
+        .then((quotes) => {
+          if (!alive) return;
+          const map: Record<string, UniversalCatalogQuoteItem> = {};
+          for (const item of quotes) map[item.model_id] = item;
+          setCatalogQuotes(map);
+        })
+        .catch(() => {
+          if (!alive) return;
+          const map: Record<string, UniversalCatalogQuoteItem> = {};
+          for (const item of items) map[item.model_id] = { model_id: item.model_id, available: false, reason: 'QUOTE_UNAVAILABLE' };
+          setCatalogQuotes(map);
+        })
+        .finally(() => { if (alive) setCatalogQuotesLoading(false); });
+    }, 350);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [previewMode, entryModels]);
+
+  /* ---------------- devis serveur (ou exemple en aperçu) ---------------- */
+  useEffect(() => {
+    if (!model) {
+      setQuote(null);
+      setQuoting(false);
+      setQuoteError('');
+      return;
+    }
+    if (!build.ok) {
+      setQuote(null);
+      setQuoting(false);
+      setQuoteError('');
+      return;
+    }
+    if (previewMode) {
+      setQuoting(false);
+      setQuoteError('');
+      setQuote({
+        quote_id: 'apercu',
+        credits: exampleQuoteCredits(model, values),
+        expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
+        balance: PREVIEW_BALANCE,
+        pricing_version: 'apercu',
+      });
+      return;
+    }
+    if (runtimeLoading || !runtimeModel || !runtimeModel.operational || (runtimeModel.blockers ?? []).length > 0) {
+      setQuote(null);
+      setQuoting(false);
+      return;
+    }
+    let alive = true;
+    setQuoting(true);
+    setQuote(null);
+    setQuoteError('');
+    const timer = window.setTimeout(() => {
+      requestRuntimeQuote(model.id, build.params, false)
+        .then((result) => {
+          if (!alive) return;
+          setQuote(result);
+          if (typeof result.balance === 'number') setBalance(result.balance);
+        })
+        .catch((error) => {
+          if (!alive) return;
+          setQuote(null);
+          setQuoteError(asAppError(error).message);
+        })
+        .finally(() => {
+          if (alive) setQuoting(false);
+        });
+    }, 400);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [previewMode, model?.id, build.ok, paramsKey, runtimeLoading, runtimeModel?.model_id, runtimeModel?.operational]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!quote) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, [quote]);
+
+  const quoteExpired = Boolean(quote && !previewMode && Date.parse(quote.expires_at) <= now);
+
+  /* ---------------- suivi des tâches ---------------- */
+  const active = ACTIVE_STATUSES.includes(status);
+
+  const stopPolling = useCallback(() => {
+    if (pollRef.current !== null) {
+      window.clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }, []);
+
+  const clearDemoTimers = useCallback(() => {
+    for (const timer of demoTimers.current) window.clearTimeout(timer);
+    demoTimers.current = [];
+  }, []);
+
+  useEffect(() => () => {
+    stopPolling();
+    clearDemoTimers();
+  }, [stopPolling, clearDemoTimers]);
+
+  const signOutputs = useCallback(async (list: RuntimeOutput[]) => {
+    const urls: Record<string, string> = {};
+    for (const output of list) {
+      if (output.kind === 'file' && output.path) {
+        try {
+          urls[output.path] = output.url || await runtimeOutputUrl(output.path);
+        } catch { /* le lien sera retenté au clic */ }
+      }
+    }
+    setSigned((previous) => ({ ...previous, ...urls }));
+  }, []);
+
+  const pollOnce = useCallback(async (id: string) => {
     try {
-      const nom = fichier.name.toLowerCase();
-      if (fichier.type === 'application/pdf' || nom.endsWith('.pdf')) {
-        const valide = await validateFile(fichier);
-        const ligne = await uploadFile(workspaceId, valide);
-        setDocuments((liste) => [...liste, { name: ligne.original_name, path: ligne.storage_path }]);
-        return;
+      const state = await readRuntimeJob(id);
+      setStatus(state.status);
+      setErrorCode(state.error_code);
+      if (!isTerminalRuntimeStatus(state.status)) return;
+      stopPolling();
+      if (state.status === 'succeeded') {
+        const jobs = await refreshHistory();
+        void refreshLibraryFiles();
+        const job = jobs.find((entry) => entry.id === id);
+        const list = runtimeOutputsOf(job);
+        setOutputs(list);
+        await signOutputs(list);
+        toast.success('Génération terminée.');
+      } else {
+        setRunError('La génération a échoué. Les crédits réservés ont été restitués.');
       }
-      const genre = fichier.type.startsWith('image/') ? 'image'
-        : fichier.type.startsWith('video/') ? 'video'
-          : fichier.type.startsWith('audio/') ? 'audio' : null;
-      if (!genre) {
-        setImportErreur('Format non pris en charge : image, vidéo, audio ou PDF.');
-        return;
-      }
-      const cle = genre === 'image' ? 'image_url' : genre === 'video' ? 'video_url' : 'audio_url';
-      const cible = modelsValides.find((candidat) => candidat.params.some((parametre) => parametre.key === cle)) ?? null;
-      if (!cible) {
-        setImportErreur('Aucun modèle disponible n’accepte ce type de fichier pour le moment.');
-        return;
-      }
-      const reference = await uploadUniversalInput(workspaceId, fichier);
-      importEnAttente.current = { cle, ref: reference };
-      setSelectedId(cible.id);
-      setModeSelectionne(genre === 'image' ? 'animer' : 'reference');
-    } catch {
-      setImportErreur('Import impossible. Vérifiez le format du fichier puis réessayez.');
-    } finally {
-      setImportEnCours(false);
+      try { await refreshQuota(); } catch { /* solde secondaire */ }
+    } catch { /* un tick peut échouer sans perdre la tâche */ }
+  }, [refreshHistory, refreshLibraryFiles, refreshQuota, signOutputs, stopPolling, toast]);
+
+  const startPolling = useCallback((id: string) => {
+    stopPolling();
+    void pollOnce(id);
+    pollRef.current = window.setInterval(() => void pollOnce(id), 4000);
+  }, [pollOnce, stopPolling]);
+
+  /* ---------------- actions ---------------- */
+  const resetResult = useCallback(() => {
+    if (pollRef.current !== null) return;
+    setJobId(null);
+    setStatus('');
+    setErrorCode(null);
+    setOutputs([]);
+    setSigned({});
+    setDemoResult(null);
+    setDemoProgress(0);
+    setRunError('');
+  }, []);
+
+  const selectEntry = (entryId: string) => {
+    setActiveEntryId(entryId);
+    setRailOpen(false);
+    setRunError('');
+    if (!active && !demoGenerating) {
+      setJobId(null);
+      setStatus('');
+      setOutputs([]);
+      setSigned({});
+      setDemoResult(null);
+      setDemoProgress(0);
     }
   };
 
-  const surDepot = (event: React.DragEvent) => {
-    event.preventDefault();
-    setSurvol(false);
-    const fichier = Array.from(event.dataTransfer.files)[0];
-    if (fichier) void importerFichier(fichier);
+  const selectModel = (modelId: string) => {
+    setSelectedModelId(modelId);
+    setRunError('');
+    if (!active && !demoGenerating && pollRef.current === null) {
+      setJobId(null);
+      setStatus('');
+      setOutputs([]);
+      setSigned({});
+      setDemoResult(null);
+      setDemoProgress(0);
+    }
   };
 
-  const surCollage = (event: React.ClipboardEvent) => {
-    const fichier = Array.from(event.clipboardData.files)[0];
-    if (!fichier) return;
-    event.preventDefault();
-    void importerFichier(fichier);
+  const applyInspiration = (inspiration: Inspiration) => {
+    if (!plan?.promptParam) {
+      toast.info('Ce modèle n’attend pas de description écrite.');
+      return;
+    }
+    setValue(plan.promptParam.key, inspiration.prompt);
+    toast.info('Description d’exemple insérée. Modifiez-la avant de générer.');
   };
 
-  const nomParam = (key: string) => model?.params.find((param) => param.key === key)?.label ?? key;
+  const runDemoGeneration = () => {
+    if (!model || !activeEntry) return;
+    clearDemoTimers();
+    const kind: DemoJob['kind'] = activeEntry.categoryId === 'image-generation' || activeEntry.categoryId === 'image-editing' ? 'image'
+      : activeEntry.categoryId === 'audio' ? 'audio' : 'video';
+    const poster = kind === 'image' ? '/studio-examples/cosmetique.jpg'
+      : kind === 'audio' ? '/studio-examples/ecommerce.jpg' : '/studio-examples/mode.jpg';
+    const job: DemoJob = {
+      id: `apercu-job-${Date.now()}`,
+      title: `${model.name} — ${activeEntry.label}`,
+      modelId: model.id,
+      status: 'succeeded',
+      credits: quote?.credits ?? exampleQuoteCredits(model, values),
+      createdAt: new Date().toISOString(),
+      poster,
+      kind,
+    };
+    setDemoGenerating(true);
+    setDemoProgress(12);
+    setDemoResult(null);
+    setRunError('');
+    demoTimers.current = [
+      window.setTimeout(() => setDemoProgress(42), 450),
+      window.setTimeout(() => setDemoProgress(74), 1000),
+      window.setTimeout(() => {
+        setDemoProgress(100);
+        setDemoGenerating(false);
+        setDemoResult(job);
+        setDemoJobs((previous) => [job, ...previous]);
+      }, 1700),
+    ];
+  };
+
+  const issue = useMemo(() => {
+    if (!model) return 'Choisissez une catégorie et un modèle pour commencer.';
+    if (!previewMode) {
+      if (runtimeLoading) return 'Vérification du modèle en cours…';
+      if (runtimeError) return runtimeError;
+      if (!runtimeModel || !runtimeModel.operational) return 'Ce modèle n’est pas encore ouvert à la génération.';
+      if ((runtimeModel.blockers ?? []).length > 0) return 'Le serveur bloque ce modèle pour le moment.';
+    }
+    if (!build.ok) {
+      const missing = build.missing.map((key) => requiredMissingLabel(model, key));
+      if (missing.length) {
+        if (plan?.promptParam && build.missing.includes(plan.promptParam.key)) {
+          return 'Décrivez votre création pour obtenir le devis.';
+        }
+        return `Complétez : ${missing.join(', ')}.`;
+      }
+      return 'Certaines valeurs ne respectent pas le type déclaré par le modèle.';
+    }
+    if (quoting) return 'Calcul du devis en cours…';
+    if (quoteError) return quoteError;
+    if (!quote) return 'Devis indisponible pour le moment.';
+    if (quoteExpired) return 'Devis expiré : relancez le calcul pour obtenir un prix à jour.';
+    if ((balance ?? 0) < quote.credits) return 'Crédits insuffisants : rechargez votre solde.';
+    if (demoGenerating || active) return 'Une génération est déjà en cours.';
+    if (starting) return 'Démarrage en cours…';
+    return '';
+  }, [model, plan, previewMode, runtimeLoading, runtimeError, runtimeModel, build, quoting, quoteError, quote, quoteExpired, balance, demoGenerating, active, starting]);
+
+  const onGenerate = async () => {
+    if (!model || issue) {
+      if (issue) toast.warning(issue);
+      return;
+    }
+    if (previewMode) {
+      runDemoGeneration();
+      return;
+    }
+    if (!quote || !runtimeModel || !build.ok) return;
+    setStarting(true);
+    setRunError('');
+    setErrorCode(null);
+    setOutputs([]);
+    setSigned({});
+    setDemoResult(null);
+    try {
+      // Revalidation avant débit : le backend remesure le coût fournisseur.
+      const fresh = await requestRuntimeQuote(model.id, build.params, true);
+      setQuote(fresh);
+      if (typeof fresh.balance === 'number') setBalance(fresh.balance);
+      if (fresh.credits !== quote.credits) {
+        setQuoteError(`Le coût a changé : ${fresh.credits} crédit${fresh.credits > 1 ? 's' : ''}. Confirmez le nouveau montant pour lancer.`);
+        return;
+      }
+      const started = await startRuntimeJob(fresh.quote_id, newRuntimeRequestKey());
+      setJobId(started.job_id);
+      setStatus(started.status || 'queued');
+      toast.info('Génération lancée. Le suivi continue automatiquement.');
+      startPolling(started.job_id);
+    } catch (error) {
+      setRunError(asAppError(error).message);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const openJob = async (job: UniversalStudioJob) => {
+    setJobId(job.id);
+    setStatus(job.status);
+    setErrorCode(job.error_code);
+    setRunError('');
+    const list = runtimeOutputsOf(job);
+    setOutputs(list);
+    await signOutputs(list);
+    if (!isTerminalRuntimeStatus(job.status)) startPolling(job.id);
+  };
+
+  const openDemoJob = (job: DemoJob) => {
+    if (job.status === 'failed') {
+      setDemoResult(null);
+      setRunError('La génération a échoué. Les crédits réservés ont été restitués.');
+      return;
+    }
+    setDemoResult(job);
+    setRunError('');
+  };
+
+  const handleExtendDone = async (id: string) => {
+    setExtendSource(null);
+    const jobs = await refreshHistory();
+    void refreshLibraryFiles();
+    const job = jobs.find((entry) => entry.id === id);
+    if (job) {
+      setJobId(job.id);
+      setStatus(job.status);
+      setErrorCode(job.error_code);
+      setRunError('');
+      const list = runtimeOutputsOf(job);
+      setOutputs(list);
+      await signOutputs(list);
+    }
+    toast.success('Extension terminée : la nouvelle vidéo est dans votre historique.');
+  };
+
+  const handlePreviewExtendDone = (result: { title: string; credits: number; modelName: string; sourceTitle: string; poster: string }) => {
+    const job: DemoJob = {
+      id: `apercu-ext-${Date.now()}`,
+      title: result.title,
+      modelId: 'extend-apercu',
+      status: 'succeeded',
+      credits: result.credits,
+      createdAt: new Date().toISOString(),
+      poster: result.poster,
+      kind: 'video',
+    };
+    setDemoJobs((previous) => [job, ...previous]);
+    setDemoResult(job);
+    setExtendSource(null);
+    toast.info('Prolongement d’exemple ajouté à l’historique.');
+  };
+
+  /* ---------------- dérivés d'affichage ---------------- */
+  const formatValue = plan?.ratioParam ? String(values[plan.ratioParam.key] ?? '') : '';
+  const resolutionValue = plan?.resolutionParam ? String(values[plan.resolutionParam.key] ?? '') : '';
+  const promptValue = plan?.promptParam ? String(values[plan.promptParam.key] ?? '') : '';
+  const requiredExtras = plan ? plan.extraParams.filter((param) => param.required) : [];
+  const optionalBooleans = plan ? plan.extraParams.filter((param) => !param.required && param.type === 'boolean') : [];
+  const primaryNumeric = plan ? plan.extraParams.filter((param) => !param.required && (param.type === 'int' || param.type === 'number')) : [];
+  const advancedExtras = plan ? plan.extraParams.filter((param) => !param.required && param.type !== 'boolean' && param.type !== 'int' && param.type !== 'number') : [];
+  const primaryExtras = [...requiredExtras, ...optionalBooleans, ...primaryNumeric];
+  const filteredEntryModels = useMemo(() => {
+    const needle = modelQuery.trim().toLocaleLowerCase('fr');
+    if (!needle) return entryModels;
+    return entryModels.filter((entryModel) => `${entryModel.name} ${entryModel.description} ${entryModel.id}`.toLocaleLowerCase('fr').includes(needle));
+  }, [entryModels, modelQuery]);
+  const shownModels = filteredEntryModels.slice(0, visibleModels);
+
+  const quoteView = quote;
+  const balanceValue = balance ?? 0;
+  const creditsLabel = quote ? `${quote.credits} crédit${quote.credits > 1 ? 's' : ''}` : 'devis';
+  const showResult = Boolean(demoResult) || (outputs.length > 0 && !active);
+  const generatingNow = demoGenerating || active;
+  const progress = demoGenerating ? demoProgress : active ? progressFor(status) : 100;
+  const primaryOutput = outputs.find((output) => output.kind === 'file' && output.path);
+  const signedUrl = primaryOutput?.path ? signed[primaryOutput.path] ?? primaryOutput.url ?? '' : '';
+  const StageIcon = activeEntry ? entryIcon(activeEntry) : Sparkles;
+  const activeCopy = activeEntry ? promptCopy(activeEntry, model) : null;
+  const historyJobs = previewMode ? [] : history;
+  const aucunModele = entries.length > 0 && entries.every((entry) => entry.models.length === 0);
+
+  /* ---------------- Extend contextuel sur un résultat vidéo ---------------- */
+  const resultVideo = outputs.find((output) => output.kind === 'file' && (output.mime ?? '').startsWith('video/') && output.path) ?? null;
+  const demoVideo = previewMode && demoResult?.kind === 'video' ? demoResult : null;
+  const sourceVideoItem = useMemo(
+    () => (resultVideo?.path ? libraryFiles.find((file) => file.storage_path === resultVideo.path) ?? null : null),
+    [resultVideo?.path, libraryFiles],
+  );
+  useEffect(() => {
+    if (previewMode || !resultVideo?.path || !sourceVideoItem) {
+      setExtendCandidates([]);
+      return;
+    }
+    let alive = true;
+    listRuntimeExtensionModels(sourceVideoItem.id)
+      .then((list) => { if (alive) setExtendCandidates(list); })
+      .catch(() => { if (alive) setExtendCandidates([]); });
+    return () => { alive = false; };
+  }, [previewMode, resultVideo?.path, sourceVideoItem?.id]);
+  const usableExtend = extendCandidates.filter((entry) => entry.enabled && entry.access_confirmed && entry.source_ready !== false);
+  const canExtendResult = previewMode
+    ? Boolean(demoVideo && extendTools.length > 0)
+    : Boolean(resultVideo && sourceVideoItem && usableExtend.length > 0);
+
+  const openExtend = () => {
+    if (previewMode) {
+      if (!demoVideo) return;
+      setExtendSource({ preview: true, title: demoVideo.title, poster: demoVideo.poster, modelId: demoVideo.modelId });
+      return;
+    }
+    if (!resultVideo || !sourceVideoItem) return;
+    const title = history.find((job) => job.id === jobId)?.display_name ?? 'Vidéo générée';
+    setExtendSource({ preview: false, fileId: sourceVideoItem.id, title });
+  };
+
+  const quoteInfoFor = (entryModel: CatalogueModel): { label: string; state: 'idle' | 'loading' | 'ready' | 'unavailable' } => {
+    const draft = initialDraft(entryModel);
+    const built = buildModelParams(entryModel, draft);
+    if (!built.ok) return { label: 'Devis après saisie des champs requis', state: 'idle' };
+    if (previewMode) {
+      const credits = exampleQuoteCredits(entryModel, draft);
+      return { label: `Exemple · ${credits} crédit${credits > 1 ? 's' : ''}`, state: 'ready' };
+    }
+    const item = catalogQuotes[entryModel.id];
+    if (item?.available && typeof item.credits === 'number') {
+      const control = durationControl(entryModel);
+      const suffix = control ? ` pour ${durationText(entryModel, draft)}` : '';
+      return { label: `${item.credits} crédit${item.credits > 1 ? 's' : ''}${suffix}`, state: 'ready' };
+    }
+    if (item && !item.available) {
+      const reason = item.reason === 'MODEL_NOT_OPERATIONAL' ? 'modèle non vérifié'
+        : item.reason === 'PARAMETER_INVALID' ? 'paramètres non pris en charge'
+          : item.reason === 'PRIVATE_UPLOAD_REQUIRED' ? 'fichier requis'
+            : 'devis indisponible';
+      return { label: `Devis indisponible (${reason})`, state: 'unavailable' };
+    }
+    if (catalogQuotesLoading) return { label: 'Calcul du devis…', state: 'loading' };
+    return { label: 'Devis indisponible', state: 'unavailable' };
+  };
+
+  if (loading || publies === null || selection === null) {
+    return (
+      <div className="stx min-h-[80dvh]" data-testid="studio-workspace">
+        <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-3 px-4 py-24 text-center">
+          <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#22D3EE]/25 border-t-[#22D3EE]" />
+          <p className="text-[13px] text-[#8c99a4]">Préparation du Studio…</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div data-testid="monteur-creation" className="min-h-[calc(100dvh-4rem)] bg-[#050106] pb-72 text-[#F7F2FA] lg:pb-32">
-      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_15%_-10%,rgba(240,56,158,.20),transparent_60%),radial-gradient(ellipse_at_90%_0%,rgba(139,43,255,.16),transparent_58%)]" />
-
-      <header className="mx-auto flex max-w-[1700px] flex-wrap items-end justify-between gap-3 px-3 pt-5 sm:px-5 lg:px-6">
-        <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-[#FF8A3D]">
-            <Sparkles size={12} /> SORAHNEX · création
+    <div
+      className={cn(
+        'stx flex flex-col min-h-dvh lg:min-h-0 lg:overflow-hidden',
+        previewMode ? 'lg:h-dvh' : 'lg:h-[calc(100dvh-4rem)]',
+      )}
+      data-testid="studio-workspace"
+    >
+      {previewMode && (
+        <div className="stx-banner-preview flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px] text-[#A5F3FC] sm:px-6">
+          <p className="flex items-center gap-2">
+            <span className="grid h-6 w-6 place-items-center rounded-lg border border-[#22D3EE]/30 bg-[#22D3EE]/10"><Sparkles size={12} /></span>
+            <span><b className="font-semibold text-white">Aperçu visuel du Studio</b> · catalogue commercial réel, aucune génération réelle, aucun débit.</span>
           </p>
-          <h1 className="mt-1 font-display text-[2.5rem] font-semibold leading-[0.92] tracking-[-0.05em] sm:text-[3.4rem]">
-            <span className="bg-gradient-to-r from-[#B879FF] via-[#E0248F] to-[#FF8A3D] bg-clip-text text-transparent">Studio</span>
-          </h1>
-          <p className="mt-1.5 max-w-md text-[12.5px] leading-relaxed text-white/45">
-            Choisissez un mode, déposez vos fichiers, décrivez la scène. Le devis en crédits est arrêté par le serveur avant chaque génération.
-          </p>
+          <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[10px] text-[#c6f6ff]">SORAHNEX · refonte UX/UI</span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="hidden rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-white/40 sm:block">
-            {loading || publies === null ? '…' : `${modelsValides.length} modèles validés`}
-          </p>
-          <span data-testid="monteur-solde" className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#F0389E]/30 bg-[#F0389E]/[0.08] px-3 text-[12px] font-semibold text-[#FFB3D6]">
-            <Coins size={13} /> {solde} crédits
-          </span>
-          <Link
-            to="/app/credits"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/12 px-3 text-[12px] text-white/75 transition hover:border-white/25 hover:text-white"
-          >
-            <CreditCard size={13} /> Recharger
-          </Link>
-          <button
-            type="button"
-            data-testid="monteur-basculer-categories"
-            onClick={() => setColonneOuverte((ouvert) => !ouvert)}
-            aria-expanded={colonneOuverte}
-            aria-label={colonneOuverte ? 'Fermer la liste des catégories' : 'Choisir une catégorie et un modèle'}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/12 px-3 text-[12px] text-white/75 transition hover:border-white/25 hover:text-white lg:hidden"
-          >
-            <SlidersHorizontal size={13} /> Catégories
-          </button>
-          <Link to="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/10 px-3 text-[12px] text-white/70 transition hover:border-white/25 hover:text-white">
-            <ArrowLeft size={13} /> Mes espaces
-          </Link>
-        </div>
-      </header>
+      )}
 
-      <div className="mx-auto mt-4 grid max-w-[1700px] gap-4 px-3 sm:px-5 lg:grid-cols-[290px_minmax(0,1fr)] lg:px-6">
-        {/* Colonne gauche : catégories, modèles dessous, format. */}
+      {railOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm lg:hidden" onMouseDown={() => setRailOpen(false)}>
+          <aside
+            className="flex h-full w-[min(88vw,300px)] flex-col overflow-hidden border-r border-white/10 bg-[#06090b] px-3 py-4"
+            onMouseDown={(event) => event.stopPropagation()}
+            data-testid="studio-rail-mobile"
+          >
+            <RailContent
+              entries={visibleLibrary}
+              activeId={activeEntry?.id ?? ''}
+              onSelect={selectEntry}
+              query={railQuery}
+              onQuery={setRailQuery}
+              balance={balance}
+              preview={previewMode}
+            />
+          </aside>
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1">
+        {/* Bibliothèque verticale de catégories */}
         <aside
           data-testid="monteur-selecteur"
-          className={`${colonneOuverte ? 'pb-4' : 'hidden'} min-w-0 lg:block lg:sticky lg:top-4 lg:max-h-[calc(100dvh-9rem)] lg:self-start lg:overflow-y-auto`}
+          aria-label="Bibliothèque de catégories"
+          className="stx-rail stx-scroll hidden w-[248px] shrink-0 flex-col overflow-y-auto px-3 py-4 lg:flex"
         >
-          {/* Sur téléphone, la colonne remplace l'aperçu : un retour explicite. */}
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 lg:hidden">
-            <p className="text-[10.5px] text-white/45">Catégories et modèles</p>
-            <button
-              type="button"
-              onClick={() => setColonneOuverte(false)}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#F0389E]/40 px-2 text-[11px] text-white/80"
-            >
-              <ArrowLeft size={11} /> Aperçu
-            </button>
-          </div>
-          {/* Mode de création : chacun n'affiche que les modèles qui acceptent
-              réellement l'entrée correspondante. */}
-          <div className="mb-3 rounded-2xl border border-white/[0.09] bg-[#0A0512]/80 p-2.5">
-            <p className="px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#FF8A3D]">Mode</p>
-            <div className="mt-1.5 flex flex-col gap-0.5">
-              {MODES_VIDEO.map((mode) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  data-testid="monteur-mode"
-                  onClick={() => setModeSelectionne(mode.id)}
-                  aria-pressed={modeSelectionne === mode.id}
-                  className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-[12px] transition ${
-                    modeSelectionne === mode.id
-                      ? 'bg-[#F0389E]/[0.14] font-medium text-white'
-                      : 'text-white/60 hover:bg-white/[0.03] hover:text-white'
-                  }`}
-                >
-                  <span className="min-w-0 truncate">{mode.label}</span>
-                  <span className="shrink-0 text-[10px] text-white/30">
-                    {modelsValides.filter((candidat) => mode.test(candidat)).length}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/[0.09] bg-[#0A0512]/80 p-2.5">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="text-[10.5px] uppercase tracking-wide text-white/35">Modèles</span>
-              <span className="flex items-center gap-3">
-                <Link to="/app/studio/bibliotheque" className="text-[11px] text-white/50 hover:text-white">Bibliothèque</Link>
-                <Link to="/app/studio/catalogue" className="text-[11px] text-[#FF8AC0] hover:text-white">Tout le catalogue</Link>
-              </span>
-            </div>
-            <label htmlFor="monteur-recherche" className="relative block">
-              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-white/35" />
-              <input
-                id="monteur-recherche"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Nom, usage, capacité…"
-                className="min-h-10 w-full rounded-lg border border-white/12 bg-black/40 pl-9 pr-3 text-[12.5px] text-white outline-none placeholder:text-white/30 focus:border-[#F0389E]/60"
-              />
-            </label>
-
-            {loading || publies === null ? (
-              <div role="status" className="mt-2 space-y-1.5">
-                {[0, 1, 2, 3, 4].map((index) => <div key={index} className="h-9 animate-pulse rounded-lg bg-white/[0.04]" />)}
-                <p className="text-[11px] text-white/40">Chargement du catalogue…</p>
-              </div>
-            ) : publicationError ? (
-              <div role="alert" data-testid="monteur-publication-erreur" className="mt-2 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/[0.06] p-3 text-center">
-                <p className="text-[12px] text-[#FFC2CE]">{publicationError}</p>
-                <button type="button" onClick={() => void loadPublication()} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-[11.5px] text-white hover:border-white/30">
-                  <Loader2 size={12} /> Réessayer
-                </button>
-              </div>
-            ) : loadError ? (
-              <div role="alert" className="mt-2 rounded-lg border border-[#FB7185]/30 bg-[#FB7185]/[0.06] p-3 text-center">
-                <p className="text-[12px] text-[#FFC2CE]">{loadError}</p>
-                <button type="button" onClick={() => void load()} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/15 px-3 text-[11.5px] text-white hover:border-white/30">
-                  <Loader2 size={12} /> Réessayer
-                </button>
-              </div>
-            ) : modelsValides.length === 0 ? (
-              <div role="status" data-testid="monteur-catalogue-vide" className="mt-2 rounded-lg border border-[#FF8A3D]/25 bg-[#FF8A3D]/[0.06] p-3 text-center">
-                <p className="text-[12px] font-semibold text-[#FFD1B3]">Catalogue en préparation</p>
-                <p className="mt-1 text-[11px] leading-5 text-white/45">
-                  Aucun modèle n’a encore passé la validation d’accès, de paramètres et de devis.
-                  Un modèle n’apparaît ici qu’après cette vérification. Aucune génération n’est possible pour le moment.
-                </p>
-              </div>
-            ) : (
-              <div className="mt-2 space-y-0.5">
-                {TAXONOMY.map((entry) => {
-                  const list = modelsParCategorie.get(entry.id) ?? [];
-                  const open = query.trim() ? list.length > 0 : openCategory === entry.id;
-                  if (query.trim() && list.length === 0) return null;
-                  return (
-                    <section key={entry.id} data-testid="monteur-categorie" className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => setOpenCategory(open && !query.trim() ? null : entry.id)}
-                        aria-expanded={open}
-                        className={`flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-[12px] transition ${
-                          open ? 'bg-[#F0389E]/[0.10] text-white' : 'text-white/60 hover:bg-white/[0.03] hover:text-white'
-                        }`}
-                      >
-                        <span className="min-w-0 truncate">{entry.label}</span>
-                        <span className="flex shrink-0 items-center gap-1.5">
-                          <span className="text-[10px] text-white/35">{modelsParCategorie.get(entry.id)?.length ?? 0}</span>
-                          <ChevronDown size={13} className={`text-white/40 transition ${open ? 'rotate-180' : ''}`} />
-                        </span>
-                      </button>
-                      {open ? (
-                        <ul data-testid="monteur-liste-modeles" className="mb-1 ml-1 max-h-64 space-y-0.5 overflow-y-auto border-l border-[#F0389E]/25 pl-1.5">
-                          {list.map((model) => (
-                            <li key={model.id}>
-                              <button
-                                type="button"
-                                data-testid="monteur-model-card"
-                                onClick={() => choisirModele(model.id)}
-                                aria-pressed={model.id === selectedId}
-                                className={`flex min-h-8 w-full items-center gap-1.5 rounded-md px-1.5 text-left text-[11.5px] transition ${
-                                  model.id === selectedId ? 'bg-[#F0389E]/15 font-medium text-white' : 'text-white/55 hover:bg-white/[0.04] hover:text-white'
-                                }`}
-                              >
-                                <span className="min-w-0 flex-1 truncate">{model.name}</span>
-                                <span className={`shrink-0 text-[9px] ${model.availability.status === 'public' ? 'text-emerald-300/80' : 'text-[#FFC49B]'}`}>
-                                  {availabilityLabel(model)}
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </section>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Format : les ratios réellement proposés par le modèle choisi. */}
-          <div className="mt-3 rounded-2xl border border-white/[0.09] bg-[#0A0512]/80 p-2.5">
-            <p className="px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#FF8A3D]">Format</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {formatsDisponibles.map((ratio) => (
-                <button
-                  key={ratio}
-                  type="button"
-                  onClick={() => choisirFormat(ratio)}
-                  aria-pressed={format === ratio}
-                  className={`min-h-9 min-w-[3.5rem] rounded-lg border px-2 text-[11.5px] font-medium transition ${
-                    format === ratio
-                      ? 'border-[#F0389E]/60 bg-[#F0389E]/15 text-white'
-                      : 'border-white/12 bg-white/[0.02] text-white/55 hover:border-white/25 hover:text-white'
-                  }`}
-                >
-                  {ratio}
-                </button>
-              ))}
-            </div>
-            {!ratioParam && model ? (
-              <p className="mt-1.5 px-1 text-[10px] leading-4 text-white/30">Ce modèle ne déclare pas de format : le choix sert à l’aperçu.</p>
-            ) : null}
-          </div>
+          <RailContent
+            entries={visibleLibrary}
+            activeId={activeEntry?.id ?? ''}
+            onSelect={selectEntry}
+            query={railQuery}
+            onQuery={setRailQuery}
+            balance={balance}
+            preview={previewMode}
+          />
         </aside>
 
-        {/* Zone centrale : aperçu + entrée média du modèle choisi. */}
-        <div ref={centreRef} className="min-w-0 space-y-3 scroll-mt-4">
-          <section
-            data-testid="monteur-apercu"
-            aria-label="Aperçu de la création"
-            className="overflow-hidden rounded-2xl border border-white/10 bg-[#08030F]"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <Film size={13} className="shrink-0 text-[#FF8A3D]" />
-                <p className="min-w-0 truncate text-[12px] font-medium text-white">
-                  {model ? model.name : 'Aucun modèle sélectionné'}
-                </p>
-                {model ? (
-                  <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] ${availabilityTone(model.availability.status)}`}>
-                    {availabilityLabel(model)}
-                  </span>
-                ) : null}
-              </div>
-              <p className="text-[10px] text-white/35">
-                {format} · {model?.duration ? durationValueLabel(model.duration, values[model.duration.field]) : 'durée selon le modèle'}
-              </p>
-            </div>
-
-            {/* Cadre d'aperçu au format choisi. */}
-            <div className="p-3">
-              <div
-                data-testid="monteur-cadre-apercu"
-                style={{ aspectRatio: format.replace(':', ' / ') }}
-                className="relative mx-auto flex max-h-[46vh] w-full max-w-[640px] flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed border-white/15 bg-[radial-gradient(circle_at_50%_35%,rgba(240,56,158,.10),transparent_65%)] px-4 text-center"
-              >
-                {model ? (
-                  <>
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl border border-[#F0389E]/30 bg-[#F0389E]/[0.09] text-[#FFB3D6]">
-                      {pretAGenerer ? <Check size={22} /> : <Wand2 size={22} />}
-                    </span>
-                    <p className="max-w-sm text-[12.5px] font-semibold text-white">
-                      {pretAGenerer ? 'Prêt à générer' : 'Votre vidéo apparaîtra ici'}
-                    </p>
-                    <p className="max-w-sm text-[11px] leading-5 text-white/40">
-                      {pretAGenerer
-                        ? 'Prêt : crédits confirmés au moment de générer.'
-                        : 'Complétez la barre du bas pour lancer.'}
-                    </p>
-                    {model.availability.status !== 'public' ? (
-                      <p className="flex items-start gap-1.5 rounded-lg border border-[#FF8A3D]/25 bg-[#FF8A3D]/[0.08] px-2.5 py-1.5 text-left text-[10.5px] leading-4 text-[#FFD1B3]">
-                        <AlertTriangle size={12} className="mt-0.5 shrink-0" /> {model.availability.reason}
-                      </p>
-                    ) : null}
-                  </>
-                ) : (
-                  <>
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/12 bg-white/[0.03] text-white/40">
-                      {importEnCours ? <Loader2 size={22} className="animate-spin" /> : <Upload size={22} />}
-                    </span>
-                    <p className="text-[12.5px] font-semibold text-white">Choisissez un modèle</p>
-                    <p className="max-w-sm text-[11px] leading-5 text-white/40">
-                      ou déposez une image, une vidéo, un PDF ou un audio : le Studio sélectionne le modèle compatible.
-                    </p>
-                  </>
-                )}
-              </div>
-            </div>
-
-            {/* Zone de génération vide : imports réels, aucun aperçu simulé. */}
-            {!model ? (
-              <div
-                className="border-t border-white/10 p-3"
-                onDragOver={(event) => { event.preventDefault(); setSurvol(true); }}
-                onDragLeave={() => setSurvol(false)}
-                onDrop={surDepot}
-                onPaste={surCollage}
-              >
-                <div
-                  data-testid="monteur-import-zone"
-                  className={`flex flex-col items-center gap-2 rounded-xl border border-dashed px-3 py-4 text-center transition ${
-                    survol ? 'border-[#F0389E]/70 bg-[#F0389E]/[0.06]' : 'border-white/12 bg-white/[0.02]'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
-                    {([
-                      { label: 'Image', icone: FileImage },
-                      { label: 'Vidéo', icone: FileVideo },
-                      { label: 'Audio', icone: FileAudio },
-                    ] as const).map(({ label, icone: Icone }) => (
-                      <button
-                        key={label}
-                        type="button"
-                        onClick={() => importRef.current?.click()}
-                        disabled={importEnCours}
-                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/12 bg-black/30 px-2.5 text-[11.5px] text-white/70 transition hover:border-[#F0389E]/45 hover:text-white disabled:opacity-45"
-                      >
-                        <Icone size={12} /> {label}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => importRef.current?.click()}
-                      disabled={importEnCours}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/12 bg-black/30 px-2.5 text-[11.5px] text-white/70 transition hover:border-[#F0389E]/45 hover:text-white disabled:opacity-45"
-                    >
-                      <FileText size={12} /> PDF
-                    </button>
-                  </div>
-                  <p className="text-[10.5px] leading-4 text-white/35">
-                    Glisser-déposer, bouton ou collage (Ctrl+V) · 50 Mo maximum · fichiers conservés dans votre espace privé.
-                  </p>
-                  <input
-                    ref={importRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime,audio/mpeg,audio/wav,audio/ogg,application/pdf"
-                    className="sr-only"
-                    onChange={(event) => {
-                      const fichier = event.target.files?.[0];
-                      event.target.value = '';
-                      if (fichier) void importerFichier(fichier);
-                    }}
-                  />
-                  {importEnCours ? <p className="text-[10.5px] text-[#FFB3D6]">Import en cours…</p> : null}
-                  {importErreur ? <p role="alert" className="text-[11px] text-[#FFC2CE]">{importErreur}</p> : null}
-                  {documents.length > 0 ? (
-                    <ul className="w-full space-y-1 pt-1 text-left">
-                      {documents.map((document) => (
-                        <li key={document.path} className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/25 px-2 py-1.5 text-[11px] text-white/65">
-                          <FileText size={12} className="shrink-0 text-[#FF8A3D]" />
-                          <span className="min-w-0 flex-1 truncate">{document.name}</span>
-                          <span className="shrink-0 text-[9.5px] uppercase tracking-wide text-white/30">PDF importé</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
-
-            {/* Entrée média du modèle : aucune zone si le modèle n'en déclare pas. */}
-            {model && mediaParams.length > 0 ? (
-              <div data-testid="monteur-entree-media" className="border-t border-white/10 p-3">
-                <p className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#FF8A3D]">
-                  <ImagePlus size={12} /> Entrées du modèle ({mediaParams.length})
-                </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {mediaParams.map(({ param }) => (
-                    <FieldInput
-                      key={param.key}
-                      param={param}
-                      value={values[param.key]}
-                      error={submitted ? validation.errors[param.key] : undefined}
-                      onChange={(value) => setValue(param.key, value)}
-                    />
-                  ))}
-                </div>
-                {reference.declared ? (
-                  <p data-testid="monteur-video-reference" className="mt-2 text-[10.5px] text-white/40">
-                    Vidéo de référence : {reference.received.length ? `${reference.received.length} fichier(s) prêt(s)` : 'aucun fichier'} · envoi depuis l’espace privé.
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-          </section>
-
-          {model && publicLinkParams(model).length ? (
-            <p data-testid="monteur-liens-publics" className="rounded-xl border border-[#FF8A3D]/25 bg-[#FF8A3D]/[0.06] px-3 py-2 text-[11px] leading-5 text-[#FFD1B3]">
-              Ce modèle attend un lien public fourni par le fournisseur ({publicLinkParams(model).map((param) => param.label).join(', ')}). Le Studio ne demande aucune URL : il reste en lecture seule ici.
-            </p>
-          ) : null}
-
-          {/* Paramètres qui ne tiennent pas dans la barre basse. */}
-          {model && (requiredParams.length > 0 || optionalParams.length > 0) ? (
-            <div className="rounded-2xl border border-white/10 bg-[#08030F] px-3 py-2">
-              <button
-                type="button"
-                onClick={() => setPlusDeParams((ouvert) => !ouvert)}
-                aria-expanded={plusDeParams}
-                data-testid="monteur-plus-parametres"
-                className="flex min-h-9 w-full items-center justify-between gap-2 text-left text-[11.5px] text-white/70 transition hover:text-white"
-              >
-                <span className="flex items-center gap-1.5">
-                  <SlidersHorizontal size={12} className="text-[#FB7185]" />
-                  Autres paramètres ({requiredParams.length + optionalParams.length})
-                  {requiredParams.length ? <span className="text-[#FF8A3D]">· {requiredParams.length} obligatoire(s)</span> : null}
-                </span>
-                <ChevronDown size={13} className={`transition ${plusDeParams ? 'rotate-180' : ''}`} />
-              </button>
-              {plusDeParams ? (
-                <div data-testid="monteur-parametres" className="mt-2 space-y-3 border-t border-white/10 pt-3">
-                  {requiredParams.map((param) => (
-                    <FieldInput
-                      key={param.key}
-                      param={param}
-                      value={values[param.key]}
-                      error={submitted ? validation.errors[param.key] : undefined}
-                      onChange={(value) => setValue(param.key, value)}
-                    />
-                  ))}
-                  {optionalParams.map((param) => (
-                    <FieldInput
-                      key={param.key}
-                      param={param}
-                      value={values[param.key]}
-                      error={submitted ? validation.errors[param.key] : undefined}
-                      onChange={(value) => setValue(param.key, value)}
-                    />
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          {submitted && model && !validation.ok ? (
-            <div role="alert" data-testid="monteur-erreurs" className="rounded-2xl border border-[#FB7185]/30 bg-[#FB7185]/[0.07] px-3.5 py-3 text-[11.5px] leading-relaxed text-[#FFC2CE]">
-              {validation.missing.length ? (
-                <p>À compléter : {validation.missing.map(nomParam).join(', ')}.</p>
-              ) : null}
-              {missingFiles.length ? (
-                <p className="mt-1">Fichier obligatoire manquant : {missingFiles.map(nomParam).join(', ')}. Il s’importe depuis votre appareil, aucune URL n’est acceptée.</p>
-              ) : null}
-              {Object.keys(validation.errors).length ? (
-                <p className="mt-1">Certaines valeurs ne respectent pas le type déclaré par la fiche.</p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {submitted && model && validation.ok ? (
-            <div data-testid="monteur-confirmation" className="rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.06] px-3.5 py-3 text-[11.5px] leading-relaxed text-emerald-100/85">
-              <p className="flex items-center gap-1.5 font-semibold text-emerald-200"><Check size={13} /> Configuration complète</p>
-              <p className="mt-1">
-                {model.name} · {fichiersChoisis} fichier(s) · {model.duration ? durationValueLabel(model.duration, values[model.duration.field]) : 'durée selon le modèle'} · {format}.
-                Le coût en crédits est arrêté par le serveur au moment de générer : aucun montant n’est affiché avant cette confirmation.
-              </p>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Barre basse : prompt, paramètres essentiels, crédits, Générer. */}
-      <div data-testid="monteur-barre-basse" className="fixed inset-x-0 bottom-[4.5rem] z-20 border-t border-white/10 bg-[#070310]/95 backdrop-blur lg:bottom-0 lg:z-30">
-        <div className="mx-auto max-w-[1700px] px-3 py-2 sm:px-5 lg:px-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Barre mobile : catégories, modèle courant, solde */}
+          <div className="flex items-center gap-2 border-b border-white/[0.06] bg-[#06090b]/90 px-3 py-2.5 backdrop-blur lg:hidden">
+            <button
+              type="button"
+              onClick={() => setRailOpen(true)}
+              className="stx-btn-ghost min-h-10 shrink-0 px-3"
+              aria-label="Ouvrir les catégories"
+              aria-expanded={railOpen}
+              data-testid="monteur-basculer-categories"
+            >
+              <SlidersHorizontal size={14} /> Catégories
+            </button>
             <div className="min-w-0 flex-1">
-              {model && promptParam ? (
-                <>
-                  <label htmlFor={`champ-${promptParam.key}`} className="sr-only">{promptParam.label}</label>
-                  <textarea
-                    id={`champ-${promptParam.key}`}
-                    data-testid="monteur-prompt"
-                    rows={2}
-                    value={values[promptParam.key] === undefined || values[promptParam.key] === null ? '' : String(values[promptParam.key])}
-                    onChange={(event) => setValue(promptParam.key, event.target.value)}
-                    placeholder={promptParam.required ? `${promptParam.label} — décrivez votre vidéo…` : `${promptParam.label} (facultatif)`}
-                    className="min-h-11 w-full resize-none rounded-xl border border-[#F0389E]/40 bg-black/45 px-3 py-2 text-[12.5px] text-white outline-none placeholder:text-white/30 focus:border-[#F0389E]/80 focus:ring-2 focus:ring-[#F0389E]/20"
-                  />
-                </>
-              ) : (
-                <p className="flex min-h-11 items-center rounded-xl border border-dashed border-white/12 px-3 text-[12px] text-white/35">
-                  {model ? 'Ce modèle n’attend pas de prompt.' : 'Choisissez un modèle.'}
-                </p>
+              <p className="truncate text-[12px] font-medium text-white">{activeEntry?.label ?? 'Studio'}</p>
+              <p className="truncate text-[10px] text-[#7b8792]">{model?.name ?? 'Choisissez un modèle'}</p>
+            </div>
+            <span className="stx-chip stx-chip-cyan shrink-0"><Coins size={11} /> {balanceValue}</span>
+          </div>
+
+          <div className="stx-scroll min-w-0 flex-1 lg:overflow-y-auto">
+            <div className="mx-auto w-full max-w-[1500px] px-4 pb-36 pt-4 sm:px-6 sm:pb-10 lg:pb-10 lg:pt-6">
+              {/* En-tête de catégorie : titre + explication courte */}
+              <header className="flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#67E8F9]/80">
+                    <Sparkles size={12} /> Studio{activeEntry?.videoMode ? ' · Vidéo' : ''}
+                  </p>
+                  <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-white sm:text-[34px]">
+                    {activeEntry?.label ?? 'Créer'}
+                  </h1>
+                  <p className="mt-2 max-w-2xl text-[12.5px] leading-relaxed text-[#8c99a4]">
+                    {activeEntry?.description ?? 'Choisissez une catégorie dans la bibliothèque de gauche pour afficher ses modèles et ses réglages.'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeEntry && (
+                    <span className="stx-chip stx-chip-cyan" data-testid="studio-category-count">
+                      {activeEntry.models.length} modèle{activeEntry.models.length > 1 ? 's' : ''} sélectionné{activeEntry.models.length > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  {activeEntry && (
+                    <span
+                      className={cn('stx-chip', activeEntry.preparing && 'stx-chip-warn')}
+                      data-testid="studio-category-state"
+                    >
+                      {activeEntry.preparing ? 'Sélection en préparation' : 'Sélection commerciale'}
+                    </span>
+                  )}
+                  {previewMode ? (
+                    <span className="stx-chip">Aperçu visuel</span>
+                  ) : (
+                    <>
+                      <span className="stx-chip" data-testid="studio-operational-count">
+                        <ShieldCheck size={11} /> {modelsValides.length} opérationnel{modelsValides.length > 1 ? 's' : ''}
+                      </span>
+                      <Link to="/app/studio/boutique" className="stx-btn-ghost min-h-8 px-3 text-[11px]">
+                        <Film size={11} /> Catalogue complet
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </header>
+
+              {activeEntry?.preparing && (
+                <div
+                  role="status"
+                  data-testid="studio-selection-insuffisante"
+                  className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-[12px] leading-relaxed text-amber-200"
+                >
+                  <AlertCircle size={14} className="shrink-0" />
+                  <span>
+                    <b className="font-semibold text-amber-100">Sélection en préparation</b> — {activeEntry.models.length} modèle{activeEntry.models.length > 1 ? 's' : ''} réel{activeEntry.models.length > 1 ? 's' : ''} sur {activeEntry.minimum} minimum{activeEntry.minimum > 1 ? 's' : ''}.
+                    {activeEntry.totalInventory > activeEntry.models.length ? ` Inventaire réel : ${activeEntry.totalInventory} modèles.` : ''} Aucun modèle fictif n’est ajouté.
+                  </span>
+                </div>
               )}
-            </div>
-            <div className="flex shrink-0 items-end gap-2">
-              <button
-                type="button"
-                data-testid="monteur-generer"
-                onClick={generer}
-                disabled={!model}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#F0389E] via-[#FB7185] to-[#FF8A3D] px-5 text-[13px] font-semibold text-[#1A0510] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF8A3D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#070310]"
-              >
-                <Wand2 size={15} /> Générer
-              </button>
+
+              {loadError && (
+                <div role="alert" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/25 bg-rose-400/[0.06] px-4 py-3 text-[12px] text-rose-200">
+                  <span>{loadError}</span>
+                  <button type="button" onClick={() => void load()} className="stx-btn-ghost min-h-8"><RefreshCw size={12} /> Réessayer</button>
+                </div>
+              )}
+
+              {publicationError && (
+                <div role="alert" data-testid="monteur-publication-erreur" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-3 text-[12px] leading-relaxed text-amber-200">
+                  <span>{publicationError}</span>
+                  <button type="button" onClick={() => void loadPublication()} className="stx-btn-ghost min-h-8"><RefreshCw size={12} /> Réessayer</button>
+                </div>
+              )}
+
+              {aucunModele && !loadError && !publicationError && (
+                <div role="status" data-testid="monteur-catalogue-vide" className="mt-5 rounded-2xl border border-[#22D3EE]/20 bg-[#22D3EE]/[0.04] p-5 text-center">
+                  <p className="text-[13px] font-semibold text-white">Catalogue en préparation</p>
+                  <p className="mx-auto mt-1.5 max-w-lg text-[11.5px] leading-relaxed text-[#8c99a4]">
+                    La sélection commerciale n’est pas encore disponible. Aucun modèle n’est proposé et aucune
+                    génération n’est possible pour le moment.
+                  </p>
+                </div>
+              )}
+
+              {activeEntry && (
+                <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,340px)] xl:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
+                  {/* Zone centrale : description, références importées (l'aperçu suit dans la scène) */}
+                  <div className="order-1 min-w-0 space-y-4 lg:col-start-1 lg:row-start-1" data-testid="studio-creation">
+                    {model && plan && (
+                      <>
+                        {/* Description / instruction adaptée à la catégorie */}
+                        {plan.promptParam ? (
+                          <section className="stx-panel stx-prompt p-4 sm:p-5" data-testid="studio-prompt">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <label htmlFor={`studio-${plan.promptParam.key}`} className="flex items-center gap-1.5 text-[13.5px] font-semibold text-white">
+                                  {activeCopy?.title}
+                                  {plan.promptParam.required ? <span className="text-[#67E8F9]">*</span> : null}
+                                </label>
+                                <p className="mt-1 text-[11.5px] leading-relaxed text-[#8c99a4]">{activeCopy?.help}</p>
+                              </div>
+                              <span className="shrink-0 text-[10.5px] tabular-nums text-[#7b8792]">{promptValue.length}/4000</span>
+                            </div>
+                            <textarea
+                              id={`studio-${plan.promptParam.key}`}
+                              data-testid="monteur-prompt"
+                              rows={6}
+                              maxLength={4000}
+                              value={promptValue}
+                              disabled={starting}
+                              onChange={(event) => setValue(plan.promptParam!.key, event.target.value)}
+                              placeholder={activeCopy?.placeholder}
+                              className="stx-input stx-prompt-zone mt-3 min-h-[148px] resize-y text-[13.5px] leading-relaxed"
+                            />
+                            {activeEntry.videoMode && (
+                              <div className="mt-3.5">
+                                <p className="stx-label">Exemples de prompts</p>
+                                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                  {INSPIRATIONS.map((inspiration) => (
+                                    <button
+                                      key={inspiration.label}
+                                      type="button"
+                                      data-testid={`studio-inspiration-${inspiration.label}`}
+                                      onClick={() => applyInspiration(inspiration)}
+                                      className="group relative overflow-hidden rounded-xl border border-white/[0.08] bg-black/40 text-left transition hover:border-[#22D3EE]/40"
+                                    >
+                                      <img
+                                        src={inspiration.src}
+                                        alt={`Exemple ${inspiration.label} — image de démonstration`}
+                                        loading="lazy"
+                                        className="h-16 w-full object-cover opacity-80 transition group-hover:opacity-100"
+                                      />
+                                      <span className="absolute left-1.5 top-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[8.5px] uppercase tracking-wide text-white/80">Démo</span>
+                                      <span className="block px-2 py-1.5 text-[11px] font-medium text-white/85">{inspiration.label}</span>
+                                    </button>
+                                  ))}
+                                </div>
+                                <p className="mt-2 text-[10.5px] leading-relaxed text-[#6f7c87]">Un clic insère un exemple de description. Modifiez-le avant de générer.</p>
+                              </div>
+                            )}
+                          </section>
+                        ) : (
+                          <p className="rounded-2xl border border-dashed border-white/[0.08] px-4 py-3 text-[11.5px] text-[#7b8792]">
+                            Ce modèle fonctionne sans description écrite.
+                          </p>
+                        )}
+
+                        {/* Références importées et liens publics déclarés par la fiche */}
+                        {(plan.mediaParams.length > 0 || plan.publicLinkParams.length > 0) && (
+                          <section className="stx-panel p-4 sm:p-4.5" data-testid="monteur-entree-media">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <h2 className="text-[13px] font-semibold text-white">
+                                  {plan.publicLinkParams.length > 0 ? 'Lien public requis'
+                                    : plan.mediaParams.some((entry) => entry.kind === 'video') ? 'Vidéo source'
+                                      : plan.mediaParams.some((entry) => entry.kind === 'audio') ? 'Audio de référence'
+                                        : 'Images de référence'}
+                                </h2>
+                                <p className="mt-0.5 text-[11px] text-[#7b8792]">
+                                  {plan.publicLinkParams.length > 0
+                                    ? 'Le fournisseur attend une archive HTTPS publique ; SORAHNEX ne la télécharge pas.'
+                                    : 'Vos fichiers restent privés. Aucune URL à saisir.'}
+                                </p>
+                              </div>
+                            </div>
+                            {plan.mediaParams.length > 0 && (
+                              <div className={cn('mt-3 grid gap-2.5', plan.mediaParams.length > 1 && 'sm:grid-cols-2')}>
+                                {plan.mediaParams.map(({ param, label }) => {
+                                  const raw = values[param.key];
+                                  const fileValue = Array.isArray(raw) ? raw.map(String) : typeof raw === 'string' ? raw : undefined;
+                                  return (
+                                    <FileField
+                                      key={param.key}
+                                      param={{ ...param, label }}
+                                      value={fileValue}
+                                      multiple={param.type === 'array'}
+                                      onChange={(next) => setValue(param.key, next)}
+                                      error={build.errors[param.key]}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            )}
+                            {plan.publicLinkParams.length > 0 && (
+                              <div className={cn('mt-3 space-y-3', plan.mediaParams.length > 0 && 'border-t border-white/[0.06] pt-3')}>
+                                {plan.publicLinkParams.map((param) => {
+                                  const label = /^(?:dataset|data)$/i.test(param.key) ? 'URL ZIP du jeu de données' : friendlyLabel(param);
+                                  return (
+                                    <label key={param.key} className="block" data-testid={`monteur-public-link-${param.key}`}>
+                                      <span className="stx-label">{label}{param.required ? ' *' : ''}</span>
+                                      <input
+                                        type="text"
+                                        inputMode="url"
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        className="stx-input mt-1.5 min-h-10 py-2"
+                                        placeholder="https://…/archive.zip"
+                                        value={typeof values[param.key] === 'string' ? String(values[param.key]) : ''}
+                                        disabled={starting || active}
+                                        onChange={(event) => setValue(param.key, event.target.value)}
+                                      />
+                                      <p className="mt-1 text-[10.5px] leading-snug text-[#7b8792]">
+                                        Lien HTTPS public direct vers une archive ZIP (hôte public, sans identifiant ni port).
+                                      </p>
+                                      {build.errors[param.key] ? (
+                                        <p role="alert" className="mt-1 text-[11px] text-rose-300">{build.errors[param.key]}</p>
+                                      ) : null}
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </section>
+                        )}
+                      </>
+                    )}
+                  </div>
+
+                  {/* Colonne de droite : modèle actif, modèles, paramètres, devis et génération */}
+                  <div className="order-3 flex flex-col gap-3.5 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:max-h-[calc(100dvh-14rem)] lg:min-h-0 lg:self-start" data-testid="studio-composer">
+                    <div className="stx-scroll min-h-0 space-y-3.5 lg:flex-1 lg:overflow-y-auto lg:pr-1.5">
+                    {/* Modèle sélectionné, clairement identifiable */}
+                    {model && (
+                      <section className="stx-panel p-3.5" data-testid="studio-modele-actif">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="stx-label text-[#A5F3FC]/80">Modèle sélectionné</p>
+                            <p className="mt-1 truncate text-[14px] font-semibold leading-tight text-white">{model.name}</p>
+                          </div>
+                          <ModelStatusBadge status={model.commercialStatus} className="shrink-0" />
+                        </div>
+                        {model.description ? (
+                          <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-[#8c99a4]">{model.description}</p>
+                        ) : null}
+                        {summary && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                            <span className="stx-chip"><Clock3 size={10} /> {summary.duration}</span>
+                            {summary.formats.slice(0, 3).map((format) => <span key={format} className="stx-chip">{format}</span>)}
+                            {summary.formats.length > 3 && <span className="stx-chip">+{summary.formats.length - 3}</span>}
+                            {summary.resolutions.slice(0, 2).map((resolution) => <span key={resolution} className="stx-chip">{resolution}</span>)}
+                            {summary.inputs.filter((input) => input !== 'prompt').map((input) => (
+                              <span key={input} className="stx-chip stx-chip-cyan">
+                                {input === 'image' ? 'Image' : input === 'video' ? 'Vidéo' : 'Audio'}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+                    )}
+
+                    {/* 1. Sélection du modèle */}
+                    <section className="stx-panel p-4" data-testid="studio-modeles">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h2 className="text-[13px] font-semibold text-white">Modèle</h2>
+                          <p className="mt-0.5 text-[11px] text-[#7b8792]">Choisissez le moteur adapté à votre création.</p>
+                        </div>
+                        <span className="stx-chip shrink-0">{activeEntry.models.length}</span>
+                      </div>
+                      {activeEntry.models.length > 6 && (
+                        <label className="relative mt-3 block">
+                          <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#5f6c77]" />
+                          <input
+                            value={modelQuery}
+                            onChange={(event) => { setModelQuery(event.target.value); setVisibleModels(6); }}
+                            placeholder="Filtrer les modèles…"
+                            aria-label="Filtrer les modèles"
+                            className="stx-input min-h-9 py-2 pl-8 text-[12px]"
+                          />
+                        </label>
+                      )}
+                      <div className="mt-3 grid grid-cols-1 gap-1.5">
+                        {shownModels.map((entryModel) => {
+                          const quoteInfo = quoteInfoFor(entryModel);
+                          return (
+                            <ModelCard
+                              key={entryModel.id}
+                              model={entryModel}
+                              active={entryModel.id === model?.id}
+                              onSelect={selectModel}
+                              quoteLabel={quoteInfo.label}
+                              quoteState={quoteInfo.state}
+                            />
+                          );
+                        })}
+                        {filteredEntryModels.length === 0 && (
+                          <p className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-[11.5px] leading-relaxed text-[#7b8792]" data-testid="studio-category-vide">
+                            {activeEntry.models.length === 0
+                              ? 'Sélection en préparation : aucun modèle réel n’est encore retenu pour cette catégorie.'
+                              : 'Aucun modèle ne correspond à ce filtre.'}
+                          </p>
+                        )}
+                      </div>
+                      {filteredEntryModels.length > visibleModels && (
+                        <button type="button" onClick={() => setVisibleModels((count) => count + 8)} className="stx-btn-ghost mt-3 w-full text-[11.5px]">
+                          Afficher plus de modèles ({filteredEntryModels.length - visibleModels})
+                        </button>
+                      )}
+                    </section>
+
+                    {model && plan && (
+                      <>
+                        {/* 2. Réglages propres au modèle */}
+                        {(durationCtl || plan.ratioParam || plan.resolutionParam || plan.extraParams.length > 0) && (
+                          <section className="stx-panel p-4" data-testid="studio-reglages">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <h2 className="text-[13px] font-semibold text-white">Réglages du modèle</h2>
+                                <p className="mt-0.5 text-[11px] text-[#7b8792]">Uniquement les options prises en charge par ce modèle.</p>
+                              </div>
+                              <SlidersHorizontal size={14} className="shrink-0 text-[#5f6c77]" />
+                            </div>
+                            <div className="mt-4 space-y-4">
+                              {durationCtl && (
+                                <DurationPicker
+                                  control={durationCtl}
+                                  value={values[durationCtl.field]}
+                                  disabled={starting || active}
+                                  onChange={(next) => setValue(durationCtl.field, next)}
+                                />
+                              )}
+                              {plan.resolutionParam && (
+                                <ChoiceChips
+                                  testId="studio-resolution"
+                                  label={friendlyLabel(plan.resolutionParam)}
+                                  options={optionsOf(plan.resolutionParam)}
+                                  value={resolutionValue}
+                                  disabled={starting || active}
+                                  onChange={(next) => setValue(plan.resolutionParam!.key, next)}
+                                />
+                              )}
+                              {plan.ratioParam && (
+                                <ChoiceChips
+                                  testId="studio-format"
+                                  label={friendlyLabel(plan.ratioParam)}
+                                  options={optionsOf(plan.ratioParam)}
+                                  value={formatValue}
+                                  disabled={starting || active}
+                                  onChange={(next) => setValue(plan.ratioParam!.key, next)}
+                                />
+                              )}
+                              {primaryExtras.map((param) => (
+                                <ExtraField
+                                  key={param.key}
+                                  param={param}
+                                  value={values[param.key]}
+                                  error={build.errors[param.key]}
+                                  disabled={starting || active}
+                                  onChange={(next) => setValue(param.key, next)}
+                                />
+                              ))}
+                              {advancedExtras.length > 0 && (
+                                <div>
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowAdvanced((open) => !open)}
+                                    aria-expanded={showAdvanced}
+                                    className="flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 text-left text-[12px] font-medium text-[#c3ccd4] transition hover:border-[#22D3EE]/30 hover:text-white"
+                                  >
+                                    <span>Options avancées ({advancedExtras.length})</span>
+                                    <ChevronDown size={14} className={cn('transition', showAdvanced && 'rotate-180')} />
+                                  </button>
+                                  {showAdvanced && (
+                                    <div className="mt-3 space-y-3">
+                                      {advancedExtras.map((param) => (
+                                        <ExtraField
+                                          key={param.key}
+                                          param={param}
+                                          value={values[param.key]}
+                                          error={build.errors[param.key]}
+                                          disabled={starting || active}
+                                          onChange={(next) => setValue(param.key, next)}
+                                        />
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </section>
+                        )}
+
+                      </>
+                    )}
+                    </div>
+
+                    {/* 5-6. Devis exact en crédits et génération : épinglés en bas de la colonne, sans masquer les réglages */}
+                    {model && plan && (
+                      <div className="shrink-0 space-y-2.5 lg:rounded-2xl lg:border lg:border-white/[0.06] lg:bg-[#050607]/95 lg:p-2.5">
+                          <QuotePanel
+                            preview={previewMode}
+                            quoting={quoting}
+                            quote={quoteView}
+                            error={quoteError}
+                            modelName={model.name}
+                            duration={durationText(model, values)}
+                            format={formatValue}
+                            resolution={resolutionValue}
+                            balance={balanceValue}
+                            expiresAt={quote && !previewMode ? formatExpiry(quote.expires_at) : ''}
+                          />
+
+                          {quoteError && quote && (
+                            <p role="alert" className="rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2 text-[11.5px] leading-relaxed text-amber-200">
+                              {quoteError}
+                            </p>
+                          )}
+
+                          <div className="space-y-2">
+                            <button
+                              type="button"
+                              data-testid="monteur-generer"
+                              className="stx-btn-primary"
+                              disabled={Boolean(issue)}
+                              onClick={() => void onGenerate()}
+                            >
+                              {starting || demoGenerating
+                                ? <Loader2 size={17} className="animate-spin" />
+                                : <Wand2 size={16} />}
+                              {starting || demoGenerating ? 'Préparation…' : `Générer · ${creditsLabel}`}
+                            </button>
+                            {issue && (
+                              <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-[#b7c2cb]" data-testid="studio-issue">
+                                <AlertCircle size={12} className="mt-0.5 shrink-0 text-[#67E8F9]/80" /> {issue}
+                              </p>
+                            )}
+                            <p className="text-center text-[10.5px] leading-relaxed text-[#5f6c77]">
+                              {previewMode
+                                ? 'Aperçu visuel : aucune génération réelle, aucun débit.'
+                                : 'Aucun débit avant confirmation du devis.'}
+                            </p>
+                          </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Grande zone d'aperçu et résultat (l'historique suit sur mobile) */}
+                  <div className="order-2 min-w-0 space-y-5 lg:col-start-1 lg:row-start-2" data-testid="studio-stage">
+                    <section className="stx-stage" data-testid="monteur-apercu" aria-label="Aperçu de la création">
+                      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3 sm:px-5">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-[#22D3EE] shadow-[0_0_12px_rgba(34,211,238,0.9)]" />
+                          <p className="truncate text-[12.5px] font-medium text-white">{model ? model.name : 'Espace de création'}</p>
+                          {activeEntry && <span className="stx-chip hidden sm:inline-flex">{activeEntry.label}</span>}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {model && <span className="stx-chip">{formatValue || 'Format modèle'}</span>}
+                          {model && durationCtl && <span className="stx-chip">{durationText(model, values)}</span>}
+                        </div>
+                      </div>
+
+                      <div className="stx-stage-grid relative flex min-h-[340px] items-center justify-center p-4 sm:min-h-[440px] sm:p-6 xl:min-h-[500px]">
+                        {generatingNow && (
+                          <div className="animate-fadeUp w-full max-w-xl text-center">
+                            <div className="relative mx-auto mb-5 grid h-20 w-20 place-items-center">
+                              <span className="absolute inset-0 rounded-full border border-[#22D3EE]/20" />
+                              <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-[#22D3EE]" />
+                              <Wand2 size={26} className="text-[#67E8F9]" />
+                            </div>
+                            <h2 className="text-[20px] font-semibold text-white">
+                              {previewMode ? 'Aperçu de la génération' : 'Génération en cours'}
+                            </h2>
+                            <p className="mx-auto mt-2 max-w-md text-[12.5px] leading-relaxed text-[#8c99a4]">
+                              {previewMode
+                                ? 'Simulation visuelle pour l’aperçu : aucune génération réelle, aucun débit.'
+                                : 'Le suivi se poursuit côté serveur, même si vous fermez cette page.'}
+                            </p>
+                            <div className="mx-auto mt-5 max-w-md">
+                              <div className="flex items-center justify-between text-[11px] text-[#8c99a4]">
+                                <span>{previewMode ? 'Aperçu' : (STATUS_LABELS[status] ?? (status || 'Préparation'))}</span>
+                                <span className="tabular-nums">{progress}%</span>
+                              </div>
+                              <div className="stx-progress mt-2"><div className="stx-progress-bar" style={{ width: `${progress}%` }} /></div>
+                              <div className="mt-3 grid grid-cols-4 gap-2 text-[10px]">
+                                {['Mise en file', 'Préparation', 'Génération', 'Résultat'].map((label, index) => (
+                                  <span
+                                    key={label}
+                                    className={cn(
+                                      'rounded-lg border px-1.5 py-1.5 text-center transition',
+                                      progress >= (index + 1) * 25
+                                        ? 'border-[#22D3EE]/30 bg-[#22D3EE]/10 text-[#A5F3FC]'
+                                        : 'border-white/[0.06] text-[#5f6c77]',
+                                    )}
+                                  >
+                                    {label}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {!generatingNow && showResult && (
+                          demoResult ? (
+                            <div className="animate-fadeUp w-full max-w-3xl">
+                              <div className="relative mx-auto overflow-hidden rounded-2xl border border-white/10 bg-black">
+                                <img
+                                  src={demoResult.poster}
+                                  alt={`Exemple de résultat — ${demoResult.title}`}
+                                  className="mx-auto max-h-[440px] w-full object-cover"
+                                />
+                                {demoResult.kind === 'video' && (
+                                  <span className="absolute inset-0 grid place-items-center bg-gradient-to-t from-black/60 via-black/10 to-transparent">
+                                    <span className="grid h-16 w-16 place-items-center rounded-full border border-white/30 bg-black/50 text-white backdrop-blur">
+                                      <Play size={24} />
+                                    </span>
+                                  </span>
+                                )}
+                                <span className="stx-chip stx-chip-cyan absolute left-3 top-3">Exemple · aperçu</span>
+                              </div>
+                              <p className="mt-3 text-center text-[11px] text-[#7b8792]">
+                                {demoResult.title} · {demoResult.credits} crédit{demoResult.credits > 1 ? 's' : ''} · résultat d’exemple
+                              </p>
+                            </div>
+                          ) : (
+                            <RuntimeOutputsView outputs={outputs} signed={signed} />
+                          )
+                        )}
+
+                        {!generatingNow && !showResult && runError && (
+                          <div className="animate-fadeUp mx-auto max-w-md text-center" role="alert" data-testid="studio-error">
+                            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-rose-400/25 bg-rose-400/10 text-rose-300">
+                              <AlertCircle size={24} />
+                            </span>
+                            <h2 className="mt-4 text-[18px] font-semibold text-white">Génération interrompue</h2>
+                            <p className="mt-2 text-[12.5px] leading-relaxed text-rose-200">{runError}</p>
+                            {errorCode && <p className="mt-1 text-[10.5px] text-[#7b8792]">Code : {errorCode}</p>}
+                            <button type="button" className="stx-btn-ghost mx-auto mt-4" onClick={resetResult}>
+                              <RotateCcw size={12} /> Réessayer
+                            </button>
+                          </div>
+                        )}
+
+                        {!generatingNow && !showResult && !runError && (
+                          <div className="animate-fadeUp w-full max-w-2xl text-center">
+                            <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-[#22D3EE]/25 bg-[#22D3EE]/[0.08] text-[#67E8F9]">
+                              <StageIcon size={26} />
+                            </span>
+                            <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#67E8F9]/75">
+                              {activeEntry ? activeEntry.label : 'SORAHNEX Studio'}
+                            </p>
+                            <h2 className="mt-2 text-[24px] font-semibold leading-tight tracking-tight text-white sm:text-[28px]">
+                              {model
+                                ? (summary?.inputs.includes('audio') && !summary.inputs.includes('image') && !summary.inputs.includes('video')
+                                  ? 'Votre audio apparaîtra ici'
+                                  : activeEntry?.videoMode ? 'Votre vidéo apparaîtra ici' : 'Votre création apparaîtra ici')
+                                : 'Choisissez une catégorie et un modèle'}
+                            </h2>
+                            <p className="mx-auto mt-2.5 max-w-md text-[12.5px] leading-relaxed text-[#8c99a4]">
+                              {model
+                                ? 'Complétez la description et les réglages, vérifiez le devis puis lancez la génération.'
+                                : 'Sélectionnez une fonction dans la bibliothèque de gauche pour afficher ses modèles et ses réglages.'}
+                            </p>
+                            {!model && <p className="mt-4 text-[12px] text-[#9aa7b2]">Choisissez un modèle</p>}
+                          </div>
+                        )}
+                      </div>
+
+                      {!generatingNow && showResult && (
+                        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] bg-black/20 px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {demoResult ? (
+                              <span className="stx-chip stx-chip-cyan"><Check size={11} /> Résultat d’exemple</span>
+                            ) : (
+                              <>
+                                {signedUrl && (
+                                  <a href={signedUrl} download={`sorahnex-${jobId?.slice(0, 8) ?? 'creation'}`} className="stx-btn-ghost">
+                                    <Download size={12} /> Télécharger
+                                  </a>
+                                )}
+                                {signedUrl && (
+                                  <a href={signedUrl} target="_blank" rel="noreferrer" className="stx-btn-ghost">
+                                    <ExternalLink size={12} /> Ouvrir
+                                  </a>
+                                )}
+                              </>
+                            )}
+                            <button type="button" className="stx-btn-ghost" onClick={resetResult}>
+                              <RotateCcw size={12} /> Réutiliser les réglages
+                            </button>
+                            {canExtendResult && (
+                              <button type="button" data-testid="studio-extend-action" className="stx-btn-ghost" onClick={openExtend}>
+                                <Scissors size={12} /> Étendre la vidéo
+                              </button>
+                            )}
+                          </div>
+                          {!previewMode && (
+                            <Link to="/app/studio/bibliotheque" className="text-[11px] text-[#67E8F9] hover:text-white">
+                              Ouvrir la bibliothèque
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  </div>
+
+                  {/* 9. Historique des créations (sous l'aperçu sur grand écran, après la configuration sur mobile) */}
+                  <section className="order-4 min-w-0 space-y-3 lg:col-start-1 lg:row-start-3" data-testid="studio-history">
+                      <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                          <h2 className="text-[14px] font-semibold text-white">Historique</h2>
+                          <p className="mt-0.5 text-[11.5px] text-[#7b8792]">Vos dernières créations et leur résultat.</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {!previewMode && (
+                            <button type="button" className="stx-btn-ghost min-h-8 text-[11px]" onClick={() => void refreshHistory()}>
+                              <RefreshCw size={12} /> Rafraîchir
+                            </button>
+                          )}
+                          {!previewMode && (
+                            <Link to="/app/projets?vue=generations" className="stx-btn-ghost min-h-8 text-[11px]">
+                              Tout voir <ArrowUpRight size={12} />
+                            </Link>
+                          )}
+                        </div>
+                      </div>
+
+                      {previewMode ? (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {demoJobs.map((job) => <DemoHistoryCard key={job.id} job={job} onOpen={openDemoJob} />)}
+                        </div>
+                      ) : historyJobs.length === 0 ? (
+                        <p className="stx-panel px-4 py-6 text-center text-[12px] text-[#7b8792]">
+                          Aucune génération enregistrée pour le moment.
+                        </p>
+                      ) : (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {historyJobs.slice(0, 8).map((job) => (
+                            <button
+                              key={job.id}
+                              type="button"
+                              data-testid="studio-history-item"
+                              onClick={() => void openJob(job)}
+                              className="stx-history flex items-center gap-3 p-3 text-left"
+                            >
+                              <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-xl border', statusTone(job.status))}>
+                                <Film size={17} />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[12.5px] font-medium text-white">{job.display_name}</span>
+                                <span className="mt-0.5 block text-[10.5px] text-[#7b8792]">
+                                  {new Date(job.created_at).toLocaleString('fr-FR')} · {job.credits} crédit{job.credits > 1 ? 's' : ''}
+                                </span>
+                              </span>
+                              <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium', statusBadge(job.status))}>
+                                {STATUS_LABELS[job.status] ?? job.status}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                </div>
+              )}
+
+
             </div>
           </div>
-
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            {/* Le bloc de durée n'existe que si la fiche en déclare une. */}
-            {model && (model.duration ? (
-              <DurationStrip
-                duration={model.duration}
-                value={values[model.duration.field]}
-                onChange={(value) => setValue(model.duration!.field, value)}
-              />
-            ) : null)}
-
-            {model && resolutionParam ? (
-              <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-[0.14em] text-white/35">{resolutionParam.label}</p>
-                <select
-                  aria-label={resolutionParam.label}
-                  value={values[resolutionParam.key] === undefined || values[resolutionParam.key] === null ? '' : String(values[resolutionParam.key])}
-                  onChange={(event) => setValue(resolutionParam.key, event.target.value)}
-                  className="mt-1 min-h-9 rounded-lg border border-white/12 bg-black/40 px-2 text-[12px] text-white outline-none focus:border-[#F0389E]/70"
-                >
-                  <option value="">—</option>
-                  {(resolutionParam.options ?? []).map((option) => (
-                    <option key={String(option)} value={String(option)}>{String(option)}</option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            {model && modeParam ? (
-              <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-[0.14em] text-white/35">{modeParam.label}</p>
-                <select
-                  aria-label={modeParam.label}
-                  value={values[modeParam.key] === undefined || values[modeParam.key] === null ? '' : String(values[modeParam.key])}
-                  onChange={(event) => setValue(modeParam.key, event.target.value)}
-                  className="mt-1 min-h-9 max-w-[10rem] rounded-lg border border-white/12 bg-black/40 px-2 text-[12px] text-white outline-none focus:border-[#F0389E]/70"
-                >
-                  <option value="">—</option>
-                  {(modeParam.options ?? []).map((option) => (
-                    <option key={String(option)} value={String(option)}>{String(option)}</option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <span data-testid="monteur-solde-barre" className="inline-flex items-center gap-1.5 rounded-lg border border-[#F0389E]/25 bg-[#F0389E]/[0.07] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#FFB3D6]">
-                <Coins size={11} /> Solde {solde} crédits
-              </span>
-              <Link
-                to="/app/credits"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 px-2.5 py-1.5 text-[10.5px] text-white/65 transition hover:border-white/30 hover:text-white"
-              >
-                <CreditCard size={11} /> Recharger
-              </Link>
-              <p data-testid="monteur-credits" className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[10.5px] text-white/50">
-                <Coins size={11} className="text-[#FF8A3D]" />
-                {formatCredits(null) ?? 'Crédits confirmés au moment de générer'}
-              </p>
-            </div>
-          </div>
-
-          {submitted && model && requiredParams.length > 0 ? (
-            <p className="mt-1 flex items-center gap-1.5 text-[10px] text-[#FFC49B]">
-              <AlertTriangle size={10} /> Certains champs obligatoires sont dans « Autres paramètres ».
-            </p>
-          ) : null}
         </div>
       </div>
 
-      <p className="mx-auto mt-4 flex max-w-[1700px] items-center justify-center gap-2 px-3 text-center text-[10px] text-white/25">
-        <ShieldCheck size={11} className="text-emerald-400" /> Fichiers importés dans votre espace privé.
-      </p>
+      {extendSource && (
+        <ExtendPanel
+          source={extendSource}
+          previewModels={extendTools}
+          previewBalance={balanceValue}
+          onClose={() => setExtendSource(null)}
+          onDone={(id) => { void handleExtendDone(id); }}
+          onPreviewDone={handlePreviewExtendDone}
+        />
+      )}
+
+      {/* Barre de génération mobile : devis + bouton, au-dessus de la navigation basse */}
+      {activeEntry && model && (
+        <div
+          className={cn(
+            'fixed inset-x-0 z-30 border-t border-white/10 bg-[#06090b]/95 px-3 py-2 backdrop-blur-xl lg:hidden',
+            previewMode ? 'bottom-0' : 'bottom-[var(--nav-basse-hauteur)]',
+          )}
+          data-testid="monteur-barre-basse"
+        >
+          <div className="mx-auto flex max-w-[1500px] items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-medium text-white">{model.name}</p>
+              <p className="truncate text-[10px] text-[#67E8F9] tabular-nums">
+                {quote ? `${creditsLabel} · solde ${balanceValue}` : quoting ? 'Calcul du devis…' : 'Devis en attente'}
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="monteur-generer-mobile"
+              className="stx-btn-primary min-h-10 w-auto min-w-[120px] shrink-0 px-5 text-[12.5px]"
+              disabled={Boolean(issue)}
+              onClick={() => void onGenerate()}
+            >
+              {starting || demoGenerating ? <Loader2 size={15} className="animate-spin" /> : <Wand2 size={14} />}
+              Générer
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

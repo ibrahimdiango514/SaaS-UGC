@@ -4,7 +4,7 @@ const workspace='11111111-1111-4111-8111-111111111111';
 const user='22222222-2222-4222-8222-222222222222';
 const model={id:user,provider_model_id:'structured',category:'Text to Image',account_access:'available',public_catalog_present:true,provider_enabled:true,coming_soon:false,runtime_enabled:true,spec_hash:'hash',
  input_schema:{schemas:{input_data:{type:'object',endpoint_url:'structured',required:['frames'],properties:{frames:{type:'array',maxItems:2,items:{type:'object',required:['image','strength'],properties:{image:{type:'string',field:'image'},strength:{type:'number',minimum:0,maximum:1}}}}}}}},
- runtime_config:{adapter:'muapi_prediction_v1',estimate_path:'/api/v1/models/structured/estimate-cost',credits:4,quota_kind:'image',max_cost_usd:1,verified_hash:'hash',verified_at:'2026-11-20',enabled:true,allowed_plans:['pro'],revision:1}};
+ runtime_config:{adapter:'muapi_prediction_v1',estimate_path:'/api/v1/models/structured/estimate-cost',credits:4,quota_kind:'image',max_cost_usd:1,billing:'metered',verified_hash:'hash',verified_at:'2026-11-20',enabled:true,allowed_plans:['pro'],revision:1}};
 function harness(){
  const calls:{url:string;body:any}[]=[];
  const fetcher=vi.fn(async(url: any,init?:RequestInit)=>{

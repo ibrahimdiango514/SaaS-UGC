@@ -30,13 +30,15 @@ const BLOCKER_LABELS: Record<string, string> = {
   ACCESS_UNCONFIRMED: 'Accès au modèle non confirmé pour ce compte fournisseur.',
   ENDPOINT_UNVERIFIED: 'Point d’entrée du fournisseur non vérifié.',
   SCHEMA_UNSUPPORTED: 'Paramètres du modèle non exploitables.',
+  RESPONSE_CONTRACT_UNSUPPORTED: 'Schéma de sortie vide ou non exploitable : activation impossible.',
+  OUTPUT_FORMAT_UNSUPPORTED: 'Format de sortie non pris en charge par le Studio.',
   UNSAFE_PARAMETER: 'Le modèle expose un paramètre refusé pour raisons de sécurité.',
   PRICING_REQUIRED: 'Tarif non publié : ce modèle n’est pas facturable.',
   QUOTA_POLICY_PENDING: 'Famille de quota en attente d’arbitrage.',
   QUOTA_POLICY_MISSING: 'Aucune politique de quota approuvée pour cette famille.',
   ESTIMATE_ENDPOINT_UNVERIFIED: 'Devis fournisseur non vérifié.',
   ADAPTER_UNVERIFIED: 'Adaptateur de résultat non vérifié.',
-  PAID_VALIDATION_PENDING: 'Test réel non effectué (information de fiabilité, sans blocage).',
+  PAID_VALIDATION_PENDING: 'Test réel réussi requis avant publication et devis.',
   ADMIN_DISABLED: 'Modèle désactivé par l’administration.',
   RUNTIME_DISABLED: 'Exécution Studio fermée (limites globales).',
   PLAN_UNAVAILABLE: 'Modèle non inclus dans votre offre.',
@@ -50,6 +52,8 @@ const STATUS_LABELS: Record<string, string> = {
   succeeded: 'Terminé',
   failed: 'Échec',
   cancelled: 'Annulé',
+  canceled: 'Annulé',
+  expired: 'Expiré',
 };
 
 function creditLabel(credits: number | null): string {

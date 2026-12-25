@@ -42,6 +42,9 @@ export default function Layout() {
   // Chaque navigation repart en haut, chaque retour arrière retrouve sa place.
   useScrollRestoration();
   const isHub = location.pathname === '/app';
+  // L'espace de création du Studio possède sa propre bibliothèque de catégories
+  // à gauche : la barre latérale globale est masquée sur cette route.
+  const isStudioWorkspace = location.pathname === '/app/studio' || location.pathname === '/app/studio/generation';
   const isBusiness = location.pathname === '/app/business' || location.pathname.startsWith('/app/business/');
   // Le Growth OS possède sa propre sidebar : la masquer évite une double
   // navigation identique à l'écran. Les routes catalogue/abonnement gardent
@@ -171,7 +174,7 @@ export default function Layout() {
       data-vy-scope={scope === 'admin' ? 'admin' : scope}
     >
       {/* Desktop sidebar — masquée sur le canvas immersif du Studio. */}
-      <aside className={cn('relative sticky top-0 hidden h-screen w-[252px] shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-[#070310]/95 px-3 py-5 backdrop-blur-2xl lg:flex', (isHub || isGrowthOs || isAgentSpace) && 'lg:hidden')}>
+      <aside className={cn('relative sticky top-0 hidden h-screen w-[252px] shrink-0 flex-col overflow-hidden border-r border-white/[0.06] bg-[#070310]/95 px-3 py-5 backdrop-blur-2xl lg:flex', (isHub || isGrowthOs || isAgentSpace || isStudioWorkspace) && 'lg:hidden')}>
         <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-brand-400/[0.10] blur-[80px]" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-violet-500/[0.10] blur-[80px]" />
         {/* Liseré d'identité : cyan en Studio, violet en SORAHNEX Grow. */}
@@ -207,16 +210,11 @@ export default function Layout() {
           </div>
         )}
         {!isAdmin && !isBusiness && !isHub && <div className="relative mt-4 overflow-hidden rounded-2xl border border-brand-300/15 bg-gradient-to-br from-brand-400/[0.10] via-panel/70 to-violet-500/[0.05] p-3.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-brand-100"><Coins size={14} /> Crédits Studio UGC</div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-brand-100"><Coins size={14} /> Crédits Studio</div>
           <p className="mt-1 text-2xl font-bold tracking-tight text-white">{quota?.credits ?? 0}</p>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-brand-300 to-violet-400 transition-all duration-700"
-              style={{ width: `${Math.min(100, Math.max(2, ((quota?.usage?.video ?? 0) / Math.max(1, quota?.plan?.max_videos_per_month ?? 1)) * 100))}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-[11px] text-gris-400">{quota?.plan?.display_name ?? 'Formule'} · {quota?.usage?.video ?? 0}/{quota?.plan?.max_videos_per_month ?? 0} vidéos ce mois</p>
-          <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => navigate('/app/abonnement')}>Gérer le Studio</Button>
+          {/* Studio : achat de crédits uniquement, aucun abonnement ni quota mensuel. */}
+          <p className="mt-1.5 text-[11px] text-gris-400">1 crédit = 100 FCFA · achat unique, sans prélèvement</p>
+          <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => navigate('/app/credits')}>Acheter des crédits</Button>
         </div>}
         {!isAdmin && isBusiness && (
           <div className="relative mt-4 overflow-hidden rounded-2xl border border-violet-300/15 bg-gradient-to-br from-violet-400/[0.10] via-panel/70 to-brand-400/[0.04] p-3.5">
@@ -306,7 +304,7 @@ export default function Layout() {
                     ? <button onClick={() => navigate('/admin')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><Shield size={15} /> Console d’administration</button>
                     : <>
                       <button onClick={() => navigate('/app/parametres')} className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><Settings size={15} /> Paramètres</button>
-                      {!isBusiness && <button onClick={() => navigate('/app/abonnement')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><CreditCard size={15} /> Abonnement Studio</button>}
+                      {!isBusiness && <button onClick={() => navigate('/app/credits')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><CreditCard size={15} /> Crédits Studio</button>}
                       {isBusiness && <button onClick={() => navigate('/app/business/abonnement')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><CreditCard size={15} /> Formules SORAHNEX Grow</button>}
                       {!isHub && <button onClick={() => navigate('/app')} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-gris-300 hover:bg-white/5"><ArrowLeftRight size={15} /> Tous les espaces</button>}
                     </>}
@@ -317,9 +315,9 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className={cn('relative flex-1 px-4 pb-28 pt-6 sm:px-6 lg:pb-10 lg:pt-8')}>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(139,43,255,0.07),transparent_70%)]" />
-          <div className="relative mx-auto w-full max-w-[1400px]"><Outlet /></div>
+        <main className={cn('relative flex-1', isStudioWorkspace ? 'px-0 pb-24 pt-0 lg:pb-0 lg:pt-0' : 'px-4 pb-28 pt-6 sm:px-6 lg:pb-10 lg:pt-8')}>
+          {!isStudioWorkspace && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_50%_-20%,rgba(139,43,255,0.07),transparent_70%)]" />}
+          <div className={cn('relative mx-auto w-full', isStudioWorkspace ? '' : 'max-w-[1400px]')}><Outlet /></div>
         </main>
       </div>
 

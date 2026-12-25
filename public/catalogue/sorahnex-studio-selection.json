@@ -1,0 +1,2430 @@
+{
+  "generated_at": "2026-12-23T00:00:00.000Z",
+  "source": {
+    "database": "Supabase xbuuhfwobrafcbgtdgjx",
+    "scope": "lecture seule, aucune migration, aucun déploiement",
+    "inventory": 979,
+    "commercial_inventory": 928,
+    "unmapped_inventory": 51,
+    "published_inventory": 218,
+    "selected": 211,
+    "operational_verified": 0,
+    "status_rule": "available = vérifié et opérationnel ; verification = publié, en attente de test réel ; soon = conservé mais non publiable ; unavailable = bloqué ou mal configuré",
+    "audit_date": "2026-12-23",
+    "selected_excluded": {
+      "video_editing": [
+        "flux-3-video-extend-draft",
+        "happywan-extend",
+        "seedance-v1.5-pro-video-extend-fast",
+        "seedance-2.5-flash-intl-video-extend",
+        "seedance-2.5-intl-motion-control",
+        "seedance-2-vip-extend",
+        "seedance-2-extend"
+      ],
+      "lipsync_avatar": [
+        "ltx-2.5-fast-audio-to-video"
+      ],
+      "training": [
+        "flux-lora-trainer"
+      ]
+    },
+    "other_audit": {
+      "inventory": 17,
+      "documented": 16,
+      "selected": 3,
+      "added_compatible": [
+        "ocr-recognize-text",
+        "moderate-video"
+      ],
+      "still_blocked": 13,
+      "reasons": {
+        "publication_reseau_compte_connecte": [
+          "facebook-publish",
+          "instagram-publish",
+          "linkedin-publish",
+          "pinterest-publish",
+          "threads-publish",
+          "tiktok-publish",
+          "x-publish",
+          "youtube-publish",
+          "youtube-set-thumbnail",
+          "youtube-update-metadata"
+        ],
+        "lien_public_externe": [
+          "youtube-download",
+          "moderate-image"
+        ],
+        "sans_tarif_fournisseur_fiable": [
+          "gemini-omni-audio"
+        ],
+        "inventaire_sans_fiche_publique": 1
+      }
+    }
+  },
+  "categories": [
+    {
+      "key": "image-generation",
+      "label": "Texte vers Image",
+      "description": "Créer une image à partir d’une description écrite : visuels produits, décors et illustrations.",
+      "icon": "image",
+      "total": 89,
+      "prepared": 86,
+      "priced": 87,
+      "configured": 83,
+      "verified": 0,
+      "published": 20,
+      "blocked": 3,
+      "duplicates": 0,
+      "selected": 20,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "image-editing",
+      "label": "Édition d’image",
+      "description": "Modifier, nettoyer ou améliorer une image existante à partir d’une ou plusieurs références.",
+      "icon": "wand",
+      "total": 105,
+      "prepared": 101,
+      "priced": 102,
+      "configured": 86,
+      "verified": 0,
+      "published": 20,
+      "blocked": 4,
+      "duplicates": 0,
+      "selected": 20,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "video-generation",
+      "label": "Texte vers Vidéo",
+      "description": "Créer une vidéo à partir d’une description écrite.",
+      "icon": "video",
+      "total": 128,
+      "prepared": 126,
+      "priced": 127,
+      "configured": 124,
+      "verified": 0,
+      "published": 18,
+      "blocked": 2,
+      "duplicates": 0,
+      "selected": 18,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "video-from-image",
+      "label": "Image vers Vidéo",
+      "description": "Animer une image fixe en vidéo, avec ou sans description du mouvement.",
+      "icon": "play",
+      "total": 221,
+      "prepared": 217,
+      "priced": 219,
+      "configured": 213,
+      "verified": 0,
+      "published": 20,
+      "blocked": 4,
+      "duplicates": 0,
+      "selected": 20,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "video-editing",
+      "label": "Montage vidéo",
+      "description": "Transformer, remonter ou appliquer un effet à une vidéo existante. Le prolongement (Extend) se lance depuis un résultat vidéo compatible.",
+      "icon": "scissors",
+      "total": 104,
+      "prepared": 102,
+      "priced": 103,
+      "configured": 100,
+      "verified": 0,
+      "published": 25,
+      "blocked": 2,
+      "duplicates": 0,
+      "selected": 18,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete",
+      "contextual_extend": 9
+    },
+    {
+      "key": "audio",
+      "label": "Audio et Voix",
+      "description": "Générer, transformer ou cloner une voix, de la musique ou un son.",
+      "icon": "audio",
+      "total": 31,
+      "prepared": 28,
+      "priced": 30,
+      "configured": 28,
+      "verified": 0,
+      "published": 20,
+      "blocked": 3,
+      "duplicates": 0,
+      "selected": 20,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "lipsync-avatar",
+      "label": "Avatars et Lipsync",
+      "description": "Faire parler un avatar ou synchroniser les lèvres d’un visage sur une piste audio.",
+      "icon": "user",
+      "total": 17,
+      "prepared": 17,
+      "priced": 17,
+      "configured": 17,
+      "verified": 0,
+      "published": 17,
+      "blocked": 0,
+      "duplicates": 0,
+      "selected": 16,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "image-to-3d",
+      "label": "Image vers 3D",
+      "description": "Transformer une image en objet 3D.",
+      "icon": "cube",
+      "total": 7,
+      "prepared": 7,
+      "priced": 7,
+      "configured": 7,
+      "verified": 0,
+      "published": 7,
+      "blocked": 0,
+      "duplicates": 0,
+      "selected": 7,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "preparing"
+    },
+    {
+      "key": "text-to-3d",
+      "label": "Texte vers 3D",
+      "description": "Créer un objet 3D à partir d’une description écrite.",
+      "icon": "box",
+      "total": 3,
+      "prepared": 3,
+      "priced": 3,
+      "configured": 3,
+      "verified": 0,
+      "published": 3,
+      "blocked": 0,
+      "duplicates": 0,
+      "selected": 3,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "preparing"
+    },
+    {
+      "key": "training",
+      "label": "Entraînement LoRA",
+      "description": "Entraîner un style, un visage ou un produit récurrent (LoRA).",
+      "icon": "brain",
+      "total": 13,
+      "prepared": 12,
+      "priced": 13,
+      "configured": 12,
+      "verified": 0,
+      "published": 12,
+      "blocked": 1,
+      "duplicates": 0,
+      "selected": 11,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "text-assistant",
+      "label": "Génération de texte",
+      "description": "Rédiger, optimiser et transformer du contenu texte, des scripts et des fiches.",
+      "icon": "type",
+      "total": 78,
+      "prepared": 64,
+      "priced": 69,
+      "configured": 64,
+      "verified": 0,
+      "published": 20,
+      "blocked": 14,
+      "duplicates": 0,
+      "selected": 20,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "llm",
+      "label": "LLM et Assistants IA",
+      "description": "Assistants et modèles de langage pour dialoguer, raisonner et analyser.",
+      "icon": "brain",
+      "total": 98,
+      "prepared": 93,
+      "priced": 98,
+      "configured": 92,
+      "verified": 0,
+      "published": 20,
+      "blocked": 5,
+      "duplicates": 0,
+      "selected": 20,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "lora",
+      "label": "Styles et Visages LoRA",
+      "description": "Appliquer un style ou un visage LoRA entraîné à une génération.",
+      "icon": "layers",
+      "total": 17,
+      "prepared": 15,
+      "priced": 17,
+      "configured": 15,
+      "verified": 0,
+      "published": 15,
+      "blocked": 2,
+      "duplicates": 0,
+      "selected": 15,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "complete"
+    },
+    {
+      "key": "other",
+      "label": "Autres outils IA",
+      "description": "Outils complémentaires hors des familles principales (transcription, OCR, modération, publication).",
+      "icon": "sparkles",
+      "total": 17,
+      "prepared": 1,
+      "priced": 15,
+      "configured": 1,
+      "verified": 0,
+      "published": 1,
+      "blocked": 16,
+      "duplicates": 0,
+      "selected": 3,
+      "minimum": 10,
+      "maximum": 20,
+      "state": "preparing"
+    }
+  ],
+  "models": [
+    {
+      "id": "gpt-image-2.6-flare-text-to-image",
+      "category": "image-generation",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "nano-banana-3",
+      "category": "image-generation",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2.6-sunburst-text-to-image",
+      "category": "image-generation",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2.5-flare-text-to-image",
+      "category": "image-generation",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "nano-banana-2",
+      "category": "image-generation",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2-text-to-image",
+      "category": "image-generation",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2.5-sunburst-text-to-image",
+      "category": "image-generation",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-image-text-to-image",
+      "category": "image-generation",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-4.0-image-set",
+      "category": "image-generation",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-3-klein-text-to-image",
+      "category": "image-generation",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "nano-banana-2-1",
+      "category": "image-generation",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedream-5.5",
+      "category": "image-generation",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-o3-image",
+      "category": "image-generation",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "bytedance-seedream-v4",
+      "category": "image-generation",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "vidu-q2-text-to-image",
+      "category": "image-generation",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen2-1-text-to-image",
+      "category": "image-generation",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-image-highspeed-text-to-image",
+      "category": "image-generation",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedream-5.0-flash",
+      "category": "image-generation",
+      "order": 18,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen3-text-to-image",
+      "category": "image-generation",
+      "order": 19,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-o1-text-to-image",
+      "category": "image-generation",
+      "order": 20,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2.6-flare-image-to-image",
+      "category": "image-editing",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "nano-banana-3-edit",
+      "category": "image-editing",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2.6-sunburst-image-to-image",
+      "category": "image-editing",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2.5-flare-image-to-image",
+      "category": "image-editing",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "nano-banana-2-edit",
+      "category": "image-editing",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2.5-sunburst-image-to-image",
+      "category": "image-editing",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gpt-image-2-image-to-image",
+      "category": "image-editing",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-3-klein-edit-image",
+      "category": "image-editing",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-o3-image-edit",
+      "category": "image-editing",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "vidu-q2-reference-to-image",
+      "category": "image-editing",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "nano-banana-2-1-edit",
+      "category": "image-editing",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-4.0-image-edit",
+      "category": "image-editing",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen2-1-image-to-image",
+      "category": "image-editing",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedream-5.5-edit",
+      "category": "image-editing",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "bytedance-seedream-v4-edit",
+      "category": "image-editing",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-o1-edit-image",
+      "category": "image-editing",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedream-5.0-flash-edit",
+      "category": "image-editing",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen3-image-to-image",
+      "category": "image-editing",
+      "order": 18,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-2-pro-edit",
+      "category": "image-editing",
+      "order": 19,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "bytedance-seedream-v4.5-edit",
+      "category": "image-editing",
+      "order": 20,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v6-max-text-to-video",
+      "category": "video-generation",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v6-t2v",
+      "category": "video-generation",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2.5-text-to-video",
+      "category": "video-generation",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "happywan-prime-spicy-text-to-video",
+      "category": "video-generation",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v5.5-t2v",
+      "category": "video-generation",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2-mini-omni-reference",
+      "category": "video-generation",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v4.5-t2v",
+      "category": "video-generation",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v5-t2v",
+      "category": "video-generation",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "vidu-q3-turbo-text-to-video",
+      "category": "video-generation",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "vidu-q3-pro-text-to-video",
+      "category": "video-generation",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-pro-t2v-fast",
+      "category": "video-generation",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-max-turbo-text-to-video",
+      "category": "video-generation",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-v1.5-pro-t2v",
+      "category": "video-generation",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan3.0-text-to-video",
+      "category": "video-generation",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan3.0-spicy-text-to-video",
+      "category": "video-generation",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-text-to-video-spicy",
+      "category": "video-generation",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2-vip-text-to-video-fast",
+      "category": "video-generation",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-open-text-to-video",
+      "category": "video-generation",
+      "order": 18,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2-omni-reference",
+      "category": "video-from-image",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2.5-omni-reference",
+      "category": "video-from-image",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v6-transition",
+      "category": "video-from-image",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-max-reference-to-video",
+      "category": "video-from-image",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "vidu-q4-reference-to-video",
+      "category": "video-from-image",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "happywan-prime-reference-to-video",
+      "category": "video-from-image",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-reference-to-video-spicy",
+      "category": "video-from-image",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan3.0-reference-to-video",
+      "category": "video-from-image",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan3.0-spicy-reference-to-video",
+      "category": "video-from-image",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2-spicy-omni-reference-fast",
+      "category": "video-from-image",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "vidu-q2-reference",
+      "category": "video-from-image",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v5.5-i2v",
+      "category": "video-from-image",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v4.5-i2v",
+      "category": "video-from-image",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v5-i2v",
+      "category": "video-from-image",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "vidu-q3-turbo-first-last-frames",
+      "category": "video-from-image",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-open-reference-to-video",
+      "category": "video-from-image",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "vidu-q3-pro-first-last-frames",
+      "category": "video-from-image",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-v1.5-pro-i2v",
+      "category": "video-from-image",
+      "order": 18,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-4.0-reference-to-video",
+      "category": "video-from-image",
+      "order": 19,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2.5-flash-reference-to-video",
+      "category": "video-from-image",
+      "order": 20,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "suno-create-music",
+      "category": "audio",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-3-8-flash-lite-tts",
+      "category": "audio",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "elevenlabs-v4-turbo",
+      "category": "audio",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "lyria-3",
+      "category": "audio",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-music-3.0",
+      "category": "audio",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-speech-2.6-hd",
+      "category": "audio",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-voice-clone",
+      "category": "audio",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "suno-extend-music",
+      "category": "audio",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-3-8-flash-tts",
+      "category": "audio",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "elevenlabs-tts-turbo-2-5",
+      "category": "audio",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "lyria-2",
+      "category": "audio",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-speech-2.6-turbo",
+      "category": "audio",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "suno-remix-music",
+      "category": "audio",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-2-5-pro-tts",
+      "category": "audio",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "elevenlabs-v4",
+      "category": "audio",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "lyria-3-pro",
+      "category": "audio",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seed-audio-1.5-text-to-audio",
+      "category": "audio",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "mmaudio-v2-text-to-audio",
+      "category": "audio",
+      "order": 18,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "suno-convert-to-wav",
+      "category": "audio",
+      "order": 19,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-3-1-flash-tts",
+      "category": "audio",
+      "order": 20,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ltx-2-19b-lipsync",
+      "category": "lipsync-avatar",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ltx-2.3-lipsync",
+      "category": "lipsync-avatar",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan2.2-speech-to-video",
+      "category": "lipsync-avatar",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-v1-avatar-standard",
+      "category": "lipsync-avatar",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-v2-avatar-standard",
+      "category": "lipsync-avatar",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-v1-avatar-pro",
+      "category": "lipsync-avatar",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kling-v2-avatar-pro",
+      "category": "lipsync-avatar",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "heygen-avatar-6-turbo",
+      "category": "lipsync-avatar",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "infinitetalk-image-to-video",
+      "category": "lipsync-avatar",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "heygen-avatar-6",
+      "category": "lipsync-avatar",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "omnihuman-1-5",
+      "category": "lipsync-avatar",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "creatify-lipsync",
+      "category": "lipsync-avatar",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "latent-sync",
+      "category": "lipsync-avatar",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "omnihuman-2-0",
+      "category": "lipsync-avatar",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "sync-lipsync",
+      "category": "lipsync-avatar",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "veed-lipsync",
+      "category": "lipsync-avatar",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "tripo3d-h31-multiview-to-3d",
+      "category": "image-to-3d",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "meshy-6-image-to-3d",
+      "category": "image-to-3d",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "meshy-v7-image-to-3d",
+      "category": "image-to-3d",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "tripo3d-h31-image-to-3d",
+      "category": "image-to-3d",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "meshy-6-multi-image-to-3d",
+      "category": "image-to-3d",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "meshy-v7-multi-image-to-3d",
+      "category": "image-to-3d",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "tripo3d-p1-image-to-3d",
+      "category": "image-to-3d",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "tripo3d-h31-text-to-3d",
+      "category": "text-to-3d",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "meshy-6-text-to-3d",
+      "category": "text-to-3d",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "tripo3d-p1-text-to-3d",
+      "category": "text-to-3d",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan2.1-lora-i2v",
+      "category": "training",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan2.1-lora-t2v",
+      "category": "training",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-dev-lora",
+      "category": "training",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-image-2512-lora-trainer",
+      "category": "training",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-1-dev-style-lora-trainer",
+      "category": "training",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-image-lora-trainer",
+      "category": "training",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-2-klein-9b-style-lora-trainer",
+      "category": "training",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "sdxl-lora",
+      "category": "training",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "z-image-base-lora-trainer",
+      "category": "training",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-2-klein-4b-style-lora-trainer",
+      "category": "training",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "z-image-lora-trainer",
+      "category": "training",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "molmo2-video-captioner",
+      "category": "text-assistant",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "neuraldaredevil-8b-abliterated",
+      "category": "text-assistant",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seo-google-serp",
+      "category": "text-assistant",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ad-library-search",
+      "category": "text-assistant",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "market-stock-history",
+      "category": "text-assistant",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ecommerce-keyword-metrics",
+      "category": "text-assistant",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seo-rank-track",
+      "category": "text-assistant",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "email-verify",
+      "category": "text-assistant",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "market-stock-screener",
+      "category": "text-assistant",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ecommerce-marketplace-search",
+      "category": "text-assistant",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seo-rank-track-batch",
+      "category": "text-assistant",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "company-products",
+      "category": "text-assistant",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "company-public-financials",
+      "category": "text-assistant",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ecommerce-product-detail",
+      "category": "text-assistant",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seo-business-profile",
+      "category": "text-assistant",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "creators-search",
+      "category": "text-assistant",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "crypto-market-data",
+      "category": "text-assistant",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ecommerce-product-reviews",
+      "category": "text-assistant",
+      "order": 18,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seo-business-updates",
+      "category": "text-assistant",
+      "order": 19,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "news-search",
+      "category": "text-assistant",
+      "order": 20,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-2-5-flash",
+      "category": "llm",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-3-5-27b-blossom-derestricted",
+      "category": "llm",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-3-8-27b-fable",
+      "category": "llm",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-video-vision",
+      "category": "llm",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "deepseek-r1-qwen-32b-abliterated",
+      "category": "llm",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-audio-vision",
+      "category": "llm",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-3-5-flash",
+      "category": "llm",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-3-5-27b-opus-distilled-derestricted",
+      "category": "llm",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-3-8-27b-queen",
+      "category": "llm",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-3-5-flash-openai",
+      "category": "llm",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-3-5-27b-queen-derestricted",
+      "category": "llm",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-3-6-flash",
+      "category": "llm",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-3-8-27b-abliterated",
+      "category": "llm",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "abliterated-model",
+      "category": "llm",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemma-4-31b-gembrain-abliterated",
+      "category": "llm",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "glm-5-3-flash-abliterated",
+      "category": "llm",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "kimi-k3-1-pro-abliterated",
+      "category": "llm",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "mimo-v2-6-flash-abliterated",
+      "category": "llm",
+      "order": 18,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "aion-llama-3-1-8b",
+      "category": "llm",
+      "order": 19,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "anubis-70b-v1-1",
+      "category": "llm",
+      "order": 20,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-reference-to-video-lora",
+      "category": "lora",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-image-edit-2511-lora",
+      "category": "lora",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-2-klein-4b-edit-lora",
+      "category": "lora",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-1-dev-style-lora-inference",
+      "category": "lora",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-text-to-video-lora",
+      "category": "lora",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-image-edit-lora",
+      "category": "lora",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-2-klein-9b-edit-lora",
+      "category": "lora",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "krea-v2-turbo-lora",
+      "category": "lora",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "qwen-image-edit-plus-lora",
+      "category": "lora",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-2-klein-4b-text-to-image-lora",
+      "category": "lora",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "minimax-h3-image-to-video-lora",
+      "category": "lora",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "z-image-base-text-to-image-lora",
+      "category": "lora",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-2-klein-9b-text-to-image-lora",
+      "category": "lora",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "z-image-turbo-image-to-image-lora",
+      "category": "lora",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "z-image-turbo-text-to-image-lora",
+      "category": "lora",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "openai-whisper",
+      "category": "other",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "flux-3-video-extend",
+      "category": "video-editing",
+      "order": 1,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2.5-intl-video-extend",
+      "category": "video-editing",
+      "order": 2,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2.5-video-extend",
+      "category": "video-editing",
+      "order": 3,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "pixverse-v6-extend",
+      "category": "video-editing",
+      "order": 4,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2-motion-control",
+      "category": "video-editing",
+      "order": 5,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan2.2-spicy-video-extend",
+      "category": "video-editing",
+      "order": 6,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2.5-flash-video-extend",
+      "category": "video-editing",
+      "order": 7,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2.5-video-edit",
+      "category": "video-editing",
+      "order": 8,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2.5-motion-control",
+      "category": "video-editing",
+      "order": 9,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "luma-flash-reframe",
+      "category": "video-editing",
+      "order": 10,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2-video-edit",
+      "category": "video-editing",
+      "order": 11,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ltx-2.3-video-extend",
+      "category": "video-editing",
+      "order": 12,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "gemini-omni-video-edit",
+      "category": "video-editing",
+      "order": 13,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "happywan-prime-extend",
+      "category": "video-editing",
+      "order": 14,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "wan2.2-animate",
+      "category": "video-editing",
+      "order": 15,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-v1.5-pro-video-extend",
+      "category": "video-editing",
+      "order": 16,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "seedance-2-spicy-motion-control",
+      "category": "video-editing",
+      "order": 17,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "runway-aleph-v2v",
+      "category": "video-editing",
+      "order": 18,
+      "status": "verification",
+      "visibility": "published"
+    },
+    {
+      "id": "ocr-recognize-text",
+      "category": "other",
+      "order": 2,
+      "status": "soon",
+      "visibility": "draft"
+    },
+    {
+      "id": "moderate-video",
+      "category": "other",
+      "order": 3,
+      "status": "soon",
+      "visibility": "draft"
+    }
+  ],
+  "catalogue_complements": [
+    {
+      "id": "nano-banana-3",
+      "name": "Nano Banana 3",
+      "description": "Generate 1K, 2K, 4K or 8K images with Google Nano Banana 3: 15 aspect ratios, native transparent PNG/WebP, video reference and optional real-time web search grounding.",
+      "category": "Text to Image",
+      "group": "image",
+      "domain": "ai",
+      "family": "nano-banana-3",
+      "categories": [
+        "image-generation"
+      ],
+      "availability": {
+        "status": "public",
+        "reason": ""
+      },
+      "duration": null,
+      "required": [
+        "prompt"
+      ],
+      "params": [
+        {
+          "key": "prompt",
+          "label": "Prompt",
+          "type": "text",
+          "required": true,
+          "description": "Text prompt describing the image or the edit (3-20,000 characters)."
+        },
+        {
+          "key": "size",
+          "label": "Aspect Ratio",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "auto",
+            "1:1",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:3",
+            "4:5",
+            "5:4",
+            "9:16",
+            "16:9",
+            "21:9",
+            "4:1",
+            "1:4",
+            "8:1",
+            "1:8"
+          ],
+          "default": "auto",
+          "description": "Output aspect ratio. auto follows the first reference image when editing."
+        },
+        {
+          "key": "resolution",
+          "label": "Resolution",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "1K",
+            "2K",
+            "4K",
+            "8K"
+          ],
+          "default": "1K",
+          "description": "Output resolution tier (1K-8K)."
+        },
+        {
+          "key": "background",
+          "label": "Background",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "auto",
+            "transparent",
+            "opaque"
+          ],
+          "default": "auto",
+          "description": "transparent returns an RGBA image (PNG or WebP). Cannot be combined with mask_url."
+        },
+        {
+          "key": "enable_web_search",
+          "label": "Web Search",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "Ground the image in real-time web search results."
+        },
+        {
+          "key": "output_format",
+          "label": "Output Format",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "png",
+            "jpeg",
+            "webp"
+          ],
+          "description": "png by default. Use png or webp with a transparent background. Leave empty for the default."
+        },
+        {
+          "key": "video_url",
+          "label": "Video Reference URL",
+          "type": "text",
+          "required": false,
+          "description": "Optional public YouTube link or MP4, MOV or WebM URL (max 100 MB, up to 10 minutes) to guide the image. Cannot be combined with mask_url."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": "nano-banana-3-edit",
+      "name": "Nano Banana 3 Edit",
+      "description": "Edit or combine up to 14 reference images with Google Nano Banana 3, with optional black-and-white mask regional edits, video reference, 1K-8K output and PNG, JPEG or WebP export.",
+      "category": "Image to Image",
+      "group": "image",
+      "domain": "ai",
+      "family": "nano-banana-3",
+      "categories": [
+        "image-editing"
+      ],
+      "availability": {
+        "status": "public",
+        "reason": ""
+      },
+      "duration": null,
+      "required": [
+        "images_list",
+        "prompt"
+      ],
+      "params": [
+        {
+          "key": "prompt",
+          "label": "Prompt",
+          "type": "text",
+          "required": true,
+          "description": "Text prompt describing the image or the edit (3-20,000 characters)."
+        },
+        {
+          "key": "size",
+          "label": "Aspect Ratio",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "auto",
+            "1:1",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:3",
+            "4:5",
+            "5:4",
+            "9:16",
+            "16:9",
+            "21:9",
+            "4:1",
+            "1:4",
+            "8:1",
+            "1:8"
+          ],
+          "default": "auto",
+          "description": "Output aspect ratio. auto follows the first reference image when editing."
+        },
+        {
+          "key": "resolution",
+          "label": "Resolution",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "1K",
+            "2K",
+            "4K",
+            "8K"
+          ],
+          "default": "1K",
+          "description": "Output resolution tier (1K-8K)."
+        },
+        {
+          "key": "background",
+          "label": "Background",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "auto",
+            "transparent",
+            "opaque"
+          ],
+          "default": "auto",
+          "description": "transparent returns an RGBA image (PNG or WebP). Cannot be combined with mask_url."
+        },
+        {
+          "key": "enable_web_search",
+          "label": "Web Search",
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "Ground the image in real-time web search results."
+        },
+        {
+          "key": "output_format",
+          "label": "Output Format",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "png",
+            "jpeg",
+            "webp"
+          ],
+          "description": "png by default. Use png or webp with a transparent background. Leave empty for the default."
+        },
+        {
+          "key": "images_list",
+          "label": "Image URLs",
+          "type": "array",
+          "required": true,
+          "itemType": "text",
+          "description": "1-14 public image URLs to edit or combine (up to 13 with a mask). With a mask, the first image is the base image."
+        },
+        {
+          "key": "mask_url",
+          "label": "Mask URL",
+          "type": "text",
+          "required": false,
+          "description": "Optional URL of a black-and-white PNG mask (max 50 MB) with the same width and height as the first image: white = editable, black = preserved. Requires size auto and background aut"
+        },
+        {
+          "key": "video_url",
+          "label": "Video Reference URL",
+          "type": "text",
+          "required": false,
+          "description": "Optional public YouTube link or MP4, MOV or WebM URL (max 100 MB, up to 10 minutes) to guide the image. Cannot be combined with mask_url."
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "id": "happywan-prime-spicy-text-to-video",
+      "name": "Happywan Prime Spicy Text To Video",
+      "description": "HappyWan Prime Spicy text to video: cinematic clips up to 45 seconds with native audio, 480p to 4K (SDR and HDR).",
+      "category": "Text to Video",
+      "group": "video",
+      "domain": "ai",
+      "family": "happywan",
+      "categories": [
+        "video-generation"
+      ],
+      "availability": {
+        "status": "public",
+        "reason": ""
+      },
+      "duration": {
+        "field": "duration",
+        "kind": "range",
+        "label": "Duration",
+        "min": 2,
+        "max": 45,
+        "step": 1,
+        "default": 5,
+        "required": false,
+        "unit": "secondes"
+      },
+      "required": [
+        "prompt"
+      ],
+      "params": [
+        {
+          "key": "prompt",
+          "label": "Prompt",
+          "type": "text",
+          "required": true,
+          "description": "Describe the scene, action, camera movement and sound."
+        },
+        {
+          "key": "aspect_ratio",
+          "label": "Aspect Ratio",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "adaptive",
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "UHD",
+            "DCI"
+          ],
+          "default": "16:9",
+          "description": "Output aspect ratio. `adaptive` picks the ratio from the inputs and prompt."
+        },
+        {
+          "key": "resolution",
+          "label": "Resolution",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "480p",
+            "720p",
+            "1080p",
+            "4K"
+          ],
+          "default": "720p",
+          "description": "Output resolution. Billed per second of video: /s at 480p, /s at 720p, /s at 1080p, /s at 4K (SDR) and /s at 4K HDR."
+        },
+        {
+          "key": "dynamic_range",
+          "label": "Dynamic Range",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "sdr",
+            "hdr"
+          ],
+          "default": "sdr",
+          "description": "`sdr` (default) or `hdr`. HDR is only available at 4K and outputs 10-bit H.265 MP4."
+        },
+        {
+          "key": "duration",
+          "label": "Duration",
+          "type": "int",
+          "required": false,
+          "min": 2,
+          "max": 45,
+          "step": 1,
+          "default": 5,
+          "description": "Length in seconds: a whole number from 2 to 45, or -1 to let the model choose (billed on the chosen length). The slider covers 2-45; the API also accepts -1."
+        },
+        {
+          "key": "audio",
+          "label": "Audio",
+          "type": "boolean",
+          "required": false,
+          "default": true,
+          "description": "Generate a video with sound. Set false for a silent video."
+        }
+      ],
+      "outputs": [
+        "fichier"
+      ]
+    },
+    {
+      "id": "happywan-prime-reference-to-video",
+      "name": "Happywan Prime Reference To Video",
+      "description": "HappyWan Prime reference to video: guide a clip with up to 10 images, 5 videos and 5 audio files, referred to in the prompt as Image1, Video1, Audio1.",
+      "category": "Image to Video",
+      "group": "video",
+      "domain": "ai",
+      "family": "happywan",
+      "categories": [
+        "video-from-image"
+      ],
+      "availability": {
+        "status": "public",
+        "reason": ""
+      },
+      "duration": {
+        "field": "duration",
+        "kind": "range",
+        "label": "Duration",
+        "min": 2,
+        "max": 45,
+        "step": 1,
+        "default": 5,
+        "required": false,
+        "unit": "secondes"
+      },
+      "required": [
+        "prompt"
+      ],
+      "params": [
+        {
+          "key": "prompt",
+          "label": "Prompt",
+          "type": "text",
+          "required": true,
+          "description": "Describe the video. Refer to references in array order as Image1, Image2, Video1, Audio1 and so on."
+        },
+        {
+          "key": "images_list",
+          "label": "Reference Images",
+          "type": "array",
+          "required": false,
+          "itemType": "text",
+          "description": "Up to 10 reference images (JPG, PNG, WEBP or BMP)."
+        },
+        {
+          "key": "videos_list",
+          "label": "Reference Videos",
+          "type": "array",
+          "required": false,
+          "itemType": "text",
+          "description": "Up to 5 reference videos (MP4 or MOV). Input video seconds are billed."
+        },
+        {
+          "key": "audios_list",
+          "label": "Reference Audio",
+          "type": "array",
+          "required": false,
+          "itemType": "text",
+          "description": "Up to 5 reference audio files (MP3 or WAV)."
+        },
+        {
+          "key": "aspect_ratio",
+          "label": "Aspect Ratio",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "adaptive",
+            "21:9",
+            "16:9",
+            "4:3",
+            "1:1",
+            "3:4",
+            "9:16",
+            "UHD",
+            "DCI"
+          ],
+          "default": "adaptive",
+          "description": "Output aspect ratio. `adaptive` picks the ratio from the inputs and prompt."
+        },
+        {
+          "key": "resolution",
+          "label": "Resolution",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "480p",
+            "720p",
+            "1080p",
+            "4K"
+          ],
+          "default": "720p",
+          "description": "Output resolution. Billed per second of video: /s at 480p, /s at 720p, /s at 1080p, /s at 4K (SDR) and /s at 4K HDR."
+        },
+        {
+          "key": "dynamic_range",
+          "label": "Dynamic Range",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "sdr",
+            "hdr"
+          ],
+          "default": "sdr",
+          "description": "`sdr` (default) or `hdr`. HDR is only available at 4K and outputs 10-bit H.265 MP4."
+        },
+        {
+          "key": "duration",
+          "label": "Duration",
+          "type": "int",
+          "required": false,
+          "min": 2,
+          "max": 45,
+          "step": 1,
+          "default": 5,
+          "description": "Length in seconds: a whole number from 2 to 45, or -1 to let the model choose (billed on the chosen length). The slider covers 2-45; the API also accepts -1."
+        },
+        {
+          "key": "audio",
+          "label": "Audio",
+          "type": "boolean",
+          "required": false,
+          "default": true,
+          "description": "Generate a video with sound. Set false for a silent video."
+        }
+      ],
+      "outputs": [
+        "fichier"
+      ]
+    },
+    {
+      "id": "happywan-prime-extend",
+      "name": "Happywan Prime Extend",
+      "description": "HappyWan Prime video extend: continue an existing video with new seconds that match its scene and motion.",
+      "category": "Video to Video",
+      "group": "video",
+      "domain": "ai",
+      "family": "happywan",
+      "categories": [
+        "video-editing"
+      ],
+      "availability": {
+        "status": "public",
+        "reason": ""
+      },
+      "duration": {
+        "field": "duration",
+        "kind": "range",
+        "label": "Duration",
+        "min": 2,
+        "max": 45,
+        "step": 1,
+        "default": 5,
+        "required": false,
+        "unit": "secondes"
+      },
+      "required": [
+        "video_url"
+      ],
+      "params": [
+        {
+          "key": "prompt",
+          "label": "Prompt",
+          "type": "text",
+          "required": false,
+          "description": "Describe how the video continues. Refer to the source as Video1."
+        },
+        {
+          "key": "video_url",
+          "label": "Source Video",
+          "type": "text",
+          "required": true,
+          "description": "URL of the video to extend (MP4 or MOV)."
+        },
+        {
+          "key": "resolution",
+          "label": "Resolution",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "480p",
+            "720p",
+            "1080p",
+            "4K"
+          ],
+          "default": "720p",
+          "description": "Output resolution. Billed per second of video: /s at 480p, /s at 720p, /s at 1080p, /s at 4K (SDR) and /s at 4K HDR."
+        },
+        {
+          "key": "dynamic_range",
+          "label": "Dynamic Range",
+          "type": "enum",
+          "required": false,
+          "options": [
+            "sdr",
+            "hdr"
+          ],
+          "default": "sdr",
+          "description": "`sdr` (default) or `hdr`. HDR is only available at 4K and outputs 10-bit H.265 MP4."
+        },
+        {
+          "key": "duration",
+          "label": "Duration",
+          "type": "int",
+          "required": false,
+          "min": 2,
+          "max": 45,
+          "step": 1,
+          "default": 5,
+          "description": "Length of the extension in seconds (2 to 45), or -1 to let the model choose. Source video seconds are billed too. The slider covers 2-45; the API also accepts -1."
+        },
+        {
+          "key": "audio",
+          "label": "Audio",
+          "type": "boolean",
+          "required": false,
+          "default": true,
+          "description": "Generate a video with sound. Set false for a silent video."
+        }
+      ],
+      "outputs": [
+        "fichier"
+      ]
+    },
+    {
+      "id": "kimi-k3-1-pro-abliterated",
+      "name": "Kimi K3 1 Pro Abliterated",
+      "description": "Kimi K3.1 Pro Abliterated is a Kimi K3.1 Pro variant with a 1M-token context window, image input, tool calling and always-on reasoning, modified with abliteration to reduce refusal",
+      "category": "Text to Text",
+      "group": "text",
+      "domain": "ai",
+      "family": "kimi-abliterated",
+      "categories": [
+        "llm"
+      ],
+      "availability": {
+        "status": "public",
+        "reason": ""
+      },
+      "duration": null,
+      "required": [
+        "prompt"
+      ],
+      "params": [
+        {
+          "key": "prompt",
+          "label": "Prompt",
+          "type": "text",
+          "required": true,
+          "description": "The user message or instruction for the model."
+        },
+        {
+          "key": "image_url",
+          "label": "Image URL",
+          "type": "text",
+          "required": false,
+          "description": "Optional public image URL for multimodal analysis."
+        },
+        {
+          "key": "system_prompt",
+          "label": "System Prompt",
+          "type": "text",
+          "required": false,
+          "description": "Optional system-level instruction to guide model behavior."
+        },
+        {
+          "key": "max_tokens",
+          "label": "Max Tokens",
+          "type": "int",
+          "required": false,
+          "min": 1,
+          "max": 16384,
+          "default": 16384,
+          "description": "Optional maximum number of tokens to generate."
+        }
+      ],
+      "outputs": [
+        "fichier"
+      ]
+    }
+  ],
+  "updated_at": "2026-12-23",
+  "notes": [
+    "Sélection commerciale réelle : 209 modèles publiés issus de l inventaire Supabase (928 modèles commerciaux).",
+    "Avatars et Lipsync : 16 modèles ; ltx-2.5-fast-audio-to-video écarté (audio_url déclaré « Public URL », bloqué par la règle de protection du Studio).",
+    "Entraînement LoRA : 11 modèles ; flux-lora-trainer écarté (archive ZIP publique requise).",
+    "Tous les modèles sélectionnés restent En vérification : aucun verified_at en base, blockers CONSTRAINT_REVIEW_REQUIRED et REAL_TEST_PENDING.",
+    "Montage vidéo : 9 modèles de montage dans la navigation ; 9 modèles Extend conservés dans la sélection et proposés uniquement depuis l’action contextuelle sur une vidéo compatible.",
+    "Autres outils IA : 3 modèles retenus (Openai Whisper, Ocr Recognize Text, Moderate Video) ; 13 modèles bloqués (comptes sociaux connectés, lien public externe, tarif fournisseur absent, fiche manquante).",
+    "Tous les modèles sélectionnés restent En vérification ou Bientôt disponible : aucun verified_at en base, aucun modèle déclaré opérationnel."
+  ]
+}

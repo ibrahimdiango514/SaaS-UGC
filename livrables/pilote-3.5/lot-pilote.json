@@ -1,0 +1,1729 @@
+{
+  "phase": "3.5",
+  "date_preparation": "2026-12-24",
+  "base_commit": "a8cd0ac",
+  "statut": "prepare_non_verifie",
+  "avertissement": "Préparation hors ligne. Aucun modèle n’est vérifié et aucune opération réelle n’a été exécutée. Les coûts et crédits sont des attendus d’instantanés ; le devis serveur fait foi.",
+  "restrictions": [
+    "aucun déploiement",
+    "aucune migration appliquée",
+    "aucune génération fournisseur payante",
+    "aucun débit de crédits",
+    "aucune fusion",
+    "aucune valeur de secret dans les livrables"
+  ],
+  "hypothese_source_video": {
+    "modele": "seedance-pro-t2v-fast",
+    "duree_s": 5,
+    "resolution": "480p",
+    "aspect_ratio": "16:9",
+    "mime_attendu": "video/mp4",
+    "limite_flux3_octets": 52428800,
+    "limite_flux3_duree_s": 15
+  },
+  "couverture": {
+    "modele_count": 15,
+    "categories_couvertes": [
+      "audio",
+      "image-editing",
+      "image-generation",
+      "image-to-3d",
+      "lipsync-avatar",
+      "llm",
+      "lora",
+      "other",
+      "text-assistant",
+      "text-to-3d",
+      "training",
+      "video-editing",
+      "video-from-image",
+      "video-generation"
+    ],
+    "categories_attendues": [
+      "image-generation",
+      "image-editing",
+      "video-generation",
+      "video-from-image",
+      "video-editing",
+      "audio",
+      "lipsync-avatar",
+      "image-to-3d",
+      "text-to-3d",
+      "training",
+      "text-assistant",
+      "llm",
+      "lora",
+      "other"
+    ],
+    "extend_dans_le_lot": [
+      "flux-3-video-extend"
+    ]
+  },
+  "totaux_attendus": {
+    "credits_min": 80,
+    "credits_max": 82,
+    "cout_usd_min": 5.77914,
+    "cout_usd_max": 5.97914,
+    "base": "devis-complets-863-modeles.csv (instantané 2026-12-07) ; le devis serveur fait foi",
+    "note": "Somme des 15 configurations uniques du lot, hors renouvellement ou test supplémentaire."
+  },
+  "modeles": [
+    {
+      "ordre": 1,
+      "id": "gpt-image-2.6-flare-text-to-image",
+      "nom": "Gpt Image 2.6 Flare Text To Image",
+      "categorie": "image-generation",
+      "categorie_fournisseur": "Text to Image",
+      "role": "image_source",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/gpt-image-2.6-flare-text-to-image/estimate-cost",
+      "entrees_requises": [
+        "prompt"
+      ],
+      "entrees_media": [],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Image PNG 1:1 (source pour image-editing, video-from-image, image-to-3d et lipsync-avatar).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "aspect_ratio=auto impose resolution=1K ; aspect_ratio=1:1 interdit en 4K",
+      "config_test": {
+        "prompt": "Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "quality": "high",
+        "output_format": "png"
+      },
+      "dependances": [],
+      "prix_public_usd": 0.06,
+      "grille_credits_indicative": 1,
+      "devis_attendu": {
+        "cout_min_usd": 0.06,
+        "cout_max_usd": 0.06,
+        "credits_min": 1,
+        "credits_max": 1,
+        "resolution_devis": "1K",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "Source de la chaîne image. Coût et crédits attendus d’après le devis 1K (0,06 USD).",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 2,
+      "id": "elevenlabs-v4-turbo",
+      "nom": "Elevenlabs V4 Turbo",
+      "categorie": "audio",
+      "categorie_fournisseur": "Text to Audio",
+      "role": "audio_source",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/elevenlabs-v4-turbo/estimate-cost",
+      "entrees_requises": [
+        "prompt"
+      ],
+      "entrees_media": [],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Audio court (source pour lipsync-avatar et other/transcription).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "Bienvenue dans le Studio SORAHNEX. Voici une courte démonstration vocale.",
+        "voice_id": "voice_daniel"
+      },
+      "dependances": [],
+      "prix_public_usd": 0.04,
+      "grille_credits_indicative": 1,
+      "devis_attendu": {
+        "cout_min_usd": 0.00144,
+        "cout_max_usd": 0.00144,
+        "credits_min": 1,
+        "credits_max": 1,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "Source de la chaîne audio.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 3,
+      "id": "seedance-pro-t2v-fast",
+      "nom": "Seedance Pro T2v Fast",
+      "categorie": "video-generation",
+      "categorie_fournisseur": "Text to Video",
+      "role": "video_source",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/seedance-pro-t2v-fast/estimate-cost",
+      "entrees_requises": [
+        "prompt"
+      ],
+      "entrees_media": [],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Vidéo MP4 5 s, 480p, 16:9 — source pour video-editing et Extend flux-3 (taille réelle à confirmer < 50 Mo, durée 5 s < 15 s).",
+      "duree": {
+        "type": "plage",
+        "min_s": "2",
+        "max_s": "12",
+        "defaut_s": "5",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "Un plan fixe sur un flacon de parfum posé sur une table en bois, lumière douce et dorée",
+        "resolution": "480p",
+        "duration": 5,
+        "aspect_ratio": "16:9",
+        "camera_fixed": true
+      },
+      "dependances": [],
+      "prix_public_usd": 0.06,
+      "grille_credits_indicative": 1,
+      "devis_attendu": {
+        "cout_min_usd": 0.04,
+        "cout_max_usd": 0.24,
+        "credits_min": 1,
+        "credits_max": 3,
+        "resolution_devis": "480p",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "Source vidéo du pilote ; la durée 5 s respecte la limite « under 15 seconds » de flux-3-video-extend.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 4,
+      "id": "gpt-image-2.6-flare-image-to-image",
+      "nom": "Gpt Image 2.6 Flare Image To Image",
+      "categorie": "image-editing",
+      "categorie_fournisseur": "Image to Image",
+      "role": "image_edit",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/gpt-image-2.6-flare-image-to-image/estimate-cost",
+      "entrees_requises": [
+        "images_list",
+        "prompt"
+      ],
+      "entrees_media": [
+        "images_list*"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Image PNG 1:1 modifiée.",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "aspect_ratio=auto impose resolution=1K ; aspect_ratio=1:1 interdit en 4K",
+      "config_test": {
+        "prompt": "Remplace le fond par un mur bleu nuit, garde le sujet intact.",
+        "images_list": [
+          "https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg"
+        ],
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "quality": "high",
+        "output_format": "png"
+      },
+      "dependances": [
+        {
+          "champ": "images_list",
+          "type": "resultat_pilote",
+          "modele_source": "gpt-image-2.6-flare-text-to-image",
+          "remplacement": "storage://<workspace>/studio-inputs/<fichier> via library_reuse"
+        }
+      ],
+      "prix_public_usd": 0.075,
+      "grille_credits_indicative": 1,
+      "devis_attendu": {
+        "cout_min_usd": 0.075,
+        "cout_max_usd": 0.075,
+        "credits_min": 1,
+        "credits_max": 1,
+        "resolution_devis": "1K",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "Config d’exemple avec URL publique de fiche ; en test réel, utiliser la sortie image du pilote.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 5,
+      "id": "pixverse-v5.5-i2v",
+      "nom": "Pixverse V5.5 I2v",
+      "categorie": "video-from-image",
+      "categorie_fournisseur": "Image to Video",
+      "role": "image_to_video",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/pixverse-v5.5-i2v/estimate-cost",
+      "entrees_requises": [
+        "images_list",
+        "prompt"
+      ],
+      "entrees_media": [
+        "images_list*"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Vidéo MP4 5 s, 360p, 1:1 (durée choisie dans les options 5/8/10 s).",
+      "duree": {
+        "type": "liste",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "5",
+        "options": "5;8;10"
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "Léger mouvement de caméra autour de la présentatrice.",
+        "images_list": [
+          "https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg"
+        ],
+        "style": "none",
+        "aspect_ratio": "1:1",
+        "resolution": "360p",
+        "duration": 5,
+        "audio": false
+      },
+      "dependances": [
+        {
+          "champ": "images_list",
+          "type": "resultat_pilote",
+          "modele_source": "gpt-image-2.6-flare-text-to-image",
+          "remplacement": "storage://<workspace>/studio-inputs/<fichier> via library_reuse"
+        }
+      ],
+      "prix_public_usd": 0.1,
+      "grille_credits_indicative": 2,
+      "devis_attendu": {
+        "cout_min_usd": 0.3,
+        "cout_max_usd": 0.3,
+        "credits_min": 4,
+        "credits_max": 4,
+        "resolution_devis": "360p",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": "Écart d’instantané : grille publique 2 crédit(s) contre devis mesuré 4–4 crédit(s). Le devis serveur fait foi.",
+      "note": "Durée minimale choisie (5 s) pour limiter le coût et rester dans les options acceptées.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 6,
+      "id": "tripo3d-h31-image-to-3d",
+      "nom": "Tripo3d H31 Image To 3d",
+      "categorie": "image-to-3d",
+      "categorie_fournisseur": "Image to 3D",
+      "role": "image_to_3d",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/tripo3d-h31-image-to-3d/estimate-cost",
+      "entrees_requises": [
+        "image_url"
+      ],
+      "entrees_media": [
+        "image_url*"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Fichier 3D généré (à confirmer : MIME et taille réels dans la bibliothèque).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "image_url": "https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg",
+        "texture": true
+      },
+      "dependances": [
+        {
+          "champ": "image_url",
+          "type": "resultat_pilote",
+          "modele_source": "gpt-image-2.6-flare-text-to-image",
+          "remplacement": "storage://<workspace>/studio-inputs/<fichier> via library_reuse"
+        }
+      ],
+      "prix_public_usd": 0.3,
+      "grille_credits_indicative": 4,
+      "devis_attendu": {
+        "cout_min_usd": 0.3,
+        "cout_max_usd": 0.3,
+        "credits_min": 4,
+        "credits_max": 4,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "Options par défaut ; texture activée.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 7,
+      "id": "ltx-2-19b-lipsync",
+      "nom": "Ltx 2 19b Lipsync",
+      "categorie": "lipsync-avatar",
+      "categorie_fournisseur": "Audio to Video",
+      "role": "lipsync",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/ltx-2-19b-lipsync/estimate-cost",
+      "entrees_requises": [
+        "audio_url"
+      ],
+      "entrees_media": [
+        "image_url",
+        "audio_url*"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Vidéo lipsync 720p (portrait animé sur la piste audio).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "La présentatrice parle face caméra avec une expression naturelle.",
+        "image_url": "https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg",
+        "audio_url": "https://d3adwkbyhxyrtq.cloudfront.net/webassets/audiomodels/sample-audio.mp3",
+        "resolution": "720p"
+      },
+      "dependances": [
+        {
+          "champ": "image_url",
+          "type": "resultat_pilote",
+          "modele_source": "gpt-image-2.6-flare-text-to-image",
+          "remplacement": "storage://<workspace>/studio-inputs/<fichier> via library_reuse"
+        },
+        {
+          "champ": "audio_url",
+          "type": "resultat_pilote",
+          "modele_source": "elevenlabs-v4-turbo",
+          "remplacement": "storage://<workspace>/studio-inputs/<fichier> via library_reuse"
+        }
+      ],
+      "prix_public_usd": 0.2,
+      "grille_credits_indicative": 3,
+      "devis_attendu": {
+        "cout_min_usd": 0.13,
+        "cout_max_usd": 0.13,
+        "credits_min": 2,
+        "credits_max": 2,
+        "resolution_devis": "720p",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": "Écart d’instantané : grille publique 3 crédit(s) contre devis mesuré 2–2 crédit(s). Le devis serveur fait foi.",
+      "note": "audio_url est le seul champ obligatoire ; image_url et prompt sont fournis pour un rendu avatar.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 8,
+      "id": "runway-aleph-v2v",
+      "nom": "Runway Aleph V2v",
+      "categorie": "video-editing",
+      "categorie_fournisseur": "Video to Video",
+      "role": "video_edit",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/runway-aleph-v2v/estimate-cost",
+      "entrees_requises": [
+        "prompt",
+        "video_url"
+      ],
+      "entrees_media": [
+        "video_url*"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Vidéo MP4 éditée (durée libre laissée au fournisseur).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "Ajoute une légère brume et un reflet doré, sans modifier le sujet.",
+        "video_url": "https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4",
+        "aspect_ratio": "16:9"
+      },
+      "dependances": [
+        {
+          "champ": "video_url",
+          "type": "resultat_pilote",
+          "modele_source": "seedance-pro-t2v-fast",
+          "remplacement": "storage://<workspace>/studio-inputs/<fichier> via library_reuse"
+        }
+      ],
+      "prix_public_usd": 0.2,
+      "grille_credits_indicative": 3,
+      "devis_attendu": {
+        "cout_min_usd": 0.9,
+        "cout_max_usd": 0.9,
+        "credits_min": 12,
+        "credits_max": 12,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": "Écart d’instantané : grille publique 3 crédit(s) contre devis mesuré 12–12 crédit(s). Le devis serveur fait foi.",
+      "note": "Montage vidéo hors Extend ; le champ video_url est le seul champ média.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 9,
+      "id": "flux-3-video-extend",
+      "nom": "Flux 3 Video Extend",
+      "categorie": "video-editing",
+      "categorie_fournisseur": "Video to Video",
+      "role": "extend",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/flux-3-video-extend/estimate-cost",
+      "entrees_requises": [
+        "prompt",
+        "video_url"
+      ],
+      "entrees_media": [
+        "video_url*"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Vidéo MP4 prolongée de 5 s, 720p, 16:9, avec audio natif.",
+      "duree": {
+        "type": "plage",
+        "min_s": "5",
+        "max_s": "20",
+        "defaut_s": "5",
+        "options": ""
+      },
+      "contraintes": "source vidéo < 50 Mo ; source vidéo < 15 s",
+      "config_test": {
+        "prompt": "La caméra recule doucement pour révéler le décor.",
+        "video_url": "https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4",
+        "aspect_ratio": "16:9",
+        "resolution": "720p",
+        "duration": 5,
+        "generate_audio": true
+      },
+      "dependances": [
+        {
+          "champ": "video_url",
+          "type": "resultat_pilote",
+          "modele_source": "seedance-pro-t2v-fast",
+          "remplacement": "storage://<workspace>/studio-inputs/<fichier> via library_reuse"
+        }
+      ],
+      "prix_public_usd": 0.25,
+      "grille_credits_indicative": 4,
+      "devis_attendu": {
+        "cout_min_usd": 1.25,
+        "cout_max_usd": 1.25,
+        "credits_min": 16,
+        "credits_max": 16,
+        "resolution_devis": "720p",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": "Écart d’instantané : grille publique 4 crédit(s) contre devis mesuré 16–16 crédit(s). Le devis serveur fait foi.",
+      "note": "Seul modèle Extend du lot pilote. Source obligatoire : < 50 Mo et < 15 s (description de la fiche). La source 5 s 480p du pilote est prévue pour cela ; vérifier taille, mime et durée réels.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 10,
+      "id": "tripo3d-h31-text-to-3d",
+      "nom": "Tripo3d H31 Text To 3d",
+      "categorie": "text-to-3d",
+      "categorie_fournisseur": "Text to 3D",
+      "role": "text_to_3d",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/tripo3d-h31-text-to-3d/estimate-cost",
+      "entrees_requises": [
+        "prompt"
+      ],
+      "entrees_media": [],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Fichier 3D généré depuis le texte (MIME et taille à confirmer).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "Un flacon de parfum stylisé, géométrie propre, socle simple.",
+        "texture": true
+      },
+      "dependances": [],
+      "prix_public_usd": 0.2,
+      "grille_credits_indicative": 3,
+      "devis_attendu": {
+        "cout_min_usd": 0.2,
+        "cout_max_usd": 0.2,
+        "credits_min": 3,
+        "credits_max": 3,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "Options par défaut ; prompt sous la limite de 1024 caractères.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 11,
+      "id": "flux-1-dev-style-lora-trainer",
+      "nom": "Flux 1 Dev Style Lora Trainer",
+      "categorie": "training",
+      "categorie_fournisseur": "Training",
+      "role": "lora_training",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/flux-1-dev-style-lora-trainer/estimate-cost",
+      "entrees_requises": [
+        "dataset"
+      ],
+      "entrees_media": [
+        "dataset*"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Fichier d’adaptateur LoRA (poids entraînés) ; MIME et taille à confirmer.",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "dataset = URL HTTPS publique d’une archive ZIP (pas de fichier privé storage://)",
+      "config_test": {
+        "dataset": "https://d3adwkbyhxyrtq.cloudfront.net/loradata/train_lora.zip",
+        "trigger_word": "sorahnex",
+        "training_steps": 1000,
+        "learning_rate": 0.0005
+      },
+      "dependances": [
+        {
+          "champ": "dataset",
+          "type": "asset_externe",
+          "remplacement": "archive ZIP de test accessible en HTTPS public (petites images + légendes facultatives) ; le fournisseur attend une URL, pas une référence storage://"
+        }
+      ],
+      "prix_public_usd": 0.25,
+      "grille_credits_indicative": 4,
+      "devis_attendu": {
+        "cout_min_usd": 2.5,
+        "cout_max_usd": 2.5,
+        "credits_min": 31,
+        "credits_max": 31,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": "Écart d’instantané : grille publique 4 crédit(s) contre devis mesuré 31–31 crédit(s). Le devis serveur fait foi.",
+      "note": "Écart d’instantané à vérifier : prix public 0,25 USD (grille 4 crédits) contre devis mesuré 2,50 USD (31 crédits attendus). Le devis serveur reste l’autorité.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 12,
+      "id": "flux-2-klein-4b-text-to-image-lora",
+      "nom": "Flux 2 Klein 4b Text To Image Lora",
+      "categorie": "lora",
+      "categorie_fournisseur": "Lora Support",
+      "role": "lora_apply",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/flux-2-klein-4b-text-to-image-lora/estimate-cost",
+      "entrees_requises": [
+        "prompt"
+      ],
+      "entrees_media": [
+        "lora_list"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Image PNG 1:1 (mode LoRA de base, sans adaptateur personnalisé).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "Portrait stylisé d’une présentatrice en studio, éclairage doux.",
+        "aspect_ratio": "1:1"
+      },
+      "dependances": [],
+      "prix_public_usd": 0.02,
+      "grille_credits_indicative": 1,
+      "devis_attendu": {
+        "cout_min_usd": 0.0104,
+        "cout_max_usd": 0.0104,
+        "credits_min": 1,
+        "credits_max": 1,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "lora_list est optionnel et absent du scénario de base : l’application d’un LoRA réel entraîné n’est pas couverte par ce pilote.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 13,
+      "id": "neuraldaredevil-8b-abliterated",
+      "nom": "Neuraldaredevil 8b Abliterated",
+      "categorie": "text-assistant",
+      "categorie_fournisseur": "Text to Text",
+      "role": "text_assistant",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/neuraldaredevil-8b-abliterated/estimate-cost",
+      "entrees_requises": [
+        "prompt"
+      ],
+      "entrees_media": [],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Texte (protocole de sortie texte à confirmer côté runtime ; la fiche statique affiche « fichier »).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "Rédige une description courte en français pour une image de présentatrice en studio.",
+        "system_prompt": "Tu es un assistant concis.",
+        "max_tokens": 256
+      },
+      "dependances": [],
+      "prix_public_usd": 0.0002,
+      "grille_credits_indicative": 1,
+      "devis_attendu": {
+        "cout_min_usd": 0.0002,
+        "cout_max_usd": 0.0002,
+        "credits_min": 1,
+        "credits_max": 1,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "La sortie texte doit être vérifiée lors du test réel : aucun résultat texte n’est présumé ici.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 14,
+      "id": "gemini-3-5-flash",
+      "nom": "Gemini 3 5 Flash",
+      "categorie": "llm",
+      "categorie_fournisseur": "Text to Text",
+      "role": "llm",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/gemini-3-5-flash/estimate-cost",
+      "entrees_requises": [
+        "prompt"
+      ],
+      "entrees_media": [
+        "image_url"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Texte (protocole de sortie texte à confirmer côté runtime).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "prompt": "Explique en deux phrases ce qu'est un devis dynamique."
+      },
+      "dependances": [],
+      "prix_public_usd": 0.0001,
+      "grille_credits_indicative": 1,
+      "devis_attendu": {
+        "cout_min_usd": 0.0001,
+        "cout_max_usd": 0.0001,
+        "credits_min": 1,
+        "credits_max": 1,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "Prompt seul ; pas de durée ni de résolution.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    },
+    {
+      "ordre": 15,
+      "id": "openai-whisper",
+      "nom": "Openai Whisper",
+      "categorie": "other",
+      "categorie_fournisseur": "other",
+      "role": "transcription",
+      "statut_selection": "verification",
+      "identifiant_valide": true,
+      "endpoint_estime": "/api/v1/models/openai-whisper/estimate-cost",
+      "entrees_requises": [
+        "audio_url"
+      ],
+      "entrees_media": [
+        "audio_url*"
+      ],
+      "sortie_fiche": [
+        "fichier"
+      ],
+      "sortie_attendue": "Transcription JSON ou texte (response_format=json).",
+      "duree": {
+        "type": "aucune",
+        "min_s": "",
+        "max_s": "",
+        "defaut_s": "",
+        "options": ""
+      },
+      "contraintes": "",
+      "config_test": {
+        "audio_url": "https://d3adwkbyhxyrtq.cloudfront.net/webassets/audiomodels/sample-audio.mp3",
+        "language": "fr",
+        "response_format": "json"
+      },
+      "dependances": [
+        {
+          "champ": "audio_url",
+          "type": "resultat_pilote",
+          "modele_source": "elevenlabs-v4-turbo",
+          "remplacement": "storage://<workspace>/studio-inputs/<fichier> via library_reuse"
+        }
+      ],
+      "prix_public_usd": 0.012,
+      "grille_credits_indicative": 1,
+      "devis_attendu": {
+        "cout_min_usd": 0.012,
+        "cout_max_usd": 0.012,
+        "credits_min": 1,
+        "credits_max": 1,
+        "resolution_devis": "",
+        "date_devis": "2026-12-07T21:05:20.359Z",
+        "lignes": 1
+      },
+      "alerte_ecart": null,
+      "note": "Seul outil « other » du pilote ; les autres outils restent bloqués/documentés.",
+      "verification": {
+        "statut": "non_verifie",
+        "preuve_reelle": false,
+        "verification_requise": "validation administrateur payante + sortie réelle"
+      }
+    }
+  ],
+  "couts_manquants": [
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "prix_public_csv": "non publié",
+      "grille_credits": "",
+      "devis_lignes": "0",
+      "mesure_existante_usd": "0.375–13.5",
+      "source_mesure_existante": "supabase/migrations/20261216150400_studio_extend_measured_caps.sql",
+      "devis_video_complet": "non",
+      "sortie_statique": "fichier",
+      "manque": "coût absent + devis vidéo incomplet",
+      "configurations_plan": "8",
+      "correction_preparee": "Réconcilier les bornes déjà mesurées (0,375 USD à 5 s/480p ; 13,50 USD à 45 s/1080p) avec la grille complète 2–45 s et 4K/HDR ; compléter le devis vidéo ; étendre le plafond si 4K/HDR dépasse 13,50 USD. Source MP4/MOV, HDR en 4K uniquement.",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "prix_public_csv": "non publié",
+      "grille_credits": "",
+      "devis_lignes": "0",
+      "mesure_existante_usd": "aucune",
+      "source_mesure_existante": "",
+      "devis_video_complet": "non",
+      "sortie_statique": "fichier",
+      "manque": "coût absent + devis vidéo incomplet",
+      "configurations_plan": "7",
+      "correction_preparee": "Mesurer la grille durée × résolution (2–45 s, 480p–4K, HDR en 4K uniquement) ; compléter le devis vidéo complet ; renseigner credit_pricing, max_cost_usd et crédits dérivés du minimum mesuré.",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "prix_public_csv": "non publié",
+      "grille_credits": "",
+      "devis_lignes": "0",
+      "mesure_existante_usd": "aucune",
+      "source_mesure_existante": "",
+      "devis_video_complet": "non",
+      "sortie_statique": "fichier",
+      "manque": "coût absent + devis vidéo incomplet",
+      "configurations_plan": "7",
+      "correction_preparee": "Mesurer la grille durée × résolution (2–45 s, 480p–4K, audio on/off) ; compléter le devis vidéo complet (min/défaut/max puis toutes les durées si la relation n’est pas linéaire) ; renseigner credit_pricing, max_cost_usd et crédits dérivés du minimum mesuré.",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "kimi-k3-1-pro-abliterated",
+      "categorie": "llm",
+      "prix_public_csv": "non publié",
+      "grille_credits": "",
+      "devis_lignes": "0",
+      "mesure_existante_usd": "aucune",
+      "source_mesure_existante": "",
+      "devis_video_complet": "sans objet",
+      "sortie_statique": "fichier",
+      "manque": "coût absent",
+      "configurations_plan": "3",
+      "correction_preparee": "Mesurer les 3 configurations (prompt seul, max_tokens 1024, multimodal image) via estimate-cost ; vérifier le protocole de sortie texte ; renseigner le coût mesuré et le plafond.",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3",
+      "categorie": "image-generation",
+      "prix_public_csv": "non publié",
+      "grille_credits": "",
+      "devis_lignes": "0",
+      "mesure_existante_usd": "aucune",
+      "source_mesure_existante": "",
+      "devis_video_complet": "sans objet",
+      "sortie_statique": "VIDE",
+      "manque": "coût absent",
+      "configurations_plan": "4",
+      "correction_preparee": "Mesurer les 4 configurations (1K, 2K, 4K, 8K) via estimate-cost ; vérifier la déclaration de sortie réelle (outputs vide dans la fiche statique) ; ensuite seulement renseigner le coût mesuré et le plafond dans une configuration contrôlée.",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3-edit",
+      "categorie": "image-editing",
+      "prix_public_csv": "non publié",
+      "grille_credits": "",
+      "devis_lignes": "0",
+      "mesure_existante_usd": "aucune",
+      "source_mesure_existante": "",
+      "devis_video_complet": "sans objet",
+      "sortie_statique": "VIDE",
+      "manque": "coût absent",
+      "configurations_plan": "4",
+      "correction_preparee": "Mesurer les 4 configurations (1K, 2K, 4K, 8K) avec image d’exemple ; vérifier la déclaration de sortie réelle (outputs vide) ; ensuite renseigner le coût mesuré et le plafond.",
+      "statut_mesure": "a_mesurer"
+    }
+  ],
+  "devis_video_incomplets": [
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "devis_lignes": 0,
+      "configurations_plan": 7,
+      "mesure_existante_usd": "aucune",
+      "correction_preparee": "Mesurer la grille durée × résolution (2–45 s, 480p–4K, audio on/off) ; compléter le devis vidéo complet (min/défaut/max puis toutes les durées si la relation n’est pas linéaire) ; renseigner credit_pricing, max_cost_usd et crédits dérivés du minimum mesuré."
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "devis_lignes": 0,
+      "configurations_plan": 7,
+      "mesure_existante_usd": "aucune",
+      "correction_preparee": "Mesurer la grille durée × résolution (2–45 s, 480p–4K, HDR en 4K uniquement) ; compléter le devis vidéo complet ; renseigner credit_pricing, max_cost_usd et crédits dérivés du minimum mesuré."
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "devis_lignes": 0,
+      "configurations_plan": 8,
+      "mesure_existante_usd": "0.375–13.5",
+      "correction_preparee": "Réconcilier les bornes déjà mesurées (0,375 USD à 5 s/480p ; 13,50 USD à 45 s/1080p) avec la grille complète 2–45 s et 4K/HDR ; compléter le devis vidéo ; étendre le plafond si 4K/HDR dépasse 13,50 USD. Source MP4/MOV, HDR en 4K uniquement."
+    }
+  ],
+  "extend": {
+    "source": "livrables/N-extension-capabilities-2026-12-09.sql",
+    "preuves": 9,
+    "matrice": [
+      {
+        "model_id": "flux-3-video-extend",
+        "nom": "Flux 3 Video Extend",
+        "jeu_pilote": "oui",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "",
+        "duree_min_s": "5",
+        "duree_max_s": "20",
+        "duree_defaut_s": "5",
+        "duree_options": "",
+        "source_contraintes_fiche": "URL of the source video to extend. Must be under 50 MB and under 15 seconds.",
+        "source_max_mo": "50",
+        "source_max_s": "15",
+        "source_mimes": "",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; taille réelle < 50 Mo à confirmer sur le fichier généré ; durée source 15 s : 5 s < 15 s ; extension 5 s dans les bornes",
+        "prix_public_usd": 0.25,
+        "grille_credits": "4",
+        "devis_lignes": "2",
+        "cout_devis_min_usd": 1.25,
+        "cout_devis_max_usd": 8.4,
+        "mesure_existante_usd": "1.25–8.4",
+        "sortie_statique": "fichier",
+        "note": "Seul Extend du lot pilote ; source < 50 Mo, < 15 s ; format non contraint par la fiche."
+      },
+      {
+        "model_id": "seedance-2.5-intl-video-extend",
+        "nom": "Seedance 2.5 Intl Video Extend",
+        "jeu_pilote": "non",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "last_image",
+        "duree_min_s": "4",
+        "duree_max_s": "30",
+        "duree_defaut_s": "5",
+        "duree_options": "",
+        "source_contraintes_fiche": "URL of the video to extend. Generation continues from its last frame.",
+        "source_max_mo": "",
+        "source_max_s": "",
+        "source_mimes": "",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; extension 5 s dans les bornes",
+        "prix_public_usd": 1.87,
+        "grille_credits": "24",
+        "devis_lignes": "4",
+        "cout_devis_min_usd": 1.095,
+        "cout_devis_max_usd": 42.542,
+        "mesure_existante_usd": "1.216–43.758",
+        "sortie_statique": "fichier",
+        "note": ""
+      },
+      {
+        "model_id": "seedance-2.5-video-extend",
+        "nom": "Seedance 2.5 Video Extend",
+        "jeu_pilote": "non",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "last_image",
+        "duree_min_s": "4",
+        "duree_max_s": "30",
+        "duree_defaut_s": "5",
+        "duree_options": "",
+        "source_contraintes_fiche": "URL of the video to extend. Generation continues from its last frame.",
+        "source_max_mo": "",
+        "source_max_s": "",
+        "source_mimes": "",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; extension 5 s dans les bornes",
+        "prix_public_usd": 1.7,
+        "grille_credits": "22",
+        "devis_lignes": "4",
+        "cout_devis_min_usd": 0.995,
+        "cout_devis_max_usd": 38.675,
+        "mesure_existante_usd": "1.105–39.78",
+        "sortie_statique": "fichier",
+        "note": ""
+      },
+      {
+        "model_id": "pixverse-v6-extend",
+        "nom": "Pixverse V6 Extend",
+        "jeu_pilote": "non",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "",
+        "duree_min_s": "1",
+        "duree_max_s": "15",
+        "duree_defaut_s": "5",
+        "duree_options": "",
+        "source_contraintes_fiche": "URL of the input video to extend.",
+        "source_max_mo": "",
+        "source_max_s": "",
+        "source_mimes": "",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; extension 5 s dans les bornes",
+        "prix_public_usd": 0.295,
+        "grille_credits": "4",
+        "devis_lignes": "4",
+        "cout_devis_min_usd": 0.033,
+        "cout_devis_max_usd": 1.755,
+        "mesure_existante_usd": "0.033–2.25",
+        "sortie_statique": "fichier",
+        "note": ""
+      },
+      {
+        "model_id": "wan2.2-spicy-video-extend",
+        "nom": "Wan2.2 Spicy Video Extend",
+        "jeu_pilote": "non",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "",
+        "duree_min_s": "5",
+        "duree_max_s": "8",
+        "duree_defaut_s": "5",
+        "duree_options": "5;8",
+        "source_contraintes_fiche": "URL of the input video.",
+        "source_max_mo": "",
+        "source_max_s": "",
+        "source_mimes": "",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; extension 5 s dans les bornes",
+        "prix_public_usd": 0.2,
+        "grille_credits": "3",
+        "devis_lignes": "2",
+        "cout_devis_min_usd": 0.2,
+        "cout_devis_max_usd": 0.63,
+        "mesure_existante_usd": "0.2–0.63",
+        "sortie_statique": "fichier",
+        "note": ""
+      },
+      {
+        "model_id": "seedance-2.5-flash-video-extend",
+        "nom": "Seedance 2.5 Flash Video Extend",
+        "jeu_pilote": "non",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "",
+        "duree_min_s": "4",
+        "duree_max_s": "30",
+        "duree_defaut_s": "5",
+        "duree_options": "",
+        "source_contraintes_fiche": "URL of the video to extend. Generation continues from its last frame.",
+        "source_max_mo": "",
+        "source_max_s": "",
+        "source_mimes": "",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; extension 5 s dans les bornes",
+        "prix_public_usd": 1.5,
+        "grille_credits": "19",
+        "devis_lignes": "2",
+        "cout_devis_min_usd": 0.667,
+        "cout_devis_max_usd": 5.187,
+        "mesure_existante_usd": "0.667–5.187",
+        "sortie_statique": "fichier",
+        "note": ""
+      },
+      {
+        "model_id": "ltx-2.3-video-extend",
+        "nom": "Ltx 2.3 Video Extend",
+        "jeu_pilote": "non",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "",
+        "duree_min_s": "1",
+        "duree_max_s": "20",
+        "duree_defaut_s": "5",
+        "duree_options": "",
+        "source_contraintes_fiche": "URL of the input video to extend.",
+        "source_max_mo": "",
+        "source_max_s": "",
+        "source_mimes": "",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; extension 5 s dans les bornes",
+        "prix_public_usd": 0.104,
+        "grille_credits": "2",
+        "devis_lignes": "1",
+        "cout_devis_min_usd": 0.13,
+        "cout_devis_max_usd": 2.6,
+        "mesure_existante_usd": "0.13–2.6",
+        "sortie_statique": "VIDE",
+        "note": "Sortie statique vide : déclaration de sortie à vérifier avant activation."
+      },
+      {
+        "model_id": "happywan-prime-extend",
+        "nom": "Happywan Prime Extend",
+        "jeu_pilote": "non",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "",
+        "duree_min_s": "2",
+        "duree_max_s": "45",
+        "duree_defaut_s": "5",
+        "duree_options": "",
+        "source_contraintes_fiche": "URL of the video to extend (MP4 or MOV).",
+        "source_max_mo": "",
+        "source_max_s": "",
+        "source_mimes": "video/mp4;video/quicktime",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; source MP4 ou MOV requise ; extension 5 s dans les bornes",
+        "prix_public_usd": "non publié",
+        "grille_credits": "",
+        "devis_lignes": "0",
+        "cout_devis_min_usd": "",
+        "cout_devis_max_usd": "",
+        "mesure_existante_usd": "0.375–13.5",
+        "sortie_statique": "fichier",
+        "note": "Coût absent de l’instantané : plan de mesure requis avant devis."
+      },
+      {
+        "model_id": "seedance-v1.5-pro-video-extend",
+        "nom": "Seedance V1.5 Pro Video Extend",
+        "jeu_pilote": "non",
+        "preuve_capacite": "livrables/N-extension-capabilities-2026-12-09.sql",
+        "observe_le": "2026-12-09",
+        "extension_kind": "continuation",
+        "video_fields": "video_url",
+        "prompt_field": "prompt",
+        "duration_field": "duration",
+        "last_frame_fields": "",
+        "duree_min_s": "4",
+        "duree_max_s": "12",
+        "duree_defaut_s": "5",
+        "duree_options": "",
+        "source_contraintes_fiche": "URL of the input video to extend.",
+        "source_max_mo": "",
+        "source_max_s": "",
+        "source_mimes": "",
+        "compatible_source_pilote": "oui",
+        "conditions_pilote": "source pilote : seedance-pro-t2v-fast 5 s, 480p, MP4 attendu ; extension 5 s dans les bornes",
+        "prix_public_usd": 0.34,
+        "grille_credits": "5",
+        "devis_lignes": "2",
+        "cout_devis_min_usd": 0.128,
+        "cout_devis_max_usd": 0.816,
+        "mesure_existante_usd": "0.064–0.816",
+        "sortie_statique": "fichier",
+        "note": ""
+      }
+    ]
+  },
+  "plan_mesure_couts": [
+    {
+      "model_id": "nano-banana-3",
+      "categorie": "image-generation",
+      "type_manque": "cout_absent",
+      "configuration_id": "1k-1x1",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"size\":\"1:1\",\"resolution\":\"1K\",\"output_format\":\"png\"}",
+      "parametres_variables": "size;resolution;output_format",
+      "couverture": "défaut / résolution min",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3",
+      "categorie": "image-generation",
+      "type_manque": "cout_absent",
+      "configuration_id": "2k-16x9",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"size\":\"16:9\",\"resolution\":\"2K\",\"output_format\":\"png\"}",
+      "parametres_variables": "size;resolution;output_format",
+      "couverture": "résolution intermédiaire",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3",
+      "categorie": "image-generation",
+      "type_manque": "cout_absent",
+      "configuration_id": "4k-16x9",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"size\":\"16:9\",\"resolution\":\"4K\",\"output_format\":\"png\"}",
+      "parametres_variables": "size;resolution;output_format",
+      "couverture": "résolution haute",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3",
+      "categorie": "image-generation",
+      "type_manque": "cout_absent",
+      "configuration_id": "8k-16x9",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"size\":\"16:9\",\"resolution\":\"8K\",\"output_format\":\"png\"}",
+      "parametres_variables": "size;resolution;output_format",
+      "couverture": "résolution max déclarée",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3-edit",
+      "categorie": "image-editing",
+      "type_manque": "cout_absent",
+      "configuration_id": "1k-1x1",
+      "configuration_json": "{\"prompt\":\"Remplace le fond par un mur bleu nuit.\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"size\":\"1:1\",\"resolution\":\"1K\",\"output_format\":\"png\"}",
+      "parametres_variables": "size;resolution;output_format",
+      "couverture": "défaut / résolution min",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3-edit",
+      "categorie": "image-editing",
+      "type_manque": "cout_absent",
+      "configuration_id": "2k-16x9",
+      "configuration_json": "{\"prompt\":\"Remplace le fond par un mur bleu nuit.\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"size\":\"16:9\",\"resolution\":\"2K\",\"output_format\":\"png\"}",
+      "parametres_variables": "size;resolution;output_format",
+      "couverture": "résolution intermédiaire",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3-edit",
+      "categorie": "image-editing",
+      "type_manque": "cout_absent",
+      "configuration_id": "4k-16x9",
+      "configuration_json": "{\"prompt\":\"Remplace le fond par un mur bleu nuit.\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"size\":\"16:9\",\"resolution\":\"4K\",\"output_format\":\"png\"}",
+      "parametres_variables": "size;resolution;output_format",
+      "couverture": "résolution haute",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "nano-banana-3-edit",
+      "categorie": "image-editing",
+      "type_manque": "cout_absent",
+      "configuration_id": "8k-16x9",
+      "configuration_json": "{\"prompt\":\"Remplace le fond par un mur bleu nuit.\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"size\":\"16:9\",\"resolution\":\"8K\",\"output_format\":\"png\"}",
+      "parametres_variables": "size;resolution;output_format",
+      "couverture": "résolution max déclarée",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "480p-sdr-2s-audio",
+      "configuration_json": "{\"prompt\":\"Un plan fixe sur un flacon de parfum posé sur une table en bois, lumière douce et dorée\",\"aspect_ratio\":\"16:9\",\"resolution\":\"480p\",\"dynamic_range\":\"sdr\",\"duration\":2,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "durée min, résolution min",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "720p-sdr-5s-audio",
+      "configuration_json": "{\"prompt\":\"Un plan fixe sur un flacon de parfum posé sur une table en bois, lumière douce et dorée\",\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"dynamic_range\":\"sdr\",\"duration\":5,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "défaut",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "720p-sdr-5s-sans-audio",
+      "configuration_json": "{\"prompt\":\"Un plan fixe sur un flacon de parfum posé sur une table en bois, lumière douce et dorée\",\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"dynamic_range\":\"sdr\",\"duration\":5,\"audio\":false}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "comparaison option audio",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "720p-sdr-15s-audio",
+      "configuration_json": "{\"prompt\":\"Un plan fixe sur un flacon de parfum posé sur une table en bois, lumière douce et dorée\",\"aspect_ratio\":\"16:9\",\"resolution\":\"720p\",\"dynamic_range\":\"sdr\",\"duration\":15,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "durée intermédiaire",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "1080p-sdr-30s-audio",
+      "configuration_json": "{\"prompt\":\"Un plan fixe sur un flacon de parfum posé sur une table en bois, lumière douce et dorée\",\"aspect_ratio\":\"16:9\",\"resolution\":\"1080p\",\"dynamic_range\":\"sdr\",\"duration\":30,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "durée intermédiaire haute",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "1080p-sdr-45s-audio",
+      "configuration_json": "{\"prompt\":\"Un plan fixe sur un flacon de parfum posé sur une table en bois, lumière douce et dorée\",\"aspect_ratio\":\"16:9\",\"resolution\":\"1080p\",\"dynamic_range\":\"sdr\",\"duration\":45,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "durée max",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-spicy-text-to-video",
+      "categorie": "video-generation",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "4k-sdr-45s-audio",
+      "configuration_json": "{\"prompt\":\"Un plan fixe sur un flacon de parfum posé sur une table en bois, lumière douce et dorée\",\"aspect_ratio\":\"16:9\",\"resolution\":\"4K\",\"dynamic_range\":\"sdr\",\"duration\":45,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "résolution max, durée max",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "480p-sdr-2s-audio",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"aspect_ratio\":\"adaptive\",\"resolution\":\"480p\",\"dynamic_range\":\"sdr\",\"duration\":2,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "durée min, résolution min",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "720p-sdr-5s-audio",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"aspect_ratio\":\"adaptive\",\"resolution\":\"720p\",\"dynamic_range\":\"sdr\",\"duration\":5,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "défaut",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "720p-sdr-15s-audio",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"aspect_ratio\":\"adaptive\",\"resolution\":\"720p\",\"dynamic_range\":\"sdr\",\"duration\":15,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "durée intermédiaire",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "1080p-sdr-30s-audio",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"aspect_ratio\":\"adaptive\",\"resolution\":\"1080p\",\"dynamic_range\":\"sdr\",\"duration\":30,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "durée intermédiaire haute",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "1080p-sdr-45s-audio",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"aspect_ratio\":\"adaptive\",\"resolution\":\"1080p\",\"dynamic_range\":\"sdr\",\"duration\":45,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "durée max",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "4k-sdr-45s-audio",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"aspect_ratio\":\"adaptive\",\"resolution\":\"4K\",\"dynamic_range\":\"sdr\",\"duration\":45,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "résolution max",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-reference-to-video",
+      "categorie": "video-from-image",
+      "type_manque": "cout_absent + devis_video_incomplet",
+      "configuration_id": "4k-hdr-45s-audio",
+      "configuration_json": "{\"prompt\":\"Portrait d'une présentatrice souriante dans un studio lumineux, cadrage buste, fond neutre\",\"images_list\":[\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\"],\"aspect_ratio\":\"adaptive\",\"resolution\":\"4K\",\"dynamic_range\":\"hdr\",\"duration\":45,\"audio\":true}",
+      "parametres_variables": "aspect_ratio;resolution;dynamic_range;duration;audio",
+      "couverture": "HDR (autorisé uniquement en 4K par les règles de paramètres)",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "type_manque": "cout_absent_snapshot + devis_video_incomplet",
+      "configuration_id": "480p-sdr-2s-audio",
+      "configuration_json": "{\"prompt\":\"La caméra recule doucement pour révéler le décor.\",\"video_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4\",\"resolution\":\"480p\",\"dynamic_range\":\"sdr\",\"duration\":2,\"audio\":true}",
+      "parametres_variables": "resolution;dynamic_range;duration;audio",
+      "couverture": "durée min, résolution min",
+      "source_existante": "bornes 0.375–13.5 USD (supabase/migrations/20261216150400_studio_extend_measured_caps.sql)",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "type_manque": "cout_absent_snapshot + devis_video_incomplet",
+      "configuration_id": "480p-sdr-5s-audio",
+      "configuration_json": "{\"prompt\":\"La caméra recule doucement pour révéler le décor.\",\"video_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4\",\"resolution\":\"480p\",\"dynamic_range\":\"sdr\",\"duration\":5,\"audio\":true}",
+      "parametres_variables": "resolution;dynamic_range;duration;audio",
+      "couverture": "borne déjà mesurée : 0,375 USD (à reconfirmer)",
+      "source_existante": "bornes 0.375–13.5 USD (supabase/migrations/20261216150400_studio_extend_measured_caps.sql)",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "type_manque": "cout_absent_snapshot + devis_video_incomplet",
+      "configuration_id": "720p-sdr-5s-audio",
+      "configuration_json": "{\"prompt\":\"La caméra recule doucement pour révéler le décor.\",\"video_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4\",\"resolution\":\"720p\",\"dynamic_range\":\"sdr\",\"duration\":5,\"audio\":true}",
+      "parametres_variables": "resolution;dynamic_range;duration;audio",
+      "couverture": "défaut",
+      "source_existante": "bornes 0.375–13.5 USD (supabase/migrations/20261216150400_studio_extend_measured_caps.sql)",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "type_manque": "cout_absent_snapshot + devis_video_incomplet",
+      "configuration_id": "720p-sdr-20s-audio",
+      "configuration_json": "{\"prompt\":\"La caméra recule doucement pour révéler le décor.\",\"video_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4\",\"resolution\":\"720p\",\"dynamic_range\":\"sdr\",\"duration\":20,\"audio\":true}",
+      "parametres_variables": "resolution;dynamic_range;duration;audio",
+      "couverture": "durée intermédiaire",
+      "source_existante": "bornes 0.375–13.5 USD (supabase/migrations/20261216150400_studio_extend_measured_caps.sql)",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "type_manque": "cout_absent_snapshot + devis_video_incomplet",
+      "configuration_id": "1080p-sdr-30s-audio",
+      "configuration_json": "{\"prompt\":\"La caméra recule doucement pour révéler le décor.\",\"video_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4\",\"resolution\":\"1080p\",\"dynamic_range\":\"sdr\",\"duration\":30,\"audio\":true}",
+      "parametres_variables": "resolution;dynamic_range;duration;audio",
+      "couverture": "durée intermédiaire haute",
+      "source_existante": "bornes 0.375–13.5 USD (supabase/migrations/20261216150400_studio_extend_measured_caps.sql)",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "type_manque": "cout_absent_snapshot + devis_video_incomplet",
+      "configuration_id": "1080p-sdr-45s-audio",
+      "configuration_json": "{\"prompt\":\"La caméra recule doucement pour révéler le décor.\",\"video_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4\",\"resolution\":\"1080p\",\"dynamic_range\":\"sdr\",\"duration\":45,\"audio\":true}",
+      "parametres_variables": "resolution;dynamic_range;duration;audio",
+      "couverture": "borne déjà mesurée : 13,50 USD (à reconfirmer)",
+      "source_existante": "bornes 0.375–13.5 USD (supabase/migrations/20261216150400_studio_extend_measured_caps.sql)",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "type_manque": "cout_absent_snapshot + devis_video_incomplet",
+      "configuration_id": "4k-sdr-45s-audio",
+      "configuration_json": "{\"prompt\":\"La caméra recule doucement pour révéler le décor.\",\"video_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4\",\"resolution\":\"4K\",\"dynamic_range\":\"sdr\",\"duration\":45,\"audio\":true}",
+      "parametres_variables": "resolution;dynamic_range;duration;audio",
+      "couverture": "résolution max",
+      "source_existante": "bornes 0.375–13.5 USD (supabase/migrations/20261216150400_studio_extend_measured_caps.sql)",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "happywan-prime-extend",
+      "categorie": "video-editing",
+      "type_manque": "cout_absent_snapshot + devis_video_incomplet",
+      "configuration_id": "4k-hdr-45s-audio",
+      "configuration_json": "{\"prompt\":\"La caméra recule doucement pour révéler le décor.\",\"video_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/sample-video.mp4\",\"resolution\":\"4K\",\"dynamic_range\":\"hdr\",\"duration\":45,\"audio\":true}",
+      "parametres_variables": "resolution;dynamic_range;duration;audio",
+      "couverture": "HDR (autorisé uniquement en 4K par les règles de paramètres)",
+      "source_existante": "bornes 0.375–13.5 USD (supabase/migrations/20261216150400_studio_extend_measured_caps.sql)",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "partiel_a_completer"
+    },
+    {
+      "model_id": "kimi-k3-1-pro-abliterated",
+      "categorie": "llm",
+      "type_manque": "cout_absent",
+      "configuration_id": "texte-minimal",
+      "configuration_json": "{\"prompt\":\"Explique en deux phrases ce qu'est un devis dynamique.\"}",
+      "parametres_variables": "prompt/media",
+      "couverture": "prompt seul / défauts",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "kimi-k3-1-pro-abliterated",
+      "categorie": "llm",
+      "type_manque": "cout_absent",
+      "configuration_id": "texte-1024-tokens",
+      "configuration_json": "{\"prompt\":\"Résume en une phrase le fonctionnement d'un devis dynamique.\",\"max_tokens\":1024}",
+      "parametres_variables": "max_tokens",
+      "couverture": "-borne max_tokens intermédiaire",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    },
+    {
+      "model_id": "kimi-k3-1-pro-abliterated",
+      "categorie": "llm",
+      "type_manque": "cout_absent",
+      "configuration_id": "multimodal-1024-tokens",
+      "configuration_json": "{\"prompt\":\"Décris cette image en une phrase.\",\"image_url\":\"https://d3adwkbyhxyrtq.cloudfront.net/webassets/videomodels/seedream-v4-edit-input.jpg\",\"max_tokens\":1024}",
+      "parametres_variables": "max_tokens",
+      "couverture": "entrée image optionnelle + tokens",
+      "source_existante": "aucune mesure existante",
+      "action_attendue": "estimate-cost uniquement ; aucune génération ; aucun crédit ; appliquer la correction seulement après revue des mesures réelles",
+      "statut_mesure": "a_mesurer"
+    }
+  ]
+}

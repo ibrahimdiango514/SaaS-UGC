@@ -1,5 +1,6 @@
 import { muapiFormFields,validateMuapiInput,enumChoices } from '../universal-catalog/schema.ts';
 import { resolveMuapiEndpoint } from '../universal-catalog/endpoint.ts';
+import { protocolBinding } from './families.ts';
 export type Json = Record<string, any>;
 export const record = (x: unknown): Json => x && typeof x === 'object' && !Array.isArray(x) ? x as Json : {};
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,17 +13,16 @@ export function assessment(model: Json, plan?: string) {
   if (model.account_access !== 'available') blockers.push('ACCESS_UNCONFIRMED');
   if (endpoint.status !== 'declared') blockers.push('ENDPOINT_UNVERIFIED');
   if (!fields) blockers.push('SCHEMA_UNSUPPORTED');
+  // Un schéma de sortie présent mais sans contrat exploitable (sortie vide ou
+  // ambiguë) ne doit jamais devenir opérationnel : aucun champ de résultat
+  // n'est inventé. Un modèle sans schéma de sortie conserve son propre verrou.
+  if (model.output_schema && !protocolBinding(model)) blockers.push('RESPONSE_CONTRACT_UNSUPPORTED');
   const unsafe=(schema:Json):boolean=>Object.entries(record(schema.properties)).some(([k,v])=>['webhook','callback_url','api_key','authorization','endpoint'].includes(k.toLowerCase())||unsafe(record(v)))||Boolean(schema.items&&unsafe(record(schema.items)));
   if (unsafe(record(record(model.input_schema).schemas?.input_data))) blockers.push('UNSAFE_PARAMETER');
-  // Le tarif peut être nul quand le fournisseur déclare officiellement 0 USD
-  // (`billing = 'free'`) : c'est un prix prouvé, pas un prix manquant. Aucun
-  // autre cas n'autorise 0 crédit.
-  const free=c.billing==='free';
-  // Le prix d'une génération n'est plus un nombre figé par modèle : il vient du
-  // devis (`studio_runtime_issue_quote`). Ce qui doit être prêt ici, c'est le
-  // plafond de coût et, pour un modèle gratuit, l'absence de crédits.
-  const priced=free ? c.credits===0 && Number(c.max_cost_usd)===0
-    : Number(c.max_cost_usd)>0;
+  // Aucune génération gratuite : seul un modèle payant (`billing = 'metered'`)
+  // avec un plafond de coût > 0 est publiable ou opérationnel. Les crédits
+  // exacts viennent ensuite du devis serveur.
+  const priced=c.billing==='metered' && Number(c.max_cost_usd)>0;
   if (!priced) blockers.push('PRICING_REQUIRED');
   // La famille de quota est tranchée par la BASE (`studio_runtime_model`), à
   // partir des règles `studio_family_rules` : aucun codage en dur par catégorie
@@ -31,9 +31,12 @@ export function assessment(model: Json, plan?: string) {
   else if (model.quota_policy_ready===false) blockers.push('QUOTA_POLICY_MISSING');
   if (typeof c.estimate_path !== 'string' || !/^\/api\/v1\/models\/[A-Za-z0-9._~-]{1,160}\/estimate-cost$/.test(c.estimate_path)) blockers.push('ESTIMATE_ENDPOINT_UNVERIFIED');
   if (c.adapter !== 'muapi_prediction_v1') blockers.push('ADAPTER_UNVERIFIED');
-  // La disponibilité ne dépend plus d'une génération payante : l'accès API,
-  // l'endpoint, le schéma, le devis et l'activation suffisent. Un test réel
-  // réussi (`verified_at`) reste une information de fiabilité.
+  // La base exige un test réel réussi et une empreinte à jour pour émettre un
+  // devis, démarrer une tâche et publier un modèle (`studio_runtime_issue_quote`,
+  // `studio_runtime_start`, `studio_publication_guard`). Sans ce verrou,
+  // `assessment` annoncerait opérationnel un modèle que la base refuserait au
+  // devis : les deux règles restent alignées.
+  if (!c.verified_at || c.verified_hash !== model.spec_hash) blockers.push('PAID_VALIDATION_PENDING');
   if (c.enabled !== true) blockers.push('ADMIN_DISABLED');
   if (!model.runtime_enabled) blockers.push('RUNTIME_DISABLED');
   // Le droit d'abonnement est distinct de la préparation technique : un modèle
@@ -77,13 +80,13 @@ export function customerModel(model: Json, plan: string) {
     commercial_category:typeof commercial.category_key==='string'?commercial.category_key:null,
     provider:'MuAPI',schema:customerSchema(model.input_schema),
     // Aucun tarif fixe n'est publié : le devis serveur donne les crédits exacts
-    // pour les paramètres choisis. Seul un modèle réellement gratuit vaut 0.
-    credits:c.billing==='free'?0:null,
+    // pour les paramètres choisis. Aucune génération gratuite n'existe.
+    credits:null,
     quota_family:typeof c.quota_kind==='string'?c.quota_kind:null,
-    billing:c.billing==='free'?'free':'metered',
+    billing:'metered',
     operational:a.operational,plan_allowed:a.planAllowed,
     blockers:a.blockers,technical_blockers:a.technicalBlockers,generation_tested:tested,
-    stages:{catalogued:true,endpoint_confirmed:a.endpoint.status==='declared',schema_validated:a.fields!==null,form_ready:a.fields!==null,adapter_ready:c.adapter==='muapi_prediction_v1'&&!!c.estimate_path,access_confirmed:model.account_access==='available',pricing_configured:Number(c.max_cost_usd)>0,technical_test_performed:tested,enabled:c.enabled===true}};
+    stages:{catalogued:true,endpoint_confirmed:a.endpoint.status==='declared',schema_validated:a.fields!==null,form_ready:a.fields!==null,adapter_ready:c.adapter==='muapi_prediction_v1'&&!!c.estimate_path,access_confirmed:model.account_access==='available',pricing_configured:c.billing==='metered'&&Number(c.max_cost_usd)>0,technical_test_performed:tested,enabled:c.enabled===true}};
 }
 /**
  * Modèles réellement publiables : la règle est celle d'`assessment`, jamais une

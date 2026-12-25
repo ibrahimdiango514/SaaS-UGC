@@ -9,11 +9,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AudioLines, Box, Brain, CheckCircle2, Clock, Coins, Image, Layers3, Play, Scissors,
+  AudioLines, Box, Brain, Clock, Coins, Image, Layers3, Play, Scissors,
   Sparkles, Type, UserRound, Video, Wand2,
 } from 'lucide-react';
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, ErrorState, Input, LoadingState, Select } from '../../components/ui';
 import { asAppError } from '../../lib/errors';
+import { categoryLabel } from '../catalogue/categories';
 import { studioShopCategories, studioShopModels, type ShopAvailability, type ShopCapabilities, type ShopCategory, type ShopModel } from '../../lib/api';
 
 const ICONS: Record<string, typeof Sparkles> = {
@@ -118,11 +119,14 @@ export default function StudioShop() {
         </button>
         {visibleCategories.map((c) => {
           const Icon = ICONS[c.icon] ?? Sparkles;
+          // Libellé unique : celui de la bibliothèque canonique quand la clé
+          // existe, sinon le libellé serveur.
+          const label = categoryLabel(c.category_key) || c.label;
           return (
             <button key={c.category_key} type="button" onClick={() => setCategory(c.category_key)}
               className={`rounded-2xl border p-3 text-left transition ${category === c.category_key ? 'border-brand-300/50 bg-brand-400/[0.10]' : 'border-white/[0.07] bg-white/[0.02] hover:border-white/20'}`}>
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-white"><Icon size={15} className="text-brand-300" /><span className="text-sm font-semibold">{c.label}</span></div>
+                <div className="flex items-center gap-2 text-white"><Icon size={15} className="text-brand-300" /><span className="text-sm font-semibold">{label}</span></div>
                 <span className={`rounded-full px-2 py-0.5 text-[9px] uppercase tracking-wide ${c.generation_ready > 0 ? 'bg-emerald-400/15 text-emerald-200' : c.listed > 0 ? 'bg-amber-400/10 text-amber-200' : 'bg-white/[0.06] text-gris-400'}`}>
                   {c.generation_ready > 0 ? 'Ouvert' : c.listed > 0 ? 'Bientôt' : 'À venir'}
                 </span>
@@ -135,7 +139,7 @@ export default function StudioShop() {
       </div>
 
       <Card>
-        <CardHeader title={activeCategory?.label ?? 'Modèles disponibles'}
+        <CardHeader title={(activeCategory ? (categoryLabel(activeCategory.category_key) || activeCategory.label) : '') || 'Modèles disponibles'}
           description={activeCategory?.description ?? 'Filtrez par catégorie, niveau et nom de modèle.'}
           action={<Badge tone="neutral">{total} résultat(s)</Badge>} />
         <div className="space-y-3 px-5 pb-5 pt-4">
@@ -174,20 +178,20 @@ export default function StudioShop() {
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
                       <span className="inline-flex flex-col text-[11px] text-gris-400">
-                        {m.free ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-200"><CheckCircle2 size={12} /> Gratuit</span>
-                        ) : hasIndicative ? (
+                        {/* Aucune génération gratuite : un modèle sans tarif
+                            en crédits n'est jamais présenté comme gratuit. */}
+                        {m.free || !hasIndicative ? (
+                          <span className="inline-flex items-center gap-1 text-gris-500"><Clock size={12} /> Tarif non disponible</span>
+                        ) : (
                           <>
                             <span className="font-medium text-white">Dès {m.credits_from} crédit{(m.credits_from ?? 0) > 1 ? 's' : ''}</span>
                             <span className="text-[10px] text-gris-500">{m.price_from_xof} FCFA · devis exact selon paramètres</span>
                           </>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-gris-500"><Clock size={12} /> Tarif non disponible</span>
                         )}
                       </span>
                       {m.availability === 'soon'
                         ? <Button size="sm" variant="ghost" disabled>Bientôt</Button>
-                        : <Link to={`/app/studio/generation?model=${encodeURIComponent(m.provider_model_id)}`}>
+                        : <Link to={`/app/studio?model=${encodeURIComponent(m.provider_model_id)}`}>
                             <Button size="sm" variant="outline">{m.availability === 'operational' ? 'Configurer' : 'Voir le modèle'}</Button>
                           </Link>}
                     </div>

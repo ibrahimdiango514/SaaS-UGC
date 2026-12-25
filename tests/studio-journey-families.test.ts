@@ -209,27 +209,25 @@ describe('parcours Studio simulé par famille', () => {
     expect(providerCalls('api.muapi.ai/api/v1/model')).toHaveLength(0);
   });
 
-  it('accepte un devis gratuit déclaré à 0 crédit et le soumet comme les autres', async () => {
+  it('refuse toute génération gratuite : un modèle facturé 0 USD n’est pas opérationnel', async () => {
     const { call, providerCalls } = harness({
       runtime: { billing: 'free', credits: 0, max_cost_usd: 0 },
       estimate: () => json({ cost_usd: 0, currency: 'USD' }),
     });
     const quote = await call('quote', { model_id: 'model', params: { prompt: 'hello' } });
-    expect(quote.status).toBe(200);
-    expect(quote.body).toMatchObject({ credits: 0, balance: 10 });
-    const started = await call('start', { quote_id: QUOTE, request_key: '55555555-5555-4555-8555-555555555555' });
-    expect(started.body).toMatchObject({ status: 'accepted' });
-    expect(providerCalls('/api/v1/model').length).toBe(1);
+    expect(quote.status).toBe(409);
+    expect(quote.body.error.code).toBe('MODEL_NOT_OPERATIONAL');
+    expect(providerCalls('/api/v1/model')).toHaveLength(0);
   });
 
-  it('refuse un devis gratuit dont l’estimation fournisseur est facturée', async () => {
+  it('refuse un modèle gratuit même si l’estimation fournisseur est facturée', async () => {
     const { call, providerCalls } = harness({
       runtime: { billing: 'free', credits: 0, max_cost_usd: 0 },
       estimate: () => json({ cost_usd: 0.2, currency: 'USD' }),
     });
     const quote = await call('quote', { model_id: 'model', params: { prompt: 'hello' } });
     expect(quote.status).toBe(409);
-    expect(quote.body.error.code).toBe('QUOTE_UNAVAILABLE');
+    expect(quote.body.error.code).toBe('MODEL_NOT_OPERATIONAL');
     expect(providerCalls('/api/v1/model')).toHaveLength(0);
   });
 });

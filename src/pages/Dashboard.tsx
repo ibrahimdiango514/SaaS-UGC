@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Clapperboard, Coins, CreditCard, FolderKanban, Image as ImageIcon, History,
+  ArrowRight, Clapperboard, Coins, FolderKanban, Image as ImageIcon, History,
   MessageSquare, Play, Plus, Settings2, Sparkles, SlidersHorizontal, UserRound, Wand2,
   CheckCircle2, AlertTriangle, RefreshCw,
 } from 'lucide-react';
@@ -50,7 +50,6 @@ const STUDIO_CATEGORIES: { id: string; title: string; eyebrow: string; items: { 
     items: [
       { to: '/app/projets', icon: FolderKanban, title: 'Projets', description: 'Reprendre un brief et suivre son avancement.' },
       { to: '/app/credits', icon: Coins, title: 'Crédits Studio', description: 'Recharger et comprendre la consommation.' },
-      { to: '/app/abonnement', icon: CreditCard, title: 'Abonnement', description: 'Formule, limites et facturation Studio.' },
       { to: '/app/parametres', icon: Settings2, title: 'Paramètres', description: 'Profil, langue et sécurité du compte.' },
     ],
   },
@@ -203,7 +202,7 @@ export default function Dashboard() {
                 <ProgressBar value={x.used} max={x.max} tone={x.tone} />
               </div>
             ))}
-            <Link to="/app/abonnement" className="btn btn-outline btn-sm w-full">Gérer mon abonnement</Link>
+            <Link to="/app/credits" className="btn btn-outline btn-sm w-full">Acheter des crédits</Link>
           </div>
         </Card>
       </div>

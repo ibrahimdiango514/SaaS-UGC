@@ -89,7 +89,7 @@ describe('un lien public n’est jamais ouvert par le serveur', () => {
       output: { type: 'object', properties: { lora_url: { type: 'string', format: 'uri' } } } } } },
     runtime_config: {
       adapter: 'muapi_prediction_v1', estimate_path: '/api/v1/models/trainer/estimate-cost',
-      credits: 5, quota_kind: 'lora', max_cost_usd: 0.1, verified_hash: 'hash', verified_at: '2026-11-20',
+      credits: 5, quota_kind: 'lora', max_cost_usd: 0.1, billing: 'metered', verified_hash: 'hash', verified_at: '2026-11-20',
       enabled: true, allowed_plans: ['pro'],
     },
     quota_resolved: true,

@@ -279,16 +279,26 @@ Les tests MuAPI sont **entièrement mockés** (`fetch` stubé) : aucun appel ré
 
 ## Tarification des crédits Studio (migration à appliquer)
 
-La grille de crédits du **Studio uniquement** est portée par la migration
-`supabase/migrations/20261112040000_studio_credit_grid.sql`. Elle n'a pas été
-appliquée en production : sans elle, `/app/credits` affiche un état d'erreur
-explicite et aucune commande ne peut être créée.
+La grille de crédits du **Studio uniquement** est portée par les migrations
+`20261112040000_studio_credit_grid.sql`, `20261203120000_studio_credits_marge60.sql`
+puis **`20261222120000_studio_credits_50_single_library.sql`** (tarification
+définitive). Vente de crédits uniquement : aucun abonnement mensuel, aucun plan
+gratuit, aucune génération gratuite.
 
-| Pack | Prix | Crédits | Prix au crédit |
-| --- | --- | --- | --- |
-| Creator | 5 000 FCFA | 27 | 185,19 FCFA |
-| Pro Creator (recommandé) | 15 000 FCFA | 95 | 157,89 FCFA |
-| Studio Business | 35 000 FCFA | 265 | 132,08 FCFA |
+Règle de calcul serveur : `crédits = plafond(coût fournisseur USD × 620 × 2 ÷ 100)`
+(minimum 1), soit 1 USD = 620 FCFA, 1 crédit = 100 FCFA et une majoration × 2
+(marge cible 50 %).
+
+| Pack | Prix | Crédits | Prix au crédit | Statut |
+| --- | --- | --- | --- | --- |
+| Essentiel (`creator`) | 5 000 FCFA | 50 | 100 FCFA | Validé |
+| Créateur (recommandé, `pro_creator`) | 15 000 FCFA | 150 | 100 FCFA | Validé |
+| Studio (`studio_business`) | 35 000 FCFA | 350 | 100 FCFA | Validé |
+
+La migration `20261222120000` doit être appliquée en production pour aligner
+les valeurs en base (marge 50 %, packs 50/150/350, 14 catégories, publication
+des modèles prêts). Sans elle, l'écran `/app/credits` signale une grille serveur
+non alignée et bloque toute commande.
 
 Règles appliquées côté serveur :
 

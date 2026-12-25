@@ -6,9 +6,10 @@ import { assessment, publishedModels } from '../supabase/functions/studio-runtim
  * Filtrage strict du sélecteur.
  *
  * Prouve que la liste publiée vient de la MÊME règle que le moteur
- * (`assessment`) : un modèle non activé, sans accès confirmé ou sans plafond
- * de coût n'est jamais proposé. Une génération payante vérifiée (`verified_at`)
- * reste une information de fiabilité, pas une condition de publication.
+ * (`assessment`) : un modèle non activé, sans accès confirmé, sans plafond de
+ * coût ou sans test réel réussi (`verified_at` + empreinte à jour) n'est jamais
+ * proposé. C'est la règle de la base (`studio_runtime_issue_quote`,
+ * `studio_runtime_start`, `studio_publication_guard`) depuis la Phase 2.
  * Aucune seconde liste n'existe ; le serveur filtre en plus le catalogue commercial.
  */
 
@@ -52,12 +53,16 @@ describe('catalogue — filtrage strict par la règle du moteur', () => {
     ]);
   });
 
-  it('publie un modèle prêt sans génération payante vérifiée (verified_at nul)', () => {
+  it('refuse un modèle sans génération payante vérifiée (verified_at nul)', () => {
     const m = modele({ runtime_config: { ...modele().runtime_config, verified_at: null, verified_hash: null } });
-    expect(assessment(m, 'credits').blockers).toEqual([]);
-    expect(publishedModels([m], 'credits')).toEqual([
-      { model_id: 'modele-test', category: 'Text to Video' },
-    ]);
+    expect(assessment(m, 'credits').blockers).toEqual(['PAID_VALIDATION_PENDING']);
+    expect(publishedModels([m], 'credits')).toEqual([]);
+  });
+
+  it('refuse un modèle dont la fiche a changé depuis le test réel', () => {
+    const m = modele({ spec_hash: 'hash-2' });
+    expect(assessment(m, 'credits').blockers).toEqual(['PAID_VALIDATION_PENDING']);
+    expect(publishedModels([m], 'credits')).toEqual([]);
   });
 
   it('ne publie pas un modèle dont l’accès au compte n’est pas confirmé', () => {

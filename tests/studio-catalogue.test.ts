@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import taxonomyData from '../src/studio/catalogue/taxonomy.json';
+import { canonicalCategoryOf } from '../src/studio/catalogue/categories';
 import {
   buildPayload, coerceParam, durationLabel, formatCredits, initialValues, validateDraft,
 } from '../src/studio/catalogue/payload';
@@ -14,6 +15,7 @@ const coherence = JSON.parse(read('../public/catalogue/sorahnex-studio-coherence
 const taxonomy = taxonomyData as TaxonomyEntry[];
 const models = catalogue.models;
 const source = read('../src/studio/MonteurCreation.tsx');
+const librarySource = read('../src/studio/workspace/library.ts');
 
 const DURATION_FIELDS = new Set([
   'duration', 'duration_seconds', 'video_length', 'seconds', 'clip_length',
@@ -21,16 +23,20 @@ const DURATION_FIELDS = new Set([
 ]);
 
 const OWNER_LABELS = [
-  'Texte converti en image',
-  'Texte converti en vidéo',
-  'Image vers vidéo',
-  'Vidéo vers vidéo',
-  'Retouche d’images',
+  'Texte vers Image',
+  'Édition d’image',
+  'Texte vers Vidéo',
+  'Image vers Vidéo',
   'Montage vidéo',
-  'Outils vidéo',
-  'Audio IA',
-  'Génération 3D',
-  'Modèles LLM',
+  'Audio et Voix',
+  'Avatars et Lipsync',
+  'Image vers 3D',
+  'Texte vers 3D',
+  'Entraînement LoRA',
+  'Génération de texte',
+  'LLM et Assistants IA',
+  'Styles et Visages LoRA',
+  'Autres outils IA',
 ];
 
 function validValue(param: CatalogueParam): string | boolean | number | string[] {
@@ -44,33 +50,41 @@ function validValue(param: CatalogueParam): string | boolean | number | string[]
 }
 
 describe('catalogue du Studio — cohérence', () => {
-  it('classe les 878 modèles du catalogue public, sans « Autres »', () => {
+  it('classe les 878 modèles du catalogue public dans les 14 catégories officielles', () => {
     expect(coherence.totalMuapi).toBe(878);
     expect(coherence.totalStored).toBe(878);
     expect(coherence.totalClassified).toBe(878);
     expect(coherence.totalAutres).toBe(0);
     expect(models).toHaveLength(coherence.totalStored);
     expect(models.every((model) => model.categories.length > 0)).toBe(true);
-    expect(taxonomy.some((entry) => /autre/i.test(entry.id) || /autre/i.test(entry.label))).toBe(false);
+    expect(taxonomy.some((entry) => entry.id === 'other')).toBe(true);
   });
 
-  it('conserve les dix catégories exigées par le propriétaire, même vides', () => {
-    const labels = taxonomy.map((entry) => entry.label);
-    for (const label of OWNER_LABELS) expect(labels).toContain(label);
-    const owner = taxonomy.filter((entry) => entry.owner).map((entry) => entry.label);
-    expect(owner).toEqual(OWNER_LABELS);
-    const counts = Object.fromEntries(taxonomy.map((entry) => [entry.id, coherence.byCategory[entry.id] ?? 0]));
-    for (const entry of taxonomy) expect(counts[entry.id], entry.label).toBeGreaterThanOrEqual(0);
+  it('expose les 14 catégories officielles, dans l’ordre demandé, avec nom, description et icône', () => {
+    expect(taxonomy.map((entry) => entry.label)).toEqual(OWNER_LABELS);
+    expect(new Set(taxonomy.map((entry) => entry.id)).size).toBe(OWNER_LABELS.length);
+    expect(taxonomy.every((entry) => entry.description.trim().length > 10)).toBe(true);
+    expect(taxonomy.every((entry) => typeof entry.icon === 'string' && entry.icon.length > 0)).toBe(true);
   });
 
-  it('n’utilise que des catégories déclarées et additionne correctement les totaux', () => {
+  it('classe chaque modèle dans une seule catégorie officielle', () => {
     const ids = new Set(taxonomy.map((entry) => entry.id));
     for (const model of models) {
-      for (const id of model.categories) expect(ids.has(id), `${model.id} → ${id}`).toBe(true);
+      expect(ids.has(canonicalCategoryOf(model)), `${model.id} → ${canonicalCategoryOf(model)}`).toBe(true);
     }
+    // Les étiquettes de classification d’origine restent comptées sans perte.
     const recomputed: Record<string, number> = {};
     for (const model of models) for (const id of model.categories) recomputed[id] = (recomputed[id] ?? 0) + 1;
     expect(recomputed).toEqual(coherence.byCategory);
+  });
+
+  it('garde les 14 catégories visibles dans le monteur, même celles à faible inventaire', () => {
+    expect(librarySource).toContain('return TAXONOMY.map((entry) => {');
+    expect(librarySource).not.toContain('if (list.length === 0) continue;');
+    expect(librarySource).toContain('preparing: models.length < SELECTION_MIN');
+    expect(source).toContain('buildLibrary(');
+    expect(source).toContain('sorahnex-studio-selection.json');
+    expect(source).not.toContain('PREVIEW_MODELS');
   });
 
   it('affiche chaque modèle avec son nom public, jamais un nom de fournisseur technique', () => {
@@ -108,8 +122,9 @@ describe('fiche de chaque modèle — durée et champs obligatoires', () => {
     expect(ranges).toBe(coherence.withDurationRange);
     expect(selects).toBe(coherence.withDurationSelect);
     expect(coherence.withoutDuration + ranges + selects).toBe(coherence.totalStored);
-    // Aucun contrôle de durée vide : l’interface ne rend le bloc que si la fiche en déclare un.
-    expect(source).toContain('model.duration ? (');
+    // Aucun contrôle de durée vide : l'interface ne rend le bloc que si la fiche en déclare un.
+    expect(source).toContain('durationCtl && (');
+    expect(librarySource).toContain('if (!duration) return null;');
   });
 
   it('rend saisissable chaque champ obligatoire, sans champ caché', () => {
@@ -122,12 +137,14 @@ describe('fiche de chaque modèle — durée et champs obligatoires', () => {
       }
     }
     expect(coherence.syntheticRequiredFields).toBe(0);
-    expect(source).toContain('param.required');
-    // Chaque champ obligatoire est rendu saisissable : la barre basse, puis
-    // « Autres paramètres » qui liste obligatoires et facultatifs.
-    expect(source).toContain('requiredParams.map((param) => (');
-    expect(source).toContain('const requiredParams = model ?');
-    expect(source).toContain('const optionalParams = model ?');
+    expect(source).toContain('plan.promptParam.required');
+    // Chaque champ obligatoire est rendu saisissable : la description, les
+    // références, la durée, le format, la résolution, puis les paramètres
+    // supplémentaires listés par `formPlan`.
+    expect(librarySource).toContain('export function formPlan');
+    expect(librarySource).toContain('extraParams: CatalogueParam[]');
+    expect(source).toContain('plan.extraParams');
+    expect(librarySource).toContain('validateDraft(model, values)');
   });
 
   it('valide une fiche réelle avec tous ses champs obligatoires', () => {

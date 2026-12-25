@@ -102,7 +102,10 @@ describe('cohérence des identifiants entre catalogue et moteur', () => {
 
   it('le monteur transmet exactement cet identifiant', () => {
     const monteur = read('src/studio/MonteurCreation.tsx');
-    expect(monteur).toContain('new URLSearchParams({ model: model.id })');
+    // Devis, détail du modèle et suivi lisent la fiche par son identifiant fournisseur.
+    expect(monteur).toContain('requestRuntimeQuote(model.id');
+    expect(monteur).toContain('loadRuntimeModels({ query: id })');
+    expect(monteur).toContain('item.model_id === id');
     const screen = read('src/studio/runtime/StudioRuntimeGeneration.tsx');
     expect(screen).toContain("search.get('model')");
     expect(screen).toContain('item.model_id === modelId');
@@ -119,7 +122,7 @@ describe('cohérence des identifiants entre catalogue et moteur', () => {
 describe('un seul chemin client', () => {
   it('la route de génération pointe sur le moteur unique', () => {
     const app = read('src/App.tsx');
-    expect(app).toContain('path="studio/generation" element={<StudioRuntimeGeneration />}');
+    expect(app).toContain('path="studio/generation" element={<MonteurCreation />}');
     expect(app).toContain('LEGACY_STUDIO_ENGINE ? <GenerationStudio /> : <Navigate to="/app/studio/generation" replace />');
     expect(app).toContain("import.meta.env.VITE_STUDIO_LEGACY_ENGINE === '1'");
   });

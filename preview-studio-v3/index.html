@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SORAHNEX Studio — aperçu de la refonte UX/UI</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 32px 20px 64px;
+      background: #050607; color: #e8eef2;
+      font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { max-width: 1180px; margin: 0 auto; }
+    h1 { font-size: 28px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 8px; }
+    h2 { font-size: 16px; margin: 40px 0 10px; color: #A5F3FC; }
+    p { color: #8c99a4; margin: 0 0 12px; max-width: 76ch; }
+    .banner {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid rgba(34,211,238,.3); background: rgba(34,211,238,.08);
+      color: #A5F3FC; border-radius: 999px; padding: 6px 14px; font-size: 12px; margin-bottom: 18px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: #22D3EE; box-shadow: 0 0 12px rgba(34,211,238,.9); }
+    code { background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px; color: #67E8F9; }
+    .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 14px; }
+    figure { margin: 0; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; overflow: hidden; background: #080c0f; }
+    figure img { display: block; width: 100%; height: auto; }
+    figcaption { padding: 10px 14px 12px; font-size: 12.5px; color: #b7c2cb; border-top: 1px solid rgba(255,255,255,.06); }
+    figcaption span { display: block; color: #7b8792; font-size: 11.5px; margin-top: 2px; }
+    .wide { grid-column: 1 / -1; }
+    .phone { max-width: 420px; }
+    a { color: #67E8F9; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="banner"><span class="dot"></span> Aperçu visuel du Studio · données d’exemple, aucune génération réelle, aucun débit.</div>
+    <h1>SORAHNEX Studio — refonte UX/UI</h1>
+    <p>
+      Même composant que le Studio réel, rendu en mode aperçu sur
+      <code>/apercu-studio</code> : rail vertical de catégories, espace de création unifié,
+      prévisualisation complète, devis en crédits et historique.
+    </p>
+
+    <h2>Grand écran (1440 × 1000)</h2>
+    <div class="grid">
+      <figure class="wide">
+        <img src="screenshots/final-01-desktop-1440.png" alt="Texte → Vidéo à l’ouverture : rail de catégories, modèles, prompt, devis en attente" />
+        <figcaption>Texte → Vidéo à l'ouverture<span>Rail vertical, cartes de modèles, scène d’aperçu et historique. Devis en attente tant que la description manque.</span></figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="screenshots/final-02-desktop-quote.png" alt="Description saisie : devis d’exemple de 10 crédits et bouton Générer actif" />
+        <figcaption>Devis d'exemple avant génération<span>10 crédits pour 6 s, solde après 340 crédits, bouton « Générer · 10 crédits » actif. Étiquette « Exemple ».</span></figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="screenshots/final-08-desktop-settings.png" alt="Réglages du modèle visibles au-dessus du devis après défilement de la colonne" />
+        <figcaption>Réglages réels du modèle<span>La colonne de configuration défile en interne : durée, format, résolution et options restent accessibles au-dessus du bloc devis + Générer.</span></figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="screenshots/final-03-desktop-result.png" alt="Résultat d’exemple affiché dans la scène après génération simulée" />
+        <figcaption>Résultat d'exemple<span>Génération simulée localement : progression puis résultat étiqueté « Exemple · aperçu », ajouté à l’historique.</span></figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="screenshots/final-04-desktop-image-video.png" alt="Catégorie Image → Vidéo : modèles Portrait animé et Début et fin, fichier image requis" />
+        <figcaption>Image → Vidéo<span>Changement de catégorie sur place : titre, explication, modèles et réglages s’adaptent. Badge « Fichier requis ».</span></figcaption>
+      </figure>
+    </div>
+
+    <h2>Téléphone (390 × 844)</h2>
+    <div class="grid">
+      <figure class="wide" style="max-width: 420px;">
+        <img src="screenshots/final-05-mobile-390.png" alt="Vue téléphone : barre catégories, aperçu et barre Générer" />
+        <figcaption>Vue téléphone<span>Barre catégories, solde, aperçu puis configuration, barre Générer fixe au-dessus de la navigation basse.</span></figcaption>
+      </figure>
+      <figure class="phone">
+        <img src="screenshots/final-07-mobile-drawer.png" alt="Tiroir des catégories ouvert sur téléphone" />
+        <figcaption>Tiroir des catégories<span>Recherche, groupes et solde ; un choix referme le tiroir et reste dans l’espace de création.</span></figcaption>
+      </figure>
+      <figure class="wide" style="max-width: 420px;">
+        <img src="screenshots/final-06-mobile-390-full.png" alt="Page téléphone complète : aperçu, configuration, réglages et historique" />
+        <figcaption>Ordre mobile complet<span>Aperçu, modèles, description, réglages, devis, puis historique.</span></figcaption>
+      </figure>
+    </div>
+  </main>
+</body>
+</html>
