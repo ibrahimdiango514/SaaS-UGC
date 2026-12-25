@@ -13,7 +13,6 @@ import type { AppNotification } from '../lib/types';
 import { BrandLockup, BrandSymbol } from './Brand';
 import { WorkspaceNav } from '../navigation/WorkspaceNav';
 import { useViewportClavier } from '../lib/viewport-clavier';
-import { SpaceSwitcher } from './SpaceSwitcher';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import {
   BUSINESS_MOBILE_NAV, STUDIO_MOBILE_NAV, isNavItemActive,
@@ -190,11 +189,6 @@ export default function Layout() {
         <div className="relative px-2 pb-4">
           <Logo to={isAdmin ? '/admin' : '/app'} />
         </div>
-        {!isAdmin && (
-          <div className="relative mb-4">
-            <SpaceSwitcher scope={scope} />
-          </div>
-        )}
         {isAdmin ? (
           <nav className="relative flex-1">
             {ADMIN_NAV.map((item) => (
@@ -239,11 +233,6 @@ export default function Layout() {
           </form>}
 
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
-            {!isAdmin && !isHub && (
-              <div className="hidden sm:block">
-                <SpaceSwitcher scope={scope} />
-              </div>
-            )}
             {!isAdmin && !isBusiness && !isHub && <button onClick={() => void onRefreshQuota()} disabled={quotaRefreshing}
               className="hidden items-center gap-1.5 rounded-xl border border-line bg-white/[0.04] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 sm:flex" title="Actualiser le solde">
               <Coins size={15} className="text-amber-300" /> {quota?.credits ?? 0}
@@ -328,7 +317,6 @@ export default function Layout() {
             <div className="mb-6 flex items-center justify-between px-2"><Logo to={isAdmin ? '/admin' : '/app'} /><button onClick={() => setDrawerOpen(false)} className="btn btn-ghost btn-icon"><X size={18} /></button></div>
             {!isAdmin && (
               <div className="mb-3 space-y-2" onClick={() => setDrawerOpen(false)}>
-                <SpaceSwitcher scope={scope} />
                 <Link to="/app" className="flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-xs font-semibold text-gris-300">
                   <ArrowLeftRight size={14} className="text-gris-400" /> Tous les espaces
                 </Link>

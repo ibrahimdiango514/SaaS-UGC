@@ -6,8 +6,9 @@
  *
  * La publication exige l'accès API, une intégration technique complète
  * (endpoint, schéma, protocole), un tarif fournisseur et un devis estimate-cost
- * configurés. Une génération payante préalable n'est plus un verrou : le test
- * réel reste une information de fiabilité.
+ * configurés, AINSI qu'une vérification réelle réussie (`verified_at` + hash).
+ * Un modèle non vérifié reste bloqué : il peut être listé « bientôt », jamais
+ * publié pour la génération.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Coins, EyeOff, FileClock, RefreshCw, Search, ShieldAlert, Sparkles, Star } from 'lucide-react';
@@ -77,6 +78,10 @@ export default function CommercialCatalog() {
 
   const save = async () => {
     if (!editing) return;
+    if (draft.visibility === 'published' && !editing.verified) {
+      toast.error('Modèle non vérifié : la publication pour la génération est impossible. Choisissez « Listé · bientôt » ou « Non sélectionné ».');
+      return;
+    }
     setBusy('save');
     try {
       await adminCatalogSave({
@@ -124,7 +129,7 @@ export default function CommercialCatalog() {
         toast.success(`Runtime préparé : ${r.configured ?? 0} configuré(s), ${r.enabled ?? 0} activé(s), ${r.capabilities?.capabilities ?? 0} capacité(s) Extend.`);
       } else {
         const r = await adminCatalogAutoselect(16, true);
-        toast.success(`Sélection publiée : ${r.selected ?? 0} modèle(s), total publié ${r.total_published ?? 0}.`);
+        toast.success(`Sélection : ${r.selected ?? 0} modèle(s), publiés vérifiés : ${r.published ?? 0}, total publié ${r.total_published ?? 0}. Les modèles non vérifiés restent listés « bientôt ».`);
       }
       await load();
     } catch (e) { toast.error(asAppError(e).message); }
@@ -143,6 +148,7 @@ export default function CommercialCatalog() {
   if (error && !data) return <ErrorState message={error} onRetry={() => void load()} />;
 
   const counts = data?.counts;
+  const unverifiedSelected = (data?.items ?? []).filter((m) => selected.includes(m.provider_model_id) && !m.verified);
 
   return (
     <div className="space-y-5">
@@ -153,9 +159,9 @@ export default function CommercialCatalog() {
         <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Non tarifables</p><p className="mt-1 text-xl font-bold text-amber-200">{counts?.pricing_unavailable ?? 0}</p></div>
       </div>
 
-      <Banner tone="info" title="Disponibilité en 4 dimensions, sans génération payante obligatoire">
+      <Banner tone="info" title="Publication réservée aux modèles réellement vérifiés">
         Accès API ({counts?.total ?? 0} inventoriés) · technique ({counts?.technical_ready ?? 0} prêts) · tarif fournisseur + devis ({counts?.pricing_available ?? 0} prêts) ·
-        test réel ({counts?.generation_tested ?? 0} effectués, information de fiabilité). Les {counts?.total ?? 0} modèles fournisseur restent privés ; seul le catalogue publié est visible des clients.
+        vérifiés ({counts?.generation_tested ?? 0} testés avec succès). Un modèle non vérifié reste bloqué : il peut être listé « bientôt », mais jamais publié pour la génération. Les {counts?.total ?? 0} modèles fournisseur restent privés ; seul le catalogue publié est visible des clients.
       </Banner>
 
       <Card>
@@ -167,7 +173,7 @@ export default function CommercialCatalog() {
           <Button size="sm" variant="outline" loading={busy === 'details'} disabled={busy !== null} onClick={() => void refresh('details')} icon={<RefreshCw size={12} />}>Fiches & tarifs</Button>
           <Button size="sm" variant="outline" loading={busy === 'integrations'} disabled={busy !== null} onClick={() => void refresh('integrations')} icon={<RefreshCw size={12} />}>Intégrations</Button>
           <Button size="sm" variant="outline" loading={busy === 'runtime'} disabled={busy !== null} onClick={() => void refresh('runtime')} icon={<RefreshCw size={12} />}>Runtime & Extend</Button>
-          <Button size="sm" loading={busy === 'autoselect'} disabled={busy !== null} onClick={() => void refresh('autoselect')} icon={<Sparkles size={12} />}>Sélectionner & publier</Button>
+          <Button size="sm" loading={busy === 'autoselect'} disabled={busy !== null} onClick={() => void refresh('autoselect')} icon={<Sparkles size={12} />}>Sélectionner (vérifiés publiés)</Button>
         </div>
         <div className="grid gap-3 lg:grid-cols-[1fr_190px_150px_150px]">
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher un modèle…" />
@@ -192,7 +198,12 @@ export default function CommercialCatalog() {
 
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2">
           <span className="text-[11px] text-gris-400">{selected.length} sélectionné(s)</span>
-          <Button size="sm" variant="outline" disabled={!selected.length || busy !== null} loading={busy === 'bulk-published'}
+          {unverifiedSelected.length > 0 && (
+            <span className="text-[11px] text-amber-200">
+              {unverifiedSelected.length} sélectionné(s) non vérifié(s) : publication impossible.
+            </span>
+          )}
+          <Button size="sm" variant="outline" disabled={!selected.length || unverifiedSelected.length > 0 || busy !== null} loading={busy === 'bulk-published'}
             onClick={() => void bulk('published')} icon={<CheckCircle2 size={12} />}>Publier (génération)</Button>
           <Button size="sm" variant="outline" disabled={!selected.length || busy !== null} loading={busy === 'bulk-listed'}
             onClick={() => void bulk('listed')} icon={<Star size={12} />}>Lister (bientôt)</Button>
@@ -223,7 +234,8 @@ export default function CommercialCatalog() {
                   <Badge tone={m.api_available ? 'success' : 'danger'}>API</Badge>
                   <Badge tone={m.technical_available ? 'success' : 'warning'}>Technique</Badge>
                   <Badge tone={m.pricing_available ? 'success' : 'warning'}>Tarif</Badge>
-                  <Badge tone={m.generation_tested ? 'info' : 'neutral'}>{m.generation_tested ? 'Testé (info)' : 'Test non requis'}</Badge>
+                  <Badge tone={m.verified ? 'success' : 'danger'}>{m.verified ? 'Vérifié' : 'Non vérifié'}</Badge>
+                  {m.generation_tested && <Badge tone="info">Test réel OK</Badge>}
                   {m.extendable && <Badge tone="info">Extend</Badge>}
                 </div></td>
                 <td><Badge tone={VISIBILITY[m.visibility].tone}>{VISIBILITY[m.visibility].label}</Badge></td>
@@ -238,7 +250,7 @@ export default function CommercialCatalog() {
 
         <p className="mt-3 flex items-start gap-2 text-[11px] text-gris-500">
           <ShieldAlert size={12} className="mt-0.5 shrink-0 text-amber-300" />
-          La publication exige l’accès API, l’endpoint, le schéma, le protocole, le tarif fournisseur et le devis estimate-cost. Un test réel réussi reste une information de fiabilité, sans verrou.
+          La publication exige l’accès API, l’endpoint, le schéma, le protocole, le tarif fournisseur, le devis estimate-cost et une vérification réelle réussie (hash de spécification valide). Sans vérification, le modèle ne peut être que listé « bientôt » ou masqué.
         </p>
         </div>
       </Card>
@@ -257,7 +269,7 @@ export default function CommercialCatalog() {
             <Select label="Visibilité" value={draft.visibility} onChange={(e) => setDraft((d) => ({ ...d, visibility: e.target.value }))}>
               <option value="draft">Non sélectionné</option>
               <option value="listed">Listé · bientôt</option>
-              <option value="published">Publié · génération</option>
+              <option value="published" disabled={!editing.verified}>Publié · génération{editing.verified ? '' : ' (vérification requise)'}</option>
               <option value="hidden">Masqué</option>
             </Select>
             <Input label="Ordre d’affichage" type="number" min={0} max={10000} value={draft.sort_order}
@@ -269,6 +281,11 @@ export default function CommercialCatalog() {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 px-5">
             <Button loading={busy === 'save'} onClick={() => void save()} icon={<CheckCircle2 size={14} />}>Enregistrer</Button>
+            {!editing.verified && (
+              <span className="text-[11px] text-amber-200">
+                Modèle non vérifié : la publication pour la génération est bloquée.
+              </span>
+            )}
             <span className="text-[11px] text-gris-500">
               Coût maximum fournisseur : {editing.max_cost_usd === null ? 'inconnu' : `${editing.max_cost_usd} USD`} · marge cible {(Number(editing.margin_target) * 100).toFixed(0)} % · état {STATE_LABEL[(editing.availability_state ?? 'discovered') as AvailabilityState]?.label ?? editing.availability_state}
             </span>

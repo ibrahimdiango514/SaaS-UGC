@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu, Sparkles, X } from 'lucide-react';
 import { cn } from '../../components/ui';
-import { SpaceSwitcher } from '../../components/SpaceSwitcher';
 import { PortalOverlay } from '../../components/PortalOverlay';
 import {
   GROWTH_OS_MODULES, GROWTH_OS_NAV, GROWTH_OS_QUICK_ACTIONS, growthOsModule,
@@ -140,7 +139,6 @@ export function GrowthOsLayout({
                 <X size={16} />
               </button>
             </div>
-            <div className="mb-4"><SpaceSwitcher scope="business" /></div>
             {nav(() => setMenuOpen(false))}
           </div>
         </div>
@@ -155,7 +153,6 @@ export function GrowthOsLayout({
               <p className="mt-0.5 font-display text-[15px] font-semibold text-white">SORAHNEX Grow</p>
               <p className="mt-0.5 truncate text-[10px] text-gris-500">{workspaceName}</p>
             </div>
-            <div className="mb-4"><SpaceSwitcher scope="business" compact /></div>
             {nav()}
           </div>
         </aside>

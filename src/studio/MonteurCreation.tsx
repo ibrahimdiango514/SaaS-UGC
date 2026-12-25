@@ -15,7 +15,7 @@
  * aucun prix n'est calculé ici, aucune génération n'est déclenchée en aperçu.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowUpRight, Check, ChevronDown, Clock3, Coins, Download,
   ExternalLink, Film, Loader2, Play, RefreshCw, RotateCcw, Scissors, Search,
@@ -42,6 +42,13 @@ import {
   type StudioEntry,
 } from './workspace/library';
 import { ExtendPanel, type ExtendSource } from './workspace/ExtendPanel';
+import {
+  extractUgcHandoffBriefFromLocationState, formatUgcPromptFromBrief,
+} from '../contracts/business-grow';
+import {
+  listStudioContentRequests, promptForContentRequest, requestSummary,
+  updateStudioContentRequest, type StudioContentRequest,
+} from './runtime/contentRequests';
 import { INSPIRATIONS, PREVIEW_BALANCE, PREVIEW_HISTORY, type DemoJob, type Inspiration } from './workspace/preview';
 import {
   ChoiceChips, DurationPicker, ExtraField, ModelCard, ModelStatusBadge, QuotePanel, RailContent, entryIcon,
@@ -153,6 +160,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const toast = useOptionalToast() ?? NOOP_TOAST;
   const { quota, refreshQuota } = useAuth();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const previewMode = preview || searchParams.get('apercu') === '1';
 
   /* ---------------- catalogue, sélection et publication ---------------- */
@@ -201,6 +209,8 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const [catalogQuotesLoading, setCatalogQuotesLoading] = useState(false);
   const [extendSource, setExtendSource] = useState<ExtendSource | null>(null);
   const [extendCandidates, setExtendCandidates] = useState<RuntimeExtensionModel[]>([]);
+  const [contentRequests, setContentRequests] = useState<StudioContentRequest[]>([]);
+  const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
 
   const pollRef = useRef<number | null>(null);
   const demoTimers = useRef<number[]>([]);
@@ -294,6 +304,16 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
     void refreshLibraryFiles();
   }, [load, loadPublication, refreshHistory, refreshLibraryFiles]);
 
+  // Demandes de contenu reçues par l'API sécurisée (Business Grow → Studio).
+  useEffect(() => {
+    if (previewMode) { setContentRequests([]); return; }
+    let alive = true;
+    listStudioContentRequests(20)
+      .then((requests) => { if (alive) setContentRequests(requests); })
+      .catch(() => { /* aucune demande bloquante : le Studio reste utilisable */ });
+    return () => { alive = false; };
+  }, [previewMode]);
+
   const modelsValides = useMemo(
     () => (publies ? models.filter((model) => publies.has(model.id)) : []),
     [models, publies],
@@ -367,7 +387,11 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
     lastModelRef.current = model.id;
     const draft = initialDraft(model);
     const modelPlan = formPlan(model);
-    if (initialPromptRef.current && modelPlan.promptParam) {
+    const handedBrief = extractUgcHandoffBriefFromLocationState(location.state);
+    const handedPrompt = handedBrief ? formatUgcPromptFromBrief(handedBrief) : '';
+    if (handedPrompt && modelPlan.promptParam) {
+      draft[modelPlan.promptParam.key] = handedPrompt;
+    } else if (initialPromptRef.current && modelPlan.promptParam) {
       draft[modelPlan.promptParam.key] = initialPromptRef.current.slice(0, 4000);
       initialPromptRef.current = '';
     }
@@ -389,6 +413,30 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const setValue = useCallback((key: string, value: FieldValue) => {
     setValues((current) => ({ ...current, [key]: value }));
   }, []);
+
+  const applyContentRequest = (request: StudioContentRequest) => {
+    const prompt = promptForContentRequest(request);
+    if (!prompt) {
+      toast.error('Cette demande ne contient pas de brief exploitable.');
+      return;
+    }
+    if (!model || !plan?.promptParam) {
+      toast.warning('Choisissez un modèle avec un champ de description pour utiliser cette demande.');
+      return;
+    }
+    setValue(plan.promptParam.key, prompt);
+    setActiveRequestId(request.id);
+    void updateStudioContentRequest(request.id, request.status === 'submitted' ? 'accepted' : request.status)
+      .then((updated) => setContentRequests((previous) => previous.map((item) => item.id === updated.id ? updated : item)))
+      .catch(() => { /* la demande reste visible pour être réessayée */ });
+    toast.success('Brief chargé dans la description. Aucun crédit n’est débité avant la génération.');
+  };
+
+  const ignoreContentRequest = (request: StudioContentRequest) => {
+    void updateStudioContentRequest(request.id, 'cancelled')
+      .then((updated) => setContentRequests((previous) => previous.map((item) => item.id === updated.id ? updated : item)))
+      .catch((error) => toast.error(asAppError(error).message));
+  };
 
   /* ---------------- modèle runtime (serveur) ---------------- */
   useEffect(() => {
@@ -599,13 +647,20 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
         const list = runtimeOutputsOf(job);
         setOutputs(list);
         await signOutputs(list);
+        if (activeRequestId) {
+          const requestId = activeRequestId;
+          void updateStudioContentRequest(requestId, 'completed', { jobId: id })
+            .then((updated) => setContentRequests((previous) => previous.map((request) => request.id === updated.id ? updated : request)))
+            .catch(() => { /* l'historique Studio reste la source de vérité */ });
+          setActiveRequestId(null);
+        }
         toast.success('Génération terminée.');
       } else {
         setRunError('La génération a échoué. Les crédits réservés ont été restitués.');
       }
       try { await refreshQuota(); } catch { /* solde secondaire */ }
     } catch { /* un tick peut échouer sans perdre la tâche */ }
-  }, [refreshHistory, refreshLibraryFiles, refreshQuota, signOutputs, stopPolling, toast]);
+  }, [refreshHistory, refreshLibraryFiles, refreshQuota, signOutputs, stopPolling, toast, activeRequestId]);
 
   const startPolling = useCallback((id: string) => {
     stopPolling();
@@ -751,6 +806,12 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
       const started = await startRuntimeJob(fresh.quote_id, newRuntimeRequestKey());
       setJobId(started.job_id);
       setStatus(started.status || 'queued');
+      if (activeRequestId) {
+        const requestId = activeRequestId;
+        void updateStudioContentRequest(requestId, 'in_progress', { jobId: started.job_id })
+          .then((updated) => setContentRequests((previous) => previous.map((request) => request.id === updated.id ? updated : request)))
+          .catch(() => { /* le rattachement reste secondaire, la génération continue */ });
+      }
       toast.info('Génération lancée. Le suivi continue automatiquement.');
       startPolling(started.job_id);
     } catch (error) {
@@ -843,6 +904,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
   const activeCopy = activeEntry ? promptCopy(activeEntry, model) : null;
   const historyJobs = previewMode ? [] : history;
   const aucunModele = entries.length > 0 && entries.every((entry) => entry.models.length === 0);
+  const pendingRequest = previewMode ? null : contentRequests.find((request) => request.status === 'submitted') ?? null;
 
   /* ---------------- Extend contextuel sur un résultat vidéo ---------------- */
   const resultVideo = outputs.find((output) => output.kind === 'file' && (output.mime ?? '').startsWith('video/') && output.path) ?? null;
@@ -1033,6 +1095,37 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                   )}
                 </div>
               </header>
+
+              {pendingRequest && (
+                <section
+                  data-testid="studio-content-request"
+                  aria-label="Demande de contenu reçue"
+                  className="mt-5 rounded-2xl border border-violet-400/25 bg-violet-400/[0.06] px-4 py-3 text-[12px] leading-relaxed text-violet-100"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-200/80">
+                        Demande de contenu · {pendingRequest.source === 'business_grow' ? 'SORAHNEX Grow' : 'Studio'}
+                      </p>
+                      <p className="mt-1 text-[12.5px] font-semibold text-white">Brief reçu par l’API sécurisée</p>
+                      <p className="mt-1 line-clamp-2 text-[11.5px] text-violet-100/80">
+                        {requestSummary(pendingRequest) || 'Brief sans résumé.'}
+                      </p>
+                      <p className="mt-1 text-[10.5px] text-violet-200/70">
+                        Aucun débit automatique : le devis et la validation restent dans Studio.
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap gap-2">
+                      <button type="button" onClick={() => applyContentRequest(pendingRequest)} className="stx-btn-ghost min-h-9 px-3 text-[11px]">
+                        <Check size={12} /> Utiliser le brief
+                      </button>
+                      <button type="button" onClick={() => ignoreContentRequest(pendingRequest)} className="stx-btn-ghost min-h-9 px-3 text-[11px]">
+                        Ignorer
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              )}
 
               {activeEntry?.preparing && (
                 <div
