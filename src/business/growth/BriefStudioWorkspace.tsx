@@ -15,6 +15,8 @@ import { SALES_CATEGORIES, invoiceFromRecord } from '../sales/model';
 import { CATALOG_CATEGORIES, productFromRecord } from '../catalog/model';
 import { construireBriefStudio, chiffresParProduit } from './briefStudio';
 import { StudioHandoffLink } from './StudioHandoffLink';
+import { StudioCreationsRecovery } from './StudioCreationsRecovery';
+import { StudioMediaLibrary } from './StudioMediaLibrary';
 
 export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
   workspaceId: string | null;
@@ -45,11 +47,17 @@ export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
   };
 
   if (invoicesStore.loading || catalogStore.loading) {
-    return <Card><CardHeader title="Du chiffre à la vidéo" description="Lecture de vos factures et du catalogue…" /></Card>;
+    return (
+      <div className="space-y-4">
+        <Card><CardHeader title="Du chiffre à la vidéo" description="Lecture de vos factures et du catalogue…" /></Card>
+        <StudioCreationsRecovery />
+      </div>
+    );
   }
 
   return (
-    <Card data-testid="brief-studio-workspace">
+    <div className="space-y-4">
+      <Card data-testid="brief-studio-workspace">
       <CardHeader
         title="Du chiffre à la vidéo"
         description="Un brief construit sur vos chiffres réels, puis Studio. Aucune génération et aucun débit depuis cet écran."
@@ -132,6 +140,10 @@ export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
           </p>
         </>
       )}
-    </Card>
+      </Card>
+      <StudioCreationsRecovery />
+      <StudioMediaLibrary />
+    </div>
   );
 }
+

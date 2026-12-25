@@ -9,6 +9,7 @@
 
 import { dateOnly, daysBetween, todayIso } from '../crm/model';
 import type { Contact } from '../crm/model';
+import type { StudioMediaAttachment } from '../growth/studioMedia';
 
 export type CampaignChannel = 'whatsapp' | 'email' | 'sms';
 export type CampaignStatus = 'brouillon' | 'prete' | 'planifiee' | 'terminee' | 'annulee';
@@ -25,6 +26,8 @@ export interface Campaign {
   message: string;
   notes: string;
   createdAt: string;
+  /** Média Studio lié à la campagne (optionnel, métadonnées uniquement). */
+  studioMedia?: StudioMediaAttachment;
 }
 
 export interface CampaignRecipient {
@@ -69,8 +72,28 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? value as T : fallback;
 }
 
+/** Métadonnées studioMedia inscriptibles, validées par forme. */
+function studioMediaAttachmentFromRecord(value: unknown): StudioMediaAttachment | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const data = value as Record<string, unknown>;
+  if (data.source !== 'studio') return undefined;
+  const kind = data.kind;
+  if (kind !== 'video' && kind !== 'image' && kind !== 'audio' && kind !== 'file') return undefined;
+  const requestId = str(data.requestId, 64);
+  const label = str(data.label, 160);
+  if (!requestId || !label) return undefined;
+  return {
+    source: 'studio',
+    requestId,
+    kind,
+    mime: str(data.mime, 120),
+    label,
+  };
+}
+
 export function campaignFromRecord(record: { id: string; data: Record<string, unknown>; created_at?: string }): Campaign {
   const data = record.data ?? {};
+  const studioMedia = studioMediaAttachmentFromRecord(data.studioMedia);
   return {
     id: record.id,
     name: str(data.name, 160) || 'Campagne sans nom',
@@ -83,6 +106,7 @@ export function campaignFromRecord(record: { id: string; data: Record<string, un
     message: str(data.message, 2000),
     notes: str(data.notes, 1000),
     createdAt: typeof record.created_at === 'string' ? record.created_at : '',
+    ...(studioMedia ? { studioMedia } : {}),
   };
 }
 
@@ -91,6 +115,7 @@ export function campaignToData(campaign: Campaign): Record<string, unknown> {
     name: campaign.name, objective: campaign.objective, segmentId: campaign.segmentId,
     channel: campaign.channel, status: campaign.status, plannedAt: campaign.plannedAt,
     templateId: campaign.templateId, message: campaign.message, notes: campaign.notes,
+    ...(campaign.studioMedia ? { studioMedia: campaign.studioMedia } : { studioMedia: null }),
   };
 }
 
