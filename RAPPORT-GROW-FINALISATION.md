@@ -93,6 +93,7 @@ isolation, quotas IA, persistence, permissions.
 | # | Problème | Action | Statut |
 |---|---|---|---|
 | 1 | L'espace Agent IA (`/app/agent/*`) était servi par la route mais **inatteignable depuis la navigation** | Câblé depuis le module Assistant IA de Growth OS (lien « Espace Agent complet ») | ✅ test ajouté |
+| 2 | Badge latéral « Modules métier » figé en dur à « 21 » contre 13 outils + 4 fondations = 17 modules | Badge dérivé du registre réel (`MODULE_DEFINITIONS.length + FOUNDATION_MODULES.length`) | ✅ test ajouté |
 
 ---
 
