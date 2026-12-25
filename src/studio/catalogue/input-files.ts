@@ -63,7 +63,42 @@ export function inputFileKind(param: CatalogueParam): InputFileKind | null {
 export function declaredPublicLink(param: CatalogueParam): boolean {
   const text = `${param.label} ${param.description ?? ''}`;
   if (/\bpublic\s+URLs?\b/i.test(text)) return true;
-  return param.key === 'zip' && /\bURLs?\b/i.test(text);
+  if (param.key === 'zip' && /\bURLs?\b/i.test(text)) return true;
+  // Les entraînements LoRA déclarent `dataset`/`data` comme « Dataset Zip URL » :
+  // le fournisseur attend une archive HTTPS publique, pas un import privé.
+  return /^(?:dataset|data)$/i.test(param.key) && /\bzip\b/i.test(text) && /\bURLs?\b/i.test(text);
+}
+
+/**
+ * Miroir exact de `isHttpsInput` du runtime : HTTPS, hôte public, sans
+ * identifiants ni port explicite. Le serveur reste l'autorité finale ; ce
+ * contrôle évite seulement d'envoyer au devis un lien qui sera refusé.
+ */
+const BLOCKED_V4 = [
+  /^0\./, /^10\./, /^127\./, /^169\.254\./, /^192\.168\./,
+  /^172\.(1[6-9]|2\d|3[01])\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
+  /^198\.(18|19)\./, /^192\.0\.(0|2)\./, /^198\.51\.100\./, /^203\.0\.113\./,
+];
+const BLOCKED_HOST = /(^|\.)(localhost|local|internal|intranet|lan|corp|home\.arpa|test|invalid|example|onion)$/;
+function isPublicHostname(hostname: string): boolean {
+  const host = hostname.toLowerCase().replace(/\.$/, '');
+  if (!host || host.length > 253) return false;
+  if (host.startsWith('[') || host.includes(':')) return false;
+  const labels = host.split('.');
+  if (labels.length < 2) return false;
+  if (/^\d+$/.test(labels[labels.length - 1])) return false;
+  if (labels.some((label) => !label.length || label.length > 63 || !/^[a-z0-9-]+$/.test(label)
+    || label.startsWith('-') || label.endsWith('-'))) return false;
+  if (BLOCKED_V4.some((pattern) => pattern.test(host))) return false;
+  if (BLOCKED_HOST.test(host)) return false;
+  return true;
+}
+export function isPublicHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port
+      && isPublicHostname(url.hostname);
+  } catch { return false; }
 }
 
 /** Champs fichier d'une fiche, dans l'ordre déclaré. */

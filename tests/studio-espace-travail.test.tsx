@@ -549,6 +549,27 @@ describe('Studio — paramètres, prompt, fichiers, devis et bouton par catégor
     expect(generer().textContent).toMatch(/Générer · \d+ crédits?/);
   });
 
+  it('LoRA Trainer : champ URL ZIP HTTPS public, validation et déblocage du devis', async () => {
+    await monter();
+    await ouvrirCategorie('training');
+    await cliquerModele(/Flux 1 Dev Style Lora Trainer/);
+    const champ = screen.getByTestId('monteur-public-link-dataset');
+    const input = champ.querySelector('input') as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(input.getAttribute('inputmode')).toBe('url');
+    expect(input.closest('label')?.textContent?.includes('*')).toBe(true);
+    expect(screen.queryByTestId('studio-prompt')).toBeNull();
+    expect(generer().disabled).toBe(true);
+
+    fireEvent.change(input, { target: { value: 'http://cdn.example.com/train.zip' } });
+    await waitFor(() => expect(champ.textContent).toContain('Lien HTTPS public requis'));
+    expect(generer().disabled).toBe(true);
+
+    fireEvent.change(input, { target: { value: 'https://cdn.example.com/train.zip' } });
+    await waitFor(() => expect(generer().disabled).toBe(false));
+    expect(generer().textContent).toMatch(/Générer · \d+ crédits?/);
+  });
+
   it('Styles et Visages LoRA : prompt, durée 3–15 s et LoRA déclaré dans les options avancées', async () => {
     await monter();
     await ouvrirCategorie('lora');

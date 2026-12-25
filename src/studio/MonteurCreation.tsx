@@ -697,9 +697,6 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
 
   const issue = useMemo(() => {
     if (!model) return 'Choisissez une catégorie et un modèle pour commencer.';
-    if (plan && plan.publicLinkParams.length > 0) {
-      return 'Ce modèle attend un lien public fourni par le fournisseur : génération indisponible dans le Studio.';
-    }
     if (!previewMode) {
       if (runtimeLoading) return 'Vérification du modèle en cours…';
       if (runtimeError) return runtimeError;
@@ -1138,40 +1135,70 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                           </p>
                         )}
 
-                        {/* Références importées (uniquement si le modèle en déclare) */}
-                        {plan.mediaParams.length > 0 && (
+                        {/* Références importées et liens publics déclarés par la fiche */}
+                        {(plan.mediaParams.length > 0 || plan.publicLinkParams.length > 0) && (
                           <section className="stx-panel p-4 sm:p-4.5" data-testid="monteur-entree-media">
                             <div className="flex items-center justify-between gap-2">
                               <div>
                                 <h2 className="text-[13px] font-semibold text-white">
-                                  {plan.mediaParams.some((entry) => entry.kind === 'video') ? 'Vidéo source'
-                                    : plan.mediaParams.some((entry) => entry.kind === 'audio') ? 'Audio de référence'
-                                      : 'Images de référence'}
+                                  {plan.publicLinkParams.length > 0 ? 'Lien public requis'
+                                    : plan.mediaParams.some((entry) => entry.kind === 'video') ? 'Vidéo source'
+                                      : plan.mediaParams.some((entry) => entry.kind === 'audio') ? 'Audio de référence'
+                                        : 'Images de référence'}
                                 </h2>
-                                <p className="mt-0.5 text-[11px] text-[#7b8792]">Vos fichiers restent privés. Aucune URL à saisir.</p>
+                                <p className="mt-0.5 text-[11px] text-[#7b8792]">
+                                  {plan.publicLinkParams.length > 0
+                                    ? 'Le fournisseur attend une archive HTTPS publique ; SORAHNEX ne la télécharge pas.'
+                                    : 'Vos fichiers restent privés. Aucune URL à saisir.'}
+                                </p>
                               </div>
                             </div>
-                            <div className={cn('mt-3 grid gap-2.5', plan.mediaParams.length > 1 && 'sm:grid-cols-2')}>
-                              {plan.mediaParams.map(({ param, label }) => {
-                                const raw = values[param.key];
-                                const fileValue = Array.isArray(raw) ? raw.map(String) : typeof raw === 'string' ? raw : undefined;
-                                return (
-                                  <FileField
-                                    key={param.key}
-                                    param={{ ...param, label }}
-                                    value={fileValue}
-                                    multiple={param.type === 'array'}
-                                    onChange={(next) => setValue(param.key, next)}
-                                    error={build.errors[param.key]}
-                                  />
-                                );
-                              })}
-                            </div>
+                            {plan.mediaParams.length > 0 && (
+                              <div className={cn('mt-3 grid gap-2.5', plan.mediaParams.length > 1 && 'sm:grid-cols-2')}>
+                                {plan.mediaParams.map(({ param, label }) => {
+                                  const raw = values[param.key];
+                                  const fileValue = Array.isArray(raw) ? raw.map(String) : typeof raw === 'string' ? raw : undefined;
+                                  return (
+                                    <FileField
+                                      key={param.key}
+                                      param={{ ...param, label }}
+                                      value={fileValue}
+                                      multiple={param.type === 'array'}
+                                      onChange={(next) => setValue(param.key, next)}
+                                      error={build.errors[param.key]}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            )}
                             {plan.publicLinkParams.length > 0 && (
-                              <p className="mt-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[11px] leading-relaxed text-amber-200">
-                                Ce modèle attend un lien public fourni par le fournisseur ({plan.publicLinkParams.map((param) => friendlyLabel(param)).join(', ')}).
-                                Le Studio ne demande aucune URL : la génération reste indisponible.
-                              </p>
+                              <div className={cn('mt-3 space-y-3', plan.mediaParams.length > 0 && 'border-t border-white/[0.06] pt-3')}>
+                                {plan.publicLinkParams.map((param) => {
+                                  const label = /^(?:dataset|data)$/i.test(param.key) ? 'URL ZIP du jeu de données' : friendlyLabel(param);
+                                  return (
+                                    <label key={param.key} className="block" data-testid={`monteur-public-link-${param.key}`}>
+                                      <span className="stx-label">{label}{param.required ? ' *' : ''}</span>
+                                      <input
+                                        type="text"
+                                        inputMode="url"
+                                        autoComplete="off"
+                                        spellCheck={false}
+                                        className="stx-input mt-1.5 min-h-10 py-2"
+                                        placeholder="https://…/archive.zip"
+                                        value={typeof values[param.key] === 'string' ? String(values[param.key]) : ''}
+                                        disabled={starting || active}
+                                        onChange={(event) => setValue(param.key, event.target.value)}
+                                      />
+                                      <p className="mt-1 text-[10.5px] leading-snug text-[#7b8792]">
+                                        Lien HTTPS public direct vers une archive ZIP (hôte public, sans identifiant ni port).
+                                      </p>
+                                      {build.errors[param.key] ? (
+                                        <p role="alert" className="mt-1 text-[11px] text-rose-300">{build.errors[param.key]}</p>
+                                      ) : null}
+                                    </label>
+                                  );
+                                })}
+                              </div>
                             )}
                           </section>
                         )}

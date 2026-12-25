@@ -14,7 +14,7 @@
  */
 import taxonomyData from '../catalogue/taxonomy.json';
 import { canonicalCategoryOf } from '../catalogue/categories';
-import { inputFileParams, declaredPublicLink, type InputFileKind } from '../catalogue/input-files';
+import { inputFileParams, declaredPublicLink, isPublicHttpsUrl, type InputFileKind } from '../catalogue/input-files';
 import {
   buildPayload, durationValueLabel, initialValues, validateDraft,
   type DraftValues, type FieldValue,
@@ -388,7 +388,18 @@ export interface ParamBuild {
 /** Paramètres exacts à envoyer au devis et à la génération (types réels). */
 export function buildModelParams(model: CatalogueModel, values: DraftValues): ParamBuild {
   const validation = validateDraft(model, values);
-  if (!validation.ok) return { ok: false, params: {}, missing: validation.missing, errors: validation.errors };
+  const errors = { ...validation.errors };
+  for (const param of model.params) {
+    if (!declaredPublicLink(param)) continue;
+    const raw = values[param.key];
+    if (typeof raw !== 'string' || raw.trim() === '') continue;
+    if (!isPublicHttpsUrl(raw.trim())) {
+      errors[param.key] = 'Lien HTTPS public requis : hôte public, sans identifiant ni port.';
+    }
+  }
+  if (!validation.ok || Object.keys(errors).length > 0) {
+    return { ok: false, params: {}, missing: validation.missing, errors };
+  }
   const built = buildPayload(model, values);
   if (!built.ok) return { ok: false, params: {}, missing: built.missing, errors: built.errors };
   return { ok: true, params: built.payload.params as Record<string, unknown>, missing: [], errors: {} };

@@ -25,7 +25,6 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Admin = lazy(() => import('./pages/Admin'));
 const MonteurCreation = lazy(() => import('./studio/MonteurCreation'));
 const GenerationStudio = lazy(() => import('./studio/GenerationStudio'));
-const StudioRuntimeGeneration = lazy(() => import('./studio/runtime/StudioRuntimeGeneration'));
 const StudioShop = lazy(() => import('./studio/shop/StudioShop'));
 const StudioLibrary = lazy(() => import('./studio/runtime/Library'));
 const PreviewStudio = lazy(() => import('./studio/PreviewStudio'));
@@ -83,7 +82,7 @@ export default function App() {
                       {/* L'inventaire fournisseur n'est plus présenté aux clients. */}
                       <Route path="studio/catalogue" element={<Navigate to="/app/studio/boutique" replace />} />
                       <Route path="studio/boutique" element={<StudioShop />} />
-                      <Route path="studio/generation" element={<StudioRuntimeGeneration />} />
+                      <Route path="studio/generation" element={<MonteurCreation />} />
                       <Route path="studio/bibliotheque" element={<StudioLibrary />} />
                       {/* Retour arrière temporaire, jamais actif par défaut. */}
                       <Route

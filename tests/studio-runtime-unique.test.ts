@@ -122,7 +122,7 @@ describe('cohérence des identifiants entre catalogue et moteur', () => {
 describe('un seul chemin client', () => {
   it('la route de génération pointe sur le moteur unique', () => {
     const app = read('src/App.tsx');
-    expect(app).toContain('path="studio/generation" element={<StudioRuntimeGeneration />}');
+    expect(app).toContain('path="studio/generation" element={<MonteurCreation />}');
     expect(app).toContain('LEGACY_STUDIO_ENGINE ? <GenerationStudio /> : <Navigate to="/app/studio/generation" replace />');
     expect(app).toContain("import.meta.env.VITE_STUDIO_LEGACY_ENGINE === '1'");
   });

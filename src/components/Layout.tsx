@@ -44,7 +44,7 @@ export default function Layout() {
   const isHub = location.pathname === '/app';
   // L'espace de création du Studio possède sa propre bibliothèque de catégories
   // à gauche : la barre latérale globale est masquée sur cette route.
-  const isStudioWorkspace = location.pathname === '/app/studio';
+  const isStudioWorkspace = location.pathname === '/app/studio' || location.pathname === '/app/studio/generation';
   const isBusiness = location.pathname === '/app/business' || location.pathname.startsWith('/app/business/');
   // Le Growth OS possède sa propre sidebar : la masquer évite une double
   // navigation identique à l'écran. Les routes catalogue/abonnement gardent

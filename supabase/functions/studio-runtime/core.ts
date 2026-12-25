@@ -1,5 +1,6 @@
 import { muapiFormFields,validateMuapiInput,enumChoices } from '../universal-catalog/schema.ts';
 import { resolveMuapiEndpoint } from '../universal-catalog/endpoint.ts';
+import { protocolBinding } from './families.ts';
 export type Json = Record<string, any>;
 export const record = (x: unknown): Json => x && typeof x === 'object' && !Array.isArray(x) ? x as Json : {};
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -12,6 +13,10 @@ export function assessment(model: Json, plan?: string) {
   if (model.account_access !== 'available') blockers.push('ACCESS_UNCONFIRMED');
   if (endpoint.status !== 'declared') blockers.push('ENDPOINT_UNVERIFIED');
   if (!fields) blockers.push('SCHEMA_UNSUPPORTED');
+  // Un schéma de sortie présent mais sans contrat exploitable (sortie vide ou
+  // ambiguë) ne doit jamais devenir opérationnel : aucun champ de résultat
+  // n'est inventé. Un modèle sans schéma de sortie conserve son propre verrou.
+  if (model.output_schema && !protocolBinding(model)) blockers.push('RESPONSE_CONTRACT_UNSUPPORTED');
   const unsafe=(schema:Json):boolean=>Object.entries(record(schema.properties)).some(([k,v])=>['webhook','callback_url','api_key','authorization','endpoint'].includes(k.toLowerCase())||unsafe(record(v)))||Boolean(schema.items&&unsafe(record(schema.items)));
   if (unsafe(record(record(model.input_schema).schemas?.input_data))) blockers.push('UNSAFE_PARAMETER');
   // Aucune génération gratuite : seul un modèle payant (`billing = 'metered'`)
