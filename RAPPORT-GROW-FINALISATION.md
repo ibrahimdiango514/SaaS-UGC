@@ -37,7 +37,7 @@ isolation, quotas IA, persistence, permissions.
 | Produits et stock | `catalog/CatalogWorkspace` | ✅ Catalogue + mouvements + alertes de stock |
 | Achats et fournisseurs | `suppliers/SuppliersWorkspace` | ✅ Fournisseurs, commandes, réceptions, dépenses |
 | Rentabilité et fuites | `catalog/RentabiliteWorkspace` | ✅ Marge réelle, ventes à perte, fuites |
-| Vitrine commerciale | `storefront/StorefrontWorkspace` | ✅ Catalogue public + demandes de commande |
+| Vitrine commerciale | `storefront/StorefrontWorkspace` + `pages/BoutiquePublic` | ✅ Catalogue publié, prévisualisé et partagé publiquement (fragment d'URL) + demandes de commande |
 | Finance | `finance/FinanceWorkspace` | ✅ Créances, paiements, soldes, échéances |
 | Trésorerie et dépenses | `cash/CashWorkspace` | ✅ Encaissements réels, dépenses, solde, prévisions |
 | Recouvrement | `finance/RecouvrementWorkspace` | ✅ Priorités, promesses, litiges, risques |
@@ -94,6 +94,7 @@ isolation, quotas IA, persistence, permissions.
 |---|---|---|---|
 | 1 | L'espace Agent IA (`/app/agent/*`) était servi par la route mais **inatteignable depuis la navigation** | Câblé depuis le module Assistant IA de Growth OS (lien « Espace Agent complet ») | ✅ test ajouté |
 | 2 | Badge latéral « Modules métier » figé en dur à « 21 » contre 13 outils + 4 fondations = 17 modules | Badge dérivé du registre réel (`MODULE_DEFINITIONS.length + FOUNDATION_MODULES.length`) | ✅ test ajouté |
+| 3 | Vitrine commerciale : « Copier le lien » préparait une URL morte (`/boutique/<slug>` sans page publique servie) | Page publique `/boutique/:slug` réelle (`pages/BoutiquePublic`) : vitrine publiée encodée dans le fragment, identité, coordonnées et produits visibles affichés, état de rupture propre | ✅ tests ajoutés (modèle, page, flux de publication) |
 
 ---
 
@@ -101,8 +102,14 @@ isolation, quotas IA, persistence, permissions.
 
 ### 4.1 ✅ Résolu dans cette pass
 
-- ⚠️ **L'espace Agent IA n'était accessible depuis aucune navigation.**
+- ✅ **L'espace Agent IA n'était accessible depuis aucune navigation.**
   → Câblé depuis le module Assistant IA de Growth OS. Voir la ligne n°1.
+- ✅ **Le partage de la vitrine était un bouton sans effet.**
+  → Page publique réelle (`/boutique`, `/boutique/:slug`), sans backend dédié :
+    la vitrine publiée transite dans le fragment d'URL qui n'est jamais envoyé
+    au serveur. L'état « publié » est un état persisté par entreprise ; la
+    dépublication le retire, et un lien déjà transmis conserve sa charge (limite
+    honnête, même que les documents partagés).
 
 ### 4.2 Point de vigilance (non bloquant)
 
