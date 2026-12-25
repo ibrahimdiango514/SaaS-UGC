@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  briefTitle, mediaKindOf, suggestedCampaignForMedia, studioMediaFromRequests,
-  toStudioMediaAttachment, type StudioMediaItem,
+  briefTitle, filterMediaByChannel, mediaKindCompatibleWithChannel, mediaKindOf,
+  suggestedCampaignForMedia, studioMediaFromRequests, toStudioMediaAttachment,
+  type StudioMediaItem,
 } from '../src/business/growth/studioMedia';
+import { consumeReuseStudioMedia, stashReuseStudioMedia } from '../src/business/growth/pendingReuse';
 import { campaignFromRecord, campaignToData, type Campaign } from '../src/business/marketing/model';
 import type { StudioContentRequest } from '../src/studio/runtime/contentRequests';
 
@@ -111,3 +113,54 @@ describe('campaignToData / campaignFromRecord — rattachement Studio', () => {
     expect(reloaded2.studioMedia).toBeUndefined();
   });
 });
+
+describe('Compatibilité média × canal', () => {
+  it('SMS n’accepte aucun média', () => {
+    expect(mediaKindCompatibleWithChannel('video', 'sms')).toBe(false);
+    expect(mediaKindCompatibleWithChannel('image', 'sms')).toBe(false);
+    expect(mediaKindCompatibleWithChannel('audio', 'sms')).toBe(false);
+    expect(mediaKindCompatibleWithChannel('file', 'sms')).toBe(false);
+  });
+
+  it('WhatsApp accepte vidéo/image/audio mais pas le fichier générique', () => {
+    expect(mediaKindCompatibleWithChannel('video', 'whatsapp')).toBe(true);
+    expect(mediaKindCompatibleWithChannel('image', 'whatsapp')).toBe(true);
+    expect(mediaKindCompatibleWithChannel('audio', 'whatsapp')).toBe(true);
+    expect(mediaKindCompatibleWithChannel('file', 'whatsapp')).toBe(false);
+  });
+
+  it('E-mail accepte toutes les pièces jointes', () => {
+    expect(mediaKindCompatibleWithChannel('video', 'email')).toBe(true);
+    expect(mediaKindCompatibleWithChannel('image', 'email')).toBe(true);
+    expect(mediaKindCompatibleWithChannel('audio', 'email')).toBe(true);
+    expect(mediaKindCompatibleWithChannel('file', 'email')).toBe(true);
+  });
+
+  it('filtre les créations proposées par compatibilité réelle, pas par hypotypose', () => {
+    const items = [
+      media({ kind: 'video', path: 'p/v.mp4', title: 'Vidéo' }),
+      media({ kind: 'file', mime: 'application/pdf', path: 'p/f.pdf', title: 'Document' }),
+    ];
+    expect(filterMediaByChannel(items, 'whatsapp')).toHaveLength(1);
+    expect(filterMediaByChannel(items, 'email')).toHaveLength(2);
+    expect(filterMediaByChannel(items, 'sms')).toHaveLength(0);
+  });
+});
+
+describe('Passage Grow → écran de communication (pendingReuse)', () => {
+  it('consomme le passage une seule fois et conserve la cible', () => {
+    stashReuseStudioMedia(media(), 'messages');
+    const consumed = consumeReuseStudioMedia('messages');
+    expect(consumed?.target).toBe('messages');
+    expect(consumed?.item.requestId).toBe('req-1');
+    expect(consumeReuseStudioMedia('messages')).toBeNull();
+  });
+
+  it('ignore une consommation d’un autre écran', () => {
+    stashReuseStudioMedia(media(), 'messages');
+    expect(consumeReuseStudioMedia('marketing')).toBeNull();
+    // Le stash reste intact pour la bonne cible.
+    expect(consumeReuseStudioMedia('messages')?.item.requestId).toBe('req-1');
+  });
+});
+

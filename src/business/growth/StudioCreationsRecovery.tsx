@@ -222,11 +222,11 @@ export function StudioCreationsRecovery() {
     }
   }, [toast]);
 
-  const reuseMedia = useCallback((item: StudioMediaItem) => {
-    // Le singleton est consommé une seule fois par la fiche marketing ; la
+  const reuseMedia = useCallback((item: StudioMediaItem, target: 'marketing' | 'messages' = 'marketing') => {
+    // Le singleton est consommé une seule fois par la fiche de destination ; la
     // navigation n'est qu'un routage, aucune donnée n'est persistée.
-    stashReuseStudioMedia(item);
-    navigate('/app/business/marketing');
+    stashReuseStudioMedia(item, target);
+    navigate(target === 'messages' ? '/app/business/messages' : '/app/business/marketing');
   }, [navigate]);
 
   const pending = requests.filter((request) => request.status !== 'completed' && request.status !== 'cancelled').length;

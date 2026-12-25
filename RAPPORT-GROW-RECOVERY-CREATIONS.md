@@ -146,3 +146,46 @@ rattachées, écrit par RPC existante `business_grow` scopée à l'entreprise).
 
 Studio reste la source de vérité du média ; Grow n'est jamais une bibliothèque
 de second rang et ne débite jamais.
+
+---
+
+# Rapport — compléments : consultation, réutilisation dans les messages et bibliothèque
+
+**Date** : 2026-12-25. **Branche** : `arena/04372391-saas-ugc`.
+
+**Statut** : développé et testé **localement**. Non fusionné, non déployé. PR #96 étendue.
+
+## 1. Marketing — consultation des médias depuis la fiche campagne
+
+- La fiche campagne affiche désormais le média rattaché sous forme de **prévisualisation sécurisée** : image, vidéo (lecteur contrôlé), audio (lecteur), fichier (lien d'ouverture + badge) — jamais la clé Storage.
+- Signature de lien **à la demande** via `runtimeOutputUrl` (TTL 2 h), même chemin que Studio ; bouton « Ouvrir le média » → nouvel onglet `noopener,noreferrer`.
+- Erreurs : échec de signature → message « indisponible » + réessai ; demande introuvable → état honnête « média indisponible » sans URL inventée ; attachement incompatible avec le canal (ex. image + SMS) → bandeau d'alerte.
+- **Retirer le média** (sans toucher au média original dans Studio) : met à jour la campagne avec `studioMedia: null`.
+- **Le canal borne les médias proposés** : SMS → aucun média (note « SMS n'accepte que du texte ») ; WhatsApp → vidéo/image/audio (pas le fichier générique) ; e-mail → toutes pièces jointes. Changer de canal invalide le média rattaché incompatible (il est retiré).
+
+## 2. Messages — rattachement et prévisualisation
+
+- `MessagesWorkspace` propose une **sélection de canal** (E-mail / WhatsApp) et une section « Création Studio rattachée » listant uniquement les créations terminées compatibles avec le canal choisi.
+- La sélection affiche l'**aperçu sécurisé** (même composant partagé), un bouton « Retirer » et la note d'attachement manuel — aucun envoi automatique, aucun fournisseur de messagerie.
+- Le canal choisi pilote l'état des boutons « Ouvrir dans ma messagerie / WhatsApp » (celui non choisi est désactivé).
+- Consommation Grow → Messages : le bouton « Utiliser dans Messages » de la bibliothèque pousse la création via le singleton consommé une fois ; la fiche messages s'ouvre avec le média déjà rattaché.
+
+## 3. Bibliothèque de médias dans Grow
+
+- Nouveau panneau `StudioMediaLibrary` (écran « Du chiffre à la vidéo ») : liste les créations Studio terminées issues de Grow, avec recherche par titre, filtres par type (Tous/Vidéo/Image/Audio/Fichier), prévisualisation, et deux actions par entrée : **Réutiliser dans Marketing** et **Utiliser dans Messages**.
+- **Aucune duplication de fichier** : la bibliothèque conserve une référence sécurisée à la demande (lien signé à la demande), jamais une copie ; la donnée transite par le singleton et les métadonnées.
+
+## Sécurité et cohérence
+
+- Chaque écran de Grow lit les demandes via la RPC owner-scoped (`studio_content_request_list`) ; les URLs signées restent générées par le même chemin Studio (`runtimeOutputUrl` → `signedStorageUrl`), jamais persistées, jamais rendues comme permanentes.
+- Aucune clé Storage n'est exposée dans le DOM (vérifié par tests).
+- Aucun appel de génération Studio ni débit de crédits depuis Grow ; la Library, Marketing et Messages n'appellent aucune mutation de statut Studio.
+- Navigation Studio/Grow indépendant ; communication via RPC/routes existantes ; séparation des espaces préservée.
+- Les 9 tests `edge-pin-reachable` connus (non liés) restent rouges — 4649 tests passent (+24 depuis la dernière étape).
+
+## Limites restantes
+
+- La Library ne propose pas de suppression ni de re-numérotation des créations : c'est une lecture seule avec réutilisation.
+- La consultation signée reste dans l'écran qui la déclenche ; aucune prélecture hors Grow.
+- Les préviews ne s'attachent pas au texte du message : l'attachement reste manuel, comme la copie/envoi existants.
+- Tests hors réseau ; aucun déploiement.

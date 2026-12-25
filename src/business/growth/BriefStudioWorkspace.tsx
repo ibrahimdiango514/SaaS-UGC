@@ -16,6 +16,7 @@ import { CATALOG_CATEGORIES, productFromRecord } from '../catalog/model';
 import { construireBriefStudio, chiffresParProduit } from './briefStudio';
 import { StudioHandoffLink } from './StudioHandoffLink';
 import { StudioCreationsRecovery } from './StudioCreationsRecovery';
+import { StudioMediaLibrary } from './StudioMediaLibrary';
 
 export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
   workspaceId: string | null;
@@ -141,6 +142,7 @@ export function BriefStudioWorkspace({ workspaceId, nomEntreprise }: {
       )}
       </Card>
       <StudioCreationsRecovery />
+      <StudioMediaLibrary />
     </div>
   );
 }

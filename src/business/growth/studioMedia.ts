@@ -146,3 +146,35 @@ export function toStudioMediaAttachment(item: StudioMediaItem): StudioMediaAttac
     label: item.title,
   };
 }
+
+/* -------------------------------------------------------------------------- */
+/* Compatibilité média × canal                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Compatibilité média × canal, conservant ce que le workflow peut porter :
+ * SMS n'accepte que du texte ; WhatsApp porte les médias classiques
+ * (image, vidéo, audio) ; l'e-mail accepte toute pièce jointe. On ne suppose
+ * pas : tout est tiré de la liste, jamais du type du média seul.
+ */
+export type StudioMediaChannel = 'whatsapp' | 'email' | 'sms';
+
+export const CHANNEL_MEDIA_KINDS: Record<StudioMediaChannel, readonly StudioMediaKind[]> = {
+  whatsapp: ['image', 'video', 'audio'],
+  email: ['image', 'video', 'audio', 'file'],
+  sms: [],
+};
+
+export function mediaKindCompatibleWithChannel(kind: StudioMediaKind, channel: StudioMediaChannel): boolean {
+  return CHANNEL_MEDIA_KINDS[channel].includes(kind);
+}
+
+export function filterMediaByChannel<T extends { kind: StudioMediaKind }>(items: readonly T[], channel: StudioMediaChannel): T[] {
+  return items.filter((item) => mediaKindCompatibleWithChannel(item.kind, channel));
+}
+
+/** Alias lisible pour les écrans : commente le canal qui interdit le média. */
+export function channelMediaNote(channel: StudioMediaChannel): string {
+  if (channel === 'sms') return 'SMS n’accepte que du texte : aucun média Studio peut être rattaché.';
+  return 'Le média reste hébergé par Studio — il est référencé, jamais copié. L’attachement reste manuel dans l’outil d’envoi.';
+}

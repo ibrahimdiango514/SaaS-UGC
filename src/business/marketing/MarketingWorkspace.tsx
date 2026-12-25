@@ -9,10 +9,12 @@ import { asAppError } from '../../lib/errors';
 import { CRM_CATEGORIES, useRecords } from '../records/useRecords';
 import { listStudioContentRequests } from '../../studio/runtime/contentRequests';
 import {
-  suggestedCampaignForMedia, studioMediaFromRequests, toStudioMediaAttachment,
+  channelMediaNote, filterMediaByChannel, mediaKindCompatibleWithChannel, suggestedCampaignForMedia,
+  studioMediaFromRequests, toStudioMediaAttachment,
   type StudioMediaAttachment, type StudioMediaItem,
 } from '../growth/studioMedia';
 import { consumeReuseStudioMedia } from '../growth/pendingReuse';
+import { StudioMediaAttachmentBlock } from '../growth/StudioMediaAttachmentBlock';
 import {
   contactDisplayName, contactFromRecord, contactMatchesFilters, opportunityFromRecord,
   scoreContact, segmentFromRecord, taskFromRecord, todayIso,
@@ -65,7 +67,8 @@ function CampaignForm({ open, initial, prefill, onClose, onSubmit }: {
   const set = (patch: Partial<typeof form>) => setForm((current) => ({ ...current, ...patch }));
 
   // Les créations Studio (demandes terminées issues de Grow) sont proposées
-  // comme média rattachable à la campagne. Lecture seule, sans génération ni débit.
+  // comme média rattachable à la campagne, filtrées par compatibilité canal.
+  // Lecture seule, sans génération ni débit.
   useEffect(() => {
     if (!open) return;
     let alive = true;
@@ -76,6 +79,19 @@ function CampaignForm({ open, initial, prefill, onClose, onSubmit }: {
       .catch(() => { if (alive) setStudioLoadFailed(true); });
     return () => { alive = false; };
   }, [open]);
+
+  // Changer de canal invalide un média rattaché devenu incompatible : il est
+  // retiré de la même façon que le bouton « Retirer » le ferait.
+  const setChannel = (channel: CampaignChannel) => {
+    const current = form.studioMedia;
+    if (current && !mediaKindCompatibleWithChannel(current.kind, channel)) {
+      set({ channel, studioMedia: null });
+      return;
+    }
+    set({ channel });
+  };
+
+  const compatibleItems = studioItems ? filterMediaByChannel(studioItems, form.channel) : null;
 
   const submit = async () => {
     const errors = validateCampaign(form);
@@ -94,7 +110,7 @@ function CampaignForm({ open, initial, prefill, onClose, onSubmit }: {
         <div className="grid gap-3 sm:grid-cols-2">
           <Input label="Nom" value={form.name} onChange={(event) => set({ name: event.target.value })} />
           <Input label="Objectif" value={form.objective} onChange={(event) => set({ objective: event.target.value })} placeholder="Réactiver les clients inactifs" />
-          <Select label="Canal" value={form.channel} onChange={(event) => set({ channel: event.target.value as CampaignChannel })}>
+          <Select label="Canal" value={form.channel} onChange={(event) => setChannel(event.target.value as CampaignChannel)}>
             {CAMPAIGN_CHANNELS.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
           </Select>
           <Select label="Statut" value={form.status} onChange={(event) => set({ status: event.target.value as CampaignStatus })}>
@@ -118,17 +134,19 @@ function CampaignForm({ open, initial, prefill, onClose, onSubmit }: {
               <span className="text-[11.5px] text-gris-200">{form.studioMedia.label}</span>
               <button type="button" className="text-[11px] text-rose-300 hover:underline" onClick={() => set({ studioMedia: null })}>Retirer</button>
             </div>
+          ) : form.channel === 'sms' ? (
+            <p className="mt-1 text-[11px] text-gris-400">{channelMediaNote('sms')}</p>
           ) : studioLoadFailed ? (
             <p className="mt-1 text-[11px] text-gris-400">Impossible de charger les créations Studio. Tu peux créer la campagne sans média — rien n’est débité.</p>
-          ) : studioItems === null ? (
+          ) : compatibleItems === null ? (
             <p className="mt-1 text-[11px] text-gris-400">Chargement des créations Studio…</p>
-          ) : studioItems.length === 0 ? (
-            <p className="mt-1 text-[11px] text-gris-400">Aucune création Studio terminée — tu peux créer la campagne sans média.</p>
+          ) : compatibleItems.length === 0 ? (
+            <p className="mt-1 text-[11px] text-gris-400">Aucune création Studio terminée compatible avec {form.channel === 'whatsapp' ? 'WhatsApp' : 'e-mail'} — tu peux créer la campagne sans média.</p>
           ) : (
             <>
               <p className="mt-1 text-[10.5px] font-semibold text-gris-400">Créations à rattacher (métadonnées uniquement — le média reste dans Studio)</p>
               <div className="mt-1 flex flex-wrap gap-1.5">
-                {studioItems.map((item, index) => {
+                {compatibleItems.map((item, index) => {
                   const attachment = toStudioMediaAttachment(item);
                   const active = form.studioMedia?.requestId === attachment.requestId && form.studioMedia?.label === attachment.label;
                   return (
@@ -144,6 +162,7 @@ function CampaignForm({ open, initial, prefill, onClose, onSubmit }: {
                   );
                 })}
               </div>
+              <p className="mt-1.5 text-[10px] text-gris-500">{channelMediaNote(form.channel)}</p>
             </>
           )}
         </div>
@@ -156,10 +175,10 @@ function CampaignForm({ open, initial, prefill, onClose, onSubmit }: {
 export default function MarketingWorkspace({ workspaceId, onOpenContact }: { workspaceId: string | null; onOpenContact: (id: string) => void }) {
   const toast = useToast();
   const [reusePrefill, setReusePrefill] = useState(() => {
-    const item = consumeReuseStudioMedia();
-    if (!item) return null;
-    const suggested = suggestedCampaignForMedia(item);
-    return { name: suggested.name, objective: suggested.objective, message: suggested.message, studioMedia: toStudioMediaAttachment(item) };
+    const consumed = consumeReuseStudioMedia('marketing');
+    if (!consumed) return null;
+    const suggested = suggestedCampaignForMedia(consumed.item);
+    return { name: suggested.name, objective: suggested.objective, message: suggested.message, studioMedia: toStudioMediaAttachment(consumed.item) };
   });
   const contactsStore = useRecords(CRM_CATEGORIES.contacts, workspaceId);
   const opportunitiesStore = useRecords(CRM_CATEGORIES.opportunities, workspaceId);
@@ -209,6 +228,14 @@ export default function MarketingWorkspace({ workspaceId, onOpenContact }: { wor
       await campaignsStore.update(campaign.id, { ...campaignToData(campaign), status });
       toast.success(`Campagne marquée « ${CAMPAIGN_STATUSES.find((entry) => entry.value === status)?.label} ».`);
     } catch (cause) { toast.error(asAppError(cause).message); } finally { setBusy(null); }
+  };
+
+  const removeStudioMedia = async (campaign: Campaign) => {
+    try {
+      await campaignsStore.update(campaign.id, { ...campaignToData(campaign), studioMedia: null });
+      toast.success('Média retiré de la campagne. Le média original reste dans Studio.');
+      setDetail({ ...campaign, studioMedia: undefined });
+    } catch (cause) { toast.error(asAppError(cause).message); }
   };
 
   const recipientsFor = (campaign: Campaign) => buildRecipients(
@@ -300,7 +327,17 @@ export default function MarketingWorkspace({ workspaceId, onOpenContact }: { wor
                 <div className="rounded-lg border border-violet-300/20 bg-violet-500/10 p-2.5 text-[11px] text-violet-100">
                   <p className="flex items-center gap-1.5 font-semibold"><Link2 size={12} /> Création Studio rattachée · {detail.studioMedia.kind}</p>
                   <p className="mt-0.5 font-display">{detail.studioMedia.label}</p>
-                  <Link to="/app/studio" className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-semibold text-violet-200 hover:text-violet-100">
+                  {!mediaKindCompatibleWithChannel(detail.studioMedia.kind, detail.channel) && (
+                    <p className="mt-1 rounded-md border border-amber-400/25 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-100">
+                      Ce média n’est pas rattachable par {detail.channel === 'sms' ? 'SMS' : detail.channel === 'whatsapp' ? 'WhatsApp' : 'e-mail'} — il peut être retiré ci-dessous ou le canal changé.
+                    </p>
+                  )}
+                  <StudioMediaAttachmentBlock attachment={detail.studioMedia} />
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => void removeStudioMedia(detail)} className="text-[10.5px] font-semibold text-rose-300 hover:underline">Retirer le média</button>
+                    <span className="text-[10px] text-gris-500">Le média original reste dans Studio — rien de supprimé.</span>
+                  </div>
+                  <Link to="/app/studio" className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-semibold text-violet-200 hover:text-violet-100">
                     Ouvrir dans Studio <ExternalLink size={11} />
                   </Link>
                 </div>
