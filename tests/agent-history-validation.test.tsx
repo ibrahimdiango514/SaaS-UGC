@@ -148,3 +148,75 @@ describe('Historique de l’agent — valider une proposition', () => {
     expect(await screen.findByRole('button', { name: /Annuler cette action/ })).toBeTruthy();
   });
 });
+
+describe('Historique de l’agent — sécurisation', () => {
+  it('refuse deux exécutions sur une même proposition sans dupliquer la fiche', async () => {
+    mockStore([{
+      outil: 'creer_tache', apres: { titre: 'Appeler Awa', echeance: '2026-12-01', contactId: '' },
+    }]);
+    renderDash();
+    const bouton = await screen.findByRole('button', { name: /Valider et créer/ });
+    fireEvent.click(bouton);
+    await waitFor(() => expect(api.createModuleRecord).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Valider et créer/ })).toBeNull());
+    // Un second clic sur le bouton retiré ne peut rien créer : le statut a
+    // changé. Le dedupe key fait qu'aucune seconde fiche n'est écrite.
+    expect(api.createModuleRecord).toHaveBeenCalledTimes(1);
+  });
+
+  it('exécute une proposition d’argent sans écrire une fiche — un paiement validé relève de Finance', async () => {
+    mockStore([{
+      outil: 'enregistrer_paiement',
+      apres: { creanceId: 'r0', montant: 1_200, date: '2026-12-10', moyen: 'mobile_money' },
+    }], 1);
+    renderDash();
+    fireEvent.click(await screen.findByRole('button', { name: /Accepter/ }));
+    // Aucune création de fiche paiement : aucune validation de paiement par l’agent.
+    await waitFor(() => expect(api.updateModuleRecord).toHaveBeenCalledWith(
+      'bg_module_agent_journal', 'j0', expect.objectContaining({ statut: 'validee' }), WS,
+    ));
+    expect(api.createModuleRecord).not.toHaveBeenCalled();
+    expect(await screen.findByText(/Vérifiez l’action dans l’écran dédié/)).toBeTruthy();
+  });
+
+  it('affiche l’annulation en deux étapes : clic puis confirmation avant suppression', async () => {
+    mockStore([{
+      outil: 'creer_tache', apres: { titre: 'Appeler Awa', echeance: '2026-12-01', contactId: '' },
+    }]);
+    renderDash();
+    fireEvent.click(await screen.findByRole('button', { name: /Valider et créer/ }));
+    await waitFor(() => expect(api.createModuleRecord).toHaveBeenCalledTimes(1));
+    const boutonAnnuler = await screen.findByRole('button', { name: /Annuler cette action/ });
+    fireEvent.click(boutonAnnuler);
+    // Le premier clic ne supprime rien : il demande la confirmation.
+    expect(api.deleteModuleRecord).not.toHaveBeenCalled();
+    const confirmer = await screen.findByRole('button', { name: /Confirmer l’annulation/ });
+    fireEvent.click(confirmer);
+    await waitFor(() => expect(api.deleteModuleRecord).toHaveBeenCalledWith('bg_module_crm_tasks', 'fiche-1', WS));
+  });
+
+  it('ne marque JAMAIS l’entrée exécutée si l’écriture métier échoue', async () => {
+    mockStore([{
+      outil: 'creer_tache', apres: { titre: 'Appeler Awa', echeance: '2026-12-01', contactId: '' },
+    }]);
+    api.createModuleRecord.mockRejectedValue(new BusinessGrowApiError('Espace introuvable.', 'WORKSPACE_ACCESS_DENIED', 403));
+    renderDash();
+    fireEvent.click(await screen.findByRole('button', { name: /Valider et créer/ }));
+    await waitFor(() => expect(api.createModuleRecord).toHaveBeenCalledTimes(1));
+    // La transition ne doit pas passer à « exécutée ».
+    expect(api.updateModuleRecord).not.toHaveBeenCalledWith(
+      'bg_module_agent_journal', 'j0', expect.objectContaining({ statut: 'executee' }), WS,
+    );
+  });
+
+  it('refuse le bouton annulation quand le journal ne connaît pas l’enregistrement', async () => {
+    // Entrée exécutée sans enregistrement (mode dédié : pas d'annulabilité persistée).
+    mockStore([{
+      outil: 'creer_tache', resume: 'Tâche exécutée', apres: { titre: 'Appeler Awa', echeance: '2026-12-01', contactId: '' }, statut: 'executee', enregistrementId: '', categorie: null, annulable: false,
+    }]);
+    renderDash();
+    await screen.findByText('Tâche exécutée');
+    // Aucune annulation tant que le serveur n'expose pas l'enregistrement.
+    expect(screen.queryByRole('button', { name: /Annuler cette action/ })).toBeNull();
+  });
+});

@@ -3,9 +3,14 @@
  *
  * L'agent prépare une entrée `proposee` (Briefing, assistant). La valider ne
  * doit PAS dérouler une fiche inventée : chaque outil produit soit une fiche
- * MÉTIER RÉELLE (tâche, contact, relance, litige, paiement), soit une
- * acceptation explicite sans écriture (message, facture, devis — l'action
+ * MÉTIER RÉELLE (tâche, contact, relance, litige), soit une acceptation
+ * explicite sans écriture (message, facture, devis, paiement — l'action
  * métier se fait dans l'écran dédié).
+ *
+ * IMPORTANT : aucun outil financier (facture, devis, paiement) n'écrit une
+ * fiche par ce module. Un paiement validé n'est écrit que par l'écran Finance,
+ * après le contrôle `validatePayment` — jamais par l'agent qui prépare une
+ * proposition.
  *
  * Aucun outil n'écrit par ce module : l'appelant écrit via l'API de module
  * scopée à l'entreprise. Ce fichier ne fait que construire et vérifier la charge.
@@ -16,11 +21,11 @@ import type { NomOutil } from './socle/outils';
 
 /** Outils auxquels on crée une fiche métier rélle. */
 export const OUTILS_FICHE: readonly NomOutil[] = [
-  'creer_tache', 'ajouter_contact', 'planifier_relance', 'ouvrir_litige', 'enregistrer_paiement',
+  'creer_tache', 'ajouter_contact', 'planifier_relance', 'ouvrir_litige',
 ];
 
 export const OUTILS_ACCEPTATION_SEULE: readonly NomOutil[] = [
-  'creer_facture', 'modifier_facture', 'creer_devis', 'preparer_message',
+  'creer_facture', 'modifier_facture', 'creer_devis', 'preparer_message', 'enregistrer_paiement',
 ];
 
 function str(value: unknown, max = 500): string {
@@ -28,7 +33,7 @@ function str(value: unknown, max = 500): string {
 }
 
 /** Outils qui doivent référencer une créance réelle du workspace. */
-export const OUTILS_AVEC_CREANCE: readonly NomOutil[] = ['planifier_relance', 'ouvrir_litige', 'enregistrer_paiement'];
+export const OUTILS_AVEC_CREANCE: readonly NomOutil[] = ['planifier_relance', 'ouvrir_litige'];
 
 export interface FicheAnnotee {
   categorie: string;
@@ -113,24 +118,12 @@ export function construireFiche(outil: NomOutil, donnees: Record<string, unknown
       message: 'Dossier de litige ouvert dans Finance.',
     };
   }
-  if (outil === 'enregistrer_paiement') {
-    return {
-      categorie: FINANCE_CATEGORIES.payments,
-      data: {
-        receivableId: str(donnees.creanceId, 64),
-        amount: typeof donnees.montant === 'number' && Number.isFinite(donnees.montant) ? donnees.montant : 0,
-        paidAt: str(donnees.date, 10),
-        method: str(donnees.moyen, 30) || 'mobile_money',
-        reference: '',
-        note: 'Enregistré par l’agent — à vérifier.',
-        author: '',
-        clientRequestId: '',
-        cancelled: false,
-        status: 'valide',
-      },
-      message: 'Paiement enregistré dans Finance.',
-    };
-  }
-  // Outils sans fiche : message, facture, devis — l'action se fait dans l'écran dédié.
+  // Paiement : jamais de fiche écrite par l'agent. « Enregistrer un paiement »
+  // signifie : le paiement est reçu (en tenant compte du vrai solde de la
+  // créance, de sa date, de sa méthode, après validation). Cette action relève
+  // de l'écran Finance, après `validatePayment` — jamais de ce module. Le bouton
+  // affiche donc « Accepter » et aucune fiche n'est écrite.
+  // Outils sans fiche : message, facture, devis, paiement — l'action métier se
+  // fait dans l'écran dédié (Finance pour les montants).
   return null;
 }

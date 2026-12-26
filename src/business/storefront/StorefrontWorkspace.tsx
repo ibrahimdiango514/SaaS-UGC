@@ -10,7 +10,7 @@ import { contactFromRecord } from '../crm/model';
 import { CATALOG_CATEGORIES, productFromRecord } from '../catalog/model';
 import { SALES_CATEGORIES, nextNumber, orderFromRecord } from '../sales/model';
 import {
-  chargeDeVitrine, lienPublique,
+  chargeDeVitrine, lienPublique, LIMITE_LIEN_CARACTERES,
 } from './public';
 import {
   STOREFRONT_CATEGORIES, STOREFRONT_REQUEST_STATUSES, catalogHtml, computeStorefrontSummary,
@@ -77,6 +77,9 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
   const pagePayload = () => chargeDeVitrine({
     workspaceName, headline: draft.headline, description: draft.description,
     contactEmail: draft.contactEmail, contactPhone: draft.contactPhone,
+    // Date de la PUBLICATION réelle (votre enregistrement), pas l'heure du clic :
+    // un lien copié ce matin affiche le jour où la vitrine a paru, pas hier.
+    publishedAt: draft.updatedAt || undefined,
     products: visible.map((product) => ({ name: product.name, description: product.description, price: product.price, kind: product.kind })),
   });
 
@@ -93,7 +96,12 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
 
   const copyLink = () => {
     if (!draft.published) { toast.error('Publiez d’abord la vitrine avant de copier le lien.'); return; }
-    void navigator.clipboard?.writeText(publicLink());
+    const lien = publicLink();
+    void navigator.clipboard?.writeText(lien);
+    if (lien.length > LIMITE_LIEN_CARACTERES) {
+      toast.error(`Lien trop long (${lien.length} caractères) : la messagerie risque de le tronquer. Réduisez le nombre de produits visibles ou la description, ou exportez le catalogue HTML.`);
+      return;
+    }
     toast.success('Lien public copié. Il contient la vitrine publiée et aucune autre donnée.');
   };
 
@@ -101,6 +109,7 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
     if (!draft.published) { toast.error('Publiez d’abord la vitrine pour la prévisualiser.'); return; }
     window.open(publicLink(), '_blank', 'noopener,noreferrer');
   };
+
 
   const convertRequest = async (request: StorefrontRequest) => {
     setBusy(request.id);
@@ -142,6 +151,7 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
   if (loadError) return <ErrorState message={loadError} onRetry={() => void settingsStore.reload()} />;
 
   const visible = visibleProducts(products, draft);
+  const lienLongueur = draft.published ? publicLink().length : 0;
 
   return (
     <div className="space-y-4" data-testid="storefront-workspace">
@@ -163,7 +173,18 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
       <div className="rounded-xl border border-violet-300/15 bg-violet-400/[0.04] p-3">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold text-violet-100"><Globe size={13} /> Catalogue publiquement partageable</p>
         <p className="mt-1 text-[10.5px] text-violet-100/70">Publier transforme le brouillon en vitrine publique : le lien partageable contient la vitrine publiée, ses coordonnées et ses produits. Aucune commande en ligne ni paiement n’est simulé : les demandes se saisissent ici et se convertissent explicitement en prospect ou commande.</p>
+        <p className="mt-1.5 text-[10.5px] text-violet-100/60">
+          Le lien est une photographie : modifier la vitrine après publication ne réécrit pas le lien d’origine.
+          Pour partager la nouvelle version, re-copiez le lien — ou dépubliez et republiez.
+        </p>
       </div>
+
+      {lienLongueur > LIMITE_LIEN_CARACTERES && (
+        <div className="rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-3" role="alert">
+          <p className="text-[11px] font-semibold text-amber-100">Lien trop long pour être transmis de façon fiable ({lienLongueur} caractères, seuil {LIMITE_LIEN_CARACTERES}).</p>
+          <p className="mt-1 text-[10.5px] text-amber-100/70">Réduisez le nombre de produits visibles, la description, ou exportez le catalogue HTML. Le lien reste cohérent dans votre navigateur, mais les applications de messagerie peuvent le tronquer.</p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">

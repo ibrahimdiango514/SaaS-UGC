@@ -9,12 +9,15 @@
  *     action exécutée, déclarée annulable, rattachée à un enregistrement, et
  *     pas déjà annulée. Proposer une annulation qui échoue serait pire que
  *     ne rien proposer.
+ *   - l'annulation SUPPRIME l'enregistrement métier, donc elle requiert une
+ *     CONFIRMATION EXPLICITE : un clic, puis une confirmation affichée avant
+ *     toute suppression.
  *
  * L'annulation CONSERVE l'historique : on écrit une entrée `annulee`, on ne
- * supprime rien.
+ * supprime rien — mais elle supprime bien la fiche métier liée.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, History, RotateCcw, XCircle } from 'lucide-react';
+import { Check, History, RotateCcw, Trash2, XCircle } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, cn } from '../../components/ui';
 import { useOptionalToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
@@ -44,6 +47,8 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState<string | null>(null);
   const [filtre, setFiltre] = useState<'tous' | 'proposee' | 'executee'>('tous');
+  /** Entrée dont l'annulation est confirmée : le bouton d'annulation se transforme. */
+  const [annulationConfirmee, setAnnulationConfirmee] = useState<string | null>(null);
 
   const charger = useCallback(async () => {
     if (!workspaceId) {
@@ -105,23 +110,41 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
         }
       }
       if (fiche) {
-        const result = await businessGrowApi.createModuleRecord(
-          fiche.categorie, fiche.data, `agent:journal:${entree.id}`, workspaceId,
-        );
-        const resultat = `${fiche.message} (fiche ${result.recordId})`;
+        let recordId: string;
+        try {
+          const result = await businessGrowApi.createModuleRecord(
+            fiche.categorie, fiche.data, `agent:journal:${entree.id}`, workspaceId,
+          );
+          recordId = result.recordId;
+        } catch (createCause) {
+          // La fiche n'a RIEN été créée : l'entrée reste « proposée », honnêtement.
+          toast?.error(asAppError(createCause).message);
+          return;
+        }
+        const resultat = `${fiche.message} (fiche ${recordId})`;
         // La transition passe par la même voie que tout le journal. En repli,
         // le réenregistrement porte l'annulabilité + l'identifiant ; en dédié,
         // seul statut et résultat sont persistés (l'annulation sera absente
         // tant que le serveur ne expose pas les champs — honnêtement affiché).
-        const enriched = { ...entree, statut: 'executee' as const, annulable: true, enregistrementId: result.recordId, categorie: fiche.categorie };
-        const journalMode = await changerStatutEntree(workspaceId, enriched, 'executee', resultat);
-        setMode(journalMode);
-        setEntrees((precedent) => precedent.map((ligne) => (ligne.id === entree.id ? (
-          journalMode === 'repli'
-            ? enriched
-            : { ...ligne, statut: 'executee' as const, resultat }
-        ) : ligne)));
-        toast?.success(fiche.message);
+        try {
+          const enriched = { ...entree, statut: 'executee' as const, annulable: true, enregistrementId: recordId, categorie: fiche.categorie };
+          const journalMode = await changerStatutEntree(workspaceId, enriched, 'executee', resultat);
+          setMode(journalMode);
+          setEntrees((precedent) => precedent.map((ligne) => (ligne.id === entree.id ? (
+            journalMode === 'repli'
+              ? enriched
+              : { ...ligne, statut: 'executee' as const, resultat }
+          ) : ligne)));
+          toast?.success(fiche.message);
+        } catch (journalCause) {
+          // La fiche EXISTE, l'entrée reste « proposée » : on le dit, on ne
+          // simule pas une exécution. La clé de déduplication fait qu'une
+          // nouvelle tentative récupère l'enregistrement existant au lieu d'en
+          // créer un second.
+          toast?.error(
+            `La fiche a été créée (fiche ${recordId}) mais le journal n'a pas pu être mis à jour : ${asAppError(journalCause).message}. Rechargez l'historique avant de réessayer.`,
+          );
+        }
       } else {
         // Outil sans fiche (message, facture, devis) : acceptation explicite.
         const resultat = 'Proposition acceptée — l’action métier se fait dans l’écran dédié.';
@@ -159,6 +182,14 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
 
   const annuler = async (entree: EntreeJournal) => {
     if (!workspaceId || !peutAnnuler(entree)) return;
+    // Double garde : l'annulation SUPPRIME l'enregistrement métier. La
+    // confirmation est explicite — sans elle, le bouton montre « Annuler »
+    // et un second clic déclenche la suppression.
+    if (annulationConfirmee !== entree.id) {
+      setAnnulationConfirmee(entree.id);
+      return;
+    }
+    setAnnulationConfirmee(null);
     setEnCours(entree.id);
     try {
       // 1. On retire d'abord la donnée métier écrite.
@@ -172,6 +203,7 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
     } catch (cause) {
       // L'entrée n'est PAS marquée annulée si la donnée n'a pas pu être
       // retirée : afficher « annulée » sans l'avoir fait serait un mensonge.
+      setAnnulationConfirmee(null);
       toast?.error(asAppError(cause).message);
     } finally {
       setEnCours(null);
@@ -245,16 +277,39 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
                 </div>
               )}
               {peutAnnuler(entree) && (
-                <div className="mt-1.5">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    icon={<RotateCcw size={12} />}
-                    loading={enCours === entree.id}
-                    onClick={() => void annuler(entree)}
-                  >
-                    Annuler cette action
-                  </Button>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  {annulationConfirmee === entree.id ? (
+                    <>
+                      <span className="text-[10.5px] text-amber-200/90">
+                        Cela supprime la fiche métier associée. Confirmer ?
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        icon={<Trash2 size={12} />}
+                        loading={enCours === entree.id}
+                        onClick={() => void annuler(entree)}
+                      >
+                        Confirmer l’annulation
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setAnnulationConfirmee(null)}
+                      >
+                        Garder
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={<RotateCcw size={12} />}
+                      onClick={() => void annuler(entree)}
+                    >
+                      Annuler cette action
+                    </Button>
+                  )}
                 </div>
               )}
             </li>

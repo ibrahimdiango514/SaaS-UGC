@@ -32,9 +32,12 @@ describe('Exécution des propositions — construireFiche', () => {
     expect(fiche).toMatchObject({ categorie: 'bg_module_receivable_disputes', data: { receivableId: 'r1', reason: 'Montant contesté', openedAt: today, status: 'ouvert' } });
   });
 
-  it('prépare un paiement valide dans la créance', () => {
-    const fiche = construireFiche('enregistrer_paiement', { creanceId: 'r1', montant: 1_200, date: '2026-12-10', moyen: 'mobile_money' }, today);
-    expect(fiche).toMatchObject({ categorie: 'bg_module_receivable_payments', data: { receivableId: 'r1', amount: 1_200, paidAt: '2026-12-10', method: 'mobile_money', status: 'valide' } });
+  it('ne prépare AUCUNE fiche pour enregistrer_paiement — un paiement validé relève de l’écran Finance', () => {
+    // L’agent ne PEUT PAS écrire « paiement validé » sans validation métier :
+    // l’action réelle (montant reçu, date, méthode) se fait dans Finance, après
+    // `validatePayment`. Même un paiement « clair » ne passe jamais ici.
+    expect(construireFiche('enregistrer_paiement', { creanceId: 'r1', montant: 1_200, date: '2026-12-10', moyen: 'mobile_money' }, today)).toBeNull();
+    expect(construireFiche('enregistrer_paiement', { creanceId: 'r1', montant: 1_200, date: '2026-12-10', moyen: 'especes' }, today)).toBeNull();
   });
 
   it('refuse la création pour les outils sans fiche', () => {
@@ -47,7 +50,9 @@ describe('Exécution des propositions — construireFiche', () => {
   it('chaque outil fiche figure dans le registre et les outils à créance y sont recensés', () => {
     expect(OUTILS_AVEC_CREANCE).toContain('planifier_relance');
     expect(OUTILS_AVEC_CREANCE).toContain('ouvrir_litige');
-    expect(OUTILS_AVEC_CREANCE).toContain('enregistrer_paiement');
+    expect(OUTILS_AVEC_CREANCE).not.toContain('enregistrer_paiement');
     expect(OUTILS_FICHE).toContain('creer_tache');
+    expect(OUTILS_FICHE).not.toContain('enregistrer_paiement');
+    expect(OUTILS_FICHE).toHaveLength(4);
   });
 });

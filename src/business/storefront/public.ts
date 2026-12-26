@@ -19,6 +19,16 @@
 
 export const VITRINE_PAGE_VERSION = 1;
 
+/**
+ * Seuil au-delà duquel un lien devient peu fiable pour la transmission.
+ *
+ * Les applications de messagerie et de partage mobile tronquent ou refusent
+ * les URL très longues (WhatsApp ~ 1 600, mailto ~ 2 000 caractères) ; le
+ * Navigateur accepte beaucoup plus, mais un lien tronqué ne montre rien.
+ * Au-delà de ce seuil, l'interface le dit et recommande le catalogue HTML.
+ */
+export const LIMITE_LIEN_CARACTERES = 2_000;
+
 /** Limites de la charge publique — même esprit que les documents partagés. */
 export const PAGE_LIMITS = {
   headline: 160,
@@ -92,6 +102,8 @@ export function chargeDeVitrine(input: {
   description: string;
   contactEmail: string;
   contactPhone: string;
+  /** Date de publication réelle (celle du dernier enregistrement), jamais l'heure du jour. */
+  publishedAt?: string;
   products: ReadonlyArray<{ name: string; description: string; price: number | null; kind: string }>;
 }): VitrinePagePayload {
   return {
@@ -101,7 +113,10 @@ export function chargeDeVitrine(input: {
     description: str(input.description, PAGE_LIMITS.description),
     contactEmail: str(input.contactEmail, PAGE_LIMITS.contactEmail).toLowerCase(),
     contactPhone: str(input.contactPhone, PAGE_LIMITS.contactPhone),
-    publishedAt: new Date().toISOString(),
+    publishedAt: (() => {
+      const date = input.publishedAt ? new Date(input.publishedAt) : null;
+      return date && !Number.isNaN(date.getTime()) ? date.toISOString() : new Date().toISOString();
+    })(),
     products: input.products.slice(0, PAGE_LIMITS.products).map((product) => ({
       name: str(product.name, PAGE_LIMITS.productName) || 'Produit',
       description: str(product.description, PAGE_LIMITS.productDescription),
