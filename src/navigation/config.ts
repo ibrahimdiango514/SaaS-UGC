@@ -4,6 +4,7 @@ import {
   LayoutDashboard, Menu, Scissors, Settings, Users,
 } from 'lucide-react';
 import { GROWTH_OS_NAV } from '../business/os/modules';
+import { FOUNDATION_MODULES, MODULE_DEFINITIONS } from '../business/modules/registry';
 
 export type WorkspaceScope = 'studio' | 'business';
 
@@ -126,7 +127,7 @@ export const BUSINESS_NAV_GROUPS: WorkspaceNavGroup[] = [
         label: 'Modules métier',
         description: 'Catalogue complet des modules et de leurs données',
         icon: Boxes,
-        badge: '21',
+        badge: String(MODULE_DEFINITIONS.length + FOUNDATION_MODULES.length),
         matchPrefix: true,
         keywords: ['modules', 'outils', 'metier', 'catalogue'],
       },

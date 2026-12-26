@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  Check, Download, Globe, Plus, Share2, ShoppingBag, UserPlus,
+  Check, Download, Globe, Eye, Plus, Share2, ShoppingBag, UserPlus,
 } from 'lucide-react';
 import { Badge, Button, EmptyState, ErrorState, Input, LoadingState, Modal, Select, Textarea, cn } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
@@ -9,6 +9,9 @@ import { CRM_CATEGORIES, useRecords } from '../records/useRecords';
 import { contactFromRecord } from '../crm/model';
 import { CATALOG_CATEGORIES, productFromRecord } from '../catalog/model';
 import { SALES_CATEGORIES, nextNumber, orderFromRecord } from '../sales/model';
+import {
+  chargeDeVitrine, lienPublique, LIMITE_LIEN_CARACTERES,
+} from './public';
 import {
   STOREFRONT_CATEGORIES, STOREFRONT_REQUEST_STATUSES, catalogHtml, computeStorefrontSummary,
   findDuplicateContact, requestFromRecord, requestToContactData, requestToData, requestToOrderLines,
@@ -56,10 +59,10 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
     contactEmail: '', contactPhone: '', visibleProductIds: [], published: false, updatedAt: '',
   } as StorefrontSettings;
 
-  const saveSettings = async (data: Record<string, unknown>) => {
+  const saveSettings = async (data: Record<string, unknown>, silent = false) => {
     if (settings) await settingsStore.update(settings.id, data);
     else await settingsStore.create(data, 'storefront:settings');
-    toast.success('Vitrine enregistrée.');
+    if (!silent) toast.success('Vitrine enregistrée.');
   };
 
   const toggleProduct = async (productId: string) => {
@@ -70,6 +73,43 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
       await saveSettings({ ...settingsToData(draft), visibleProductIds: ids });
     } catch (cause) { toast.error(asAppError(cause).message); } finally { setBusy(null); }
   };
+
+  const pagePayload = () => chargeDeVitrine({
+    workspaceName, headline: draft.headline, description: draft.description,
+    contactEmail: draft.contactEmail, contactPhone: draft.contactPhone,
+    // Date de la PUBLICATION réelle (votre enregistrement), pas l'heure du clic :
+    // un lien copié ce matin affiche le jour où la vitrine a paru, pas hier.
+    publishedAt: draft.updatedAt || undefined,
+    products: visible.map((product) => ({ name: product.name, description: product.description, price: product.price, kind: product.kind })),
+  });
+
+  const publicLink = () => lienPublique(pagePayload(), draft.slug);
+
+  const setPublished = async (published: boolean) => {
+    if (busy) return;
+    setBusy('publish');
+    try {
+      await saveSettings({ ...settingsToData(draft), published }, true);
+      toast.success(published ? 'Vitrine publiée. Le lien est prêt à partager.' : 'Vitrine dépubliée. Le brouillon reste enregistré.');
+    } catch (cause) { toast.error(asAppError(cause).message); } finally { setBusy(null); }
+  };
+
+  const copyLink = () => {
+    if (!draft.published) { toast.error('Publiez d’abord la vitrine avant de copier le lien.'); return; }
+    const lien = publicLink();
+    void navigator.clipboard?.writeText(lien);
+    if (lien.length > LIMITE_LIEN_CARACTERES) {
+      toast.error(`Lien trop long (${lien.length} caractères) : la messagerie risque de le tronquer. Réduisez le nombre de produits visibles ou la description, ou exportez le catalogue HTML.`);
+      return;
+    }
+    toast.success('Lien public copié. Il contient la vitrine publiée et aucune autre donnée.');
+  };
+
+  const preview = () => {
+    if (!draft.published) { toast.error('Publiez d’abord la vitrine pour la prévisualiser.'); return; }
+    window.open(publicLink(), '_blank', 'noopener,noreferrer');
+  };
+
 
   const convertRequest = async (request: StorefrontRequest) => {
     setBusy(request.id);
@@ -111,6 +151,7 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
   if (loadError) return <ErrorState message={loadError} onRetry={() => void settingsStore.reload()} />;
 
   const visible = visibleProducts(products, draft);
+  const lienLongueur = draft.published ? publicLink().length : 0;
 
   return (
     <div className="space-y-4" data-testid="storefront-workspace">
@@ -130,9 +171,20 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
       </div>
 
       <div className="rounded-xl border border-violet-300/15 bg-violet-400/[0.04] p-3">
-        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-violet-100"><Globe size={13} /> Catalogue partageable, sans paiement en ligne</p>
-        <p className="mt-1 text-[10.5px] text-violet-100/70">Exportez un catalogue HTML autonome ou préparez un lien. Aucune URL publique ni commande en ligne n’est simulée : les demandes se saisissent ici et se convertissent explicitement en prospect ou commande.</p>
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-violet-100"><Globe size={13} /> Catalogue publiquement partageable</p>
+        <p className="mt-1 text-[10.5px] text-violet-100/70">Publier transforme le brouillon en vitrine publique : le lien partageable contient la vitrine publiée, ses coordonnées et ses produits. Aucune commande en ligne ni paiement n’est simulé : les demandes se saisissent ici et se convertissent explicitement en prospect ou commande.</p>
+        <p className="mt-1.5 text-[10.5px] text-violet-100/60">
+          Le lien est une photographie : modifier la vitrine après publication ne réécrit pas le lien d’origine.
+          Pour partager la nouvelle version, re-copiez le lien — ou dépubliez et republiez.
+        </p>
       </div>
+
+      {lienLongueur > LIMITE_LIEN_CARACTERES && (
+        <div className="rounded-xl border border-amber-400/25 bg-amber-400/[0.06] p-3" role="alert">
+          <p className="text-[11px] font-semibold text-amber-100">Lien trop long pour être transmis de façon fiable ({lienLongueur} caractères, seuil {LIMITE_LIEN_CARACTERES}).</p>
+          <p className="mt-1 text-[10.5px] text-amber-100/70">Réduisez le nombre de produits visibles, la description, ou exportez le catalogue HTML. Le lien reste cohérent dans votre navigateur, mais les applications de messagerie peuvent le tronquer.</p>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1">
@@ -144,10 +196,9 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" icon={<Download size={13} />} onClick={() => downloadFile(`catalogue-${draft.slug}.html`, catalogHtml(draft, visible, workspaceName), 'text/html')}>Exporter le catalogue</Button>
-          <Button size="sm" variant="outline" icon={<Share2 size={13} />} onClick={() => {
-            void navigator.clipboard?.writeText(`${window.location.origin}/boutique/${draft.slug}`);
-            toast.info('Lien préparé. Aucune page publique n’est encore servie sans backend dédié.');
-          }}>Copier le lien</Button>
+          <Button size="sm" variant="outline" icon={<Eye size={13} />} onClick={preview}>Prévisualiser</Button>
+          <Button size="sm" variant="outline" icon={<Share2 size={13} />} onClick={copyLink}>Copier le lien</Button>
+          <Button size="sm" variant={draft.published ? 'outline' : 'primary'} icon={<Globe size={13} />} loading={busy === 'publish'} onClick={() => void setPublished(!draft.published)}>{draft.published ? 'Dépublier' : 'Publier'}</Button>
           <Button size="sm" icon={<Plus size={13} />} onClick={() => setEditor(tab === 'vitrine' ? 'settings' : 'request')}>{tab === 'vitrine' ? 'Configurer' : 'Nouvelle demande'}</Button>
         </div>
       </div>
@@ -160,7 +211,7 @@ export default function StorefrontWorkspace({ workspaceId, workspaceName, onOpen
                 <p className="font-display text-lg font-semibold text-white">{draft.headline}</p>
                 <p className="mt-1 max-w-lg text-[11px] text-gris-400">{draft.description}</p>
               </div>
-              <Badge tone={draft.published ? 'success' : 'neutral'}>{draft.published ? 'Configurée' : 'Brouillon'}</Badge>
+              <Badge tone={draft.published ? 'success' : 'neutral'}>{draft.published ? 'Publiée' : 'Brouillon'}</Badge>
             </div>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
               {products.filter((product) => product.active).map((product) => {
@@ -263,7 +314,7 @@ function SettingsForm({ open, initial, fallback, onClose, onSubmit }: {
           <Input label="E-mail public" type="email" value={form.contactEmail} onChange={(event) => set({ contactEmail: event.target.value })} />
         </div>
         <Textarea label="Description" value={form.description} onChange={(event) => set({ description: event.target.value })} />
-        <label className="flex items-center gap-2 text-[11px] text-gris-300"><input type="checkbox" checked={form.published} onChange={(event) => set({ published: event.target.checked })} /> Catalogue configuré et prêt à être partagé</label>
+        <label className="flex items-center gap-2 text-[11px] text-gris-300"><input type="checkbox" checked={form.published} onChange={(event) => set({ published: event.target.checked })} /> Vitrine publiée — visible publiquement</label>
       </div>
     </Modal>
   );

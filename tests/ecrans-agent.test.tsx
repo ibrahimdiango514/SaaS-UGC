@@ -215,6 +215,8 @@ describe('Historique de l’agent — journal dédié', () => {
 
     render(<ToastProvider><HistoriqueAgent workspaceId={WS} /></ToastProvider>);
     fireEvent.click(await screen.findByRole('button', { name: /annuler cette action/i }));
+    // Annulation en deux temps : premier clic demande la confirmation, second exécute.
+    fireEvent.click(await screen.findByRole('button', { name: /confirmer l’annulation/i }));
 
     await waitFor(() => expect(api.setAgentJournalStatus).toHaveBeenCalledTimes(1));
     // La donnée métier est retirée de SA catégorie, pas du journal.
@@ -234,6 +236,7 @@ describe('Historique de l’agent — journal dédié', () => {
 
     render(<ToastProvider><HistoriqueAgent workspaceId={WS} /></ToastProvider>);
     fireEvent.click(await screen.findByRole('button', { name: /annuler cette action/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /confirmer l’annulation/i }));
 
     await waitFor(() => expect(api.deleteModuleRecord).toHaveBeenCalled());
     // Aucune écriture de statut : afficher « annulée » sans l'avoir fait serait
