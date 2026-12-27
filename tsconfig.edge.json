@@ -57,6 +57,8 @@
     "supabase/functions/mcp-client/gestion-serveur.ts",
     "supabase/functions/mcp-client/gestion-http.ts",
     "supabase/functions/mcp-client/accueil.ts",
-    "supabase/functions/mcp-client/index.ts"
+    "supabase/functions/mcp-client/index.ts",
+    "supabase/functions/storefront/handler.ts",
+    "supabase/functions/storefront/index.ts"
   ]
 }
