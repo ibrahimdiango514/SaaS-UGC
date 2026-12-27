@@ -19,10 +19,37 @@ vi.mock('../src/business/api', async (importOriginal) => {
   return { ...actual, businessGrowApi: { ...actual.businessGrowApi, ...api } };
 });
 
+const boutiqueApi = vi.hoisted(() => ({
+  get: vi.fn(),
+  saveIdentity: vi.fn(),
+  setPublished: vi.fn(),
+  saveProduct: vi.fn(),
+  deleteProduct: vi.fn(),
+  listOrders: vi.fn(),
+  getOrder: vi.fn(),
+  setOrderStatus: vi.fn(),
+}));
+
+vi.mock('../src/business/storefront/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/business/storefront/api')>();
+  return {
+    ...actual,
+    storefrontOwner: {
+      get: boutiqueApi.get,
+      saveIdentity: boutiqueApi.saveIdentity,
+      setPublished: boutiqueApi.setPublished,
+      saveProduct: boutiqueApi.saveProduct,
+      deleteProduct: boutiqueApi.deleteProduct,
+      listOrders: boutiqueApi.listOrders,
+      getOrder: boutiqueApi.getOrder,
+      setOrderStatus: boutiqueApi.setOrderStatus,
+    },
+  };
+});
+
 import StorefrontWorkspace from '../src/business/storefront/StorefrontWorkspace';
 import CrmWorkspace from '../src/business/crm/CrmWorkspace';
 import { HistoriqueAgent } from '../src/business/agent/HistoriqueAgent';
-import { lienPublique, vitrineDepuisPartage } from '../src/business/storefront/public';
 
 /**
  * Parcours commerciaux — vérification des RÉSULTATS RÉELS.
@@ -73,7 +100,20 @@ function reset() {
   api.setAgentJournalStatus.mockImplementation(async () => ({ updated: true }));
 }
 
-beforeEach(() => { reset(); });
+beforeEach(() => {
+  reset();
+  Object.values(boutiqueApi).forEach((fn) => fn.mockReset());
+  const storefront = {
+    id: 'store-1', slug: 'atelier-sorahnex', name: 'Atelier SORAHNEX', headline: 'Atelier SORAHNEX',
+    description: 'Savons naturels', logoPath: null, bannerPath: null,
+    contactEmail: 'contact@atelier-sorahnex.fr', contactPhone: '+223 76 00 00 00',
+    colors: { primary: '#8b2bff' }, presentation: { currency: 'XOF' }, published: false, publishedAt: null,
+  };
+  boutiqueApi.get.mockResolvedValue({ storefront, products: [], orderCount: 0, newOrders: 0 });
+  boutiqueApi.listOrders.mockResolvedValue({ orders: [] });
+  boutiqueApi.setPublished.mockImplementation(async (_ws: string, published: boolean) => ({ published, publishedAt: published ? '2026-12-25T09:00:00.000Z' : null }));
+  boutiqueApi.saveIdentity.mockImplementation(async (_ws: string, data: Record<string, unknown>) => ({ storefront: { ...storefront, ...data } }));
+});
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 function wrap(node: React.ReactNode) {
@@ -81,51 +121,47 @@ function wrap(node: React.ReactNode) {
 }
 
 describe('Parcours commercial — vitrine publiée', () => {
-  it('configure la vitrine, la publie et produit un lien contenant la vitrine publiée', async () => {
-    seed('bg_module_catalog_products', { name: 'Savon karité', kind: 'produit', trackStock: false, initialStock: 10, price: 1_500, cost: 700, unit: 'pièce' }, 'p1');
-    seed('bg_module_catalog_products', { name: 'Service privé', kind: 'service', trackStock: false, initialStock: 0, price: 50_000, cost: null, unit: 'session' }, 'p2');
-
+  it('publie la boutique et produit un lien public stable', async () => {
     wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
-    expect((await screen.findAllByText('Atelier SORAHNEX — notre catalogue')).length).toBeGreaterThan(0);
+    expect(await screen.findByTestId('storefront-workspace')).toBeTruthy();
 
-    // Aucun produit décoché : la sélection par défaut affiche tous les actifs.
-    // Publie.
     fireEvent.click(await screen.findByRole('button', { name: /Publier/i }));
-    await waitFor(() => expect(records('bg_module_storefront_settings')).toHaveLength(1));
-    const settings = records('bg_module_storefront_settings')[0];
-    expect(settings.data.published).toBe(true);
-    expect(settings.data.headline).toContain('Atelier SORAHNEX');
-    // L'état publié est bien revenu dans le composant (le bouton bascule).
+    await waitFor(() => expect(boutiqueApi.setPublished).toHaveBeenCalledWith(WS, true));
     await screen.findByRole('button', { name: /Dépublier/i });
 
-    // Le lien public relit la vitrine publiée. On stubbe le presse-papiers pour
-    // capturer LE LIEN copié, puis on relit sa charge : elle ne doit contenir
-    // que les produits ACTIFS visibles dans la vitrine.
+    // Le lien copié montre le slug — pas de fragment ni de contenu encodé.
     const writeText = vi.fn();
     Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const boutonCopier = await screen.findByRole('button', { name: /Copier le lien/i });
-    fireEvent.click(boutonCopier);
+    fireEvent.click(await screen.findByRole('button', { name: /Copier le lien/i }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     const lien = writeText.mock.calls[0][0] as string;
-    expect(lien).toContain('/boutique/');
-    const relu = vitrineDepuisPartage(lien.slice(lien.indexOf('#')));
-    expect(relu).not.toBeNull();
-    expect(relu?.headline).toContain('Atelier SORAHNEX');
-    // Les produits VISIBLES dans la vitrine y figurent, les autres non.
-    const noms = relu?.products.map((product) => product.name) ?? [];
-    expect(noms).toContain('Savon karité');
+    expect(lien).toContain('/boutique/atelier-sorahnex');
+    expect(lien).not.toContain('#');
   });
 
-  it('la modification de la vitrine APRÈS publication n’est pas appliquée au lien d’origine', async () => {
-    seed('bg_module_storefront_settings', { slug: 'atelier', headline: 'Ancien titre', description: 'Avant', contactEmail: 'a@b.fr', contactPhone: '', visibleProductIds: [], published: true, updatedAt: '2026-11-01T00:00:00.000Z' }, 's1');
+  it('le lien public reste stable après publication : il relit toujours l’état serveur', async () => {
+    boutiqueApi.get.mockResolvedValue({
+      storefront: {
+        id: 'store-1', slug: 'atelier-sorahnex', name: 'Atelier SORAHNEX', headline: 'Avant publication',
+        description: 'Savons naturels', logoPath: null, bannerPath: null,
+        contactEmail: 'contact@atelier-sorahnex.fr', contactPhone: '',
+        colors: { primary: '#8b2bff' }, presentation: { currency: 'XOF' }, published: true,
+        publishedAt: '2026-12-01T00:00:00.000Z',
+      },
+      products: [], orderCount: 0, newOrders: 0,
+    });
     wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
-    // Copier le lien d'origine (au premier rendu) — fragment capturé.
-    const btnCopy = await screen.findByRole('button', { name: /Copier le lien/i });
-    // Prévisualiser le lien d'origine pour constater qu'il contient le titre ANCIEN.
-    // (le lien est reconstruit à chaque clic ; ici on vérifie qu'il lit les données courantes)
-    expect(btnCopy).toBeTruthy();
-    // L'état courant (enregistré) montre le titre enregistré.
-    expect((await screen.findAllByText('Ancien titre')).length).toBeGreaterThan(0);
+    // Le titre courant affiché provient du SERVEUR, pas d’un fragment figé.
+    expect((await screen.findAllByText('Avant publication')).length).toBeGreaterThan(0);
+    // Le lien publié est celui de la boutique actuelle, sans contenu copié dedans.
+    const writeText = vi.fn();
+    Object.defineProperty(window.navigator, 'clipboard', { value: { writeText }, configurable: true });
+    // Dépublier n’est PAS requis pour copier : la vitrine est déjà publiée.
+    fireEvent.click(await screen.findByRole('button', { name: /Copier le lien/i }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    const lien = writeText.mock.calls[0][0] as string;
+    expect(lien).not.toContain('Avant publication');
+    expect(lien).toContain('/boutique/atelier-sorahnex');
   });
 });
 

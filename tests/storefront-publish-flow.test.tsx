@@ -3,125 +3,186 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ToastProvider } from '../src/context/ToastContext';
-import type { BusinessModuleRecord } from '../src/business/api';
 
 const api = vi.hoisted(() => ({
-  listModuleRecords: vi.fn(),
-  createModuleRecord: vi.fn(),
-  updateModuleRecord: vi.fn(),
-  deleteModuleRecord: vi.fn(),
+  get: vi.fn(),
+  saveIdentity: vi.fn(),
+  setPublished: vi.fn(),
+  saveProduct: vi.fn(),
+  deleteProduct: vi.fn(),
+  listOrders: vi.fn(),
+  getOrder: vi.fn(),
+  setOrderStatus: vi.fn(),
 }));
 
-vi.mock('../src/business/api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/business/api')>();
-  return { ...actual, businessGrowApi: { ...actual.businessGrowApi, ...api } };
+vi.mock('../src/business/storefront/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/business/storefront/api')>();
+  return {
+    ...actual,
+    storefrontOwner: {
+      get: api.get,
+      saveIdentity: api.saveIdentity,
+      setPublished: api.setPublished,
+      saveProduct: api.saveProduct,
+      deleteProduct: api.deleteProduct,
+      listOrders: api.listOrders,
+      getOrder: api.getOrder,
+      setOrderStatus: api.setOrderStatus,
+    },
+  };
 });
 
 import StorefrontWorkspace from '../src/business/storefront/StorefrontWorkspace';
 
-function record(id: string, category: string, data: Record<string, unknown>): BusinessModuleRecord {
-  return { id, category, data, created_at: '2026-10-01T00:00:00.000Z', updated_at: '2026-11-20T00:00:00.000Z' };
-}
+const WS = '11111111-1111-4111-8111-111111111111';
 
-const store: Record<string, BusinessModuleRecord[]> = {
-  bg_module_storefront_settings: [
-    record('set1', 'bg_module_storefront_settings', {
-      slug: 'atelier-sorahnex', headline: 'Atelier SORAHNEX', description: 'Savons naturels',
-      contactEmail: 'contact@atelier.fr', contactPhone: '+223 76 00 00 00', published: false, visibleProductIds: [],
-    }),
-  ],
-  bg_module_storefront_requests: [],
-  bg_module_catalog_products: [
-    record('pr1', 'bg_module_catalog_products', { name: 'Savon', kind: 'produit', price: 1_500, active: true, unit: 'pièce' }),
-    record('pr2', 'bg_module_catalog_products', { name: 'Conseil', kind: 'service', price: 25_000, active: true }),
-  ],
-  bg_module_crm_contacts: [],
-  bg_module_sales_orders: [],
+const STORE = {
+  id: 'store-1',
+  slug: 'atelier-sorahnex',
+  name: 'Atelier SORAHNEX',
+  headline: 'Atelier SORAHNEX',
+  description: 'Savons naturels',
+  logoPath: null,
+  bannerPath: null,
+  contactEmail: 'contact@atelier-sorahnex.fr',
+  contactPhone: '+223 76 00 00 00',
+  colors: { primary: '#8b2bff' },
+  presentation: { currency: 'XOF' },
+  published: false,
+  publishedAt: null,
 };
 
-const setSettings = (patch: Record<string, unknown>) => {
-  store.bg_module_storefront_settings = store.bg_module_storefront_settings.map((r) => ({ ...r, data: { ...r.data, ...patch } }));
+const ORDER = {
+  id: 'order-1',
+  number: 'CMD-2026-000001',
+  status: 'nouvelle',
+  customerName: 'Fatou Diarra',
+  customerEmail: '',
+  customerPhone: '+223 76 55 44 33',
+  customerAddress: '',
+  customerNote: '',
+  total: 3_000,
+  currency: 'XOF',
+  items: [{ productId: 'pr-1', name: 'Savon', quantity: 2, unitPrice: 1_500, subtotal: 3_000 }],
+  lineCount: 1,
+  createdVia: 'public_checkout',
+  createdAt: '2026-12-25T08:00:00.000Z',
+  updatedAt: '2026-12-25T08:00:00.000Z',
 };
-
-const clipboard = { writeText: vi.fn(async (_text: string) => {}) };
 
 function wrap(node: ReactNode) {
   return render(<ToastProvider>{node}</ToastProvider>);
 }
 
+function seed(published = false) {
+  api.get.mockResolvedValue({
+    storefront: { ...STORE, published, publishedAt: published ? '2026-12-01T00:00:00.000Z' : null },
+    products: [],
+    orderCount: 1,
+    newOrders: published ? 1 : 0,
+  });
+  api.listOrders.mockResolvedValue({ orders: [{ ...ORDER }] });
+  api.getOrder.mockResolvedValue({ order: { ...ORDER }, history: [{ id: 'h-1', status: 'nouvelle', note: null, createdAt: '2026-12-25T08:00:00.000Z' }] });
+  api.setPublished.mockImplementation(async (_workspaceId: string, published: boolean) => ({ published, publishedAt: published ? '2026-12-25T09:00:00.000Z' : STORE.publishedAt }));
+  api.setOrderStatus.mockImplementation(async (_ws: string, orderId: string, status: string, _note: string | null) => ({
+    order: { ...ORDER, id: orderId, status, updatedAt: '2026-12-25T10:00:00.000Z' },
+  }));
+  api.saveIdentity.mockImplementation(async (_ws: string, data: Record<string, unknown>) => ({
+    storefront: { ...STORE, ...(data as object), published: false } as typeof STORE,
+  }));
+  api.saveProduct.mockImplementation(async () => ({ product: { id: 'pr-new', name: 'Nouveau produit', description: '', price: null, category: '', images: [], status: 'visible', availability: 'available' } }));
+  api.deleteProduct.mockResolvedValue({ deleted: true });
+}
+
 beforeEach(() => {
-  setSettings({ published: false });
-  store.bg_module_storefront_requests = [];
-  store.bg_module_catalog_products = [
-    record('pr1', 'bg_module_catalog_products', { name: 'Savon', kind: 'produit', price: 1_500, active: true, unit: 'pièce' }),
-    record('pr2', 'bg_module_catalog_products', { name: 'Conseil', kind: 'service', price: 25_000, active: true }),
-  ];
-  api.listModuleRecords.mockImplementation(async (category: string) => ({ records: store[category] ?? [] }));
-  api.createModuleRecord.mockResolvedValue({ recordId: 'new-id' });
-  api.updateModuleRecord.mockImplementation(async (category: string, id: string, data: Record<string, unknown>) => {
-    store[category] = (store[category] ?? []).map((r) => (r.id === id ? { ...r, data: { ...r.data, ...data } } : r));
-    return { updated: true };
-  });
-  api.deleteModuleRecord.mockResolvedValue({ deleted: true });
-  Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });
+  [api.get, api.saveIdentity, api.setPublished, api.saveProduct, api.deleteProduct, api.listOrders, api.getOrder, api.setOrderStatus].forEach((fn) => fn.mockReset());
+  seed(false);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => {}) }, configurable: true });
 });
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-  vi.restoreAllMocks();
-});
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-describe('Vitrine — publication et partage public', () => {
-  it('refuse de copier un lien avant la publication', async () => {
-    wrap(<StorefrontWorkspace workspaceId="w1" workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Copier le lien' }));
-    await screen.findByText(/Publiez d’abord/);
-    expect(clipboard.writeText).not.toHaveBeenCalled();
+describe('Vitrine owner — publication', () => {
+  it('refuse de copier le lien tant que la vitrine n’est pas publiée', async () => {
+    wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
+    await screen.findByTestId('storefront-workspace');
+
+    // Le bouton est désactivé tant que la vitrine n’est pas publiée.
+    const boutonCopier = screen.getByRole('button', { name: 'Copier le lien' });
+    expect(boutonCopier).toHaveProperty('disabled', true);
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
   });
 
-  it('publie la vitrine et bascule le bouton', async () => {
-    wrap(<StorefrontWorkspace workspaceId="w1" workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
-    const publier = await screen.findByRole('button', { name: /Publier/ });
-    fireEvent.click(publier);
-    await waitFor(() => expect(api.updateModuleRecord).toHaveBeenCalledWith(
-      'bg_module_storefront_settings', 'set1', expect.objectContaining({ published: true }), 'w1',
-    ));
-    await screen.findByRole('button', { name: /Dépublier/ });
-  });
+  it('publie puis copie le lien public stable', async () => {
+    wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
+    await screen.findByTestId('storefront-workspace');
 
-  it('copie un lien public réel une fois publiée', async () => {
-    wrap(<StorefrontWorkspace workspaceId="w1" workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Publier/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Publier/ }));
+    await waitFor(() => expect(api.setPublished).toHaveBeenCalledWith(WS, true));
     await screen.findByRole('button', { name: /Dépublier/ });
-    expect(store.bg_module_storefront_settings[0].data.published).toBe(true);
+
+    // Le lien copié est celui de la vitrine publique, sans fragment.
     fireEvent.click(screen.getByRole('button', { name: 'Copier le lien' }));
-    await waitFor(() => expect(clipboard.writeText).toHaveBeenCalledTimes(1));
-    const lien = clipboard.writeText.mock.calls[0][0];
-    expect(lien).toMatch(/^https?:\/\/.*\/boutique\/atelier-sorahnex#/);
-    // Le lien ne porte que la vitrine publiée — pas le brouillon des produits masqués.
-    const fragment = lien.split('#')[1];
-    const binaire = atob(fragment.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((fragment.replace(/-/g, '+').replace(/_/g, '/').length + 3) % 4));
-    const charge = JSON.parse(new TextDecoder().decode(Uint8Array.from(binaire, (c) => c.charCodeAt(0))));
-    expect(charge.v).toBe(1);
-    expect(charge.w).toBe('Atelier SORAHNEX');
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledTimes(1));
+    const lien = (navigator.clipboard.writeText as ReturnType<typeof vi.fn>).mock.calls[0][0] as string;
+    expect(lien).toMatch(/\/boutique\/atelier-sorahnex$/);
+    expect(lien).not.toContain('#');
   });
 
-  it('refuse de prévisualiser une vitrine non publiée', async () => {
+  it('désactive la prévisualisation tant que la vitrine est en brouillon', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    wrap(<StorefrontWorkspace workspaceId="w1" workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Prévisualiser' }));
-    await screen.findByText(/Publiez d’abord/);
+    wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
+    await screen.findByTestId('storefront-workspace');
+    // Le bouton est désactivé tant que la vitrine n’est pas publiée.
+    const boutonPrev = screen.getByRole('button', { name: 'Prévisualiser' });
+    expect(boutonPrev).toHaveProperty('disabled', true);
+    fireEvent.click(boutonPrev);
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('ouvre la prévisualisation une fois publiée', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    wrap(<StorefrontWorkspace workspaceId="w1" workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Publier/ }));
+  it('la dépublication coupe le lien publié', async () => {
+    seed(true);
+    wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
     await screen.findByRole('button', { name: /Dépublier/ });
-    fireEvent.click(screen.getByRole('button', { name: 'Prévisualiser' }));
-    await waitFor(() => expect(open).toHaveBeenCalledTimes(1));
-    expect(open.mock.calls[0][0]).toContain('/boutique/atelier-sorahnex#');
+
+    fireEvent.click(screen.getByRole('button', { name: /Dépublier/ }));
+    await waitFor(() => expect(api.setPublished).toHaveBeenCalledWith(WS, false));
+    await screen.findByRole('button', { name: /^Publier$/ });
+  });
+});
+
+describe('Vitrine owner — commandes', () => {
+  it('liste les commandes et en montre le détail', async () => {
+    wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
+    await screen.findByTestId('storefront-workspace');
+
+    fireEvent.click(screen.getByRole('button', { name: /Commandes/ }));
+    expect(await screen.findByText('#CMD-2026-000001')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('#CMD-2026-000001'));
+    await screen.findByText('Fatou Diarra');
+    expect(api.getOrder).toHaveBeenCalledWith(WS, 'order-1');
+  });
+
+  it('avance le statut d’une commande et rafraîchit la liste', async () => {
+    wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
+    await screen.findByTestId('storefront-workspace');
+
+    fireEvent.click(screen.getByRole('button', { name: /Commandes/ }));
+    fireEvent.click(await screen.findByText('#CMD-2026-000001'));
+    await screen.findByText('Fatou Diarra');
+
+    fireEvent.click(await screen.findByRole('button', { name: /Passer à « Confirmée »/ }));
+    await waitFor(() => expect(api.setOrderStatus).toHaveBeenCalledWith(WS, 'order-1', 'confirmee', null));
+    await waitFor(() => expect(screen.getByTestId('storefront-orders')).toBeTruthy());
+  });
+});
+
+describe('Vitrine owner — catalogue vide', () => {
+  it('propose de créer la boutique quand aucune identité n’existe', async () => {
+    api.get.mockResolvedValue({ storefront: null, products: [], orderCount: 0, newOrders: 0 });
+    api.listOrders.mockResolvedValue({ orders: [] });
+    wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
+    expect(await screen.findByText('Créer la boutique')).toBeTruthy();
   });
 });

@@ -66,7 +66,7 @@ describe('configuration des Edge Functions', () => {
   });
   it('les endpoints sans JWT vérifient eux-mêmes leur authentification', () => {
     expect(config).not.toContain('--no-verify-jwt');
-    expect(config.match(/verify_jwt\s*=\s*false/g)?.length).toBe(8);
+    expect(config.match(/verify_jwt\s*=\s*false/g)?.length).toBe(9);
     expect(config).toMatch(/\[functions\.vyora-provider-discovery\][\s\S]*?verify_jwt\s*=\s*false/);
     expect(config).toMatch(/\[functions\.studio-runtime\][\s\S]*?verify_jwt\s*=\s*false/);
     const runtime = read('supabase/functions/studio-runtime/handler.ts');
@@ -129,6 +129,20 @@ describe('configuration des Edge Functions', () => {
     const worker = read('supabase/functions/reelora-video-worker/index.ts');
     expect(worker).toContain('constantTimeEqual');
     expect(worker).toContain('reelora_worker_token');
+    // Boutique : verify_jwt = false car la vitrine est PUBLIQUE sans session —
+    // mais la fonction vérifie elle-même JWT + membership workspace pour les
+    // actions owner (aucune donnée d'owner sans le jeton).
+    expect(config).toMatch(/\[functions\.storefront\][\s\S]*?verify_jwt\s*=\s*false/);
+    const storefrontHandler = read('supabase/functions/storefront/handler.ts');
+    expect(storefrontHandler).toContain('UNAUTHENTICATED');
+    expect(storefrontHandler).toContain("startsWith('Bearer ')");
+    expect(storefrontHandler).toContain('INVALID_WORKSPACE');
+    const storefrontIndex = read('supabase/functions/storefront/index.ts');
+    expect(storefrontIndex).toContain('/auth/v1/user');
+    expect(storefrontIndex).toContain('STOREFRONT_DATABASE_URL');
+    const storefrontMigration = read('supabase/migrations/20261227000000_storefront_tables.sql');
+    expect(storefrontMigration).toContain('bg_assert_workspace_access');
+    expect(storefrontMigration).toContain('storefront-assets');
     const ownerBootstrap = read('supabase/functions/reelora-owner-bootstrap/index.ts');
     expect(ownerBootstrap).toContain('/auth/v1/user');
     expect(ownerBootstrap).toContain('VYORA_OWNER_ADMIN_EMAIL');
