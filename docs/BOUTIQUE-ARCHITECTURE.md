@@ -1,6 +1,6 @@
 # Boutique en ligne persistante (commande privée de la vitrine)
 
-Statut : **plan — en cours d'implémentation** (2026-12-25).
+Statut : **implémentation en cours** (2026-12-25) — socle persistance + Edge Function + page publique + workspace owner + 35 tests ; migration et déploiement en attente d'autorisation explicite (cf. §8).
 Périmètre : remplace la vitrine partagée par fragment d'URL (`/boutique/<slug>#<charge>`)
 par un espace en ligne **persistant, public, dépubliable et isolé par entreprise**.
 Le lien fragment existant reste en place temporairement mais n'est plus la solution finale.

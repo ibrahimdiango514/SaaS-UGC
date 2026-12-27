@@ -37,7 +37,7 @@ isolation, quotas IA, persistence, permissions.
 | Produits et stock | `catalog/CatalogWorkspace` | ✅ Catalogue + mouvements + alertes de stock |
 | Achats et fournisseurs | `suppliers/SuppliersWorkspace` | ✅ Fournisseurs, commandes, réceptions, dépenses |
 | Rentabilité et fuites | `catalog/RentabiliteWorkspace` | ✅ Marge réelle, ventes à perte, fuites |
-| Vitrine commerciale | `storefront/StorefrontWorkspace` + `pages/BoutiquePublic` | ✅ Catalogue publié, prévisualisé et partagé publiquement (fragment d'URL) + demandes de commande |
+| Vitrine commerciale | `storefront/StorefrontWorkspace` + `pages/BoutiquePublic` | ✅ **Boutique persistante et serveur-servie** (migration, Edge Function, page publique, workspace owner) — voir §4.1 et `docs/BOUTIQUE-ARCHITECTURE.md` |
 | Finance | `finance/FinanceWorkspace` | ✅ Créances, paiements, soldes, échéances |
 | Trésorerie et dépenses | `cash/CashWorkspace` | ✅ Encaissements réels, dépenses, solde, prévisions |
 | Recouvrement | `finance/RecouvrementWorkspace` | ✅ Priorités, promesses, litiges, risques |
@@ -114,18 +114,19 @@ isolation, quotas IA, persistence, permissions.
     conserve sa route — et exige une confirmation explicite avant de supprimer
     la fiche métier. Les outils acceptation-seule (facture/devis/message/
     paiement) ne créent pas de fiche : les montants relèvent de Finance.
-- ✅ **La vitrine n'est pas une vraie page publique.**
-  → Le lien partageable encode la photographie de la vitrine publiée dans le
-    fragment d'URL (jamais transmis au serveur, zéro risque). Les limites sont
-    documentées honnêtement (`docs/VITRINE-ARCHITECTURE.md`) : liens non
-    révocables, non traçables, non actualisables ; URL longues tronquées.
-    La solution persistante est proposée sans nouvelle instance Supabase/Netlify.
+- ✅ **La vitrine n'était pas une vraie page publique.**
+  → Remplacée par une boutique serveur-servie : migration (tables, RLS, fonctions
+    publiques/owner), Edge Function `storefront` (public sans JWT + owner JWT/workspace),
+    page publique `/boutique/<slug>` (catalogue, panier, commande recalculée côté serveur),
+    workspace owner (identité, catalogue, commandes). Le lien partageable est `/boutique/<slug>`
+    — stable, sans fragment, sans fuite d'identifiant.
+  → **Non déployée** : migration et Edge Function non appliquées au projet Supabase ;
+    aucun secret créé. Le déploiement reste soumis à autorisation explicite.
 - ✅ **Le partage de la vitrine était un bouton sans effet.**
-  → Page publique réelle (`/boutique`, `/boutique/:slug`), sans backend dédié :
-    la vitrine publiée transite dans le fragment d'URL qui n'est jamais envoyé
-    au serveur. L'état « publié » est un état persisté par entreprise ; la
-    dépublication le retire, et un lien déjà transmis conserve sa charge (limite
-    honnête, même que les documents partagés).
+  → Page publique réelle et persistante (`/boutique/<slug>`), SSR honnête
+    (client-side ; pas d'indexation garantie, sans prétention). Le lien est re-
+    résolu côté serveur à chaque ouverture : modifications appliquées, dépublication
+    = 404. Voir `docs/BOUTIQUE-ARCHITECTURE.md`.
 
 ### 4.2 Point de vigilance (non bloquant)
 
@@ -137,20 +138,42 @@ isolation, quotas IA, persistence, permissions.
 
 ### 4.3 Ce qui reste hors de portée des restrictions
 
-- **Déploiement Netlify** : non déclenché.
+- **Déploiement Netlify / Supabase** : non déclenché — ni migration, ni fonction
+  Edge, ni secret. Le déploiement de la boutique reste soumis à autorisation explicite.
 - **Facturation SORAHNEX Grow** : non activée (`billing_enabled`,
   `subscription_sales_enabled` = false).
 - **Génération payante / crédits / paiements** : aucun.
 - **0 modèle vérifié** dans le catalogue (0 activé). L'agent n'exécute aucune
   action qui nécessite un modèle vérifié sans confirmation explicite.
 
+### 4.4 Boutique persistante — état de livraison
+
+- Implémenté et testé (jsdom) : migration `20261227000000_storefront_tables.sql`
+  (tables, RLS `bg_owner`, fonctions publiques/owner, bucket `storefront-assets`),
+  Edge Function `storefront` (handler pur testé : 15/15), client `storefront/api.ts`,
+  page publique `/boutique/<slug>` (7 tests), workspace owner (7 tests), page/flux
+  de publication (35 tests nouveaux au total).
+- **Pas déployé** : la migration n'a jamais été appliquée (aucune DB locale ni
+  accès prod en CI), la fonction Edge n'est pas créée dans le projet Supabase,
+  aucune image n'a été téléversée. La page publique ne fonctionne pas contre le
+  projet en l'état sans déploiement.
+- **Pas de rendu serveur** : la page reste une SPA — aucune prétention d'indexing ;
+  métadonnées (titre, description) posées côté client uniquement.
+- **Sécurité** : aucun coût/stock/identifiant d'entreprise dans les réponses publiques ;
+  les actions owner exigent JWT + membership workspace ; la commande publique
+  recalcule prix/totaux/numéros côté serveur (jamais le client).
+
 ---
 
 ## 5. Bilan final
 
-- **Tests** : suite complète (320 fichiers) — voir le log de fin de run.
-- **Typecheck** : vert.
+- **Tests** : 327 fichiers / 4729 tests — 0 échec (2 skipped).
+- **Typecheck** : vert (`tsc -b --pretty false`).
 - **Build** : vert (`npm run build`).
-- **PR** : à créer depuis la branche `arena/e59c6467-saas-ugc`.
+- **PR** : PR #97 ouverte depuis la branche `arena/e59c6467-saas-ugc`.
+- **Tests boutique** : 35 nouveaux (handler 15 + page 7 + publication 7 + client).
+  Suite complète : 4729 passés / 0 échec (2 skipped).
+- **Non vérifié** : captures Chromium (binaire absent, libs système manquantes) ;
+  migration non exécutée ; fonction Edge non déployée.
 
 *RAPPORT-GROW-FINALISATION.md — finalisation du Growth OS, sans déploiement.*

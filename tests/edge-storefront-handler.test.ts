@@ -103,7 +103,8 @@ describe('Handler storefront — public', () => {
     }));
     expect(response.status).toBe(201);
     expect(store.publicCreateOrder).toHaveBeenCalledTimes(1);
-    const [, customer, lines] = store.publicCreateOrder.mock.calls[0] as [string, Record<string, unknown>, Array<{ productId: string; quantity: number }>];
+    const publicCreateOrder = store.publicCreateOrder as ReturnType<typeof vi.fn>;
+    const [, customer, lines] = publicCreateOrder.mock.calls[0] as [string, Record<string, unknown>, Array<{ productId: string; quantity: number }>];
     expect(customer.name).toBe('Client');
     // Seules le produit et la quantité, jamais de prix/total d’origine client.
     expect(lines).toEqual([{ productId: PID.toLowerCase(), quantity: 2 }]);
