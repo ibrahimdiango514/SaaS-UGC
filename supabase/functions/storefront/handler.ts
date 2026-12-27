@@ -48,7 +48,7 @@ const OWNER_ACTIONS = new Set<StorefrontAction>([
 
 export interface StorefrontStore {
   publicGet(slug: string): Promise<Record<string, unknown>>;
-  publicCreateOrder(slug: string, customer: Record<string, unknown>, lines: unknown[]): Promise<Record<string, unknown>>;
+  publicCreateOrder(slug: string, customer: Record<string, unknown>, lines: unknown[], idempotencyKey?: string | null): Promise<Record<string, unknown>>;
   ownerGet(userId: string, workspaceId: string): Promise<Record<string, unknown>>;
   ownerIdentitySave(userId: string, workspaceId: string, data: Record<string, unknown>): Promise<Record<string, unknown>>;
   ownerPublish(userId: string, workspaceId: string, published: boolean): Promise<Record<string, unknown>>;
@@ -71,6 +71,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const ORDER_STATUSES = ['nouvelle', 'confirmee', 'en_preparation', 'expediee', 'livree', 'annulee'] as const;
+const IDEM_KEY_RE = /^[A-Za-z0-9-]{8,64}$/;
 
 function string(value: unknown, maxLength: number): string {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
@@ -158,6 +159,7 @@ const SQL_ERROR_MAP: Record<string, { code: string; message: string; status: num
   PRODUCT_NOT_ORDERABLE: { code: 'PRODUCT_NOT_ORDERABLE', message: 'Ce produit ne se commande pas en ligne (prix sur demande).', status: 400 },
   INVALID_QUANTITY: { code: 'INVALID_QUANTITY', message: 'Quantité invalide (1 à 99).', status: 400 },
   INVALID_LINES: { code: 'INVALID_LINES', message: 'Lignes de commande invalides ou trop nombreuses (max 20).', status: 400 },
+  INVALID_IDEMPOTENCY_KEY: { code: 'INVALID_IDEMPOTENCY_KEY', message: 'Clé de commande invalide.', status: 400 },
   INVALID_CUSTOMER_NAME: { code: 'INVALID_CUSTOMER_NAME', message: 'Nom du client invalide (2 à 200 caractères).', status: 400 },
   INVALID_CUSTOMER_EMAIL: { code: 'INVALID_CUSTOMER_EMAIL', message: 'Adresse e-mail invalide.', status: 400 },
   INVALID_CUSTOMER: { code: 'INVALID_CUSTOMER', message: 'Informations client invalides.', status: 400 },
@@ -188,6 +190,11 @@ function validatePublicOrderBody(body: Record<string, unknown>): string | null {
   if (name.length < 2) return 'nom du client invalide';
   const email = string(customer.email, 200);
   if (email && !EMAIL_RE.test(email)) return 'e-mail du client invalide';
+  // Clé d'idempotence : optionnelle, mais stricte et bornée si présente.
+  const key = body.idempotencyKey;
+  if (key !== undefined && key !== null && key !== '') {
+    if (typeof key !== 'string' || !IDEM_KEY_RE.test(key)) return 'clé de commande invalide';
+  }
   const lines = body.lines;
   if (!Array.isArray(lines) || lines.length < 1 || lines.length > 20) return 'lignes invalides';
   for (const line of lines) {
@@ -201,7 +208,7 @@ function validatePublicOrderBody(body: Record<string, unknown>): string | null {
   return null;
 }
 
-function publicOrderPayload(body: Record<string, unknown>): { slug: string; customer: Record<string, unknown>; lines: Record<string, unknown>[] } | null {
+function publicOrderPayload(body: Record<string, unknown>): { slug: string; customer: Record<string, unknown>; lines: Record<string, unknown>[]; idempotencyKey: string | null } | null {
   const slug = string(body.slug, 60).toLowerCase();
   const customer = object(body.customer);
   const lines = Array.isArray(body.lines) ? body.lines : [];
@@ -210,6 +217,8 @@ function publicOrderPayload(body: Record<string, unknown>): { slug: string; cust
     const qty = typeof item.quantity === 'number' ? item.quantity : Number(item.quantity);
     return { productId: string(item.productId, 64).toLowerCase(), quantity: qty };
   });
+  const key = body.idempotencyKey;
+  const idempotencyKey = typeof key === 'string' && IDEM_KEY_RE.test(key) ? key : null;
   return {
     slug,
     customer: {
@@ -220,6 +229,7 @@ function publicOrderPayload(body: Record<string, unknown>): { slug: string; cust
       note: string(customer.note, 2000),
     },
     lines: safeLines,
+    idempotencyKey,
   };
 }
 
@@ -297,7 +307,7 @@ export function createStorefrontHandler(dependencies: StorefrontDependencies) {
       }
       const payload = publicOrderPayload(body)!;
       try {
-        const data = await dependencies.store.publicCreateOrder(payload.slug, payload.customer, payload.lines);
+        const data = await dependencies.store.publicCreateOrder(payload.slug, payload.customer, payload.lines, payload.idempotencyKey);
         return dataResponse(data, 201, origin, dependencies.allowedOrigins, true);
       } catch (cause) {
         const error = mapSqlError(cause);

@@ -74,11 +74,11 @@ const store: StorefrontStore = {
     return row.result as Record<string, unknown>;
   },
 
-  async publicCreateOrder(slug, customer, lines) {
+  async publicCreateOrder(slug, customer, lines, idempotencyKey) {
     const db = requiredSql();
     const [row] = await db<{ result: Record<string, unknown> }[]>`
       select saas_business.storefront_public_create_order(
-        ${slug}, ${db.json(asJsonValue(customer))}, ${db.json(asJsonValue(lines))}
+        ${slug}, ${db.json(asJsonValue(customer))}, ${db.json(asJsonValue(lines))}, ${idempotencyKey ?? null}
       ) as result
     `;
     return row.result as Record<string, unknown>;

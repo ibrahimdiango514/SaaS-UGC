@@ -108,11 +108,14 @@ describe('Page publique de la boutique', () => {
     fireEvent.click(screen.getByRole('button', { name: /Envoyer la commande/ }));
 
     await waitFor(() => expect(api.createOrder).toHaveBeenCalledTimes(1));
-    const [, , lines] = api.createOrder.mock.calls[0];
+    const [, , lines, idempotencyKey] = api.createOrder.mock.calls[0];
     expect(lines).toEqual([{ productId: 'pr-1', quantity: 2 }]);
     // Le prix n’est JAMAIS envoyé par le client.
     expect(lines[0]).not.toHaveProperty('price');
     expect(lines[0]).not.toHaveProperty('total');
+    // Clé d’idempotence transmise : l’identifiant est réutilisé pour les
+    // rejeux du même panier (déduplication serveur).
+    expect(idempotencyKey).toMatch(/^[A-Za-z0-9-]{8,64}$/);
 
     // Confirmation avec le numéro renvoyé par le serveur.
     await screen.findByText('CMD-2026-000001');

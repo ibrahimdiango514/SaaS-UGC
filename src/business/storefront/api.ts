@@ -162,6 +162,8 @@ export interface StorefrontPublicOrderResult {
   currency: string;
   status: string;
   createdAt: string;
+  /** true si le serveur a renvoyé une commande déjà créée pour la même clé. */
+  idempotent?: boolean;
 }
 
 export interface StorefrontOrderLinePayload {
@@ -250,7 +252,8 @@ export const storefrontPublic = {
     slug: string,
     customer: { name: string; email?: string; phone?: string; address?: string; note?: string },
     lines: StorefrontOrderLinePayload[],
-  ) => post('storefront.public.orders.create', { slug, customer, lines }) as Promise<StorefrontPublicOrderResult>,
+    idempotencyKey?: string,
+  ) => post('storefront.public.orders.create', { slug, customer, lines, ...(idempotencyKey ? { idempotencyKey } : {}) }) as Promise<StorefrontPublicOrderResult>,
 };
 
 // ---------------------------------------------------------------------------

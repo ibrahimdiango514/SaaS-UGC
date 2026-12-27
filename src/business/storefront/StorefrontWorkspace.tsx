@@ -357,6 +357,8 @@ function IdentityForm({ open, initial, workspaceId, onClose, onSaved }: {
       if (form.name.trim().length < 2) throw new Error('Le nom est obligatoire (2 caractères minimum).');
       if (form.primaryColor && !/^#[0-9a-fA-F]{6}$/.test(form.primaryColor)) throw new Error('Couleur principale invalide (format #RRGGBB).');
       if (!workspaceId) throw new Error('Entreprise introuvable.');
+      const SUPPORTED_CURRENCIES = ['XOF', 'EUR', 'USD', 'GNF', 'KES', 'CDF', 'MAD', 'ZAR'];
+      if (!SUPPORTED_CURRENCIES.includes(form.currency.trim().toUpperCase())) throw new Error('Devise non supportée (XOF, EUR, USD, GNF, KES, CDF, MAD, ZAR).');
       const result = await storefrontOwner.saveIdentity(workspaceId, {
         slug: form.slug,
         name: form.name,
@@ -367,7 +369,7 @@ function IdentityForm({ open, initial, workspaceId, onClose, onSaved }: {
         logoPath: form.logoPath || null,
         bannerPath: form.bannerPath || null,
         colors: { primary: form.primaryColor },
-        presentation: { currency: form.currency },
+        presentation: { currency: form.currency.toUpperCase() },
       });
       onSaved(result.storefront);
       onClose();
@@ -384,7 +386,7 @@ function IdentityForm({ open, initial, workspaceId, onClose, onSaved }: {
           <Input label="Titre" value={form.headline} onChange={(event) => set({ headline: event.target.value })} />
           <Input label="Téléphone public" value={form.contactPhone} onChange={(event) => set({ contactPhone: event.target.value })} />
           <Input label="E-mail public" type="email" value={form.contactEmail} onChange={(event) => set({ contactEmail: event.target.value })} />
-          <Input label="Devise" maxLength={10} value={form.currency} hint="XOF, EUR, …" onChange={(event) => set({ currency: event.target.value.toUpperCase() })} />
+          <Input label="Devise" maxLength={10} value={form.currency} hint="XOF, EUR, USD, GNF, KES, CDF, MAD, ZAR" onChange={(event) => set({ currency: event.target.value.toUpperCase() })} />
           <Input label="Couleur principale" type="color" value={form.primaryColor} onChange={(event) => set({ primaryColor: event.target.value })} />
           <Input label="Chemin de logo (storage)" value={form.logoPath} hint="Chemin dans le bucket storefront-assets" onChange={(event) => set({ logoPath: event.target.value })} />
           <Input label="Chemin de bannière (storage)" value={form.bannerPath} hint="Chemin dans le bucket storefront-assets" onChange={(event) => set({ bannerPath: event.target.value })} />

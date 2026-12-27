@@ -18,7 +18,7 @@
  * navigateurs et aux moteurs qui exécutent le JavaScript), mais aucune
  * promesse d'indexation n'est faite.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Check, MapPin, Minus, Plus, ShoppingBag, Truck, X } from 'lucide-react';
 import { Badge, Button, Card, Input, Textarea } from '../components/ui';
@@ -114,6 +114,16 @@ export default function BoutiquePublic() {
   const decrease = (id: string) => setCart((prev) => prev.map((line) => line.product.id === id ? { ...line, quantity: Math.max(1, line.quantity - 1) } : line));
   const removeLine = (id: string) => setCart((prev) => prev.filter((line) => line.product.id !== id));
 
+  // Clé d'idempotence : une clé par panier (panier = contenu du panier).
+  // Elle est générée une fois et IMAGE conservée pendant toutes les tentatives
+  // de soumission du même panier : un retry après une réponse perdue ne peut
+  // pas créer de commande doublon côté serveur (déduplication serveur).
+  const idempotencyKeyRef = useRef<string>(crypto.randomUUID());
+  useEffect(() => {
+    idempotencyKeyRef.current = crypto.randomUUID();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart.map((line) => `${line.product.id}:${line.quantity}`).join('|')]);
+
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -128,7 +138,8 @@ export default function BoutiquePublic() {
         phone: customerPhone.trim() || undefined,
         address: customerAddress.trim() || undefined,
         note: customerNote.trim() || undefined,
-      }, cart.map((line) => ({ productId: line.product.id, quantity: line.quantity })));
+      }, cart.map((line) => ({ productId: line.product.id, quantity: line.quantity })),
+        idempotencyKeyRef.current);
       setConfirmation({ number: result.number, total: result.total, currency: result.currency });
       setCart([]);
       setCheckoutOpen(false);

@@ -29,7 +29,7 @@ function jsonRequest(action: string, values: Record<string, unknown> = {}, heade
 function makeDeps(overrides: Partial<StorefrontDependencies> = {}, storeOverrides: Partial<StorefrontStore> = {}) {
   const store: StorefrontStore = {
     publicGet: vi.fn(async (_slug: string) => ({ store: { name: 'Boutique' }, products: [] })),
-    publicCreateOrder: vi.fn(async (_slug: string, _customer: Record<string, unknown>, _lines: unknown[]) => ({ number: 'CMD-2026-000001', total: 1500, currency: 'XOF', status: 'nouvelle', createdAt: '2026-12-25T00:00:00Z' })),
+    publicCreateOrder: vi.fn(async (_slug: string, _customer: Record<string, unknown>, _lines: unknown[], _key?: string | null) => ({ number: 'CMD-2026-000001', total: 1500, currency: 'XOF', status: 'nouvelle', createdAt: '2026-12-25T00:00:00Z' })),
     ownerGet: vi.fn(async (_u: string, _w: string) => ({ storefront: null, products: [], orderCount: 0 })),
     ownerIdentitySave: vi.fn(async (_u: string, _w: string, _d: Record<string, unknown>) => ({ storefront: { id: 'x' } })),
     ownerPublish: vi.fn(async (_u: string, _w: string, _p: boolean) => ({ published: true, publishedAt: '2026-12-25T00:00:00Z' })),
@@ -108,6 +108,45 @@ describe('Handler storefront — public', () => {
     expect(customer.name).toBe('Client');
     // Seules le produit et la quantité, jamais de prix/total d’origine client.
     expect(lines).toEqual([{ productId: PID.toLowerCase(), quantity: 2 }]);
+  });
+
+  it('transmet la clé d’idempotence au serveur (retry sans doublon)', async () => {
+    const { handler, store } = makeDeps();
+    const key = 'a3f9b21e-8b5a-4c2d-9e1f-5c6d7e8f9a0b';
+    const response = await handler(jsonRequest('storefront.public.orders.create', {
+      slug: 'boutique-test',
+      customer: { name: 'Client' },
+      lines: [{ productId: PID, quantity: 1 }],
+      idempotencyKey: key,
+    }));
+    expect(response.status).toBe(201);
+    const publicCreateOrder = store.publicCreateOrder as ReturnType<typeof vi.fn>;
+    const args = publicCreateOrder.mock.calls[0] as unknown[];
+    expect(args[3]).toBe(key);
+  });
+
+  it('refuse une clé d’idempotence mal formée AVANT tout appel base', async () => {
+    const { handler, store } = makeDeps();
+    const response = await handler(jsonRequest('storefront.public.orders.create', {
+      slug: 'boutique-test',
+      customer: { name: 'Client' },
+      lines: [{ productId: PID, quantity: 1 }],
+      idempotencyKey: 'pas-une-clé-valide!!!',
+    }));
+    expect(response.status).toBe(400);
+    expect(store.publicCreateOrder).not.toHaveBeenCalled();
+  });
+
+  it('sans clé, renvoie null à la base', async () => {
+    const { handler, store } = makeDeps();
+    await handler(jsonRequest('storefront.public.orders.create', {
+      slug: 'boutique-test',
+      customer: { name: 'Client' },
+      lines: [{ productId: PID, quantity: 1 }],
+    }));
+    const publicCreateOrder = store.publicCreateOrder as ReturnType<typeof vi.fn>;
+    const args = publicCreateOrder.mock.calls[0] as unknown[];
+    expect(args[3]).toBeNull();
   });
 });
 

@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS saas_business.storefront_orders (
     CHECK (currency IN ('XOF','EUR','USD','GNF','KES','CDF','MAD','ZAR')),
   created_via text NOT NULL DEFAULT 'public_checkout'
     CHECK (created_via IN ('public_checkout','owner_manual')),
+  idempotency_key text CHECK (idempotency_key IS NULL OR length(idempotency_key) BETWEEN 8 AND 64),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -81,6 +82,12 @@ CREATE INDEX IF NOT EXISTS storefront_orders_storefront_idx
   ON saas_business.storefront_orders(storefront_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS storefront_orders_workspace_idx
   ON saas_business.storefront_orders(workspace_id, created_at DESC);
+-- Déduplication des commandes publiques : une clé d'idempotence donnée
+-- (générée par le client pour un panier donné) ne produit qu'une commande.
+-- Unique partiel : les lignes sans clé (owner_manual) restent multiples.
+CREATE UNIQUE INDEX IF NOT EXISTS storefront_orders_idempotency_uidx
+  ON saas_business.storefront_orders(storefront_id, idempotency_key)
+  WHERE idempotency_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS saas_business.storefront_order_status_history (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -204,7 +211,11 @@ END $$;
 -- slug résolu, état de publication vérifié, quantités bornées, produits
 -- résolus et prix recalculés depuis la base — zéro valeur client n'est faite
 -- confiance (ni prix, ni total, ni numéro).
-CREATE OR REPLACE FUNCTION saas_business.storefront_public_create_order(p_slug text, p_customer jsonb, p_lines jsonb)
+-- Ancienne signature à 3 paramètres (avant l'ajout de la clé d'idempotence) :
+-- on la supprime explicitement pour éviter deux versions ambiguës.
+DROP FUNCTION IF EXISTS saas_business.storefront_public_create_order(text, jsonb, jsonb);
+
+CREATE OR REPLACE FUNCTION saas_business.storefront_public_create_order(p_slug text, p_customer jsonb, p_lines jsonb, p_idempotency_key text DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, saas_business AS $$
@@ -226,12 +237,29 @@ DECLARE
   v_items jsonb := '[]'::jsonb;
   v_line_count integer;
   v_count bigint;
+  v_seen_products text[] := '{}';
+  v_existing record;
+  v_key text := NULLIF(btrim(COALESCE(p_idempotency_key, '')), '');
 BEGIN
   IF p_lines IS NULL OR jsonb_typeof(p_lines) <> 'array' THEN
     RAISE EXCEPTION 'INVALID_LINES' USING ERRCODE = '22023';
   END IF;
   v_line_count := jsonb_array_length(p_lines);
   IF v_line_count < 1 OR v_line_count > 20 THEN
+    RAISE EXCEPTION 'INVALID_LINES' USING ERRCODE = '22023';
+  END IF;
+
+  -- Clé d'idempotence : format strict, optionnelle mais BORNÉE.
+  IF v_key IS NOT NULL AND v_key !~ '^[A-Za-z0-9-]{8,64}$' THEN
+    RAISE EXCEPTION 'INVALID_IDEMPOTENCY_KEY' USING ERRCODE = '22023';
+  END IF;
+
+  -- Doublon de lignes : un même produit ne peut pas apparaître deux fois
+  -- dans une commande (la consolidation est un oubli de client, pas une
+  -- feature). On refuse pour que le client corrige sa requête.
+  SELECT COALESCE(array_agg(lower((l ->> 'productId'))), '{}'::text[]) INTO v_seen_products
+  FROM jsonb_array_elements(p_lines) AS l;
+  IF (SELECT count(*) FROM unnest(v_seen_products) AS p GROUP BY p HAVING count(*) > 1) > 0 THEN
     RAISE EXCEPTION 'INVALID_LINES' USING ERRCODE = '22023';
   END IF;
 
@@ -263,6 +291,27 @@ BEGIN
   LIMIT 1;
   IF v_store.id IS NULL OR v_store.published IS NOT TRUE THEN
     RAISE EXCEPTION 'NOT_FOUND' USING ERRCODE = '22023';
+  END IF;
+
+  -- Déduplication par clé : une clé d'idempotence revient à la commande
+  -- déjà créée (même boutique, même panier). On renvoie la commande existante
+  -- honnêtement, sans réimporter la commande.
+  IF v_key IS NOT NULL THEN
+    SELECT o.id, o.number, o.total_xof, o.currency, o.status, o.created_at
+      INTO v_existing
+    FROM saas_business.storefront_orders o
+    WHERE o.storefront_id = v_store.id AND o.idempotency_key = v_key
+    LIMIT 1;
+    IF v_existing.id IS NOT NULL THEN
+      RETURN jsonb_build_object(
+        'number', v_existing.number,
+        'total', v_existing.total_xof,
+        'currency', v_existing.currency,
+        'status', v_existing.status,
+        'createdAt', v_existing.created_at,
+        'idempotent', true
+      );
+    END IF;
   END IF;
 
   -- Résolution des produits + recalcul serveur.
@@ -318,17 +367,40 @@ BEGIN
     v_number := format('CMD-%s-%s', extract(year FROM now())::integer, lpad(v_count::text, 6, '0'));
   END LOOP;
 
-  INSERT INTO saas_business.storefront_orders (
-    workspace_id, storefront_id, number, status,
-    customer_name, customer_email, customer_phone, customer_address, customer_note,
-    items, total_xof, currency, created_via
-  )
-  VALUES (
-    v_store.workspace_id, v_store.id, v_number, 'nouvelle',
-    v_customer_name, v_customer_email, v_customer_phone, v_customer_address, v_customer_note,
-    v_items, v_total, COALESCE(NULLIF(v_store.presentation ->> 'currency', ''), 'XOF'), 'public_checkout'
-  )
-  RETURNING id INTO v_order_id;
+  BEGIN
+    INSERT INTO saas_business.storefront_orders (
+      workspace_id, storefront_id, number, status,
+      customer_name, customer_email, customer_phone, customer_address, customer_note,
+      items, total_xof, currency, created_via, idempotency_key
+    )
+    VALUES (
+      v_store.workspace_id, v_store.id, v_number, 'nouvelle',
+      v_customer_name, v_customer_email, v_customer_phone, v_customer_address, v_customer_note,
+      v_items, v_total, COALESCE(NULLIF(v_store.presentation ->> 'currency', ''), 'XOF'), 'public_checkout',
+      v_key
+    )
+    RETURNING id INTO v_order_id;
+  EXCEPTION
+    WHEN unique_violation THEN
+      -- Concurrence de la clé d'idempotence : la commande existe déjà.
+      -- On la retrouve et on la renvoie telle quelle.
+      SELECT o.id, o.number, o.total_xof, o.currency, o.status, o.created_at
+        INTO v_existing
+      FROM saas_business.storefront_orders o
+      WHERE o.storefront_id = v_store.id AND o.idempotency_key = v_key
+      LIMIT 1;
+      IF v_existing.id IS NULL THEN
+        RAISE; -- violation d'unicité étrangère : on échoue honnêtement.
+      END IF;
+      RETURN jsonb_build_object(
+        'number', v_existing.number,
+        'total', v_existing.total_xof,
+        'currency', v_existing.currency,
+        'status', v_existing.status,
+        'createdAt', v_existing.created_at,
+        'idempotent', true
+      );
+  END;
 
   INSERT INTO saas_business.storefront_order_status_history (order_id, status, note)
   VALUES (v_order_id, 'nouvelle', NULL);
@@ -459,11 +531,14 @@ BEGIN
      OR (v_colors ? 'accent' AND (v_colors ->> 'accent') !~ '^#[0-9a-fA-F]{6}$') THEN
     RAISE EXCEPTION 'INVALID_COLORS' USING ERRCODE = '22023';
   END IF;
-  -- Présentation : seules les pièces utiles sont acceptées.
+  -- Présentation : seules les pièces utiles sont acceptées. La devise doit
+  -- appartenir à l'énumération des commandes : une devise hors énumération
+  -- ferait échouer la création de commande publique (CHECK) avec une erreur
+  -- incohérente. On la refuse ICI, avec une erreur claire.
   v_presentation := jsonb_build_object(
-    'currency', COALESCE(NULLIF(btrim(COALESCE(p_data -> 'presentation' ->> 'currency', '')), ''), 'XOF')
+    'currency', upper(COALESCE(NULLIF(btrim(COALESCE(p_data -> 'presentation' ->> 'currency', '')), ''), 'XOF'))
   );
-  IF length(COALESCE(v_presentation ->> 'currency', 'XOF')) > 10 THEN
+  IF COALESCE(v_presentation ->> 'currency', 'XOF') NOT IN ('XOF','EUR','USD','GNF','KES','CDF','MAD','ZAR') THEN
     RAISE EXCEPTION 'INVALID_PRESENTATION' USING ERRCODE = '22023';
   END IF;
 
@@ -813,7 +888,7 @@ END $$;
 -- ---------- 7) Grants ----------------------------------------------------------
 
 REVOKE ALL ON FUNCTION saas_business.storefront_public_get(text) FROM PUBLIC, anon, authenticated, service_role, bg_edge, bg_billing_worker, bg_erasure;
-REVOKE ALL ON FUNCTION saas_business.storefront_public_create_order(text, jsonb, jsonb) FROM PUBLIC, anon, authenticated, service_role, bg_edge, bg_billing_worker, bg_erasure;
+REVOKE ALL ON FUNCTION saas_business.storefront_public_create_order(text, jsonb, jsonb, text) FROM PUBLIC, anon, authenticated, service_role, bg_edge, bg_billing_worker, bg_erasure;
 REVOKE ALL ON FUNCTION saas_business.storefront_owner_get(uuid, uuid) FROM PUBLIC, anon, authenticated, service_role, bg_edge, bg_billing_worker, bg_erasure;
 REVOKE ALL ON FUNCTION saas_business.storefront_owner_identity_save(uuid, uuid, jsonb) FROM PUBLIC, anon, authenticated, service_role, bg_edge, bg_billing_worker, bg_erasure;
 REVOKE ALL ON FUNCTION saas_business.storefront_owner_publish(uuid, uuid, boolean) FROM PUBLIC, anon, authenticated, service_role, bg_edge, bg_billing_worker, bg_erasure;
@@ -824,7 +899,7 @@ REVOKE ALL ON FUNCTION saas_business.storefront_owner_order_get(uuid, uuid, uuid
 REVOKE ALL ON FUNCTION saas_business.storefront_owner_order_status(uuid, uuid, uuid, text, text) FROM PUBLIC, anon, authenticated, service_role, bg_edge, bg_billing_worker, bg_erasure;
 
 GRANT EXECUTE ON FUNCTION saas_business.storefront_public_get(text) TO bg_edge;
-GRANT EXECUTE ON FUNCTION saas_business.storefront_public_create_order(text, jsonb, jsonb) TO bg_edge;
+GRANT EXECUTE ON FUNCTION saas_business.storefront_public_create_order(text, jsonb, jsonb, text) TO bg_edge;
 GRANT EXECUTE ON FUNCTION saas_business.storefront_owner_get(uuid, uuid) TO bg_edge;
 GRANT EXECUTE ON FUNCTION saas_business.storefront_owner_identity_save(uuid, uuid, jsonb) TO bg_edge;
 GRANT EXECUTE ON FUNCTION saas_business.storefront_owner_publish(uuid, uuid, boolean) TO bg_edge;

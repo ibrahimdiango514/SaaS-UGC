@@ -178,6 +178,21 @@ describe('Vitrine owner — commandes', () => {
   });
 });
 
+describe('Vitrine owner — devise invalide refusée avant envoi', () => {
+  it('refuse une devise hors de l’énumération et ne contacte pas la base', async () => {
+    wrap(<StorefrontWorkspace workspaceId={WS} workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
+    await screen.findByTestId('storefront-workspace');
+
+    fireEvent.click(screen.getByRole('button', { name: /Modifier l’identité/ }));
+    const devise = await screen.findByLabelText(/Devise/);
+    fireEvent.change(devise, { target: { value: 'FRF' } });
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
+
+    await screen.findByText(/Devise non supportée/);
+    expect(api.saveIdentity).not.toHaveBeenCalled();
+  });
+});
+
 describe('Vitrine owner — catalogue vide', () => {
   it('propose de créer la boutique quand aucune identité n’existe', async () => {
     api.get.mockResolvedValue({ storefront: null, products: [], orderCount: 0, newOrders: 0 });

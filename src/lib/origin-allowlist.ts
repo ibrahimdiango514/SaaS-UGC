@@ -31,6 +31,10 @@ export const DEFAULT_ALLOWED_ORIGINS: readonly string[] = [
   'http://localhost:4173',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:4173',
+  // Site de production (netlify.site.conf — 21/12/2026) : saas-ugc-sorahnex
+  'https://saas-ugc-sorahnex.netlify.app',
+  'https://deploy-preview-*--saas-ugc-sorahnex.netlify.app',
+  // Sites historiques (vyora-ugc, saas-ugc-growth) — conservés pour compatibilité
   'https://vyora-ugc.netlify.app',
   'https://saas-ugc-growth.netlify.app',
   'https://deploy-preview-*--saas-ugc-growth.netlify.app',
