@@ -37,7 +37,13 @@ import {
  * production — le chargeur est bien formé, mais l'artefact épinglé n'est pas
  * celui du dépôt.
  */
-const FONCTIONS_SUIVIES = ['store-import', 'store-connect'] as const;
+// Ajouté en revue finale (2026-12-28) : mcp-client avait été laissé de
+// côté par le cycle de revue d'origine, alors qu'il importe le module partagé
+// `origin-allowlist.ts` — son artefact committé était donc déjà désynchronisé
+// (vérifié : build 7deb16aa ≠ committé 75c69673), tout en passant par
+// l'absence de test de parité. Il est désormais suivi par le même cycle.
+// (storefront est couvert par tests/edge-storefront-artifact.test.ts.)
+const FONCTIONS_SUIVIES = ['store-import', 'store-connect', 'mcp-client'] as const;
 
 /**
  * Lit un fichier **tel qu'il est au commit donné**, via `git show`.
@@ -341,7 +347,12 @@ describe('configuration vérifiée des Edge Functions', () => {
     const inclus = config.include ?? [];
     for (const nom of FONCTIONS_SUIVIES) {
       expect(inclus, `${nom} absente de tsconfig.edge.json`).toContain(`supabase/functions/${nom}/index.ts`);
-      expect(inclus).toContain(`supabase/functions/${nom}/handler.ts`);
+      // mcp-client n'a pas de handler.ts : sa route est dans client.ts et son
+      // point d'entrée index.ts. On exige donc au moins un second fichier Deno
+      // de la fonction — le fichier dont l'artefact est dérivé — et non un
+      // contrôle que la présence d'index.ts seule satisferait.
+      const entres = inclus.filter(p => p.startsWith(`supabase/functions/${nom}/`) && p.endsWith('.ts'));
+      expect(entres.length, `${nom} doit avoir au moins un second fichier Deno`).toBeGreaterThanOrEqual(2);
     }
   });
 

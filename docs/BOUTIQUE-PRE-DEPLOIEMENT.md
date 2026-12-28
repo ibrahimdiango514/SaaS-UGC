@@ -1,9 +1,11 @@
 # Revue pré-déploiement — Boutique persistante (SORAHNEX)
 
-**Date** : 2026-12-25 (revue 1) et 2026-12-28 (revue 2). **Branche** : `arena/e59c6467-saas-ugc`. **PR** : #97.
+**Date** : 2026-12-25 (revue 1), 2026-12-28 (revue 2) et 2026-12-28 (revue 3 — correction mcp-client). **Branche** : `arena/e59c6467-saas-ugc`. **PR** : #97.
 **Statut** : revue technique finale — **aucune migration n'est appliquée, aucune Edge Function n'est déployée, aucun déploiement Netlify n'est effectué**.
 
 Revue 2 (2026-12-28) : artefact Edge `storefront` construit et vérifié (parité, exécution, secrets), captures visuelles réelles desktop/mobile (Chromium local), contrôle de dépôt complet (`git fetch --unshallow` → épinglages vérifiés). Les sections marquées **revue 2** portent ces résultats.
+
+Revue 3 (2026-12-28) : correction d'un artefact désynchronisé — `mcp-client` : artefact committé régénéré (`75c69673…` 72823 car. → `7deb16aa…` 72921 car.), test de parité étendu aux 3 fonctions suivies (`store-import`, `store-connect`, `mcp-client`) ; aucune modification du chargeur épinglé (re-pin post-fusion, §6bis). Les sections marquées **revue 3** portent ces résultats.
 
 ---
 
@@ -34,14 +36,15 @@ Revue 2 (2026-12-28) : artefact Edge `storefront` construit et vérifié (parit�
 | 8 | Anti-abus / commandes répétées / quantités invalides | Lecture statique + 22 tests d'handler/métier | ✓ **jetonnage idempotent** (nouveau) : clé `idempotency_key` (optionnelle) + contrainte unique partielle + déduplication + `unique_violation` backstop ; lignes dupliquées refusées (`INVALID_LINES`) ; quantités 1–99 ; max 20 lignes |
 | 9 | Concurrence de la création | Lecture statique : verrou + comptage + backstop (jamais deux commandes sous le même numéro) | ✓ |
 | 10 | Migration vs état réel | Connector read-only (voir #2) | ✓ aucune collision (0 table/function/bucket) ; FK `ugc_workspaces(id)` uuid ✓ |
-| 11 | Tests suite complète | `npx vitest run` | **327 fichiers / 4729 tests / 0 échec** (avant la présente revue des corrections) |
-| 12 | Parité artefacts store-import/store-connect (module `origin-allowlist.ts` modifié) | `npx vitest run tests/store-import-artifact.test.ts` | ✓ 20 passés / 2 skipés (ré-épinglage en attente post-fusion — mode documenté) |
+| 11 | Tests suite complète | `npx vitest run` | **328 fichiers / 4 746 tests passés / 0 échec / 3 skipés** (ré-épinglage en attente — mode documenté) — revue 3 |
+| 12 | Parité artefacts store-import/store-connect/**mcp-client** (module `origin-allowlist.ts` modifié) | `npx vitest run tests/store-import-artifact.test.ts` | ✓ 29 passés / 3 skipés (ré-épinglage en attente post-fusion — mode documenté) — **revue 3** : mcp-client ajouté à la liste des fonctions suivies (l'absence de test de parité lui avait fait perdre sa dérive pendant plusieurs commits) |
 | 13 | Typecheck + build | `npm run typecheck`, `npm run typecheck:edge`, `npm run build` | ✓ vert |
 | 14 | `storefront.js` relais Netlify | Lecture statique : POST uniquement, body ≤ 256 KiB, forward Authorization, `Cache-Control: no-store` | ✓ |
 | 15 (rev.2) | Packaging du bundle Edge `storefront` | `scripts/build-edge-artifact.mjs storefront --print` + 5 tests `tests/edge-storefront-artifact.test.ts` | ✓ bundle 12 865 caractères, sha256 `565b0621…` (déterministe), sans import ni secret (vérifié), parité artefact committé ↔ bâti, exécution réelle : `new Function(CODE)()` + GET public (200) + owner sans Bearer (401) |
 | 16 (rev.2) | Épinglage du chargeur storefront | `node --input-type=module` → `renderLoader('storefront', …, <sha>)` | ✓ chargeur validé (empreinte/taille/`new Function`/échec 503 fermé) — **non épinglé** : nécessite le commit post-fusion (même cycle que store-import) ; aucune suppression/ajout ne sert à la base tant que la fonction n'est pas déployée |
 | 17 (rev.2) | Captures visuelles publiques (desktop + mobile) | `scripts/storefront-capture.mjs` (puppeteer-core + Chromium `@sparticuz/chromium` headless) | ✓ 9 captures vérifiées à l'œil : `preuves-storefront/*.png` (catalogue desktop 1440×900 + mobile 390×844, panier 2 articles, commande + formulaire, confirmation, 404 « Boutique introuvable ») ; journal : requête `/api/storefront` sans Bearer, commande avec `idempotencyKey` |
 | 18 (rev.2) | Contrôle de dépôt complet (shallow → full) | `git fetch --unshallow origin` | ✓ 12/12 tests `edge-pin-reachable` (épinglages business-grow/store-import/store-connect : commits présents + dans main + artefacts au commit cohérents) |
+| 19 (rev.3) | Parité mcp-client + typecheck/edge/build | Régénération `node --input-type=module` (`buildArtifact('mcp-client')` → `7deb16aa…`) ; contrôle `npm run typecheck` / `typecheck:edge` / `build` ; `npx vitest run` (suite) | ✓ artefact committé = build (`7deb16aa…` / 72 921) ; 328 fichiers / 4 746 tests / 0 échec ; typecheck + edge + build vert |
 
 **Non vérifié / non exécuté** (et ce qui reste à faire après l'autorisation) :
 - Migration réellement exécutée sur la base de production (aucun déploiement autorisé dans cette revue) — vérifiée statiquement + read-only sur le projet : 0 table/function/bucket `storefront*` (0 collision), `bg_assert_workspace_access`/`can_edit_workspace`/`ugc_workspaces`/`gen_random_uuid` (extensions pgcrypto) présents, rôles `bg_edge`/`bg_billing_worker`/`bg_erasure` présents ;
@@ -261,7 +264,7 @@ Exécuter UNIQUEMENT après la fusion de PR #97 (jamais avant). Toutes les comma
 |---|---|---|---|
 | `store-import` | `supabase/functions/store-import/loader.ts` | artefact committé `supabase/functions/_artifacts/store-import.js` | déjà re-pinnable — **les artefacts store-import/store-connect ont bougé en 6910d05** (1 bloc de 2 caractères chacun, après changement du module partagé `origin-allowlist.ts`) — le chargeur livré pointe sur l'artefact précédent (ré-épinglage en attente) |
 | `store-connect` | `supabase/functions/store-connect/loader.ts` | artefact committé `supabase/functions/_artifacts/store-connect.js` | idem |
-| `mcp-client` | `supabase/functions/mcp-client/loader.ts` | artefact committé `supabase/functions/_artifacts/mcp-client.js` | **STALE mesuré (revue finale)** : buildé = `7deb16aaa2d10a3d…` (72 921 car.) ≠ committé = `75c696734dd7fea5…`, car `src/lib/origin-allowlist.ts` a bougé en 6910d05 et l'artefact n'a pas été régénéré. **Doit être régénéré + ré-épinglé** post-fusion. **Ne jamais livrer un chargeur épinglé sur un artefact qui ne correspond plus au code** |
+| `mcp-client` | `supabase/functions/mcp-client/loader.ts` | artefact committé `supabase/functions/_artifacts/mcp-client.js` | **RÉGÉNÉRÉ (revue 3)** : buildé = `7deb16aaa2d10a3d…` (72 921 car.) = committé. Chargeur épinglé inchangé (0e497732…, empreinte `75c69673…`) → ré-épinglage **post-fusion** (même cycle store-import/store-connect). **Ne jamais livrer un chargeur épinglé sur un artefact qui ne correspond plus au code** |
 | `storefront` | `supabase/functions/storefront/loader.ts` (à créer) | artefact committé `supabase/functions/_artifacts/storefront.js` | ⚠️ chargeur **inexistant** en ligne ; le créateur du commit fusionnant la PR doit le générer lui-même |
 
 Commandes (une par fonction, **après** le commit qui contient l'artefact) :
@@ -282,7 +285,7 @@ EDGE_PIN_COMMIT=<sha de main> node scripts/build-edge-artifact.mjs <fonction> --
 npm test tests/<test-parité>  # ex. tests/store-import-artifact.test.ts
 ```
 
-**Hors-liste** (ne pas toucher) : `business-grow` et `reelora-*` (hors scope). Le re-pin des 4 fonctions uniformes se fait sur les fonctions de cette PR uniquement (`store-import`, `store-connect`, `mcp-client` — **obligatoire**, voir ci-dessus, `storefront`).
+**Hors-liste** (ne pas toucher) : `business-grow` et `reelora-*` (hors scope). Le re-pin des 4 fonctions uniformes se fait sur les fonctions de cette PR uniquement (`store-import`, `store-connect`, `mcp-client` — **obligatoire**, voir ci-dessus, `storefront`). **Revue 3** : les quatre artefacts (store-import/store-connect/mcp-client/storefront) sont désormais à parité avec le code ; les chargeurs épinglés restent à régénérer post-fusion.
 
 ⚠️ **État réel mesuré le 2026-12-28** (revue finale) :
 
@@ -290,10 +293,10 @@ npm test tests/<test-parité>  # ex. tests/store-import-artifact.test.ts
 |---|---|---|
 | `store-import` | `908cd696…` = `908cd696…` | ✓ artefact à jour |
 | `store-connect` | `b1d07a98…` = `b1d07a98…` | ✓ artefact à jour |
-| `mcp-client` | `7deb16aa…` (72 921) ≠ `75c69673…` | ✗ **STALE** — module partagé `origin-allowlist.ts` modifié en 6910d05, artefact jamais régénéré |
+| `mcp-client` | `7deb16aa…` (72 921) = `7deb16aa…` | ✓ ✅ **régénéré (revue 3)** — module partagé `origin-allowlist.ts` modifié en 6910d05 ; artefact régénéré et committé, chargeur épinglé en retard (ré-épinglage post-fusion) |
 | `storefront` | `565b0621…` = `565b0621…` | ✓ artefact à jour |
 
-⚠️ L'artefact mcp-client committé est donc DÉFAILLANT pour l'exécution du chargeur épinglé actuel (le chargeur pointe sur un commit dont l'artefact matchait l'empreinte épinglée — **le runtime est sain**, mais le dépôt ne parvient plus à reproduire l'artefact déployé). Le re-pin complet est donc **obligatoire**, pas optionnel.
+⚠️ **Revue 3** : l'artefact mcp-client a été régénéré et committé (`7deb16aa…`), il est à parité avec le code. Le chargeur épinglé reste en retard (il pointe sur `0e497732…`/`75c69673…`) — le re-pin complet (régénération du chargeur + commit + redéploiement) est donc **obligatoire post-fusion**, pas optionnel. ⚠️ Le runtime n'est **pas** cassé : le chargeur déployé télécharge l'artefact tel qu'il était au commit épinglé (`0e49773…`), qui matchait son empreinte — le dépôt ne reproduisait juste pas l'artefact déployé.
 
 ### 6 bis.2 — Déploiement (action explicite)
 
