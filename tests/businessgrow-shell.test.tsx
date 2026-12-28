@@ -20,6 +20,36 @@ vi.mock('../src/context/AuthContext', () => ({
 }));
 
 /*
+ * Client Supabase factice : le vrai client capture le WebSocket global dès
+ * son import (avant tout stub posé dans ce fichier) et le canal Realtime du
+ * Shell établit alors une vraie connexion en CI — où le réseau répond — ce
+ * qui lève une exception non interceptée contre le `Event` jsdom. Ici le
+ * canal ne se connecte jamais, comme dans un environnement sans réseau.
+ */
+vi.mock('../src/lib/supabase', () => ({
+  SUPABASE_URL: 'http://localhost:54321',
+  SUPABASE_PUBLISHABLE_KEY: 'test-anon-key',
+  SITE_URL: 'http://localhost:5173',
+  isSupabaseConfigured: false,
+  STORAGE_BUCKET: 'ugc-assets',
+  supabase: {
+    auth: {
+      getSession: async () => ({ data: { session: null }, error: null }),
+      getUser: async () => ({ data: { user: null }, error: null }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+    },
+    channel: () => {
+      const canal = {
+        on: () => canal,
+        subscribe: () => canal,
+      };
+      return canal;
+    },
+    removeChannel: async () => {},
+  },
+}));
+
+/*
  * Le Shell ouvre un canal Realtime Supabase (WebSocket global). En jsdom, une
  * connexion réelle établie (undici) lève une exception non interceptée contre
  * le `Event` jsdom (« event argument must be an instance of Event ») : les
