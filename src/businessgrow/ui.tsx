@@ -1,6 +1,6 @@
 /** Business Grow 2 — primitives d'interface partagées (direction sombre, noir/cyan/blanc). */
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cn } from '../components/ui';
 
 export const inputCls =
@@ -70,28 +70,68 @@ export function Stat({ label, valeur, sous }: { label: string; valeur: ReactNode
   );
 }
 
-/** Mini graphique en barres (SVG), sans librairie. */
-export function Barres({ valeurs, hauteur = 120 }: { valeurs: Array<{ label: string; valeur: number }>; hauteur?: number }) {
+/** Mini graphique en barres interactif (SVG, sans librairie) : survol avec valeur, comparaison optionnelle. */
+export function Barres({ valeurs, hauteur = 120, comparaison, unite = '' }: {
+  valeurs: Array<{ label: string; valeur: number }>;
+  hauteur?: number;
+  /** Série de la période précédente, alignée par index (même nombre de points). */
+  comparaison?: readonly number[];
+  unite?: string;
+}) {
+  const [survole, setSurvole] = useState<number | null>(null);
   if (!valeurs.length) return <Vide texte="Aucune donnée sur la période." />;
-  const max = Math.max(...valeurs.map((v) => v.valeur), 1);
-  const largeur = 640;
+  const max = Math.max(...valeurs.map((v, i) => Math.max(v.valeur, comparaison?.[i] ?? 0)), 1);
+  const largeur = 680;
   const pas = largeur / valeurs.length;
+  const avecComparaison = Boolean(comparaison?.length);
+  const largeurBarre = avecComparaison ? pas * 0.3 : pas * 0.62;
+  const titreSurvol = survole !== null
+    ? `${valeurs[survole].label} : ${Math.round(valeurs[survole].valeur)}${unite ? ` ${unite}` : ''}${avecComparaison ? ` (préc. : ${Math.round(comparaison?.[survole] ?? 0)}${unite ? ` ${unite}` : ''})` : ''}`
+    : '';
   return (
     <div>
-      <svg viewBox={`0 0 ${largeur} ${hauteur}`} className="w-full" role="img" aria-label="Graphique">
-        {valeurs.map((v, i) => {
-          const h = Math.max(2, (v.valeur / max) * (hauteur - 18));
-          return (
-            <g key={`${v.label}-${i}`}>
-              <rect x={i * pas + pas * 0.18} y={hauteur - h} width={pas * 0.64} height={h} rx={3} fill="#22d3ee" opacity={0.85}>
-                <title>{`${v.label} : ${Math.round(v.valeur)}`}</title>
-              </rect>
-            </g>
-          );
-        })}
-      </svg>
-      <div className="mt-1 flex justify-between text-[10px] text-slate-500">
+      <div className="relative" onMouseLeave={() => setSurvole(null)}>
+        <svg viewBox={`0 0 ${largeur} ${hauteur}`} className="w-full" role="img" aria-label="Graphique">
+          {valeurs.map((v, i) => {
+            const h = Math.max(2, (v.valeur / max) * (hauteur - 22));
+            const hPrec = avecComparaison ? Math.max(2, ((comparaison?.[i] ?? 0) / max) * (hauteur - 22)) : 0;
+            const x = avecComparaison ? i * pas + pas * 0.16 : i * pas + pas * 0.19;
+            const actif = survole === i;
+            return (
+              <g key={`${v.label}-${i}`} onMouseEnter={() => setSurvole(i)} className="cursor-pointer">
+                {avecComparaison && (
+                  <rect x={x + largeurBarre + pas * 0.06} y={hauteur - hPrec} width={largeurBarre} height={hPrec} rx={3}
+                    fill="#475569" opacity={actif ? 0.95 : 0.65} style={{ transition: 'opacity .15s' }} />
+                )}
+                <rect x={x} y={hauteur - h} width={largeurBarre} height={h} rx={3}
+                  fill={actif ? '#67e8f9' : '#22d3ee'} opacity={actif || survole === null ? 0.95 : 0.55}
+                  style={{ transition: 'opacity .15s, fill .15s' }}>
+                  <title>{`${v.label} : ${Math.round(v.valeur)}`}</title>
+                </rect>
+                {actif && (
+                  <text x={Math.min(Math.max(x + largeurBarre / 2, 44), largeur - 44)} y={Math.max(12, hauteur - h - 6)}
+                    textAnchor="middle" fontSize="11" fontWeight="700" fill="#a5f3fc">
+                    {Math.round(v.valeur)}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        {titreSurvol && (
+          <p className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 whitespace-nowrap rounded-full border border-cyan-400/30 bg-slate-950/90 px-3 py-1 text-[11px] font-semibold text-cyan-100">
+            {titreSurvol}
+          </p>
+        )}
+      </div>
+      <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
         <span>{valeurs[0].label}</span>
+        {avecComparaison && (
+          <span className="flex items-center gap-3">
+            <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm bg-cyan-400" /> Période actuelle</span>
+            <span className="flex items-center gap-1"><span className="inline-block h-2 w-2 rounded-sm bg-slate-500" /> Période précédente</span>
+          </span>
+        )}
         <span>{valeurs[valeurs.length - 1].label}</span>
       </div>
     </div>

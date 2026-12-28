@@ -7,7 +7,7 @@
  * héritées (module_records) sont relues telles quelles par `data.ts`.
  */
 
-import { useCallback, useMemo, useState, type ComponentType } from 'react';
+import { Fragment, useCallback, useMemo, useState, type ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Boxes, CalendarCheck, Car, ClipboardList, FileText, Gauge, HandCoins, Inbox,
@@ -197,14 +197,22 @@ export function BusinessGrowShell() {
                 <h3 className="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{categorie}</h3>
                 {FEATURES.filter((f) => f.categorie === categorie).map((f) => {
                   const Icone = f.icone;
-                  return navItem(espace === 'fonctionnalites' && feature === f.cle, () => aller(f.cle),
-                    <Icone size={16} className="text-slate-400" />, f.nom, alerte(f.cle, bg) ? '!' : undefined);
+                  return (
+                    <Fragment key={f.cle}>
+                      {navItem(espace === 'fonctionnalites' && feature === f.cle, () => aller(f.cle),
+                        <Icone size={16} className="text-slate-400" />, f.nom, alerte(f.cle, bg) ? '!' : undefined)}
+                    </Fragment>
+                  );
                 })}
               </section>
             ))}
           </nav>
           <div className="border-t border-white/[0.06] p-3 text-[11px] leading-relaxed text-slate-600">
-            Données relues depuis votre espace depuis l'ancien Business Grow — rien n'a été supprimé.
+            <span className={cn('mb-0.5 flex items-center gap-1.5 font-medium', bg.sync.mode === 'direct' ? 'text-emerald-300' : 'text-cyan-300')}>
+              <span className={cn('h-1.5 w-1.5 rounded-full', bg.sync.mode === 'direct' ? 'bg-emerald-400' : 'bg-cyan-400')} />
+              {bg.sync.mode === 'direct' ? 'Synchronisation directe' : 'Actualisation automatique (45 s)'}
+            </span>
+            Données relues depuis votre espace — rien n'a été supprimé.
           </div>
         </aside>
 

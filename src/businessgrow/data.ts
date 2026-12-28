@@ -7,7 +7,8 @@
  * dans les catégories `bg2_*`. Aucune donnée historique n'est déplacée.
  */
 
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import { CRM_CATEGORIES, FINANCE_CATEGORIES, useRecords, type RecordCollection } from '../business/records/useRecords';
 import { SALES_CATEGORIES, invoiceFromRecord, orderFromRecord, quoteFromRecord, type Invoice, type Quote, type SalesOrder } from '../business/sales/model';
 import { contactFromRecord, opportunityFromRecord, taskFromRecord, activityFromRecord, type Contact, type CrmActivity, type CrmTask, type Opportunity } from '../business/crm/model';
@@ -71,6 +72,8 @@ export interface BGCharge {
     invoices: RecordCollection;
   };
   rechargerTout: () => Promise<void>;
+  /** État de la synchronisation : flux temps réel si le canal répond, sinon actualisation automatique. */
+  sync: { mode: 'direct' | 'differe'; derniereMaj: string | null };
 }
 
 export function useBusinessGrowData(workspaceId: string | null): BGCharge {
@@ -101,12 +104,71 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
   const parrainagesStore = useRecords(BG2_CATEGORIES.parrainages, workspaceId);
   const accordsStore = useRecords(BG2_CATEGORIES.accords, workspaceId);
 
+  const [syncDirect, setSyncDirect] = useState(false);
+  const [derniereMaj, setDerniereMaj] = useState<string | null>(null);
+  const chargementRef = useRef(false);
+  const minuteurRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const stores: BGStores = useMemo(() => ({
     demandes: demandesStore, preuves: preuvesStore, clotures: cloturesStore, visites: visitesStore,
     rendezVous: rendezVousStore, production: productionStore, carnet: carnetStore,
     parrainages: parrainagesStore, accords: accordsStore,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [demandesStore, preuvesStore, cloturesStore, visitesStore, rendezVousStore, productionStore, carnetStore, parrainagesStore, accordsStore]);
+
+  const reloadsRef = useRef<Array<() => Promise<void>>>([]);
+  reloadsRef.current = [
+    contactsStore.reload, opportunitiesStore.reload, tasksStore.reload, activitiesStore.reload,
+    invoicesStore.reload, ordersStore.reload, quotesStore.reload, receivablesStore.reload,
+    paymentsStore.reload, promisesStore.reload, expensesStore.reload, productsStore.reload,
+    movementsStore.reload, suppliersStore.reload, purchasesStore.reload, receiptsStore.reload,
+    demandesStore.reload, preuvesStore.reload, cloturesStore.reload, visitesStore.reload,
+    rendezVousStore.reload, productionStore.reload, carnetStore.reload, parrainagesStore.reload,
+    accordsStore.reload,
+  ];
+  const rechargerDoux = useCallback(async () => {
+    if (chargementRef.current) return;
+    chargementRef.current = true;
+    try {
+      await Promise.all(reloadsRef.current.map((reload) => reload()));
+      setDerniereMaj(new Date().toISOString());
+    } catch { /* le filet réessaiera au prochain passage */ }
+    finally { chargementRef.current = false; }
+  }, []);
+
+  // Temps réel : abonnement aux changements de module_records de cette
+  // entreprise. Si le canal ne répond pas (publication non activée), un
+  // filet d'actualisation automatique prend le relais — les écrans ne
+  // montrent jamais une fausse mention « en direct ».
+  useEffect(() => {
+    if (!workspaceId) return;
+    let canal: ReturnType<typeof supabase.channel> | null = null;
+    try {
+      canal = supabase
+        .channel(`bg2-sync-${workspaceId}`)
+        .on('postgres_changes', { event: '*', schema: 'saas_business', table: 'module_records', filter: `workspace_id=eq.${workspaceId}` }, () => {
+          if (minuteurRef.current) clearTimeout(minuteurRef.current);
+          minuteurRef.current = setTimeout(() => { void rechargerDoux(); }, 400);
+        })
+        .subscribe((statut) => { if (statut === 'SUBSCRIBED') setSyncDirect(true); });
+    } catch { canal = null; }
+
+    const filet = setInterval(() => {
+      if (document.visibilityState === 'visible') void rechargerDoux();
+    }, 45_000);
+    const rafraichirSiVisible = () => { if (document.visibilityState === 'visible') void rechargerDoux(); };
+    document.addEventListener('visibilitychange', rafraichirSiVisible);
+    window.addEventListener('focus', rafraichirSiVisible);
+
+    return () => {
+      clearInterval(filet);
+      document.removeEventListener('visibilitychange', rafraichirSiVisible);
+      window.removeEventListener('focus', rafraichirSiVisible);
+      if (minuteurRef.current) clearTimeout(minuteurRef.current);
+      if (canal) { void supabase.removeChannel(canal); }
+      setSyncDirect(false);
+    };
+  }, [workspaceId]);
 
   return useMemo<BGCharge>(() => {
     const contacts = contactsStore.records.map(contactFromRecord);
@@ -182,7 +244,8 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
         contacts: contactsStore, opportunities: opportunitiesStore, tasks: tasksStore,
         activities: activitiesStore, products: productsStore, purchases: purchasesStore, invoices: invoicesStore,
       },
-      rechargerTout: async () => { await Promise.all(collections.map((c) => c.reload())); },
+      rechargerTout: rechargerDoux,
+      sync: { mode: syncDirect ? 'direct' : 'differe', derniereMaj },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, contactsStore.records, opportunitiesStore.records, tasksStore.records, activitiesStore.records,
@@ -190,7 +253,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     promisesStore.records, expensesStore.records, productsStore.records, movementsStore.records, suppliersStore.records,
     purchasesStore.records, receiptsStore.records, demandesStore.records, preuvesStore.records, cloturesStore.records,
     visitesStore.records, rendezVousStore.records, productionStore.records, carnetStore.records, parrainagesStore.records,
-    accordsStore.records, contactsStore.loading, contactsStore.error]);
+    accordsStore.records, contactsStore.loading, contactsStore.error, syncDirect, derniereMaj, rechargerDoux]);
 }
 
 export function nomContact(contacts: readonly Contact[], contactId: string): string {

@@ -171,7 +171,13 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
 
   return (
     <div>
-      <EntetePage titre="CRM intelligent" sousTitre="Vos clients et prospects : fiches, historique d'achats, pipeline, prochaines actions et clients à risque — le centre de la relation client." />
+      <EntetePage titre="CRM intelligent" sousTitre="Vos clients et prospects : fiches, historique d'achats, pipeline, prochaines actions et clients à risque — le centre de la relation client."
+        action={(
+          <div className="flex items-center gap-2">
+            <BadgeStatut texte={bg.sync.mode === 'direct' ? 'Synchronisation directe' : 'Actualisation automatique'} ton={bg.sync.mode === 'direct' ? 'emerald' : 'cyan'} />
+            {bg.sync.derniereMaj && <span className="text-xs text-slate-500">maj {horodatage(bg.sync.derniereMaj)}</span>}
+          </div>
+        )} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Contacts" valeur={bg.contacts.length} />
         <Stat label="Clients" valeur={bg.contacts.filter((c) => c.type === 'client').length} />

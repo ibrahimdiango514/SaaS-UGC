@@ -602,9 +602,24 @@ export function calculerKpis(data: BGData, from: string, to: string, devisePrefe
   // Série temporelle du CA : par jour si <= 62 jours, sinon par mois.
   const jours = Math.round((fin - debut) / 86_400_000) + 1;
   const serieMap = new Map<string, number>();
+  const cleBucket = (d: string) => (jours <= 62 ? d : d.slice(0, 7));
+  // Buckets complets sur toute la période (zéros inclus) : le graphique garde
+  // son échelle temporelle et la comparaison période précédente s'aligne par index.
+  {
+    const curseur = new Date(debut);
+    let garde = 0;
+    while (curseur.getTime() <= fin && garde < 400) {
+      const iso = curseur.toISOString().slice(0, 10);
+      const cle = cleBucket(iso);
+      if (!serieMap.has(cle)) serieMap.set(cle, 0);
+      if (jours <= 62) curseur.setUTCDate(curseur.getUTCDate() + 1);
+      else curseur.setUTCMonth(curseur.getUTCMonth() + 1, 1);
+      garde += 1;
+    }
+  }
   for (const f of factures) {
     const d = dateOnly(f.issuedAt);
-    const cle = jours <= 62 ? d : d.slice(0, 7);
+    const cle = cleBucket(d);
     serieMap.set(cle, (serieMap.get(cle) ?? 0) + computeTotals(f.lines).total);
   }
   const serie = [...serieMap.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([label, valeur]) => ({ label, valeur }));

@@ -35,7 +35,7 @@ export function BriefingPage({ bg, aller, demanderAgent }: {
       />
       <div className="space-y-3">
         {items.map((item) => (
-          <article key={item.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
+          <article key={item.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 transition hover:border-cyan-400/30 hover:bg-white/[0.035]">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <BadgeStatut texte={PRIORITE_LABEL[item.priorite]} ton={PRIORITE_TON[item.priorite]} />
@@ -83,6 +83,21 @@ export function BiPage({ bg }: { bg: BGCharge }) {
     () => calculerKpis(bg.data, periode.from, periode.to, devises.includes(devise) ? devise : undefined),
     [bg.data, periode.from, periode.to, devise, devises],
   );
+  const kpisPrec = useMemo(() => {
+    const debutMs = Date.parse(`${kpis.from}T00:00:00Z`);
+    const finMs = Date.parse(`${kpis.to}T00:00:00Z`);
+    const dureeMs = finMs - debutMs;
+    const fromPrec = new Date(debutMs - dureeMs - 86_400_000).toISOString().slice(0, 10);
+    const toPrec = new Date(debutMs - 86_400_000).toISOString().slice(0, 10);
+    return calculerKpis(bg.data, fromPrec, toPrec, kpis.devise);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bg.data, kpis.from, kpis.to, kpis.devise]);
+  const deltaTxt = (courant: number, precedent: number): string => {
+    if (precedent <= 0) return 'aucune référence préc. comparable';
+    const pct = Math.round(((courant - precedent) / precedent) * 100);
+    const signe = pct > 0 ? '+' : '';
+    return `vs préc. ${signe}${pct} %`;
+  };
   const margePct = kpis.marge && kpis.marge.revenuTotal > 0 && kpis.marge.couvertureCout > 0
     ? Math.round((kpis.marge.margeTotale / kpis.marge.revenuTotal) * 100)
     : null;
@@ -116,9 +131,9 @@ export function BiPage({ bg }: { bg: BGCharge }) {
         <p className="pb-2 text-xs text-slate-500">Dernière actualisation : {horodatage(kpis.derniereMaj)} · période {dateFr(kpis.from)} → {dateFr(kpis.to)}</p>
       </div>
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Chiffre d'affaires" valeur={formatMontant(kpis.chiffreAffaires, kpis.devise)} sous="factures émises (hors brouillons)" />
-        <Stat label="Encaissements" valeur={formatMontant(kpis.encaissements, kpis.devise)} sous="paiements non annulés" />
-        <Stat label="Dépenses payées" valeur={formatMontant(kpis.depensesPayees, kpis.devise)} />
+        <Stat label="Chiffre d'affaires" valeur={formatMontant(kpis.chiffreAffaires, kpis.devise)} sous={`factures émises · ${deltaTxt(kpis.chiffreAffaires, kpisPrec.chiffreAffaires)}`} />
+        <Stat label="Encaissements" valeur={formatMontant(kpis.encaissements, kpis.devise)} sous={`paiements non annulés · ${deltaTxt(kpis.encaissements, kpisPrec.encaissements)}`} />
+        <Stat label="Dépenses payées" valeur={formatMontant(kpis.depensesPayees, kpis.devise)} sous={deltaTxt(kpis.depensesPayees, kpisPrec.depensesPayees)} />
         <Stat label="Marge sur coûts connus" valeur={margePct !== null ? `${margePct} %` : '—'} sous={kpis.marge ? `${kpis.marge.couvertureCout} % du revenu couvert` : 'coûts manquants'} />
       </div>
       {kpis.facturesEnRetard > 0 && (
@@ -127,9 +142,9 @@ export function BiPage({ bg }: { bg: BGCharge }) {
         </p>
       )}
       <div className="grid gap-5 lg:grid-cols-2">
-        <Panneau titre="Évolution du chiffre d'affaires">
-          <Barres valeurs={kpis.serie} hauteur={140} />
-          <p className="mt-2 text-xs text-slate-500">{kpis.serie.length <= 62 ? 'Par jour' : 'Par mois'} · en {kpis.devise}</p>
+        <Panneau titre="Évolution du chiffre d'affaires (vs période précédente)">
+          <Barres valeurs={kpis.serie} comparaison={kpisPrec.serie.map((pt) => pt.valeur)} hauteur={150} unite={kpis.devise} />
+          <p className="mt-2 text-xs text-slate-500">{kpis.serie.length <= 62 ? 'Par jour' : 'Par mois'} · en {kpis.devise} · survolez une barre pour le détail</p>
         </Panneau>
         <Panneau titre="Meilleurs produits">
           {!kpis.topProduits.length && <Vide texte="Aucune vente facturée sur la période." />}

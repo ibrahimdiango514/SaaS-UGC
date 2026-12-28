@@ -201,7 +201,9 @@ describe('Business Intelligence — KPI depuis les vraies écritures', () => {
     expect(kpis.chiffreAffaires).toBe(2000);
     expect(kpis.encaissements).toBe(1500);
     expect(kpis.topClients[0].nom).toBe('Aïcha Diarra');
-    expect(kpis.serie).toEqual([{ label: '2026-12-10', valeur: 2000 }]);
+    expect(kpis.serie).toHaveLength(31);
+    expect(kpis.serie.find((pt) => pt.label === '2026-12-10')?.valeur).toBe(2000);
+    expect(kpis.serie.find((pt) => pt.label === '2026-12-01')?.valeur).toBe(0);
     expect(kpis.devise).toBe('XOF');
   });
   it('ignore les brouillons dans le CA (pas de vente fictive)', () => {
