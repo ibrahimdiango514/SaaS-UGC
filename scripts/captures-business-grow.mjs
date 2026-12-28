@@ -304,6 +304,13 @@ for (const [path, nom, texte] of captures) {
     try { await page.getByText('Aïcha Diarra', { exact: false }).first().click({ timeout: 4000 }); } catch { /* liste seule */ }
   }
   await page.waitForTimeout(1800);
+  // Mention visible sur chaque capture : scénario de démonstration, aucune donnée réelle.
+  await page.evaluate(() => {
+    const b = document.createElement('div');
+    b.textContent = 'Données de démonstration — aucune donnée réelle';
+    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:76px;z-index:2147483647;background:#9a3412;color:#fff;font:600 13px system-ui,sans-serif;padding:8px 18px;border-radius:999px;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.45);letter-spacing:.02em';
+    document.body.appendChild(b);
+  }).catch(() => {});
   await page.screenshot({ path: `${OUT}/${nom}.png` });
   console.log('  ok ->', `${OUT}/${nom}.png`);
 }

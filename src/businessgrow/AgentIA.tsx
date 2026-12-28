@@ -12,6 +12,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUp, Check, Loader2, MessageSquarePlus, Sparkles, Trash2, X } from 'lucide-react';
 import { businessGrowApi, type BusinessConversation, type BusinessMessage } from '../business/api';
 import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
+import { lireJournal } from '../business/agent/journalApi';
+import type { EntreeJournal } from '../business/agent/socle/journal';
 import type { NomOutil } from '../business/agent/socle/outils';
 import { todayIso } from '../business/crm/model';
 import { BG2_CATEGORIES } from './model';
@@ -76,6 +78,41 @@ const HANDLERS_BG2: Record<string, (a: Record<string, unknown>) => FicheBg2> = {
     montant: argNum(a, 'montant'), devise: argStr(a, 'devise') || 'XOF', date: argStr(a, 'date') || todayIso() } }),
 };
 
+/**
+ * Outils que l'Edge déployé accepte dans le journal (`NOMS_OUTILS_AGENT`).
+ * Les outils bg2_* n'y figurent pas encore côté serveur : pour eux, le
+ * journal garde résumé + catégorie + enregistrement écrit — trace complète,
+ * sans envoyer un nom d'outil que le serveur rejetterait (400).
+ */
+const OUTILS_JOURNAL_CONNUS: ReadonlySet<string> = new Set<string>([...OUTILS_FICHE, ...OUTILS_ACCEPTATION_SEULE]);
+
+interface Journalisation {
+  outil?: string; statut: string; resume: string;
+  enregistrementId?: string; categorie?: string; source: string;
+}
+
+/**
+ * Journal best-effort : ne fait jamais échouer l'action déjà réalisée.
+ * L'Edge exige `enregistrementId` pour un statut « executee » et refuse tout
+ * statut hors enum (proposee/validee/refusee/executee/echouee/annulee) —
+ * les valeurs sont donc construites ici, jamais recopiées de l'UI.
+ */
+async function journaliser(workspaceId: string, e: Journalisation): Promise<void> {
+  try {
+    await businessGrowApi.appendAgentJournal(workspaceId, {
+      ...(e.outil && OUTILS_JOURNAL_CONNUS.has(e.outil) ? { outil: e.outil } : {}),
+      statut: e.statut, resume: e.resume, source: e.source,
+      ...(e.enregistrementId ? { enregistrementId: e.enregistrementId } : {}),
+      ...(e.categorie ? { categorie: e.categorie } : {}),
+    });
+  } catch { /* journal best-effort : jamais bloquant */ }
+}
+
+const LIBELLES_STATUT_JOURNAL: Record<string, string> = {
+  executee: 'Exécutée', validee: 'Validée', refusee: 'Refusée',
+  proposee: 'Proposée', echouee: 'Échouée', annulee: 'Annulée',
+};
+
 const OPS_RAPIDES: Array<{
   cle: string; label: string; outil: keyof typeof HANDLERS_BG2;
   champs: Array<{ cle: string; label: string; type?: string; requis?: boolean }>;
@@ -92,7 +129,7 @@ const OPS_RAPIDES: Array<{
     { cle: 'employe', label: 'Employé de caisse', requis: true }, { cle: 'attendu', label: 'Attendu (théorique)' }, { cle: 'declare', label: 'Déclaré (compté)' }] },
 ];
 
-function OperationsRapides({ workspaceId }: { workspaceId: string }) {
+function OperationsRapides({ workspaceId, apresAction }: { workspaceId: string; apresAction?: () => void }) {
   const [choix, setChoix] = useState(OPS_RAPIDES[0].cle);
   const [valeurs, setValeurs] = useState<Record<string, string>>({});
   const [retour, setRetour] = useState('');
@@ -103,10 +140,11 @@ function OperationsRapides({ workspaceId }: { workspaceId: string }) {
     setEnCours(true); setRetour('');
     try {
       const fiche = HANDLERS_BG2[op.outil](valeurs);
-      await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
-      await businessGrowApi.appendAgentJournal(workspaceId, { outil: String(op.outil), statut: 'executee', resume: op.label, source: 'operations-rapides-agent' });
+      const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
+      await journaliser(workspaceId, { statut: 'executee', enregistrementId: cree.recordId, resume: op.label, categorie: fiche.categorie, source: 'operations-rapides-agent' });
       setRetour(fiche.message);
       setValeurs({});
+      apresAction?.();
     } catch (e) {
       setRetour(e instanceof Error ? e.message : "Échec de l'opération.");
     } finally { setEnCours(false); }
@@ -165,6 +203,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState('');
   const [propositions, setPropositions] = useState<Proposition[]>([]);
+  const [journal, setJournal] = useState<EntreeJournal[]>([]);
   const filRef = useRef<HTMLDivElement>(null);
 
   const chargerConversations = useCallback(async () => {
@@ -175,6 +214,14 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
     } catch { /* l'erreur s'affichera à l'envoi */ }
   }, [workspaceId]);
 
+  const chargerJournal = useCallback(async () => {
+    if (!workspaceId) return;
+    try {
+      const page = await lireJournal(workspaceId, 12);
+      setJournal(page.entrees);
+    } catch { setJournal([]); }
+  }, [workspaceId]);
+
   const chargerMessages = useCallback(async (id: string) => {
     try {
       const res = await businessGrowApi.listMessages(id, workspaceId ?? undefined);
@@ -183,6 +230,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
   }, [workspaceId]);
 
   useEffect(() => { void chargerConversations(); }, [chargerConversations]);
+  useEffect(() => { void chargerJournal(); }, [chargerJournal]);
   useEffect(() => { if (selectionnee) void chargerMessages(selectionnee); }, [selectionnee, chargerMessages]);
   useEffect(() => { const el = filRef.current; if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }, [messages, propositions]);
 
@@ -244,16 +292,20 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
 
   const confirmerProposition = async (p: Proposition) => {
     if (!workspaceId) return;
+    let enregistrementId: string | null = null;
+    let categorieJournal: string | undefined;
     try {
       const handlerBg2 = HANDLERS_BG2[p.outil];
       if (handlerBg2) {
         const ficheBg2 = handlerBg2(p.arguments);
-        await businessGrowApi.createModuleRecord(ficheBg2.categorie, ficheBg2.data, null, workspaceId);
+        const cree = await businessGrowApi.createModuleRecord(ficheBg2.categorie, ficheBg2.data, null, workspaceId);
+        enregistrementId = cree.recordId; categorieJournal = ficheBg2.categorie;
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: ficheBg2.message } : x)));
       } else if ((OUTILS_FICHE as readonly string[]).includes(p.outil)) {
         const fiche = construireFiche(p.outil as NomOutil, p.arguments, todayIso());
         if (fiche) {
-          await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
+          const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
+          enregistrementId = cree.recordId; categorieJournal = fiche.categorie;
           setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: fiche.message } : x)));
         } else {
           setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Confirmé — aucune fiche automatique pour cet outil.' } : x)));
@@ -263,16 +315,27 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       } else {
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Proposition enregistrée.' } : x)));
       }
-      await businessGrowApi.appendAgentJournal(workspaceId, { outil: p.outil, statut: 'executee', resume: p.resume, source: 'espace-agent-ia' });
     } catch (e) {
       setErreur(e instanceof Error ? e.message : 'Échec de l\'exécution.');
+      return;
     }
+    // « executee » seulement si un enregistrement a réellement été écrit ;
+    // sinon « validee » : l'Edge refuse une exécution sans preuve
+    // (enregistrementId) et le journal ne doit pas prétendre plus que fait.
+    await journaliser(workspaceId, {
+      outil: p.outil, resume: p.resume, source: 'espace-agent-ia',
+      statut: enregistrementId ? 'executee' : 'validee',
+      ...(enregistrementId ? { enregistrementId } : {}),
+      ...(categorieJournal ? { categorie: categorieJournal } : {}),
+    });
+    void chargerJournal();
   };
 
   const rejeterProposition = async (p: Proposition) => {
     setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'rejetee' } : x)));
     if (workspaceId) {
-      try { await businessGrowApi.appendAgentJournal(workspaceId, { outil: p.outil, statut: 'rejetee', resume: p.resume, source: 'espace-agent-ia' }); } catch { /* journal best-effort */ }
+      await journaliser(workspaceId, { outil: p.outil, statut: 'refusee', resume: p.resume, source: 'espace-agent-ia' });
+      void chargerJournal();
     }
   };
 
@@ -317,6 +380,21 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
             </div>
           ))}
           {!conversations.length && <p className="px-2 py-3 text-xs leading-relaxed text-slate-500">Aucune conversation pour l'instant. Posez votre première question ci-contre.</p>}
+        </div>
+        <div className="max-h-72 overflow-y-auto border-t border-white/[0.06] p-3">
+          <p className="pb-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-500">Historique de l'agent</p>
+          {journal.length ? (
+            <ul className="space-y-1.5">
+              {journal.map((e) => (
+                <li key={e.id} className="rounded-lg bg-white/[0.03] px-2.5 py-2">
+                  <p className="text-xs leading-snug text-slate-200">{e.resume}</p>
+                  <p className="pt-0.5 text-[11px] text-slate-500">{LIBELLES_STATUT_JOURNAL[e.statut] ?? e.statut} · {dateFr(e.horodatage)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs leading-relaxed text-slate-500">Aucune action confirmée ou refusée pour l'instant. Vos confirmations apparaîtront ici.</p>
+          )}
         </div>
       </aside>
 
@@ -383,7 +461,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
 
         <div className="shrink-0 px-4 pb-4 sm:px-8">
           <div className="mx-auto max-w-3xl">
-            <OperationsRapides workspaceId={workspaceId} />
+            <OperationsRapides workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
             <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie); }}
               className="flex items-end gap-2 rounded-[26px] border border-white/10 bg-white/[0.04] p-2 pl-4 focus-within:border-cyan-400/50">
               <textarea value={saisie} onChange={(e) => setSaisie(e.target.value)} rows={1}
