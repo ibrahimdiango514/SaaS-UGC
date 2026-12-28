@@ -4,7 +4,6 @@ import {
   LayoutDashboard, Menu, Scissors, Settings, Users,
 } from 'lucide-react';
 import { GROWTH_OS_NAV } from '../business/os/modules';
-import { FOUNDATION_MODULES, MODULE_DEFINITIONS } from '../business/modules/registry';
 
 export type WorkspaceScope = 'studio' | 'business';
 
@@ -15,7 +14,7 @@ export interface WorkspaceNavItem {
   icon: LucideIcon;
   /** Un onglet « préparation » reste visible mais clairement étiqueté. */
   badge?: string;
-  /** `/app/business/modules` reste actif sur `/app/business/modules/:key`. */
+  /** `/app/business` reste actif sur toutes les fonctions (`/app/business/:fonction`). */
   matchPrefix?: boolean;
   /** N'est actif que si ces paramètres sont absents (vue d'ensemble). */
   onlyWithoutParams?: string[];
@@ -123,13 +122,13 @@ export const BUSINESS_NAV_GROUPS: WorkspaceNavGroup[] = [
     icon: Boxes,
     items: [
       {
-        to: '/app/business/modules',
-        label: 'Modules métier',
-        description: 'Catalogue complet des modules et de leurs données',
+        to: '/app/business',
+        label: 'Fonctionnalités Business Grow',
+        description: 'Les 18 fonctions métier, agent IA et centre de pilotage',
         icon: Boxes,
-        badge: String(MODULE_DEFINITIONS.length + FOUNDATION_MODULES.length),
+        badge: '18',
         matchPrefix: true,
-        keywords: ['modules', 'outils', 'metier', 'catalogue'],
+        keywords: ['modules', 'outils', 'metier', 'fonctionnalites', 'agent', 'pilotage', 'kpi'],
       },
       {
         to: '/app/business/abonnement',
@@ -156,9 +155,9 @@ export const STUDIO_SHORTCUTS: WorkspaceShortcut[] = [
 ];
 
 export const BUSINESS_SHORTCUTS: WorkspaceShortcut[] = [
-  { to: '/app/business', label: 'Vue', icon: LayoutDashboard },
+  { to: '/app/business/briefing', label: 'Briefing', icon: LayoutDashboard },
+  { to: '/app/business/agent', label: 'Agent IA', icon: Brain },
   { to: '/app/business/crm', label: 'CRM', icon: Users },
-  { to: '/app/business/pipeline', label: 'Pipeline', icon: Boxes },
 ];
 
 export interface MobileNavItem {
@@ -186,10 +185,10 @@ export const STUDIO_MOBILE_NAV: MobileNavItem[] = [
 
 /** Barre du bas de SORAHNEX Grow sur Android : quatre destinations + tiroir. */
 export const BUSINESS_MOBILE_NAV: MobileNavItem[] = [
-  { to: '/app/business', label: 'Accueil', icon: LayoutDashboard },
-  { to: '/app/business/crm', label: 'Prospects', icon: Users },
-  { to: '/app/business/pipeline', label: 'Ventes', icon: Boxes },
-  { to: '/app/business/assistant', label: 'Assistant', icon: Brain },
+  { to: '/app/business/agent', label: 'Agent IA', icon: Brain },
+  { to: '/app/business/briefing', label: 'Pilotage', icon: LayoutDashboard },
+  { to: '/app/business/crm', label: 'CRM', icon: Users },
+  { to: '/app/business', label: 'Fonctions', icon: Boxes },
   { to: '', label: 'Plus', icon: Menu, opensDrawer: true },
 ];
 

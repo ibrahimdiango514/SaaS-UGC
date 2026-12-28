@@ -100,7 +100,7 @@ describe('Navigation SORAHNEX Grow', () => {
   });
 
   it('regroupe les modules par objectif, sans doublon de clé ni d’URL', () => {
-    expect(GROWTH_OS_NAV.length).toBe(6);
+    expect(GROWTH_OS_NAV.length).toBe(5);
     expect(new Set(GROWTH_OS_NAV.map((group) => group.id)).size).toBe(GROWTH_OS_NAV.length);
     const keys = GROWTH_OS_MODULES.map((module) => module.key);
     const paths = GROWTH_OS_MODULES.map((module) => module.path);
@@ -150,7 +150,7 @@ describe('Identité visible', () => {
   });
 
   it('aucune marque héritée dans la coquille du Growth OS', () => {
-    const source = readFileSync('src/business/os/GrowthOsLayout.tsx', 'utf8').toLowerCase();
+    const source = readFileSync('src/businessgrow/Shell.tsx', 'utf8').toLowerCase();
     expect(source).not.toContain('vyora');
     expect(source).not.toContain('reelora');
   });

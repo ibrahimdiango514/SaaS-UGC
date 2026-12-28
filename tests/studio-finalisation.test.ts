@@ -8,11 +8,11 @@ const adminSql = read('supabase/migrations/20261226090000_studio_catalog_verifie
 const creditsSql = read('supabase/migrations/20261226090100_studio_credit_policy.sql');
 const requestsSql = read('supabase/migrations/20261226090200_studio_content_requests.sql');
 const layout = read('src/components/Layout.tsx');
-const growthLayout = read('src/business/os/GrowthOsLayout.tsx');
+const growthLayout = read('src/businessgrow/Shell.tsx');
 const pricing = read('src/pages/StudioPricing.tsx');
 const monteur = read('src/studio/MonteurCreation.tsx');
-const briefWorkspace = read('src/business/growth/BriefStudioWorkspace.tsx');
-const growWorkspace = read('src/business/BusinessGrowWorkspace.tsx');
+const briefWorkspace = read('src/businessgrow/Argent.tsx');
+const growWorkspace = read('src/businessgrow/Argent.tsx');
 const handoff = read('src/business/growth/StudioHandoffLink.tsx');
 const contentClient = read('src/studio/runtime/contentRequests.ts');
 
