@@ -12,7 +12,7 @@
 import postgres from "npm:postgres@3.4.5";
 
 const REPO = "ibrahimdiango514/SaaS-UGC";
-const COMMIT = "776a2eaff24c6967d891c61e706f6cef003e4a7e";
+const COMMIT = "7666b56ded954cdb44648619d78419d455f64ebf";
 const PATH = "supabase/functions/business-grow.edge.js";
 const ARTIFACT_SHA256 = "9d729812ca9b1eb3e6cb71c4efa0e35f986938f918ed141f48340df40a3da852";
 const ARTIFACT_CHARS = 92506;
