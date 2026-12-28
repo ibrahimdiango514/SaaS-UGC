@@ -302,6 +302,11 @@ function edgeResponse(url, body) {
   if (fn === 'reelora-video-worker') {
     return { ok: true, queued: false, preview: true };
   }
+  if (fn === 'sorahnex-connect') {
+    // Phase 0 préparée, NON déployée : la preview simule l'état réel
+    // (service absent), jamais un succès de connexion ou de test.
+    return { ok: false, error: { code: 'NOT_DEPLOYED', message: 'SORAHNEX Connect sera activé au déploiement final (Phase 0 préparée, non déployée).' } };
+  }
   if (fn === 'vyora-payments') {
     // État par défaut réel : paiement en ligne désactivé. La preview ne simule
     // jamais un paiement, une commande ni un solde marchand.

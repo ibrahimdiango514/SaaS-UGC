@@ -88,6 +88,8 @@ const DESTINATIONS = [
   ['caisse', 'Caisse sous contrôle', 'Caisse sous contrôle'],
   ['preuves', 'Coffre-fort de preuves', 'Coffre-fort de preuves'],
   ['carnet', 'Carnet véhicule', 'Carnet véhicule'],
+  // SORAHNEX Connect (Phase 0) : espace central des connexions externes.
+  ['connect', 'SORAHNEX Connect', 'SORAHNEX Connect'],
 ];
 const resultats = [];
 const note = (ok, cas, detail) => { resultats.push({ ok, cas, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${cas}${detail ? ` — ${detail}` : ''}`); };

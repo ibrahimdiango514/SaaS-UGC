@@ -11,7 +11,7 @@ import { Fragment, useCallback, useMemo, useState, type ComponentType } from 're
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Boxes, CalendarCheck, Car, ClipboardList, FileText, Gauge, HandCoins, Inbox,
-  Lock, MapPin, PackageX, Factory, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
+  Lock, MapPin, PackageX, Factory, PlugZap, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -26,10 +26,11 @@ import { CarnetPage, DestockagePage, FournisseursPage, ProductionPage, RupturePa
 import { BiPage, BriefingPage } from './Pilotage';
 import { CrmPage, ParrainagePage, RendezVousPage, RepondrePage, TourneePage } from './Vente';
 import { AgentIA } from './AgentIA';
+import { ConnectPage } from './Connect';
 import { cn } from '../components/ui';
 import { todayIso } from '../business/crm/model';
 
-type Espace = 'agent' | 'pilotage' | 'fonctionnalites';
+type Espace = 'agent' | 'pilotage' | 'fonctionnalites' | 'connect';
 
 interface FeatureMeta {
   cle: FeatureKey; nom: string; phrase: string; icone: LucideIcon;
@@ -124,6 +125,7 @@ export function BusinessGrowShell() {
   const [espace, setEspace] = useState<Espace>(() => {
     if (segment === 'agent') return 'agent';
     if (segment === 'bi' || segment === 'briefing' || segment === 'pilotage') return 'pilotage';
+    if (segment === 'connect') return 'connect';
     return 'fonctionnalites';
   });
   const [feature, setFeature] = useState<FeatureKey | null>(() => {
@@ -142,6 +144,7 @@ export function BusinessGrowShell() {
   const allerEspace = useCallback((e: Espace) => {
     setEspace(e);
     if (e === 'agent') navigate('/app/business/agent', { replace: true });
+    else if (e === 'connect') navigate('/app/business/connect', { replace: true });
     else if (e === 'pilotage') navigate(`/app/business/${pilotageVue}`, { replace: true });
     else { setFeature(null); navigate('/app/business', { replace: true }); }
   }, [navigate, pilotageVue]);
@@ -191,6 +194,7 @@ export function BusinessGrowShell() {
                 </div>
               )}
               {navItem(espace === 'fonctionnalites' && !feature, () => allerEspace('fonctionnalites'), <Wallet size={16} className="text-cyan-300" />, 'Toutes les fonctionnalités')}
+              {navItem(espace === 'connect', () => allerEspace('connect'), <PlugZap size={16} className="text-cyan-300" />, 'SORAHNEX Connect')}
             </section>
             {CATEGORIES.map((categorie) => (
               <section key={categorie}>
@@ -219,10 +223,11 @@ export function BusinessGrowShell() {
         {/* Contenu */}
         <main className="flex min-w-0 flex-1 flex-col">
           {/* Barres mobile */}
-          <div className="flex shrink-0 items-center gap-1 border-b border-white/[0.06] bg-black/40 px-2 py-2 lg:hidden">
+          <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/[0.06] bg-black/40 px-2 py-2 lg:hidden">
             <button type="button" onClick={() => allerEspace('agent')} className={cn('flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold', espace === 'agent' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300')}><Sparkles size={14} /> Agent</button>
             <button type="button" onClick={() => allerEspace('pilotage')} className={cn('flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold', espace === 'pilotage' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300')}><Gauge size={14} /> Pilotage{nbAlertes > 0 ? ` (${nbAlertes})` : ''}</button>
             <button type="button" onClick={() => allerEspace('fonctionnalites')} className={cn('flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold', espace === 'fonctionnalites' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300')}><Wallet size={14} /> Fonctions</button>
+            <button type="button" onClick={() => allerEspace('connect')} className={cn('flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold', espace === 'connect' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300')}><PlugZap size={14} /> Connect</button>
             {espace === 'pilotage' && (
               <span className="ml-auto flex gap-1">
                 <button type="button" onClick={() => { setPilotageVue('briefing'); navigate('/app/business/briefing', { replace: true }); }} className={cn('rounded-full px-2.5 py-1 text-[11px]', pilotageVue === 'briefing' ? 'bg-white/10 text-white' : 'text-slate-400')}>Briefing</button>
@@ -246,7 +251,9 @@ export function BusinessGrowShell() {
               </div>
             ) : (
               <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-                {espace === 'pilotage' ? (
+                {espace === 'connect' ? (
+                  <ConnectPage bg={bg} />
+                ) : espace === 'pilotage' ? (
                   pilotageVue === 'briefing'
                     ? <BriefingPage bg={bg} aller={aller} demanderAgent={demanderAgent} />
                     : <BiPage bg={bg} />
