@@ -6,16 +6,16 @@
 // toute exécution. Un bundle absent, tronqué, reformaté ou modifié n'est
 // JAMAIS exécuté.
 //
-// Épinglé sur store-import.js (113982 caractères).
+// Épinglé sur store-import.js (114080 caractères).
 //
 // Généré par scripts/edge-github-loader.mjs : ne pas éditer à la main.
 import postgres from "npm:postgres@3.4.5";
 
 const REPO = "ibrahimdiango514/SaaS-UGC";
-const COMMIT = "0e497732e62010fe847c8e035c3f3ec45b74a4f3";
+const COMMIT = "a85b1a36ab53099dc5b6f1ea9b3f5bdca06affa1";
 const PATH = "supabase/functions/_artifacts/store-import.js";
-const ARTIFACT_SHA256 = "b2cce45362933e5c3b1b57b42ff86c73b2948ac37fef0e381e5501b3efa5671e";
-const ARTIFACT_CHARS = 113982;
+const ARTIFACT_SHA256 = "908cd6960bf43e1fee77423f23b09b46a08d2fa86d2832b9feb57cbfd0ff3595";
+const ARTIFACT_CHARS = 114080;
 
 // Le fichier est comparé TEL QUEL, saut de ligne final compris : l'empreinte
 // porte sur le fichier tel qu'il est committé.

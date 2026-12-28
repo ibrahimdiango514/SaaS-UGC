@@ -6,16 +6,16 @@
 // toute exécution. Un bundle absent, tronqué, reformaté ou modifié n'est
 // JAMAIS exécuté.
 //
-// Épinglé sur mcp-client.js (72823 caractères).
+// Épinglé sur mcp-client.js (72921 caractères).
 //
 // Généré par scripts/edge-github-loader.mjs : ne pas éditer à la main.
 import postgres from "npm:postgres@3.4.5";
 
 const REPO = "ibrahimdiango514/SaaS-UGC";
-const COMMIT = "0e497732e62010fe847c8e035c3f3ec45b74a4f3";
+const COMMIT = "a85b1a36ab53099dc5b6f1ea9b3f5bdca06affa1";
 const PATH = "supabase/functions/_artifacts/mcp-client.js";
-const ARTIFACT_SHA256 = "75c696734dd7fea5780ab292e6c43961ffc4985cc26acb52bb6cc51433bb82d9";
-const ARTIFACT_CHARS = 72823;
+const ARTIFACT_SHA256 = "7deb16aaa2d10a3db54a28593c628b4b9da6619096128dfbb7a4dde5216bee95";
+const ARTIFACT_CHARS = 72921;
 
 // Le fichier est comparé TEL QUEL, saut de ligne final compris : l'empreinte
 // porte sur le fichier tel qu'il est committé.
