@@ -19,6 +19,41 @@ vi.mock('../src/context/AuthContext', () => ({
   useAuth: () => ({ workspaceId: 'ws-test', user: { id: 'u1' }, session: null, workspace: null }),
 }));
 
+/*
+ * Le Shell ouvre un canal Realtime Supabase (WebSocket global). En jsdom, une
+ * connexion réelle établie (undici) lève une exception non interceptée contre
+ * le `Event` jsdom (« event argument must be an instance of Event ») : les
+ * tests passaient mais le run échouait en CI. Aucune connexion ici : le canal
+ * reste au repli temporisé, déjà couvert par les autres tests.
+ */
+class WebSocketStub {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  readonly CONNECTING = 0;
+  readonly OPEN = 1;
+  readonly CLOSING = 2;
+  readonly CLOSED = 3;
+  readyState = 0;
+  onopen: ((event: Event) => void) | null = null;
+  onmessage: ((event: Event) => void) | null = null;
+  onerror: ((event: Event) => void) | null = null;
+  onclose: ((event: Event) => void) | null = null;
+  binaryType: BinaryType = 'blob';
+  bufferedAmount = 0;
+  extensions = '';
+  protocol = '';
+  url: string;
+  constructor(url: string) { this.url = url; }
+  addEventListener() { /* jamais connecté en test */ }
+  removeEventListener() { /* jamais connecté en test */ }
+  send() { /* jamais connecté en test */ }
+  close() { this.readyState = 3; }
+  dispatchEvent() { return false; }
+}
+vi.stubGlobal('WebSocket', WebSocketStub);
+
 import { BusinessGrowShell } from '../src/businessgrow/Shell';
 
 afterEach(() => cleanup());
