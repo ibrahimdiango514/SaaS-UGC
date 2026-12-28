@@ -1,0 +1,484 @@
+/**
+ * Business Grow 2 — Espace A : Agent IA.
+ *
+ * Interface conversationnelle dédiée (référence : capture du 28 déc. 2026 —
+ * fond sombre, conversations à gauche, fil central, saisie arrondie en bas).
+ * L'agent lit les données de l'entreprise via le socle existant et prépare
+ * des actions métier confirmables ; l'exécution passe par `construireFiche`
+ * (aucun outil financier n'écrit depuis l'agent).
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUp, Check, Loader2, MessageSquarePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { businessGrowApi, type BusinessConversation, type BusinessMessage } from '../business/api';
+import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
+import { lireJournal } from '../business/agent/journalApi';
+import type { EntreeJournal } from '../business/agent/socle/journal';
+import type { NomOutil } from '../business/agent/socle/outils';
+import { todayIso } from '../business/crm/model';
+import { BG2_CATEGORIES } from './model';
+import { cn } from '../components/ui';
+import { dateFr } from './ui';
+
+interface Proposition {
+  id: string;
+  outil: string;
+  resume: string;
+  arguments: Record<string, unknown>;
+  statut: 'en_attente' | 'executee' | 'acceptee' | 'rejetee';
+  message?: string;
+}
+
+
+/** Opérations des fonctions Business Grow 2 que l'agent peut préparer puis exécuter après confirmation. */
+function argStr(a: Record<string, unknown>, ...cles: string[]): string {
+  for (const cle of cles) { const v = a[cle]; if (typeof v === 'string' && v.trim()) return v.trim(); }
+  return '';
+}
+function argNum(a: Record<string, unknown>, ...cles: string[]): number | null {
+  for (const cle of cles) { const v = a[cle]; const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v.replace(',', '.')) : NaN; if (Number.isFinite(n)) return n; }
+  return null;
+}
+interface FicheBg2 { categorie: string; data: Record<string, unknown>; message: string }
+const HANDLERS_BG2: Record<string, (a: Record<string, unknown>) => FicheBg2> = {
+  capturer_demande: (a) => ({ categorie: BG2_CATEGORIES.demandes, message: "Demande capturée dans Répondre d'abord.", data: {
+    nom: argStr(a, 'nom', 'client', 'nomClient'), telephone: argStr(a, 'telephone', 'tel', 'phone'), canal: argStr(a, 'canal') || 'Agent IA',
+    message: argStr(a, 'message', 'motif', 'description'), statut: 'en_traitement', resultat: '',
+    creeLe: new Date().toISOString(), reponduLe: '', contactId: argStr(a, 'contactId') } }),
+  creer_demande: (a) => HANDLERS_BG2.capturer_demande(a),
+  planifier_rendez_vous: (a) => ({ categorie: BG2_CATEGORIES.rendezVous, message: 'Rendez-vous planifié.', data: {
+    contactId: argStr(a, 'contactId', 'clientId'), nom: argStr(a, 'nom', 'client'), date: argStr(a, 'date', 'jour') || todayIso(),
+    heure: argStr(a, 'heure'), motif: argStr(a, 'motif', 'objet'), statut: 'prevu', rappeleLe: '' } }),
+  creer_rendez_vous: (a) => HANDLERS_BG2.planifier_rendez_vous(a),
+  planifier_visite: (a) => ({ categorie: BG2_CATEGORIES.visites, message: 'Visite ajoutée à la tournée commerciale.', data: {
+    jour: argStr(a, 'jour', 'date') || todayIso(), contactId: argStr(a, 'contactId'), nom: argStr(a, 'nom', 'client'),
+    zone: argStr(a, 'zone'), repere: argStr(a, 'repere', 'adresse'), ville: argStr(a, 'ville'), statut: 'planifiee',
+    commandeRef: argStr(a, 'commandeRef'), encaissement: argNum(a, 'encaissement'), note: argStr(a, 'note') } }),
+  ajouter_visite_tournee: (a) => HANDLERS_BG2.planifier_visite(a),
+  enregistrer_production: (a) => ({ categorie: BG2_CATEGORIES.production, message: 'Journée de production enregistrée.', data: {
+    date: argStr(a, 'date') || todayIso(), mode: argStr(a, 'mode') === 'cuisine' ? 'cuisine' : 'atelier',
+    produit: argStr(a, 'produit', 'nom'), fabriquee: argNum(a, 'fabriquee', 'quantite') ?? 0,
+    pertes: argNum(a, 'pertes') ?? 0, motifPertes: argStr(a, 'motifPertes', 'motif'), note: '' } }),
+  archiver_preuve: (a) => ({ categorie: BG2_CATEGORIES.preuves, message: 'Preuve archivée dans le coffre-fort.', data: {
+    type: argStr(a, 'type') || 'document', reference: argStr(a, 'reference'), montant: argNum(a, 'montant'),
+    devise: argStr(a, 'devise') || 'XOF', expediteur: argStr(a, 'expediteur'), destinataire: argStr(a, 'destinataire'),
+    description: argStr(a, 'description'), datePreuve: argStr(a, 'datePreuve', 'date') || todayIso(), creeLe: new Date().toISOString() } }),
+  enregistrer_preuve: (a) => HANDLERS_BG2.archiver_preuve(a),
+  cloturer_caisse: (a) => ({ categorie: BG2_CATEGORIES.clotures, message: 'Clôture de caisse enregistrée.', data: {
+    date: argStr(a, 'date') || todayIso(), employe: argStr(a, 'employe', 'caissier'), attendu: argNum(a, 'attendu'),
+    declare: argNum(a, 'declare', 'declaree'), devise: argStr(a, 'devise') || 'XOF', note: argStr(a, 'note'), creeLe: new Date().toISOString() } }),
+  enregistrer_cloture: (a) => HANDLERS_BG2.cloturer_caisse(a),
+  enregistrer_trajet: (a) => ({ categorie: BG2_CATEGORIES.carnet, message: 'Trajet enregistré au carnet véhicule.', data: {
+    vehicule: argStr(a, 'vehicule'), conducteur: argStr(a, 'conducteur'), date: argStr(a, 'date') || todayIso(),
+    kmDepart: argNum(a, 'kmDepart'), kmArrivee: argNum(a, 'kmArrivee'), carburantLitres: argNum(a, 'carburantLitres', 'litres', 'carburant'),
+    carburantCout: argNum(a, 'carburantCout', 'cout'), motif: argStr(a, 'motif'), note: '' } }),
+  noter_parrainage: (a) => ({ categorie: BG2_CATEGORIES.parrainages, message: 'Parrainage enregistré.', data: {
+    prescripteurId: argStr(a, 'prescripteurId'), prescripteurNom: argStr(a, 'prescripteur', 'prescripteurNom'),
+    filleulId: argStr(a, 'filleulId'), filleulNom: argStr(a, 'filleul', 'filleulNom'), statut: 'nouveau',
+    montant: argNum(a, 'montant'), devise: argStr(a, 'devise') || 'XOF', date: argStr(a, 'date') || todayIso() } }),
+};
+
+/**
+ * Outils que l'Edge déployé accepte dans le journal (`NOMS_OUTILS_AGENT`).
+ * Les outils bg2_* n'y figurent pas encore côté serveur : pour eux, le
+ * journal garde résumé + catégorie + enregistrement écrit — trace complète,
+ * sans envoyer un nom d'outil que le serveur rejetterait (400).
+ */
+const OUTILS_JOURNAL_CONNUS: ReadonlySet<string> = new Set<string>([...OUTILS_FICHE, ...OUTILS_ACCEPTATION_SEULE]);
+
+interface Journalisation {
+  outil?: string; statut: string; resume: string;
+  enregistrementId?: string; categorie?: string; source: string;
+}
+
+/**
+ * Journal best-effort : ne fait jamais échouer l'action déjà réalisée.
+ * L'Edge exige `enregistrementId` pour un statut « executee » et refuse tout
+ * statut hors enum (proposee/validee/refusee/executee/echouee/annulee) —
+ * les valeurs sont donc construites ici, jamais recopiées de l'UI.
+ */
+async function journaliser(workspaceId: string, e: Journalisation): Promise<void> {
+  try {
+    await businessGrowApi.appendAgentJournal(workspaceId, {
+      ...(e.outil && OUTILS_JOURNAL_CONNUS.has(e.outil) ? { outil: e.outil } : {}),
+      statut: e.statut, resume: e.resume, source: e.source,
+      ...(e.enregistrementId ? { enregistrementId: e.enregistrementId } : {}),
+      ...(e.categorie ? { categorie: e.categorie } : {}),
+    });
+  } catch { /* journal best-effort : jamais bloquant */ }
+}
+
+const LIBELLES_STATUT_JOURNAL: Record<string, string> = {
+  executee: 'Exécutée', validee: 'Validée', refusee: 'Refusée',
+  proposee: 'Proposée', echouee: 'Échouée', annulee: 'Annulée',
+};
+
+const OPS_RAPIDES: Array<{
+  cle: string; label: string; outil: keyof typeof HANDLERS_BG2;
+  champs: Array<{ cle: string; label: string; type?: string; requis?: boolean }>;
+}> = [
+  { cle: 'demande', label: 'Capturer une demande entrante', outil: 'capturer_demande', champs: [
+    { cle: 'nom', label: 'Nom du client', requis: true }, { cle: 'telephone', label: 'Téléphone / WhatsApp' }, { cle: 'canal', label: 'Canal' }, { cle: 'message', label: "Ce qu'il demande" }] },
+  { cle: 'rdv', label: 'Planifier un rendez-vous', outil: 'planifier_rendez_vous', champs: [
+    { cle: 'nom', label: 'Client', requis: true }, { cle: 'date', label: 'Date', type: 'date' }, { cle: 'heure', label: 'Heure', type: 'time' }, { cle: 'motif', label: 'Motif' }] },
+  { cle: 'production', label: 'Enregistrer la production du jour', outil: 'enregistrer_production', champs: [
+    { cle: 'produit', label: 'Produit fabriqué', requis: true }, { cle: 'fabriquee', label: 'Quantité fabriquée' }, { cle: 'pertes', label: 'Pertes / invendus' }, { cle: 'motifPertes', label: 'Motif des pertes' }] },
+  { cle: 'preuve', label: 'Archiver une preuve', outil: 'archiver_preuve', champs: [
+    { cle: 'reference', label: 'Référence (transaction, reçu)', requis: true }, { cle: 'montant', label: 'Montant' }, { cle: 'expediteur', label: 'Expéditeur (qui a payé)' }, { cle: 'destinataire', label: 'Destinataire (qui a reçu)' }] },
+  { cle: 'cloture', label: 'Clôturer la caisse du jour', outil: 'cloturer_caisse', champs: [
+    { cle: 'employe', label: 'Employé de caisse', requis: true }, { cle: 'attendu', label: 'Attendu (théorique)' }, { cle: 'declare', label: 'Déclaré (compté)' }] },
+];
+
+function OperationsRapides({ workspaceId, apresAction }: { workspaceId: string; apresAction?: () => void }) {
+  const [choix, setChoix] = useState(OPS_RAPIDES[0].cle);
+  const [valeurs, setValeurs] = useState<Record<string, string>>({});
+  const [retour, setRetour] = useState('');
+  const [enCours, setEnCours] = useState(false);
+  const op = OPS_RAPIDES.find((o) => o.cle === choix) ?? OPS_RAPIDES[0];
+
+  const executer = async () => {
+    setEnCours(true); setRetour('');
+    try {
+      const fiche = HANDLERS_BG2[op.outil](valeurs);
+      const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
+      await journaliser(workspaceId, { statut: 'executee', enregistrementId: cree.recordId, resume: op.label, categorie: fiche.categorie, source: 'operations-rapides-agent' });
+      setRetour(fiche.message);
+      setValeurs({});
+      apresAction?.();
+    } catch (e) {
+      setRetour(e instanceof Error ? e.message : "Échec de l'opération.");
+    } finally { setEnCours(false); }
+  };
+
+  const inputCls = 'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400/60';
+  return (
+    <details className="mb-3 rounded-2xl border border-white/10 bg-white/[0.02]">
+      <summary className="cursor-pointer px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-300">
+        Opérations rapides dans vos fonctions — l'agent exécute, vous gardez la main
+      </summary>
+      <div className="space-y-3 px-4 pb-4">
+        <select className={inputCls} value={choix} onChange={(e) => { setChoix(e.target.value); setValeurs({}); setRetour(''); }} aria-label="Type d'opération">
+          {OPS_RAPIDES.map((o) => <option key={o.cle} value={o.cle}>{o.label}</option>)}
+        </select>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {op.champs.map((champ) => (
+            <label key={champ.cle} className="block">
+              <span className="mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400">{champ.label}{champ.requis ? ' *' : ''}</span>
+              <input type={champ.type ?? 'text'} required={champ.requis} className={inputCls}
+                value={valeurs[champ.cle] ?? ''} onChange={(e) => setValeurs({ ...valeurs, [champ.cle]: e.target.value })} />
+            </label>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" disabled={enCours} onClick={() => void executer()}
+            className="inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:opacity-50">
+            {enCours ? 'Exécution…' : 'Exécuter maintenant'}
+          </button>
+          {retour && <span className="text-xs font-medium text-emerald-300">{retour}</span>}
+        </div>
+      </div>
+    </details>
+  );
+}
+
+const COMMANDES_RAPIDES = [
+  'Analyse mes ventes de cette semaine.',
+  'Quels clients dois-je relancer aujourd\'hui ?',
+  'Pourquoi ma trésorerie diminue-t-elle ?',
+  'Identifie les produits qui me font perdre de l\'argent.',
+  'Prépare mon programme commercial de demain.',
+  'Quels sont les trois problèmes les plus urgents de mon entreprise ?',
+  'Prépare une relance pour mes clients qui n\'ont pas payé.',
+];
+
+export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: {
+  workspaceId: string | null;
+  questionInitiale?: string;
+  onQuestionConsommee?: () => void;
+}) {
+  const [conversations, setConversations] = useState<BusinessConversation[]>([]);
+  const [selectionnee, setSelectionnee] = useState<string | null>(null);
+  const [messages, setMessages] = useState<BusinessMessage[]>([]);
+  const [saisie, setSaisie] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const [propositions, setPropositions] = useState<Proposition[]>([]);
+  const [journal, setJournal] = useState<EntreeJournal[]>([]);
+  const filRef = useRef<HTMLDivElement>(null);
+
+  const chargerConversations = useCallback(async () => {
+    if (!workspaceId) return;
+    try {
+      const res = await businessGrowApi.listConversations(workspaceId);
+      setConversations(res.conversations ?? []);
+    } catch { /* l'erreur s'affichera à l'envoi */ }
+  }, [workspaceId]);
+
+  const chargerJournal = useCallback(async () => {
+    if (!workspaceId) return;
+    try {
+      const page = await lireJournal(workspaceId, 12);
+      setJournal(page.entrees);
+    } catch { setJournal([]); }
+  }, [workspaceId]);
+
+  const chargerMessages = useCallback(async (id: string) => {
+    try {
+      const res = await businessGrowApi.listMessages(id, workspaceId ?? undefined);
+      setMessages(res.messages ?? []);
+    } catch { setMessages([]); }
+  }, [workspaceId]);
+
+  useEffect(() => { void chargerConversations(); }, [chargerConversations]);
+  useEffect(() => { void chargerJournal(); }, [chargerJournal]);
+  useEffect(() => { if (selectionnee) void chargerMessages(selectionnee); }, [selectionnee, chargerMessages]);
+  useEffect(() => { const el = filRef.current; if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }, [messages, propositions]);
+
+  const nouvelleConversation = async () => {
+    if (!workspaceId) return;
+    try {
+      const res = await businessGrowApi.createConversation('Nouvelle conversation', workspaceId);
+      setSelectionnee(res.conversationId);
+      setMessages([]);
+      await chargerConversations();
+    } catch (e) { setErreur(e instanceof Error ? e.message : 'Impossible de créer la conversation.'); }
+  };
+
+  const envoyer = async (texte: string) => {
+    const contenu = texte.trim();
+    if (!contenu || envoi) return;
+    setErreur(''); setSaisie(''); setEnvoi(true);
+    const optimiste: BusinessMessage = {
+      id: `local-${Date.now()}`, author_role: 'user', content: contenu, created_at: new Date().toISOString(),
+    };
+    setMessages((m) => [...m, optimiste]);
+    try {
+      let conversationId = selectionnee;
+      if (!conversationId) {
+        if (!workspaceId) throw new Error('Aucune entreprise active.');
+        const creee = await businessGrowApi.createConversation(contenu.slice(0, 60), workspaceId);
+        conversationId = creee.conversationId;
+        setSelectionnee(conversationId);
+      }
+      const reponse = await businessGrowApi.sendMessage(conversationId!, contenu, `bg2-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, { workspaceId: workspaceId ?? undefined });
+      if (reponse.toolProposals?.length) {
+        setPropositions(reponse.toolProposals.map((p, i) => ({
+          id: p.id ?? `prop-${Date.now()}-${i}`, outil: p.toolName, resume: p.summary,
+          arguments: p.arguments ?? {}, statut: 'en_attente' as const,
+        })));
+      }
+      // La réponse de l'agent arrive de façon asynchrone : on relit le fil.
+      for (let tentative = 0; tentative < 4; tentative++) {
+        await new Promise((r) => setTimeout(r, 900));
+        await chargerMessages(conversationId!);
+        if (tentative === 3) await chargerConversations();
+      }
+      if (!reponse.providerAvailable) {
+        setErreur('Aucun fournisseur IA n\'est actuellement disponible : votre message est enregistré, l\'agent répondra dès sa reconnexion.');
+      }
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Échec de l\'envoi.');
+    } finally { setEnvoi(false); }
+  };
+
+  useEffect(() => {
+    if (questionInitiale && workspaceId) {
+      const q = questionInitiale;
+      onQuestionConsommee?.();
+      void envoyer(q);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questionInitiale, workspaceId]);
+
+  const confirmerProposition = async (p: Proposition) => {
+    if (!workspaceId) return;
+    let enregistrementId: string | null = null;
+    let categorieJournal: string | undefined;
+    try {
+      const handlerBg2 = HANDLERS_BG2[p.outil];
+      if (handlerBg2) {
+        const ficheBg2 = handlerBg2(p.arguments);
+        const cree = await businessGrowApi.createModuleRecord(ficheBg2.categorie, ficheBg2.data, null, workspaceId);
+        enregistrementId = cree.recordId; categorieJournal = ficheBg2.categorie;
+        setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: ficheBg2.message } : x)));
+      } else if ((OUTILS_FICHE as readonly string[]).includes(p.outil)) {
+        const fiche = construireFiche(p.outil as NomOutil, p.arguments, todayIso());
+        if (fiche) {
+          const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
+          enregistrementId = cree.recordId; categorieJournal = fiche.categorie;
+          setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: fiche.message } : x)));
+        } else {
+          setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Confirmé — aucune fiche automatique pour cet outil.' } : x)));
+        }
+      } else if ((OUTILS_ACCEPTATION_SEULE as readonly string[]).includes(p.outil)) {
+        setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Accepté — réalisez cette action dans l\'écran dédié (facture, message, paiement).' } : x)));
+      } else {
+        setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Proposition enregistrée.' } : x)));
+      }
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Échec de l\'exécution.');
+      return;
+    }
+    // « executee » seulement si un enregistrement a réellement été écrit ;
+    // sinon « validee » : l'Edge refuse une exécution sans preuve
+    // (enregistrementId) et le journal ne doit pas prétendre plus que fait.
+    await journaliser(workspaceId, {
+      outil: p.outil, resume: p.resume, source: 'espace-agent-ia',
+      statut: enregistrementId ? 'executee' : 'validee',
+      ...(enregistrementId ? { enregistrementId } : {}),
+      ...(categorieJournal ? { categorie: categorieJournal } : {}),
+    });
+    void chargerJournal();
+  };
+
+  const rejeterProposition = async (p: Proposition) => {
+    setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'rejetee' } : x)));
+    if (workspaceId) {
+      await journaliser(workspaceId, { outil: p.outil, statut: 'refusee', resume: p.resume, source: 'espace-agent-ia' });
+      void chargerJournal();
+    }
+  };
+
+  const supprimerConversation = async (id: string) => {
+    try {
+      await businessGrowApi.deleteConversation(id, workspaceId ?? undefined);
+      if (selectionnee === id) { setSelectionnee(null); setMessages([]); }
+      await chargerConversations();
+    } catch (e) { setErreur(e instanceof Error ? e.message : 'Suppression impossible.'); }
+  };
+
+  if (!workspaceId) {
+    return (
+      <div className="flex h-full items-center justify-center p-8 text-center text-sm text-slate-400">
+        Aucune entreprise active : reconnectez-vous pour retrouver votre agent.
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full min-h-0">
+      {/* Barre latérale des conversations */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.06] bg-black/40 md:flex">
+        <div className="p-3">
+          <button type="button" onClick={() => void nouvelleConversation()}
+            className="flex w-full items-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-sm font-medium text-white transition hover:border-cyan-400/40">
+            <MessageSquarePlus size={16} className="text-cyan-300" /> Nouvelle conversation
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          <p className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-slate-500">Conversations</p>
+          {conversations.map((c) => (
+            <div key={c.id} className={cn('group flex items-center gap-1 rounded-lg px-2 py-1.5', selectionnee === c.id && 'bg-white/[0.06]')}>
+              <button type="button" onClick={() => setSelectionnee(c.id)} className="min-w-0 flex-1 truncate text-left text-sm text-slate-200">
+                {c.title || 'Conversation'}
+                <span className="block text-[11px] text-slate-500">{dateFr(c.updated_at)}</span>
+              </button>
+              <button type="button" aria-label="Supprimer la conversation" onClick={() => void supprimerConversation(c.id)}
+                className="rounded p-1 text-slate-500 opacity-0 transition hover:text-rose-300 group-hover:opacity-100">
+                <Trash2 size={13} />
+              </button>
+            </div>
+          ))}
+          {!conversations.length && <p className="px-2 py-3 text-xs leading-relaxed text-slate-500">Aucune conversation pour l'instant. Posez votre première question ci-contre.</p>}
+        </div>
+        <div className="max-h-72 overflow-y-auto border-t border-white/[0.06] p-3">
+          <p className="pb-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-500">Historique de l'agent</p>
+          {journal.length ? (
+            <ul className="space-y-1.5">
+              {journal.map((e) => (
+                <li key={e.id} className="rounded-lg bg-white/[0.03] px-2.5 py-2">
+                  <p className="text-xs leading-snug text-slate-200">{e.resume}</p>
+                  <p className="pt-0.5 text-[11px] text-slate-500">{LIBELLES_STATUT_JOURNAL[e.statut] ?? e.statut} · {dateFr(e.horodatage)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-xs leading-relaxed text-slate-500">Aucune action confirmée ou refusée pour l'instant. Vos confirmations apparaîtront ici.</p>
+          )}
+        </div>
+      </aside>
+
+      {/* Fil de conversation */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div ref={filRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+          <div className="mx-auto max-w-3xl space-y-5">
+            {!messages.length && !envoi && (
+              <div className="pt-10 text-center">
+                <Sparkles size={28} className="mx-auto text-cyan-300" />
+                <h2 className="mt-3 text-xl font-bold text-white">Que puis-je faire pour votre entreprise ?</h2>
+                <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+                  Posez une question sur vos ventes, vos clients, votre trésorerie… L'agent lit vos données réelles et prépare les actions — vous confirmez toujours avant exécution.
+                </p>
+                <div className="mx-auto mt-6 flex max-w-lg flex-wrap justify-center gap-2">
+                  {COMMANDES_RAPIDES.map((c) => (
+                    <button key={c} type="button" onClick={() => void envoyer(c)}
+                      className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-slate-200 transition hover:border-cyan-400/40 hover:text-white">
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((m) => (
+              m.author_role === 'user' ? (
+                <div key={m.id} className="flex justify-end">
+                  <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-cyan-400 px-4 py-3 text-sm font-medium text-slate-950">{m.content}</div>
+                </div>
+              ) : (
+                <div key={m.id} className="flex gap-3">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-400/15 text-cyan-300"><Sparkles size={14} /></span>
+                  <div className="min-w-0 whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
+                    {m.content}
+                    <span className="block pt-1 text-[11px] text-slate-600">{dateFr(m.created_at)}</span>
+                  </div>
+                </div>
+              )
+            ))}
+            {propositions.filter((p) => p.statut === 'en_attente').map((p) => (
+              <div key={p.id} className="rounded-2xl border border-cyan-400/25 bg-cyan-400/[0.06] p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Action préparée par l'agent · {p.outil}</p>
+                <p className="mt-1 text-sm text-slate-100">{p.resume}</p>
+                <div className="mt-3 flex gap-2">
+                  <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-300"
+                    onClick={() => void confirmerProposition(p)}><Check size={13} /> Confirmer</button>
+                  <button type="button" className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:border-rose-400/40 hover:text-rose-200"
+                    onClick={() => void rejeterProposition(p)}><X size={13} /> Refuser</button>
+                </div>
+              </div>
+            ))}
+            {propositions.filter((p) => p.statut !== 'en_attente').map((p) => (
+              <p key={p.id} className={cn('rounded-xl border px-3 py-2 text-xs',
+                p.statut === 'rejetee' ? 'border-rose-400/20 bg-rose-400/[0.05] text-rose-200' : 'border-emerald-400/20 bg-emerald-400/[0.05] text-emerald-200')}>
+                {p.statut === 'rejetee' ? 'Refusé : ' : 'Fait : '}{p.resume}{p.message ? ` — ${p.message}` : ''}
+              </p>
+            ))}
+            {envoi && (
+              <p className="flex items-center gap-2 text-sm text-slate-400"><Loader2 size={15} className="animate-spin text-cyan-300" /> L'agent consulte vos données…</p>
+            )}
+            {erreur && <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-sm text-amber-100">{erreur}</p>}
+          </div>
+        </div>
+
+        <div className="shrink-0 px-4 pb-4 sm:px-8">
+          <div className="mx-auto max-w-3xl">
+            <OperationsRapides workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
+            <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie); }}
+              className="flex items-end gap-2 rounded-[26px] border border-white/10 bg-white/[0.04] p-2 pl-4 focus-within:border-cyan-400/50">
+              <textarea value={saisie} onChange={(e) => setSaisie(e.target.value)} rows={1}
+                placeholder="Demandez à votre agent… (relances, analyse, programme de demain)"
+                className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm text-white outline-none placeholder:text-slate-500"
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void envoyer(saisie); } }} />
+              <button type="submit" disabled={envoi || !saisie.trim()} aria-label="Envoyer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40">
+                <ArrowUp size={17} />
+              </button>
+            </form>
+            <p className="pt-2 text-center text-[11px] text-slate-600">
+              L'agent travaille sur les données de votre entreprise, avec vos permissions. Vérifiez les montants avant de confirmer une action.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

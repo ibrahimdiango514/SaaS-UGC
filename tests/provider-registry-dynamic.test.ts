@@ -73,7 +73,7 @@ describe('registre dynamique — aucun catalogue de fournisseurs figé', () => {
   });
 
   it('l’interface d’administration n’écrit aucune liste de fournisseurs', () => {
-    for (const file of ['src/business/ai/registry.ts', 'src/business/BusinessGrowWorkspace.tsx']) {
+    for (const file of ['src/business/ai/registry.ts', 'src/businessgrow/Shell.tsx']) {
       const source = read(file);
       expect(source, file).not.toMatch(/BUSINESS_PROVIDERS\s*(?::[^=]+)?=\s*\[/);
       expect(source, file).not.toMatch(/EXTENSIBLE_PROVIDER_ADAPTERS\s*(?::[^=]+)?=\s*\[/);

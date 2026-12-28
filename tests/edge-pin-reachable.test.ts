@@ -52,6 +52,16 @@ const ARTEFACTS: readonly ArtefactSuivi[] = [
     loader: 'supabase/functions/store-connect/loader.ts',
     chemin: 'supabase/functions/_artifacts/store-connect.js',
   },
+  {
+    nom: 'mcp-client',
+    loader: 'supabase/functions/mcp-client/loader.ts',
+    chemin: 'supabase/functions/_artifacts/mcp-client.js',
+  },
+  {
+    nom: 'storefront',
+    loader: 'supabase/functions/storefront/loader.ts',
+    chemin: 'supabase/functions/_artifacts/storefront.js',
+  },
 ];
 
 function git(args: readonly string[]): string {

@@ -131,6 +131,10 @@ export const RPC_AUTORISEES: ReadonlySet<string> = new Set([
   'mcp_import_preview_list',
   'mcp_integrations_status',
   'mcp_product_create',
+  'mcp_contacts_list',
+  'mcp_tasks_list',
+  'mcp_relances_list',
+  'mcp_task_create',
   // Outil d'écriture vidéo hérité de la v3 : il était appelé par le serveur
   // déployé mais ABSENT de cette liste, ce qui l'aurait rendu inopérant dès la
   // première exécution du nouveau handler. Le test de liste blanche l'a
@@ -328,6 +332,79 @@ export const OUTILS_LECTURE: Outil[] = [
     args: argsSimple,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
+  {
+    name: 'vyora_contacts_list',
+    title: 'Lister mes contacts CRM',
+    description:
+      "Liste les contacts (module CRM) des espaces de travail accessibles à l'utilisateur du jeton. " +
+      'Un `workspace_id` peut restreindre la lecture à une entreprise ; il est vérifié côté serveur, ' +
+      "et un identifiant dont l'utilisateur n'est pas membre est refusé.",
+    scope: 'read',
+    rpc: 'mcp_contacts_list',
+    args: (e, userId) => ({
+      p_user_id: userId,
+      p_workspace_id: e.workspace_id ?? null,
+      p_limit: e.limit ?? 20,
+      p_offset: e.offset ?? 0,
+    }),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspace_id: { type: 'string', maxLength: 64, description: "Identifiant d'entreprise pour restreindre la lecture. Omis : tous les espaces accessibles." },
+        limit: LIMITE,
+        offset: DECALAGE,
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'vyora_tasks_list',
+    title: 'Lister mes tâches',
+    description:
+      "Liste les tâches (module CRM) des espaces accessibles à l'utilisateur du jeton, avec leur " +
+      "statut et leur échéance si présentes. Même règle de périmètre que les contacts.",
+    scope: 'read',
+    rpc: 'mcp_tasks_list',
+    args: (e, userId) => ({
+      p_user_id: userId,
+      p_workspace_id: e.workspace_id ?? null,
+      p_limit: e.limit ?? 20,
+      p_offset: e.offset ?? 0,
+    }),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspace_id: { type: 'string', maxLength: 64, description: "Identifiant d'entreprise pour restreindre la lecture. Omis : tous les espaces accessibles." },
+        limit: LIMITE,
+        offset: DECALAGE,
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'vyora_relances_list',
+    title: 'Lister mes relances de paiement',
+    description:
+      "Liste les relances de paiement (module créances) des espaces accessibles à l'utilisateur du " +
+      "jeton. Même règle de périmètre que les contacts.",
+    scope: 'read',
+    rpc: 'mcp_relances_list',
+    args: (e, userId) => ({
+      p_user_id: userId,
+      p_workspace_id: e.workspace_id ?? null,
+      p_limit: e.limit ?? 20,
+      p_offset: e.offset ?? 0,
+    }),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        workspace_id: { type: 'string', maxLength: 64, description: "Identifiant d'entreprise pour restreindre la lecture. Omis : tous les espaces accessibles." },
+        limit: LIMITE,
+        offset: DECALAGE,
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 /**
@@ -390,6 +467,36 @@ export const OUTILS_ECRITURE: Outil[] = [
         title: { type: 'string', minLength: 1, maxLength: 200, description: 'Titre du projet.' },
         platform: { type: 'string', maxLength: 40, default: 'TikTok', description: 'Plateforme cible.' },
         language: { type: 'string', maxLength: 10, default: 'fr', description: 'Code langue du projet.' },
+      },
+      required: ['title'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'vyora_task_create',
+    title: 'Créer une tâche',
+    description:
+      "Crée une tâche dans l'espace principal de l'utilisateur du jeton (ou dans l'entreprise " +
+      'désignée par `workspace_id`, si l’utilisateur peut y écrire). Action d’écriture : triple ' +
+      'verrou (déploiement, portée `write` du jeton, permission de l’outil).',
+    scope: 'write',
+    rpc: 'mcp_task_create',
+    args: (e, userId) => ({
+      p_user_id: userId,
+      p_workspace_id: e.workspace_id ?? null,
+      p_title: e.title,
+      p_due_at: e.due_at ?? null,
+      p_notes: e.notes ?? null,
+      p_contact_ref: e.contact_ref ?? null,
+    }),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', minLength: 1, maxLength: 200, description: 'Titre de la tâche.' },
+        due_at: { type: 'string', maxLength: 40, description: 'Échéance ISO 8601 (ex. 2026-01-15T09:00:00Z). Optionnel.' },
+        notes: { type: 'string', maxLength: 2000, description: 'Notes facultatives.' },
+        contact_ref: { type: 'string', maxLength: 200, description: 'Référence du contact concerné (optionnel).' },
+        workspace_id: { type: 'string', maxLength: 64, description: "Entreprise cible. Omis : espace principal." },
       },
       required: ['title'],
       additionalProperties: false,

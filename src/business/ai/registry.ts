@@ -138,3 +138,30 @@ export function describeModelCapabilities(capabilities: Record<string, unknown>)
     .map(([key]) => MODEL_CAPABILITY_LABELS[key] ?? key);
 }
 
+
+/** Fenêtre de fraîcheur d'un contrôle de fournisseur IA (24 h). */
+export const PROVIDER_HEALTH_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export interface ProviderStatusMinimal {
+  provider_key: string;
+  config_status: string;
+  checked_at: string | null;
+}
+
+/**
+ * Fournisseurs configurés dont la vérification est absente ou périmée.
+ * Extraite de l'ancien écran Business Grow workspace (retiré lors de la
+ * reconstruction) pour rester testable depuis le registre partagé.
+ */
+export function providersNeedingVerification<T extends ProviderStatusMinimal>(
+  statuses: readonly T[] | null,
+  now = Date.now(),
+): T[] {
+  return (statuses ?? []).filter((provider) => {
+    if (provider.provider_key === 'muapi') return false;
+    if (provider.config_status !== 'configured') return false;
+    if (!provider.checked_at) return true;
+    const checked = Date.parse(provider.checked_at);
+    return !Number.isFinite(checked) || now - checked > PROVIDER_HEALTH_WINDOW_MS;
+  });
+}

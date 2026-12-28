@@ -47,8 +47,6 @@ const McpConnections = lazy(() => import('./integrations/McpConnectionsPage').th
 const MesServeursMcp = lazy(() => import('./integrations/MesServeursMcpPage').then(({ MesServeursMcpPage }) => ({ default: MesServeursMcpPage })));
 const ConnexionsMcp = lazy(() => import('./integrations/ConnexionsMcpPage').then(({ ConnexionsMcpPage }) => ({ default: ConnexionsMcpPage })));
 const BusinessGrow = lazy(() => import('./business/BusinessGrow'));
-const BusinessModules = lazy(() => import('./business/modules/BusinessModules'));
-const BusinessModuleWorkspace = lazy(() => import('./business/modules/BusinessModuleWorkspace'));
 const BusinessGrowSubscription = lazy(() => import('./pages/BusinessGrowSubscription'));
 const PaymentReturn = lazy(() => import('./pages/PaymentReturn'));
 
@@ -108,8 +106,8 @@ export default function App() {
                       <Route path="studio/projects" element={<Navigate to="/app/projets" replace />} />
                       <Route path="business" element={<BusinessGrow />} />
                       <Route path="business/*" element={<BusinessGrow />} />
-                      <Route path="business/modules" element={<BusinessModules />} />
-                      <Route path="business/modules/:moduleKey" element={<BusinessModuleWorkspace />} />
+                      <Route path="business/modules" element={<Navigate to="/app/business" replace />} />
+                      <Route path="business/modules/:moduleKey" element={<Navigate to="/app/business" replace />} />
                       <Route path="business/abonnement" element={<BusinessGrowSubscription />} />
                       <Route path="studio/classique" element={<Navigate to="/app/studio" replace />} />
                       <Route path="studio/montage" element={<ZoneEdition />} />
