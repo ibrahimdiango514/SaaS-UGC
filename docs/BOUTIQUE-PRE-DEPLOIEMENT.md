@@ -207,6 +207,50 @@ absente :
 
 ---
 
+## 6ter. Méthode de packaging retenue — comparison CLI Supabase vs artefact épinglé
+
+**Décision (revue 2) : artefact épinglé (bundle esbuild + chargeur + sha256), même mécanisme que `store-import`/`store-connect`/` business-grow`.**
+
+| Critère | CLI Supabase (`supabase functions deploy`, CLI API, connecteur `create_edge_function`) | Artefact épinglé (`scripts/build-edge-artifact.mjs`) |
+|---|---|---|
+| Imports relatifs multi-fichiers | ✗ seuls les corps uniques sont transmis — `handler.ts` + `src/lib/origin-allowlist.ts` importés à la fois ne peuvent PAS être transmis → `BOOT_ERROR` | ✓ bundle esbuild autonome (`handler.ts` + `origin-allowlist.ts` inlinés) |
+| Épinglage du code exécuté | ✗ le code est re-téléversé à chaque déploiement (divergence possible) | ✓ chargeur = commit + empreinte → mêmes octets à l'exécution, vérifié par taille + sha256 avant `new Function` |
+| Rollback | ✗ ré-déploiement à chaque changement | ✓ commit épinglé immuable — `delete_edge_function` + ré-déploiement du chargeur précédent |
+| Secrets | ✗ corps unique → risque de fuite dans le corps API | ✓ aucun secret interpolé (même test vérifié) |
+| Vérification | ✗ aucun contrôle | ✓ 5 tests (déterminisme, parité, exécution réelle, non- vide, pas d'import) + parité `edge-pin-reachable` |
+
+**Commandes (exactes)** :
+
+```bash
+# Générer l'artefact courant (déterministe — pas de commit requis)
+node scripts/build-edge-artifact.mjs storefront --print
+# → {"name":"storefront","sha256":"565b0621…","chars":12865,"loaderChars":3402}
+
+# (PR non fusionnée) — écrire l'artefact seul, aucun chargeur committé
+node --input-type=module -e "
+import { buildArtifact, FUNCTIONS } from './scripts/build-edge-artifact.mjs';
+import { writeFileSync } from 'node:fs';
+const { source, sha256, chars } = buildArtifact('storefront');
+writeFileSync(FUNCTIONS.storefront.artifact, source, 'utf8');
+// sha256 et chars doivent correspondre à --print"
+
+# (post-fusion, chargeur) — épingler sur le commit de main qui contient l'artefact
+EDGE_PIN_COMMIT=<sha de main> node scripts/build-edge-artifact.mjs storefront
+# → écrit supabase/functions/_artifacts/storefront.js (identique, déterministe)
+#   et supabase/functions/storefront/loader.ts (chargeur épinglé)
+node scripts/build-edge-artifact.mjs storefront --check   # « chargeur à jour »
+
+# Tests de parité
+npx vitest run tests/edge-storefront-artifact.test.ts
+npx vitest run tests/edge-pin-reachable.test.ts   # post-fusion uniquement
+```
+
+**JAMAIS** : `supabase functions deploy storefront` avec le code multi-fichiers directement, ou le connecteur `create_edge_function` avec le `index.ts` source — le chargeur épinglé est le seul entrypoint déployé. Le connecteur Supabase est encore recommandé pour le **déploiement lui-même** (`create_edge_function` avec le **chargeur** comme corps), pas pour la génération de code.
+
+---
+
+---
+
 ## 6bis. Post-merge — re-pin, re-deploy, validation (liste exacte)
 
 Exécuter UNIQUEMENT après la fusion de PR #97 (jamais avant). Toutes les commandes ci-dessous sont à lancer depuis la racine du dépôt, sur `main`.
