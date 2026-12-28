@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   requestIntegration: vi.fn(),
   cancelIntegration: vi.fn(),
   disconnectIntegration: vi.fn(),
+  readConnection: vi.fn(async () => null),
 }));
 
 vi.mock('../src/integrations/connections', async () => {
@@ -54,6 +55,11 @@ vi.mock('../src/business/api', async () => {
       disconnectIntegration: mocks.disconnectIntegration,
     },
   };
+});
+
+vi.mock('../src/business/importer/connect-relay', async () => {
+  const reel = await vi.importActual<typeof import('../src/business/importer/connect-relay')>('../src/business/importer/connect-relay');
+  return { ...reel, readConnection: mocks.readConnection };
 });
 
 import { IntegrationsCenter } from '../src/integrations/CatalogPage';
