@@ -16,7 +16,7 @@ import { lireJournal } from '../business/agent/journalApi';
 import type { EntreeJournal } from '../business/agent/socle/journal';
 import type { NomOutil } from '../business/agent/socle/outils';
 import { todayIso } from '../business/crm/model';
-import { BG2_CATEGORIES } from './model';
+import { BG2_CATEGORIES, normaliserTelephone } from './model';
 import { cn } from '../components/ui';
 import { dateFr } from './ui';
 
@@ -42,7 +42,7 @@ function argNum(a: Record<string, unknown>, ...cles: string[]): number | null {
 interface FicheBg2 { categorie: string; data: Record<string, unknown>; message: string }
 const HANDLERS_BG2: Record<string, (a: Record<string, unknown>) => FicheBg2> = {
   capturer_demande: (a) => ({ categorie: BG2_CATEGORIES.demandes, message: "Demande capturée dans Répondre d'abord.", data: {
-    nom: argStr(a, 'nom', 'client', 'nomClient'), telephone: argStr(a, 'telephone', 'tel', 'phone'), canal: argStr(a, 'canal') || 'Agent IA',
+    nom: argStr(a, 'nom', 'client', 'nomClient'), telephone: normaliserTelephone(argStr(a, 'telephone', 'tel', 'phone')), canal: argStr(a, 'canal') || 'Agent IA', piecesJointes: [],
     message: argStr(a, 'message', 'motif', 'description'), statut: 'en_traitement', resultat: '',
     creeLe: new Date().toISOString(), reponduLe: '', contactId: argStr(a, 'contactId') } }),
   creer_demande: (a) => HANDLERS_BG2.capturer_demande(a),

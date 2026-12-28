@@ -61,10 +61,66 @@ function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
 
+/** Identifiants de pièces jointes (fichiers `vyora_files`) rattachées à la fiche. */
+export function listePiecesJointes(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const vus = new Set<string>();
+  const ids: string[] = [];
+  for (const v of value) {
+    if (typeof v !== 'string') continue;
+    const id = v.trim();
+    if (!id || vus.has(id)) continue;
+    vus.add(id);
+    ids.push(id);
+    if (ids.length >= 20) break;
+  }
+  return ids;
+}
+
+/**
+ * Normalise un numéro de téléphone saisi : on retire espaces, points, tirets
+ * et parenthèses ; le préfixe international `00` devient `+`. Un numéro local
+ * (sans indicatif) reste tel quel — on n'invente pas d'indicatif pays.
+ * La forme stockée est donc comparable et retrouvable après reconnexion.
+ */
+export function normaliserTelephone(brut: string): string {
+  const propre = (brut ?? '').trim().replace(/[\s.\-()]/g, '');
+  if (!propre) return '';
+  if (propre.startsWith('00')) return `+${propre.slice(2).replace(/\D/g, '')}`;
+  if (propre.startsWith('+')) return `+${propre.slice(1).replace(/\D/g, '')}`;
+  return propre.replace(/\D/g, '');
+}
+
+/** Chiffres significatifs d'un numéro normalisé (sans le `+`). */
+export function chiffresTelephone(brut: string): string {
+  return normaliserTelephone(brut).replace(/^\+/, '');
+}
+
+/** Un numéro est exploitable (appel, SMS, WhatsApp) entre 8 et 15 chiffres. */
+export function telephoneValide(brut: string): boolean {
+  const n = chiffresTelephone(brut).length;
+  return n >= 8 && n <= 15;
+}
+
+/**
+ * Deux numéros désignent la même ligne si leurs chiffres se recouvrent :
+ * égalité stricte, ou le plus court (local, ex. 8 chiffres) est le suffixe
+ * du plus long (avec indicatif pays).
+ */
+export function memeTelephone(a: string, b: string): boolean {
+  const ca = chiffresTelephone(a);
+  const cb = chiffresTelephone(b);
+  if (!ca || !cb) return false;
+  if (ca === cb) return true;
+  const [court, long] = ca.length <= cb.length ? [ca, cb] : [cb, ca];
+  return court.length >= 8 && long.endsWith(court);
+}
+
 export type DemandeStatut = 'en_attente' | 'en_traitement' | 'repondu' | 'conclu' | 'perdu';
 export interface DemandeEntrante {
   id: string; nom: string; telephone: string; canal: string; message: string;
   statut: DemandeStatut; resultat: string; creeLe: string; reponduLe: string; contactId: string;
+  piecesJointes: string[];
 }
 export function demandeFromRecord(r: { id: string; data: Record<string, unknown>; created_at?: string }): DemandeEntrante {
   const d = r.data ?? {};
@@ -72,6 +128,7 @@ export function demandeFromRecord(r: { id: string; data: Record<string, unknown>
     id: r.id, nom: str(d.nom, 120), telephone: str(d.telephone, 60), canal: str(d.canal, 40) || 'Autre',
     message: str(d.message, 1000), statut: oneOf<DemandeStatut>(d.statut, ['en_attente', 'en_traitement', 'repondu', 'conclu', 'perdu'], 'en_attente'),
     resultat: str(d.resultat, 200), creeLe: str(d.creeLe, 40) || r.created_at || '', reponduLe: str(d.reponduLe, 40), contactId: str(d.contactId, 80),
+    piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function demandeToData(d: Omit<DemandeEntrante, 'id'>): Record<string, unknown> { return { ...d }; }
@@ -102,6 +159,7 @@ export type PreuveType = 'paiement' | 'livraison' | 'remise' | 'document';
 export interface Preuve {
   id: string; type: PreuveType; reference: string; montant: number | null; devise: string;
   expediteur: string; destinataire: string; description: string; datePreuve: string; creeLe: string;
+  piecesJointes: string[];
 }
 export function preuveFromRecord(r: { id: string; data: Record<string, unknown>; created_at?: string }): Preuve {
   const d = r.data ?? {};
@@ -110,6 +168,7 @@ export function preuveFromRecord(r: { id: string; data: Record<string, unknown>;
     reference: str(d.reference, 120), montant: numOrNull(d.montant), devise: str(d.devise, 10),
     expediteur: str(d.expediteur, 120), destinataire: str(d.destinataire, 120), description: str(d.description, 600),
     datePreuve: dateOnly(d.datePreuve), creeLe: str(d.creeLe, 40) || r.created_at || '',
+    piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function preuveToData(p: Omit<Preuve, 'id'>): Record<string, unknown> { return { ...p }; }
@@ -127,7 +186,7 @@ export function concordancePreuve(preuve: Preuve): { niveau: 'complete' | 'parti
 
 export interface ClotureCaisse {
   id: string; date: string; employe: string; attendu: number | null; declare: number | null;
-  devise: string; note: string; creeLe: string;
+  devise: string; note: string; creeLe: string; piecesJointes: string[];
 }
 export function clotureFromRecord(r: { id: string; data: Record<string, unknown>; created_at?: string }): ClotureCaisse {
   const d = r.data ?? {};
@@ -135,6 +194,7 @@ export function clotureFromRecord(r: { id: string; data: Record<string, unknown>
     id: r.id, date: dateOnly(d.date) || todayIso(), employe: str(d.employe, 120),
     attendu: numOrNull(d.attendu), declare: numOrNull(d.declare), devise: str(d.devise, 10),
     note: str(d.note, 600), creeLe: str(d.creeLe, 40) || r.created_at || '',
+    piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function ecartCloture(c: ClotureCaisse): number | null {
@@ -144,7 +204,7 @@ export function ecartCloture(c: ClotureCaisse): number | null {
 export type VisiteStatut = 'planifiee' | 'faite' | 'annulee';
 export interface VisiteTournee {
   id: string; jour: string; contactId: string; nom: string; zone: string; repere: string; ville: string;
-  statut: VisiteStatut; commandeRef: string; encaissement: number | null; note: string;
+  statut: VisiteStatut; commandeRef: string; encaissement: number | null; note: string; piecesJointes: string[];
 }
 export function visiteFromRecord(r: { id: string; data: Record<string, unknown> }): VisiteTournee {
   const d = r.data ?? {};
@@ -153,6 +213,7 @@ export function visiteFromRecord(r: { id: string; data: Record<string, unknown> 
     zone: str(d.zone, 80), repere: str(d.repere, 240), ville: str(d.ville, 80),
     statut: oneOf<VisiteStatut>(d.statut, ['planifiee', 'faite', 'annulee'], 'planifiee'),
     commandeRef: str(d.commandeRef, 120), encaissement: numOrNull(d.encassement), note: str(d.note, 400),
+    piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 /** Tri d'une tournée : d'abord la zone, puis les visites non faites. Aucun routage n'est prétendu. */
@@ -168,7 +229,7 @@ export function trierTournee(visites: readonly VisiteTournee[]): VisiteTournee[]
 export type RendezVousStatut = 'prevu' | 'confirme' | 'honore' | 'absent' | 'annule';
 export interface RendezVous {
   id: string; contactId: string; nom: string; date: string; heure: string; motif: string;
-  statut: RendezVousStatut; rappeleLe: string;
+  statut: RendezVousStatut; rappeleLe: string; piecesJointes: string[];
 }
 export function rendezVousFromRecord(r: { id: string; data: Record<string, unknown> }): RendezVous {
   const d = r.data ?? {};
@@ -176,7 +237,7 @@ export function rendezVousFromRecord(r: { id: string; data: Record<string, unkno
     id: r.id, contactId: str(d.contactId, 80), nom: str(d.nom, 120), date: dateOnly(d.date),
     heure: str(d.heure, 10), motif: str(d.motif, 240),
     statut: oneOf<RendezVousStatut>(d.statut, ['prevu', 'confirme', 'honore', 'absent', 'annule'], 'prevu'),
-    rappeleLe: str(d.rappeleLe, 40),
+    rappeleLe: str(d.rappeleLe, 40), piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function absencesRepetees(rendezVous: readonly RendezVous[]): Array<{ nom: string; absences: number }> {
@@ -187,14 +248,14 @@ export function absencesRepetees(rendezVous: readonly RendezVous[]): Array<{ nom
 
 export interface JourProduction {
   id: string; date: string; mode: 'atelier' | 'cuisine'; produit: string;
-  fabriquee: number; pertes: number; motifPertes: string; note: string;
+  fabriquee: number; pertes: number; motifPertes: string; note: string; piecesJointes: string[];
 }
 export function productionFromRecord(r: { id: string; data: Record<string, unknown> }): JourProduction {
   const d = r.data ?? {};
   return {
     id: r.id, date: dateOnly(d.date) || todayIso(), mode: oneOf<'atelier' | 'cuisine'>(d.mode, ['atelier', 'cuisine'], 'atelier'),
     produit: str(d.produit, 160), fabriquee: numOrNull(d.fabriquee) ?? 0, pertes: numOrNull(d.pertes) ?? 0,
-    motifPertes: str(d.motifPertes, 200), note: str(d.note, 400),
+    motifPertes: str(d.motifPertes, 200), note: str(d.note, 400), piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function resumeProduction(jours: readonly JourProduction[]): Array<{ produit: string; fabriquee: number; pertes: number; tauxPerte: number | null }> {
@@ -212,7 +273,7 @@ export function resumeProduction(jours: readonly JourProduction[]): Array<{ prod
 export interface EntreeCarnet {
   id: string; vehicule: string; conducteur: string; date: string;
   kmDepart: number | null; kmArrivee: number | null; carburantLitres: number | null;
-  carburantCout: number | null; motif: string; note: string;
+  carburantCout: number | null; motif: string; note: string; piecesJointes: string[];
 }
 export function carnetFromRecord(r: { id: string; data: Record<string, unknown> }): EntreeCarnet {
   const d = r.data ?? {};
@@ -220,7 +281,7 @@ export function carnetFromRecord(r: { id: string; data: Record<string, unknown> 
     id: r.id, vehicule: str(d.vehicule, 120), conducteur: str(d.conducteur, 120), date: dateOnly(d.date) || todayIso(),
     kmDepart: numOrNull(d.kmDepart), kmArrivee: numOrNull(d.kmArrivee),
     carburantLitres: numOrNull(d.carburantLitres), carburantCout: numOrNull(d.carburantCout),
-    motif: str(d.motif, 300), note: str(d.note, 400),
+    motif: str(d.motif, 300), note: str(d.note, 400), piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function consommationVehicule(entrees: readonly EntreeCarnet[]): Array<{ vehicule: string; km: number; litres: number; litresPour100: number | null; cout: number }> {
@@ -240,7 +301,7 @@ export function consommationVehicule(entrees: readonly EntreeCarnet[]): Array<{ 
 export type ParrainageStatut = 'nouveau' | 'converti' | 'client';
 export interface Parrainage {
   id: string; prescripteurId: string; prescripteurNom: string; filleulId: string; filleulNom: string;
-  statut: ParrainageStatut; montant: number | null; devise: string; date: string;
+  statut: ParrainageStatut; montant: number | null; devise: string; date: string; piecesJointes: string[];
 }
 export function parrainageFromRecord(r: { id: string; data: Record<string, unknown> }): Parrainage {
   const d = r.data ?? {};
@@ -249,6 +310,7 @@ export function parrainageFromRecord(r: { id: string; data: Record<string, unkno
     filleulId: str(d.filleulId, 80), filleulNom: str(d.filleulNom, 120),
     statut: oneOf<ParrainageStatut>(d.statut, ['nouveau', 'converti', 'client'], 'nouveau'),
     montant: numOrNull(d.montant), devise: str(d.devise, 10), date: dateOnly(d.date) || todayIso(),
+    piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function resumeParrainages(parrainages: readonly Parrainage[]): Array<{ prescripteur: string; filleuls: number; convertis: number; montant: number }> {
@@ -268,6 +330,7 @@ export interface EcheanceAccord { date: string; montant: number; statut: 'prevue
 export interface AccordEchelonne {
   id: string; contactId: string; contactNom: string; receivableId: string;
   montantTotal: number; devise: string; echeances: EcheanceAccord[]; statut: string; note: string;
+  piecesJointes: string[];
 }
 export function accordFromRecord(r: { id: string; data: Record<string, unknown> }): AccordEchelonne {
   const d = r.data ?? {};
@@ -282,7 +345,7 @@ export function accordFromRecord(r: { id: string; data: Record<string, unknown> 
         statut: oneOf<EcheanceAccord['statut']>(ligne.statut, ['prevue', 'payee', 'en_retard'], 'prevue'),
       };
     }),
-    statut: str(d.statut, 40) || 'actif', note: str(d.note, 400),
+    statut: str(d.statut, 40) || 'actif', note: str(d.note, 400), piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function soldeAccord(accord: AccordEchelonne): number {

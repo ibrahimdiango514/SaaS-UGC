@@ -8,7 +8,8 @@ import {
   calculerSentinelle, concordancePreuve, ecartCloture, formatMontant, soldeAccord,
   type AccordEchelonne, type EcheanceAccord, type FeatureKey,
 } from './model';
-import { BadgeStatut, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
 import { computeReceivableView } from '../business/finance/model';
 import { etapePour, messageRelanceImpaye } from '../business/finance/relances';
@@ -113,6 +114,7 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
   const form = useForm();
   const [contactId, setContactId] = useState(''); const [total, setTotal] = useState('');
   const [devise, setDevise] = useState('XOF'); const [nombre, setNombre] = useState('3'); const [premiere, setPremiere] = useState(todayIso());
+  const [pieces, setPieces] = useState<string[]>([]);
   const retards = useMemo(() => bg.receivables
     .map((r) => computeReceivableView(r, bg.payments))
     .filter((v) => v.balance > 0 && v.daysOverdue > 0)
@@ -138,9 +140,9 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
       await bg.stores.accords.create({
         contactId, contactNom: contact ? contactDisplayName(contact) : '', receivableId: '',
         montantTotal, devise: devise.toUpperCase(), echeances: genererEcheances(montantTotal, n, premiere),
-        statut: 'actif', note: '',
+        statut: 'actif', note: '', piecesJointes: pieces,
       });
-      setTotal('');
+      setTotal(''); setPieces([]);
     }, 'Accord échelonné créé — partagez l\'échéancier au client.');
   };
 
@@ -150,6 +152,17 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
     await form.lancer(async () => {
       await bg.stores.accords.update(accord.id, { ...accord, echeances, statut: solde <= 0 ? 'solde' : 'actif' });
     }, 'Échéance marquée payée.');
+  };
+
+  const changerPieces = async (accord: AccordEchelonne, ids: string[]) => {
+    await form.lancer(async () => {
+      await bg.stores.accords.update(accord.id, { ...accord, piecesJointes: ids });
+    }, 'Pièces jointes mises à jour.');
+  };
+
+  const supprimerAccord = async (accord: AccordEchelonne) => {
+    await bg.stores.accords.remove(accord.id);
+    await supprimerFichiers(accord.piecesJointes);
   };
 
   return (
@@ -173,6 +186,7 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
               <Champ label="Nombre d'échéances"><input type="number" min={1} max={24} className={inputCls} value={nombre} onChange={(e) => setNombre(e.target.value)} /></Champ>
               <Champ label="Première échéance"><input type="date" className={inputCls} value={premiere} onChange={(e) => setPremiere(e.target.value)} required /></Champ>
             </div>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Accord signé / reconnaissance" />
             <button type="submit" className={btnCyan}><HandCoins size={15} /> Créer l'accord</button>
           </form>
           <p className="mt-3 text-xs leading-relaxed text-slate-500">L'échéancier est généré en parts égales (la dernière absorbe l'arrondi). Le client reçoit l'accord en clair ; chaque échéance échue réapparaît ici et dans le briefing.</p>
@@ -197,6 +211,15 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
                         )}
                       </span>
                     ))}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <BoutonSupprimer onSupprimer={() => supprimerAccord(a)} confirmation="Supprimer cet accord et ses pièces jointes ?" />
+                  </div>
+                  <div className="mt-2">
+                    <PiecesJointes
+                      workspaceId={bg.workspaceId} ids={a.piecesJointes}
+                      onChange={(ids) => void changerPieces(a, ids)}
+                    />
                   </div>
                 </li>
               ))}
@@ -414,6 +437,7 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
   const form = useForm();
   const [employe, setEmploye] = useState(''); const [attendu, setAttendu] = useState(''); const [declare, setDeclare] = useState('');
   const [devise, setDevise] = useState('XOF'); const [note, setNote] = useState('');
+  const [pieces, setPieces] = useState<string[]>([]);
   const parAuteur = useMemo(() => {
     const map = new Map<string, { auteur: string; nombre: number; montant: number }>();
     for (const p of bg.payments.filter((x) => !x.cancelled)) {
@@ -425,6 +449,17 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
     return [...map.values()].sort((a, b) => b.montant - a.montant);
   }, [bg.payments]);
 
+  const changerPiecesCloture = async (id: string, ids: string[]) => {
+    const c = bg.clotures.find((x) => x.id === id);
+    if (!c) return;
+    await form.lancer(async () => { await bg.stores.clotures.update(id, { ...c, piecesJointes: ids }); }, 'Pièces jointes mises à jour.');
+  };
+
+  const supprimerCloture = async (id: string, ids: string[]) => {
+    await bg.stores.clotures.remove(id);
+    await supprimerFichiers(ids);
+  };
+
   const cloturer = async (e: FormEvent) => {
     e.preventDefault();
     await form.lancer(async () => {
@@ -433,8 +468,9 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
         attendu: attendu ? Number(attendu.replace(',', '.')) : null,
         declare: declare ? Number(declare.replace(',', '.')) : null,
         devise: devise.toUpperCase(), note: note.trim(), creeLe: new Date().toISOString(),
+        piecesJointes: pieces,
       });
-      setAttendu(''); setDeclare(''); setNote('');
+      setAttendu(''); setDeclare(''); setNote(''); setPieces([]);
     }, 'Clôture du jour enregistrée.');
   };
 
@@ -452,6 +488,7 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
             </div>
             <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase())} /></Champ>
             <Champ label="Note"><textarea className={inputCls} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Écart expliqué, incident…" /></Champ>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Photo du comptage / bordereau" />
             <button type="submit" className={btnCyan}><Lock size={15} /> Enregistrer la clôture</button>
           </form>
         </Panneau>
@@ -462,15 +499,24 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
               {[...bg.clotures].reverse().slice(0, 15).map((c) => {
                 const ecart = ecartCloture(c);
                 return (
-                  <li key={c.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
-                    <ShieldCheck size={16} className="text-cyan-300" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold text-white">{c.employe || '—'} · {dateFr(c.date)}</span>
-                      <span className="text-xs text-slate-500">Attendu {formatMontant(c.attendu, c.devise)} · Déclaré {formatMontant(c.declare, c.devise)}{c.note ? ` · ${c.note}` : ''}</span>
-                    </span>
-                    {ecart === null ? <BadgeStatut texte="Écart non mesurable" ton="neutre" />
-                      : ecart === 0 ? <BadgeStatut texte="Conforme" ton="emerald" />
-                      : <BadgeStatut texte={`Écart ${formatMontant(ecart, c.devise)}`} ton="rose" />}
+                  <li key={c.id} className="py-2.5 text-sm">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <ShieldCheck size={16} className="text-cyan-300" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-white">{c.employe || '—'} · {dateFr(c.date)}</span>
+                        <span className="text-xs text-slate-500">Attendu {formatMontant(c.attendu, c.devise)} · Déclaré {formatMontant(c.declare, c.devise)}{c.note ? ` · ${c.note}` : ''}</span>
+                      </span>
+                      {ecart === null ? <BadgeStatut texte="Écart non mesurable" ton="neutre" />
+                        : ecart === 0 ? <BadgeStatut texte="Conforme" ton="emerald" />
+                        : <BadgeStatut texte={`Écart ${formatMontant(ecart, c.devise)}`} ton="rose" />}
+                      <BoutonSupprimer onSupprimer={() => supprimerCloture(c.id, c.piecesJointes)} confirmation="Supprimer cette clôture et ses pièces jointes ?" />
+                    </div>
+                    <div className="mt-2">
+                      <PiecesJointes
+                        workspaceId={bg.workspaceId} ids={c.piecesJointes}
+                        onChange={(ids) => void changerPiecesCloture(c.id, ids)}
+                      />
+                    </div>
                   </li>
                 );
               })}
@@ -512,11 +558,23 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
   const [montant, setMontant] = useState(''); const [devise, setDevise] = useState('XOF');
   const [expediteur, setExpediteur] = useState(''); const [destinataire, setDestinataire] = useState('');
   const [description, setDescription] = useState(''); const [datePreuve, setDatePreuve] = useState(todayIso());
+  const [pieces, setPieces] = useState<string[]>([]);
   const [recherche, setRecherche] = useState('');
   const liste = useMemo(() => {
     const q = recherche.trim().toLowerCase();
     return [...bg.preuves].reverse().filter((p) => !q || `${p.reference} ${p.expediteur} ${p.destinataire} ${p.description}`.toLowerCase().includes(q));
   }, [bg.preuves, recherche]);
+
+  const changerPiecesPreuve = async (id: string, ids: string[]) => {
+    const p = bg.preuves.find((x) => x.id === id);
+    if (!p) return;
+    await form.lancer(async () => { await bg.stores.preuves.update(id, { ...p, piecesJointes: ids }); }, 'Pièces jointes mises à jour.');
+  };
+
+  const supprimerPreuve = async (id: string, ids: string[]) => {
+    await bg.stores.preuves.remove(id);
+    await supprimerFichiers(ids);
+  };
 
   const ajouter = async (e: FormEvent) => {
     e.preventDefault();
@@ -525,9 +583,9 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
         type: type as never, reference: reference.trim(),
         montant: montant ? Number(montant.replace(',', '.')) : null, devise: devise.toUpperCase(),
         expediteur: expediteur.trim(), destinataire: destinataire.trim(), description: description.trim(),
-        datePreuve, creeLe: new Date().toISOString(),
+        datePreuve, creeLe: new Date().toISOString(), piecesJointes: pieces,
       });
-      setReference(''); setMontant(''); setDescription('');
+      setReference(''); setMontant(''); setDescription(''); setPieces([]);
     }, 'Preuve archivée dans le coffre-fort.');
   };
 
@@ -552,6 +610,7 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
             <Champ label="Destinataire (qui a reçu)"><input className={inputCls} value={destinataire} onChange={(e) => setDestinataire(e.target.value)} /></Champ>
             <Champ label="Date"><input type="date" className={inputCls} value={datePreuve} onChange={(e) => setDatePreuve(e.target.value)} /></Champ>
             <Champ label="Description"><textarea className={inputCls} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Contexte, commande concernée…" /></Champ>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Reçu / photo du justificatif" />
             <button type="submit" className={btnCyan}><Lock size={15} /> Archiver la preuve</button>
           </form>
         </Panneau>
@@ -562,21 +621,30 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
             {liste.slice(0, 40).map((p) => {
               const c = concordancePreuve(p);
               return (
-                <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <ShieldCheck size={17} className={c.niveau === 'complete' ? 'text-emerald-300' : 'text-amber-300'} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-white">
-                      {PREUVE_TYPES.find((t) => t.value === p.type)?.label ?? p.type}
-                      {p.montant !== null && <span className="ml-2 text-cyan-200">{formatMontant(p.montant, p.devise)}</span>}
-                    </p>
-                    <p className="truncate text-xs text-slate-500">
-                      Réf. {p.reference || '—'} · {p.expediteur || '?'} → {p.destinataire || '?'} · {dateFr(p.datePreuve)}
-                      {p.description ? ` · ${p.description}` : ''}
-                    </p>
+                <li key={p.id} className="py-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <ShieldCheck size={17} className={c.niveau === 'complete' ? 'text-emerald-300' : 'text-amber-300'} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-white">
+                        {PREUVE_TYPES.find((t) => t.value === p.type)?.label ?? p.type}
+                        {p.montant !== null && <span className="ml-2 text-cyan-200">{formatMontant(p.montant, p.devise)}</span>}
+                      </p>
+                      <p className="truncate text-xs text-slate-500">
+                        Réf. {p.reference || '—'} · {p.expediteur || '?'} → {p.destinataire || '?'} · {dateFr(p.datePreuve)}
+                        {p.description ? ` · ${p.description}` : ''}
+                      </p>
+                    </div>
+                    <BadgeStatut
+                      texte={c.niveau === 'complete' ? 'Concordance complète' : `Manque : ${c.manquants.join(', ')}`}
+                      ton={c.niveau === 'complete' ? 'emerald' : 'amber'} />
+                    <BoutonSupprimer onSupprimer={() => supprimerPreuve(p.id, p.piecesJointes)} confirmation="Supprimer cette preuve et ses fichiers ?" />
                   </div>
-                  <BadgeStatut
-                    texte={c.niveau === 'complete' ? 'Concordance complète' : `Manque : ${c.manquants.join(', ')}`}
-                    ton={c.niveau === 'complete' ? 'emerald' : 'amber'} />
+                  <div className="mt-2">
+                    <PiecesJointes
+                      workspaceId={bg.workspaceId} ids={p.piecesJointes}
+                      onChange={(ids) => void changerPiecesPreuve(p.id, ids)}
+                    />
+                  </div>
                 </li>
               );
             })}

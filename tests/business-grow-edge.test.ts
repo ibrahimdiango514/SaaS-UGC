@@ -966,6 +966,33 @@ describe('SORAHNEX Grow Edge handler', () => {
     expect(store.listModuleRecords).not.toHaveBeenCalled();
   });
 
+  // Parité Edge/SQL/frontend : les 9 catégories bg2_* du frontend BG2 doivent
+  // être acceptées (migration B1 côté SQL), sinon les 18 fonctionnalités
+  // échouaient toutes avec « Module métier inconnu. » (INVALID_MODULE).
+  it('accepte les neuf catégories bg2_* du frontend sans rejeter les bg_module_*', async () => {
+    const { handler, store } = fixture();
+    const categoriesBg2 = [
+      'bg2_incoming_requests', 'bg2_proofs', 'bg2_cash_closings', 'bg2_tour_visits',
+      'bg2_appointments', 'bg2_production_days', 'bg2_vehicle_logs', 'bg2_referrals',
+      'bg2_payment_schedules',
+    ];
+    for (const category of [...categoriesBg2, 'bg_module_lead_rescue']) {
+      const response = await handler(request({ action: 'modules.records', op: 'list', category }));
+      expect(response.status, category).toBe(200);
+      expect(store.listModuleRecords).toHaveBeenCalledWith(userA, category);
+    }
+  });
+
+  it('refuse les formes bg2_* invalides (trop courtes, casse, ponctuation)', async () => {
+    const { handler, store } = fixture();
+    for (const category of ['bg2_x', 'BG2_proofs', 'bg2_', 'bg2_proofs!', 'bg2 proofs']) {
+      const response = await handler(request({ action: 'modules.records', op: 'list', category }));
+      expect(response.status, category).toBe(400);
+      expect((await response.json() as { error?: { code?: string } }).error?.code).toBe('INVALID_MODULE');
+    }
+    expect(store.listModuleRecords).not.toHaveBeenCalled();
+  });
+
   it('crée un enregistrement avec une clé de déduplication', async () => {
     const { handler, store } = fixture();
     const response = await handler(request({
@@ -1276,6 +1303,10 @@ describe('Business Agent Phase 3 · API cloisonnée et consentement', () => {
     const proposed = await handler(request({ action: 'agent.task.propose', workspaceId: workspace, conversationId: conversationA, sourceCategory: 'bg_module_payment_recovery', sourceRecordId: source, idempotencyKey }));
     expect(proposed.status).toBe(200);
     expect(store.proposeAgentTask).toHaveBeenCalledWith(userA, workspace, conversationA, 'bg_module_payment_recovery', source, idempotencyKey);
+    // Parité bg2_* : une fiche des 18 fonctionnalités peut aussi être source.
+    const proposedBg2 = await handler(request({ action: 'agent.task.propose', workspaceId: workspace, conversationId: conversationA, sourceCategory: 'bg2_proofs', sourceRecordId: source, idempotencyKey }));
+    expect(proposedBg2.status).toBe(200);
+    expect(store.proposeAgentTask).toHaveBeenCalledWith(userA, workspace, conversationA, 'bg2_proofs', source, idempotencyKey);
     expect(store.createModuleRecord).not.toHaveBeenCalled();
     expect(store.resolveAgentTool).not.toHaveBeenCalled();
     const noDecision = await handler(request({ action: 'tools.resolve', executionId: source }));

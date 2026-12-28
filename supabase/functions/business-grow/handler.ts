@@ -997,7 +997,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
           const workspaceId = uuid(body.workspaceId); const conversationId = uuid(body.conversationId);
           const sourceId = uuid(body.sourceRecordId); const key = uuid(body.idempotencyKey);
           const category = string(body.sourceCategory, 80);
-          if (!workspaceId || !conversationId || !sourceId || !key || !/^(growth_prospect|bg_module_[a-z0-9_]{2,60})$/.test(category)) {
+          if (!workspaceId || !conversationId || !sourceId || !key || !/^(growth_prospect|bg_module_[a-z0-9_]{2,60}|bg2_[a-z0-9_]{2,60})$/.test(category)) {
             return response(failure('INVALID_TASK_PROPOSAL', 'Entreprise, conversation et source valide sont requises.'), 400, origin, dependencies.allowedOrigins);
           }
           if (!dependencies.store.proposeAgentTask) return response(failure('AGENT_UNAVAILABLE', 'Propositions de tâches indisponibles.'), 503, origin, dependencies.allowedOrigins);
@@ -1115,7 +1115,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
           const op = string(body.op, 20) || 'list';
           const workspaceId = body.workspaceId == null ? null : uuid(body.workspaceId);
           if (body.workspaceId != null && !workspaceId) return response(failure('INVALID_WORKSPACE', 'Espace de travail invalide.'), 400, origin, dependencies.allowedOrigins);
-          if (!/^bg_module_[a-z0-9_]{2,60}$/.test(category)) {
+          if (!/^(bg_module_[a-z0-9_]{2,60}|bg2_[a-z0-9_]{2,60})$/.test(category)) {
             return response(failure('INVALID_MODULE', 'Module métier inconnu.'), 400, origin, dependencies.allowedOrigins);
           }
           if (workspaceId ? !dependencies.store.listScopedModuleRecords : !dependencies.store.listModuleRecords) {

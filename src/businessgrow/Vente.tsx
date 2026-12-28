@@ -6,10 +6,11 @@ import type { BGCharge } from './data';
 import { nomContact } from './data';
 import {
   absencesRepetees, analyserDemandes, attenteMinutes, demandeToData,
-  formatMontant, resumeParrainages, trierTournee,
+  formatMontant, memeTelephone, normaliserTelephone, resumeParrainages, telephoneValide, trierTournee,
   type DemandeEntrante, type FeatureKey,
 } from './model';
-import { BadgeStatut, btnCyan, btnDanger, btnGhost, Champ, dateFr, duree, EntetePage, horodatage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnDanger, btnGhost, Champ, dateFr, duree, EntetePage, horodatage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
 import { contactDisplayName, contactToData, OPPORTUNITY_STAGES, opportunityToData, taskToData, todayIso, type Contact, type OpportunityStage } from '../business/crm/model';
 
@@ -34,16 +35,23 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
   const form = useForm();
   const [nom, setNom] = useState(''); const [tel, setTel] = useState(''); const [canal, setCanal] = useState<string>(CANAUX[1]);
   const [message, setMessage] = useState('');
+  const [pieces, setPieces] = useState<string[]>([]);
   const analyse = useMemo(() => analyserDemandes(bg.demandes), [bg.demandes]);
 
   const capturer = async (e: FormEvent) => {
     e.preventDefault();
+    const telephone = normaliserTelephone(tel);
+    if (telephone && !telephoneValide(telephone)) {
+      form.setErreur('Numéro de téléphone invalide : 8 à 15 chiffres, avec l’indicatif pays de préférence (ex. +223 …).');
+      return;
+    }
     await form.lancer(async () => {
       await bg.stores.demandes.create(demandeToData({
-        nom: nom.trim(), telephone: tel.trim(), canal, message: message.trim(),
+        nom: nom.trim(), telephone, canal, message: message.trim(),
         statut: 'en_traitement', resultat: '', creeLe: new Date().toISOString(), reponduLe: '', contactId: '',
+        piecesJointes: pieces,
       }));
-      setNom(''); setTel(''); setMessage('');
+      setNom(''); setTel(''); setMessage(''); setPieces([]);
     }, 'Demande capturée — elle est en tête de file.');
   };
 
@@ -52,9 +60,22 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
       await bg.stores.demandes.update(d.id, demandeToData({
         nom: d.nom, telephone: d.telephone, canal: d.canal, message: d.message,
         statut, resultat: statut === 'conclu' ? 'Vente conclue' : statut === 'perdu' ? 'Perdue' : 'Répondu',
-        creeLe: d.creeLe, reponduLe: new Date().toISOString(), contactId: d.contactId,
+        creeLe: d.creeLe, reponduLe: new Date().toISOString(), contactId: d.contactId, piecesJointes: d.piecesJointes,
       }));
     }, 'Demande mise à jour.');
+  };
+
+  const changerPieces = async (d: DemandeEntrante, ids: string[]) => {
+    await bg.stores.demandes.update(d.id, demandeToData({
+      nom: d.nom, telephone: d.telephone, canal: d.canal, message: d.message,
+      statut: d.statut, resultat: d.resultat, creeLe: d.creeLe, reponduLe: d.reponduLe, contactId: d.contactId,
+      piecesJointes: ids,
+    }));
+  };
+
+  const supprimerDemande = async (d: DemandeEntrante) => {
+    await bg.stores.demandes.remove(d.id);
+    await supprimerFichiers(d.piecesJointes);
   };
 
   return (
@@ -79,6 +100,7 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
               </select>
             </Champ>
             <Champ label="Ce qu'il demande"><textarea className={inputCls} rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Produit, quantité, urgence…" /></Champ>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Capture jointe (écran, photo…)" />
             <button type="submit" className={btnCyan}><Inbox size={16} /> Capturer la demande</button>
           </form>
         </Panneau>
@@ -89,16 +111,25 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
               const attente = attenteMinutes(d);
               const wa = lienWhatsApp(d.telephone, `Bonjour ${d.nom || ''}, je reviens vers vous au sujet de votre demande${d.message ? ` : ${d.message}` : ''}.`);
               return (
-                <li key={d.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-white">{d.nom || 'Client sans nom'} <span className="ml-1 font-normal text-slate-400">· {d.canal}</span></p>
-                    <p className="truncate text-xs text-slate-500">{d.message || '—'} · reçue le {horodatage(d.creeLe)}</p>
+                <li key={d.id} className="py-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-white">{d.nom || 'Client sans nom'} <span className="ml-1 font-normal text-slate-400">· {d.canal}</span></p>
+                      <p className="truncate text-xs text-slate-500">{d.message || '—'} · reçue le {horodatage(d.creeLe)}{d.telephone ? ` · ${d.telephone}` : ''}</p>
+                    </div>
+                    <BadgeStatut texte={`Attend depuis ${duree(attente)}`} ton={attente !== null && attente > 120 ? 'amber' : 'cyan'} />
+                    {wa && <a href={wa} target="_blank" rel="noreferrer" className={btnGhost}><Phone size={13} /> WhatsApp</a>}
+                    <button type="button" className={btnGhost} onClick={() => void clore(d, 'repondu')}><Clock3 size={13} /> Répondu</button>
+                    <button type="button" className={cn(btnGhost, 'text-emerald-200')} onClick={() => void clore(d, 'conclu')}>Conclu</button>
+                    <button type="button" className={btnDanger} onClick={() => void clore(d, 'perdu')} aria-label="Marquer perdue"><Trash2 size={13} /></button>
+                    <BoutonSupprimer onSupprimer={() => supprimerDemande(d)} confirmation="Supprimer cette demande et ses pièces jointes ?" />
                   </div>
-                  <BadgeStatut texte={`Attend depuis ${duree(attente)}`} ton={attente !== null && attente > 120 ? 'amber' : 'cyan'} />
-                  {wa && <a href={wa} target="_blank" rel="noreferrer" className={btnGhost}><Phone size={13} /> WhatsApp</a>}
-                  <button type="button" className={btnGhost} onClick={() => void clore(d, 'repondu')}><Clock3 size={13} /> Répondu</button>
-                  <button type="button" className={cn(btnGhost, 'text-emerald-200')} onClick={() => void clore(d, 'conclu')}>Conclu</button>
-                  <button type="button" className={btnDanger} onClick={() => void clore(d, 'perdu')} aria-label="Marquer perdue"><Trash2 size={13} /></button>
+                  <div className="mt-2">
+                    <PiecesJointes
+                      workspaceId={bg.workspaceId} ids={d.piecesJointes}
+                      onChange={(ids) => void changerPieces(d, ids).catch((e) => form.setErreur(e instanceof Error ? e.message : 'Mise à jour de la fiche impossible.'))}
+                    />
+                  </div>
                 </li>
               );
             })}
@@ -132,6 +163,7 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
   const [nom, setNom] = useState(''); const [tel, setTel] = useState(''); const [ville, setVille] = useState('');
   const [type, setType] = useState<'prospect' | 'client'>('prospect');
   const [tacheTitre, setTacheTitre] = useState('');
+  const [telFiche, setTelFiche] = useState('');
 
   const filtres = useMemo(() => {
     const q = recherche.trim().toLowerCase();
@@ -145,16 +177,46 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
 
   const creerContact = async (e: FormEvent) => {
     e.preventDefault();
+    const telephone = normaliserTelephone(tel);
+    if (telephone && !telephoneValide(telephone)) {
+      form.setErreur('Numéro de téléphone invalide : 8 à 15 chiffres, avec l’indicatif pays de préférence (ex. +223 …).');
+      return;
+    }
+    if (telephone) {
+      const doublon = bg.contacts.find((c) => memeTelephone(c.phone, telephone) || memeTelephone(c.whatsapp, telephone));
+      if (doublon) {
+        form.setErreur(`Ce numéro est déjà enregistré sur la fiche de ${contactDisplayName(doublon)}. Ouvrez cette fiche plutôt que d’en créer une seconde.`);
+        return;
+      }
+    }
     await form.lancer(async () => {
       const parties = nom.trim().split(/\s+/);
       await bg.storesCommuns.contacts.create(contactToData({
         id: '', firstName: parties[0] ?? '', lastName: parties.slice(1).join(' '), company: '', jobTitle: '',
-        phone: tel.trim(), whatsapp: tel.trim(), email: '', address: '', city: ville.trim(), country: '', source: 'saisie',
+        phone: telephone, whatsapp: telephone, email: '', address: '', city: ville.trim(), country: '', source: 'saisie',
         type, tags: [], notes: '', owner: '', lastContactAt: '', nextAction: '', nextActionAt: '', status: 'actif',
         createdAt: '', updatedAt: '',
       }));
       setNom(''); setTel(''); setVille('');
     }, 'Fiche client créée.');
+  };
+
+  const enregistrerTelephone = async (contact: Contact, brut: string) => {
+    const telephone = normaliserTelephone(brut);
+    if (telephone && !telephoneValide(telephone)) {
+      form.setErreur('Numéro de téléphone invalide : 8 à 15 chiffres, avec l’indicatif pays de préférence (ex. +223 …).');
+      return;
+    }
+    if (telephone) {
+      const doublon = bg.contacts.find((c) => c.id !== contact.id && (memeTelephone(c.phone, telephone) || memeTelephone(c.whatsapp, telephone)));
+      if (doublon) {
+        form.setErreur(`Ce numéro est déjà sur la fiche de ${contactDisplayName(doublon)}.`);
+        return;
+      }
+    }
+    await form.lancer(async () => {
+      await bg.storesCommuns.contacts.update(contact.id, contactToData({ ...contact, phone: telephone, whatsapp: telephone }));
+    }, 'Numéro enregistré sur la fiche.');
   };
 
   const planifierTache = async (contact: Contact) => {
@@ -197,7 +259,7 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
             <ul className="divide-y divide-white/[0.06]">
               {filtres.slice(0, 80).map((c) => (
                 <li key={c.id}>
-                  <button type="button" onClick={() => setSelectionne(c.id)} className={cn('flex w-full flex-wrap items-center gap-3 py-2.5 text-left', fiche?.id === c.id && 'text-cyan-200')}>
+                  <button type="button" onClick={() => { setSelectionne(c.id); setTelFiche(c.phone || ''); }} className={cn('flex w-full flex-wrap items-center gap-3 py-2.5 text-left', fiche?.id === c.id && 'text-cyan-200')}>
                     <Users size={16} className="text-cyan-300" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-white">{contactDisplayName(c)}</span>
@@ -256,6 +318,16 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
             <Panneau titre="Fiche client">
               <p className="text-base font-bold text-white">{contactDisplayName(fiche)}</p>
               <p className="mt-1 text-xs text-slate-400">{fiche.phone || '—'} · {fiche.email || '—'} · {fiche.city || '—'}</p>
+              <div className="mt-3 flex gap-2">
+                <input className={cn(inputCls, 'flex-1')} value={telFiche} onChange={(e) => setTelFiche(e.target.value)} placeholder="Téléphone / WhatsApp (+223 …)" aria-label="Numéro de téléphone du contact" />
+                <button type="button" className={btnGhost} onClick={() => void enregistrerTelephone(fiche, telFiche)}>Enregistrer le numéro</button>
+              </div>
+              <div className="mt-2">
+                <BoutonSupprimer
+                  onSupprimer={async () => { await bg.storesCommuns.contacts.remove(fiche.id); setSelectionne(null); }}
+                  confirmation="Supprimer définitivement cette fiche contact ?"
+                />
+              </div>
               {fiche.nextAction && <p className="mt-3 rounded-xl bg-cyan-400/10 px-3 py-2 text-xs text-cyan-100">Prochaine action : {fiche.nextAction}{fiche.nextActionAt ? ` (${dateFr(fiche.nextActionAt)})` : ''}</p>}
               <div className="mt-3 space-y-2 text-xs text-slate-400">
                 <p>Factures : {bg.invoices.filter((f) => f.contactId === fiche.id).length} · Créances ouvertes : {bg.receivables.filter((r) => r.contactId === fiche.id && !['payee', 'annulee'].includes(r.status)).length}</p>
@@ -292,6 +364,7 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
   const [contactId, setContactId] = useState(''); const [nomLibre, setNomLibre] = useState('');
   const [zone, setZone] = useState(''); const [repere, setRepere] = useState(''); const [ville, setVille] = useState('');
   const [jour, setJour] = useState(todayIso());
+  const [pieces, setPieces] = useState<string[]>([]);
   const [encaisseSaisi, setEncaisseSaisi] = useState<Record<string, string>>({});
   const duJour = useMemo(() => trierTournee(bg.visites.filter((v) => v.jour === jour)), [bg.visites, jour]);
 
@@ -302,9 +375,15 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
       await bg.stores.visites.create({
         jour, contactId, nom: contact ? contactDisplayName(contact) : nomLibre.trim(), zone: zone.trim(),
         repere: repere.trim(), ville: ville.trim(), statut: 'planifiee', commandeRef: '', encaissement: null, note: '',
+        piecesJointes: pieces,
       });
-      setContactId(''); setNomLibre(''); setRepere('');
+      setContactId(''); setNomLibre(''); setRepere(''); setPieces([]);
     }, 'Visite ajoutée à la tournée.');
+  };
+
+  const supprimerVisite = async (id: string, ids: string[]) => {
+    await bg.stores.visites.remove(id);
+    await supprimerFichiers(ids);
   };
 
   const maj = async (id: string, patch: Record<string, unknown>) => {
@@ -332,6 +411,7 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
             <Champ label="Repère d'adresse"><input className={inputCls} value={repere} onChange={(e) => setRepere(e.target.value)} placeholder="Près de la mosquée, 3ᵉ boutique…" /></Champ>
             <Champ label="Ville"><input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} /></Champ>
             <Champ label="Jour"><input type="date" className={inputCls} value={jour} onChange={(e) => setJour(e.target.value)} required /></Champ>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Photo / document de la visite" />
             <button type="submit" className={btnCyan}><MapPin size={15} /> Ajouter à la tournée</button>
           </form>
         </Panneau>
@@ -344,22 +424,31 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
           {!duJour.length && <Vide texte="Aucune visite ce jour-là. Ajoutez-en une depuis le formulaire." />}
           <ol className="divide-y divide-white/[0.06]">
             {duJour.map((v, i) => (
-              <li key={v.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-400/15 text-xs font-bold text-cyan-200">{i + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-white">{v.nom || '—'} <span className="font-normal text-slate-400">· {v.zone}</span></p>
-                  <p className="truncate text-xs text-slate-500">{v.repere || v.ville || '—'}{v.commandeRef ? ` · commande ${v.commandeRef}` : ''}</p>
+              <li key={v.id} className="py-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-400/15 text-xs font-bold text-cyan-200">{i + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-white">{v.nom || '—'} <span className="font-normal text-slate-400">· {v.zone}</span></p>
+                    <p className="truncate text-xs text-slate-500">{v.repere || v.ville || '—'}{v.commandeRef ? ` · commande ${v.commandeRef}` : ''}</p>
+                  </div>
+                  {v.statut === 'faite' && <BadgeStatut texte={v.encaissement !== null ? `Encaissé ${formatMontant(v.encaissement)}` : 'Fait'} ton="emerald" />}
+                  {v.statut === 'planifiee' && (
+                    <>
+                      <input className={cn(inputCls, 'w-28')} inputMode="decimal" placeholder="Encaissé" value={encaisseSaisi[v.id] ?? ''}
+                        onChange={(e) => setEncaisseSaisi({ ...encaisseSaisi, [v.id]: e.target.value })} aria-label="Montant encaissé" />
+                      <button type="button" className={btnCyan} onClick={() => void maj(v.id, { statut: 'faite', encaissement: encaisseSaisi[v.id] ? Number(encaisseSaisi[v.id].replace(',', '.')) : null })}>Marquer fait</button>
+                      <button type="button" className={btnDanger} onClick={() => void maj(v.id, { statut: 'annulee' })}>Annuler</button>
+                    </>
+                  )}
+                  {v.statut === 'annulee' && <BadgeStatut texte="Annulée" ton="rose" />}
+                  <BoutonSupprimer onSupprimer={() => supprimerVisite(v.id, v.piecesJointes)} confirmation="Supprimer cette visite et ses pièces jointes ?" />
                 </div>
-                {v.statut === 'faite' && <BadgeStatut texte={v.encaissement !== null ? `Encaissé ${formatMontant(v.encaissement)}` : 'Fait'} ton="emerald" />}
-                {v.statut === 'planifiee' && (
-                  <>
-                    <input className={cn(inputCls, 'w-28')} inputMode="decimal" placeholder="Encaissé" value={encaisseSaisi[v.id] ?? ''}
-                      onChange={(e) => setEncaisseSaisi({ ...encaisseSaisi, [v.id]: e.target.value })} aria-label="Montant encaissé" />
-                    <button type="button" className={btnCyan} onClick={() => void maj(v.id, { statut: 'faite', encaissement: encaisseSaisi[v.id] ? Number(encaisseSaisi[v.id].replace(',', '.')) : null })}>Marquer fait</button>
-                    <button type="button" className={btnDanger} onClick={() => void maj(v.id, { statut: 'annulee' })}>Annuler</button>
-                  </>
-                )}
-                {v.statut === 'annulee' && <BadgeStatut texte="Annulée" ton="rose" />}
+                <div className="mt-2">
+                  <PiecesJointes
+                    workspaceId={bg.workspaceId} ids={v.piecesJointes}
+                    onChange={(ids) => void maj(v.id, { piecesJointes: ids })}
+                  />
+                </div>
               </li>
             ))}
           </ol>
@@ -377,6 +466,7 @@ export function RendezVousPage({ bg }: { bg: BGCharge }) {
   const form = useForm();
   const [contactId, setContactId] = useState(''); const [date, setDate] = useState(todayIso());
   const [heure, setHeure] = useState(''); const [motif, setMotif] = useState('');
+  const [pieces, setPieces] = useState<string[]>([]);
   const [filtreJour, setFiltreJour] = useState(todayIso());
   const liste = useMemo(() => bg.rendezVous.filter((r) => r.date === filtreJour)
     .sort((a, b) => a.heure.localeCompare(b.heure)), [bg.rendezVous, filtreJour]);
@@ -388,10 +478,21 @@ export function RendezVousPage({ bg }: { bg: BGCharge }) {
       const contact = bg.contacts.find((c) => c.id === contactId);
       await bg.stores.rendezVous.create({
         contactId, nom: contact ? contactDisplayName(contact) : '', date, heure, motif: motif.trim(),
-        statut: 'prevu', rappeleLe: '',
+        statut: 'prevu', rappeleLe: '', piecesJointes: pieces,
       });
-      setMotif(''); setHeure('');
+      setMotif(''); setHeure(''); setPieces([]);
     }, 'Rendez-vous créé.');
+  };
+
+  const changerPieces = async (id: string, ids: string[]) => {
+    const r = bg.rendezVous.find((x) => x.id === id);
+    if (!r) return;
+    await form.lancer(async () => { await bg.stores.rendezVous.update(id, { ...r, piecesJointes: ids }); }, 'Pièces jointes mises à jour.');
+  };
+
+  const supprimerRdv = async (id: string, ids: string[]) => {
+    await bg.stores.rendezVous.remove(id);
+    await supprimerFichiers(ids);
   };
 
   const majStatut = async (id: string, statut: string, rappeleLe = '') => {
@@ -424,6 +525,7 @@ export function RendezVousPage({ bg }: { bg: BGCharge }) {
               <Champ label="Heure"><input type="time" className={inputCls} value={heure} onChange={(e) => setHeure(e.target.value)} /></Champ>
             </div>
             <Champ label="Motif"><input className={inputCls} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Remise, démonstration, signature…" /></Champ>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Document du rendez-vous" />
             <button type="submit" className={btnCyan}><CalendarCheck size={15} /> Créer le rendez-vous</button>
           </form>
         </Panneau>
@@ -439,23 +541,32 @@ export function RendezVousPage({ bg }: { bg: BGCharge }) {
               const contact = bg.contacts.find((c) => c.id === r.contactId);
               const wa = contact ? lienWhatsApp(contact.whatsapp || contact.phone, `Bonjour ${contactDisplayName(contact)}, je vous confirme notre rendez-vous du ${dateFr(r.date)}${r.heure ? ` à ${r.heure}` : ''}${r.motif ? ` (${r.motif})` : ''}. Merci de me confirmer votre présence.`) : null;
               return (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className="text-sm font-bold text-cyan-200">{r.heure || '--:--'}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-white">{r.nom || (contact ? contactDisplayName(contact) : '—')}</p>
-                    <p className="truncate text-xs text-slate-500">{r.motif || '—'}{r.rappeleLe ? ' · rappelé ✓' : ''}</p>
+                <li key={r.id} className="py-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="text-sm font-bold text-cyan-200">{r.heure || '--:--'}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-white">{r.nom || (contact ? contactDisplayName(contact) : '—')}</p>
+                      <p className="truncate text-xs text-slate-500">{r.motif || '—'}{r.rappeleLe ? ' · rappelé ✓' : ''}</p>
+                    </div>
+                    {r.statut === 'prevu' && <BadgeStatut texte="Prévu" ton="neutre" />}
+                    {r.statut === 'confirme' && <BadgeStatut texte="Confirmé" ton="cyan" />}
+                    {r.statut === 'honore' && <BadgeStatut texte="Honoré" ton="emerald" />}
+                    {r.statut === 'absent' && <BadgeStatut texte="Absent" ton="rose" />}
+                    {r.statut === 'prevu' && wa && <a className={btnGhost} href={wa} target="_blank" rel="noreferrer" onClick={() => void majStatut(r.id, 'confirme', new Date().toISOString())}><Phone size={13} /> Confirmer</a>}
+                    {(r.statut === 'prevu' || r.statut === 'confirme') && (
+                      <>
+                        <button type="button" className={btnGhost} onClick={() => void majStatut(r.id, 'honore')}>Honoré</button>
+                        <button type="button" className={btnDanger} onClick={() => void majStatut(r.id, 'absent')}>Absent</button>
+                      </>
+                    )}
+                    <BoutonSupprimer onSupprimer={() => supprimerRdv(r.id, r.piecesJointes)} confirmation="Supprimer ce rendez-vous et ses pièces jointes ?" />
                   </div>
-                  {r.statut === 'prevu' && <BadgeStatut texte="Prévu" ton="neutre" />}
-                  {r.statut === 'confirme' && <BadgeStatut texte="Confirmé" ton="cyan" />}
-                  {r.statut === 'honore' && <BadgeStatut texte="Honoré" ton="emerald" />}
-                  {r.statut === 'absent' && <BadgeStatut texte="Absent" ton="rose" />}
-                  {r.statut === 'prevu' && wa && <a className={btnGhost} href={wa} target="_blank" rel="noreferrer" onClick={() => void majStatut(r.id, 'confirme', new Date().toISOString())}><Phone size={13} /> Confirmer</a>}
-                  {(r.statut === 'prevu' || r.statut === 'confirme') && (
-                    <>
-                      <button type="button" className={btnGhost} onClick={() => void majStatut(r.id, 'honore')}>Honoré</button>
-                      <button type="button" className={btnDanger} onClick={() => void majStatut(r.id, 'absent')}>Absent</button>
-                    </>
-                  )}
+                  <div className="mt-2">
+                    <PiecesJointes
+                      workspaceId={bg.workspaceId} ids={r.piecesJointes}
+                      onChange={(ids) => void changerPieces(r.id, ids)}
+                    />
+                  </div>
                 </li>
               );
             })}
@@ -474,6 +585,7 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
   const form = useForm();
   const [prescripteurId, setPrescripteurId] = useState(''); const [filleulNom, setFilleulNom] = useState('');
   const [montant, setMontant] = useState(''); const [devise, setDevise] = useState('XOF');
+  const [pieces, setPieces] = useState<string[]>([]);
   const resume = useMemo(() => resumeParrainages(bg.parrainages), [bg.parrainages]);
 
   const ajouter = async (e: FormEvent) => {
@@ -484,8 +596,9 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
         prescripteurId, prescripteurNom: prescripteur ? contactDisplayName(prescripteur) : '',
         filleulId: '', filleulNom: filleulNom.trim(), statut: 'nouveau',
         montant: montant ? Number(montant.replace(',', '.')) : null, devise, date: todayIso(),
+        piecesJointes: pieces,
       });
-      setFilleulNom(''); setMontant('');
+      setFilleulNom(''); setMontant(''); setPieces([]);
     }, 'Parrainage enregistré.');
   };
 
@@ -493,6 +606,17 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
     const p = bg.parrainages.find((x) => x.id === id);
     if (!p) return;
     await form.lancer(async () => { await bg.stores.parrainages.update(id, { ...p, statut }); }, 'Parrainage mis à jour.');
+  };
+
+  const changerPieces = async (id: string, ids: string[]) => {
+    const p = bg.parrainages.find((x) => x.id === id);
+    if (!p) return;
+    await form.lancer(async () => { await bg.stores.parrainages.update(id, { ...p, piecesJointes: ids }); }, 'Pièces jointes mises à jour.');
+  };
+
+  const supprimerParrainage = async (id: string, ids: string[]) => {
+    await bg.stores.parrainages.remove(id);
+    await supprimerFichiers(ids);
   };
 
   return (
@@ -514,6 +638,7 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
               <Champ label="Montant conclu (si déjà vendu)"><input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="0" /></Champ>
               <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase())} /></Champ>
             </div>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Note ou document joint" />
             <button type="submit" className={btnCyan}>Enregistrer</button>
           </form>
         </Panneau>
@@ -534,11 +659,20 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
             {!bg.parrainages.length && <Vide texte="Rien à afficher." />}
             <ul className="divide-y divide-white/[0.06]">
               {bg.parrainages.slice(0, 20).map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
-                  <span className="min-w-0 flex-1 truncate text-slate-200">{p.prescripteurNom || '—'} → <strong className="text-white">{p.filleulNom}</strong></span>
-                  <BadgeStatut texte={p.statut === 'client' ? 'Client' : p.statut === 'converti' ? 'Converti' : 'Nouveau'} ton={p.statut === 'nouveau' ? 'amber' : 'emerald'} />
-                  {p.statut === 'nouveau' && <button type="button" className={btnGhost} onClick={() => void majStatut(p.id, 'converti')}>Marquer vendu</button>}
-                  {p.statut === 'converti' && <button type="button" className={btnGhost} onClick={() => void majStatut(p.id, 'client')}>Devenu client</button>}
+                <li key={p.id} className="py-2.5 text-sm">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="min-w-0 flex-1 truncate text-slate-200">{p.prescripteurNom || '—'} → <strong className="text-white">{p.filleulNom}</strong></span>
+                    <BadgeStatut texte={p.statut === 'client' ? 'Client' : p.statut === 'converti' ? 'Converti' : 'Nouveau'} ton={p.statut === 'nouveau' ? 'amber' : 'emerald'} />
+                    {p.statut === 'nouveau' && <button type="button" className={btnGhost} onClick={() => void majStatut(p.id, 'converti')}>Marquer vendu</button>}
+                    {p.statut === 'converti' && <button type="button" className={btnGhost} onClick={() => void majStatut(p.id, 'client')}>Devenu client</button>}
+                    <BoutonSupprimer onSupprimer={() => supprimerParrainage(p.id, p.piecesJointes)} confirmation="Supprimer ce parrainage et ses pièces jointes ?" />
+                  </div>
+                  <div className="mt-2">
+                    <PiecesJointes
+                      workspaceId={bg.workspaceId} ids={p.piecesJointes}
+                      onChange={(ids) => void changerPieces(p.id, ids)}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>
