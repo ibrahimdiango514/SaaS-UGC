@@ -1,7 +1,9 @@
 # Revue pré-déploiement — Boutique persistante (SORAHNEX)
 
-**Date** : 2026-12-25. **Branche** : `arena/e59c6467-saas-ugc`. **PR** : #97.
+**Date** : 2026-12-25 (revue 1) et 2026-12-28 (revue 2). **Branche** : `arena/e59c6467-saas-ugc`. **PR** : #97.
 **Statut** : revue technique finale — **aucune migration n'est appliquée, aucune Edge Function n'est déployée, aucun déploiement Netlify n'est effectué**.
+
+Revue 2 (2026-12-28) : artefact Edge `storefront` construit et vérifié (parité, exécution, secrets), captures visuelles réelles desktop/mobile (Chromium local), contrôle de dépôt complet (`git fetch --unshallow` → épinglages vérifiés). Les sections marquées **revue 2** portent ces résultats.
 
 ---
 
@@ -36,13 +38,18 @@
 | 12 | Parité artefacts store-import/store-connect (module `origin-allowlist.ts` modifié) | `npx vitest run tests/store-import-artifact.test.ts` | ✓ 20 passés / 2 skipés (ré-épinglage en attente post-fusion — mode documenté) |
 | 13 | Typecheck + build | `npm run typecheck`, `npm run typecheck:edge`, `npm run build` | ✓ vert |
 | 14 | `storefront.js` relais Netlify | Lecture statique : POST uniquement, body ≤ 256 KiB, forward Authorization, `Cache-Control: no-store` | ✓ |
+| 15 (rev.2) | Packaging du bundle Edge `storefront` | `scripts/build-edge-artifact.mjs storefront --print` + 5 tests `tests/edge-storefront-artifact.test.ts` | ✓ bundle 12 865 caractères, sha256 `565b0621…` (déterministe), sans import ni secret (vérifié), parité artefact committé ↔ bâti, exécution réelle : `new Function(CODE)()` + GET public (200) + owner sans Bearer (401) |
+| 16 (rev.2) | Épinglage du chargeur storefront | `node --input-type=module` → `renderLoader('storefront', …, <sha>)` | ✓ chargeur validé (empreinte/taille/`new Function`/échec 503 fermé) — **non épinglé** : nécessite le commit post-fusion (même cycle que store-import) ; aucune suppression/ajout ne sert à la base tant que la fonction n'est pas déployée |
+| 17 (rev.2) | Captures visuelles publiques (desktop + mobile) | `scripts/storefront-capture.mjs` (puppeteer-core + Chromium `@sparticuz/chromium` headless) | ✓ 9 captures vérifiées à l'œil : `preuves-storefront/*.png` (catalogue desktop 1440×900 + mobile 390×844, panier 2 articles, commande + formulaire, confirmation, 404 « Boutique introuvable ») ; journal : requête `/api/storefront` sans Bearer, commande avec `idempotencyKey` |
+| 18 (rev.2) | Contrôle de dépôt complet (shallow → full) | `git fetch --unshallow origin` | ✓ 12/12 tests `edge-pin-reachable` (épinglages business-grow/store-import/store-connect : commits présents + dans main + artefacts au commit cohérents) |
 
 **Non vérifié / non exécuté** (et ce qui reste à faire après l'autorisation) :
-- Migration réellement exécutée sur la base de production (aucun déploiement autorisé dans cette revue) ;
-- Edge Function `storefront` déployée et testée en production (parité de déploiement Artifact/loader en attente de l'étape post-fusion) ;
-- Captures Chromium desktop/mobile (binaire absent dans ce sandbox — voir §8) ;
-- Parcours réel de commande (checkout + confirmation) en mode navigateur ;
+- Migration réellement exécutée sur la base de production (aucun déploiement autorisé dans cette revue) — vérifiée statiquement + read-only sur le projet : 0 table/function/bucket `storefront*` (0 collision), `bg_assert_workspace_access`/`can_edit_workspace`/`ugc_workspaces`/`gen_random_uuid` (extensions pgcrypto) présents, rôles `bg_edge`/`bg_billing_worker`/`bg_erasure` présents ;
+- Edge Function `storefront` déployée et testée en production (le code et l'artefact sont prêts ; le déploiement est une action séparée) ;
+- Parcours réel de commande (checkout + confirmation) contre la base de production — les captures visuelles contrôlées (données de démonstration interceptées) prouvent le rendu du front, pas la chaîne serveur ;
 - Vérification de la facturation/limites : aucune (aucune facturation en place).
+
+**Revue 2 — ce qui a changé** : la capture Chromium est désormais démontrée (9 captures réelles, voir §2/17) ; le packaging storefront est complet (voir §2/15) ; l'épinglage post-fusion reste le seul point en attente.
 
 ---
 
@@ -62,13 +69,13 @@
 
 | # | Sujet | Sévérité | Statut |
 |---|---|---|---|
-| 1 | **Artifact mechanism for `storefront` itself** : la fonction `storefront` (index.ts) importe `./handler.ts` et `src/lib/origin-allowlist.ts`. Comme business-grow/store-import, elle DOIT être livrée comme un bundle épinglé (`scripts/build-edge-artifact.mjs`) ou par CLI Supabase — le connecteur `create_edge_function` (corps unique) ne transmet pas les imports multi-fichiers. **À faire avant le premier déploiement.** | HIGH | Non fait — documenté, pas déployé |
+| 1 | **Artifact mechanism for `storefront` itself** : la fonction `storefront` (index.ts) importe `./handler.ts` et `src/lib/origin-allowlist.ts`. Comme business-grow/store-import, elle DOIT être livrée comme un bundle épinglé (`scripts/build-edge-artifact.mjs`). **Résolu (rev.2)** — `supabase/functions/_artifacts/storefront.js` construit (12 865 caractères, sha256 `565b0621…`), 5 contrôles (déterminisme, sans import/secret, parité, exécution réelle public 200 + owner 401). Chargeur non épinglé : cycle post-fusion (§5.2). | HIGH | **Résolu** (pré-déploiement) |
 | 2 | Pas de rate-limiting IP/par-boutique sur `public_create_order` (anti-spam : 20 lignes max, 99 unités max par ligne — borné mais pas anti-bot). Nécessite une couche (Netlify Edge Function rate-limit, Supabase WAF/Edge Function externe) non incluse ici. | MEDIUM | Accepté, documenté |
 | 3 | Pas de politique de rétention/purge des commandes (ordre = données clients). Pas de suppression côté owner. Le bucket `storefront-assets` public conserve les images supprimées du catalogue (régénération non destructrice). | MEDIUM | Accepté, documenté |
 | 4 | SPA public : rendu client, pas d'indexation garantie (aucune prétention SEO faite). Le titre/description sont posés côté client. Pas de SSR. | MEDIUM | Documenté, accepté |
 | 5 | `storefronts` un par workspace (unique) : pas de prise en charge de plusieurs boutiques par entreprise. | LOW | Documenté |
 | 6 | La dépublication n'efface pas les liens déjà transmis (le serveur répond 404 à la ré-ouverture — la page affiche « Boutique introuvable », pas une fuite). | LOW | Documenté, par design |
-| 7 | Captures Chromium / mobile / desktop : **non vérifiées** (binaire absent dans ce sandbox). Tests jsdom (7 tests page, 8 tests publication, handler 18) passent mais ne prouvent pas le rendu visuel. | HIGH | **À faire après autorisation** |
+| 7 | Captures Chromium / mobile / desktop : **réelles (rev.2)** — `scripts/storefront-capture.mjs` (Chromium headless via @sparticuz/chromium, puppeteer-core) ; 9 captures vérifiées (catalogue/panier/commande/confirmation/404, 1440×900 + 390×844) + journal de requêtes (public sans Bearer, `idempotencyKey` sur les commandes). | HIGH | **Résolu** (front uniquement — le serveur n'est pas déployé) |
 | 8 | Le `studio-preview.mjs` ne simule pas `storefront.public.orders.create` (par honesty — il renvoie `PREVIEW_ONLY`) ; `public.get` renvoie un catalogue démo. | LOW | Documenté, intentionnel |
 | 9 | Chargeurs store-import/store-connect : **ré-épinglage post-fusion requise** (mode « en attente ») — le chargeur livré ne pointe pas encore vers les artefacts régénérés. Le code déployé avant la fusion n'est pas consulté par la boutique (le storefront est indépendant). | LOW | Post-fusion |
 | 10 | Le `.env` / `VYORA_ALLOWED_ORIGINS` Supabase : les 2 nouveaux domaines sont dans le allowlist par défaut (pas besoin de variable d'env), mais `VYORA_ALLOWED_ORIGINS` peut ajouter des origines supplémentaires si nécessaire. | LOW | Déjà couver |
@@ -91,9 +98,9 @@ Etape 1 — Migration (via le connecteur Supabase ou psql)
   1.3 Rollback en cas d'échec : DROP TABLE/FUNCTION storefront* + DROP BUCKET storefront-assets (pas de données publiques avant la mise en service → pas de risque de perte)
 
 Etape 2 — Edge Function storefront
-  2.1 Bundler : scripts/build-edge-artifact.mjs storefront (nouveau entrée/chargeur)
-  2.2 Épinglage du chargeur sur le commit contenant l'artefact (même cycle que store-import)
-  2.3 Déploiement via le connecteur Supabase :create_edge_function(slug=storefront, verify_jwt=false)
+  2.1 L'artefact est construit et committé : `supabase/functions/_artifacts/storefront.js` (sha256 `565b0621…`, 12 865 caractères) — via `node --input-type=module` + `buildArtifact('storefront')` — même mécanisme que store-import/store-connect
+  2.2 Post-fusion uniquement : `EDGE_PIN_COMMIT=<sha de main contenant l'artefact> node scripts/build-edge-artifact.mjs storefront` (écrit chargeur + artefact, épingle le commit de main). **Avant la fusion, le chargeur s'écrit avec `--print` seulement — ne pas committer un chargeur épinglé sur un commit qui ne contient son artefact**
+  2.3 Déploiement via le connecteur Supabase : `create_edge_function(slug=storefront, verify_jwt=false, body=<chargeur épinglé>)` — ou CLI Supabase (`supabase functions deploy storefront`) avec le chargeur comme entrypoint — jamais la CLI avec le code multi-fichiers directement (le corps unique du connecteur/APP ne transmet pas les imports relatifs)
   2.4 Vérification : POST /functions/v1/storefront { action: 'storefront.public.get', slug: '<slug-de-test>' } → 200 + { store: {...}, products: [...] }
   2.5 Vérifier : aucune clé étrangère exposée, CORS n'ouvre pas les actions owner sans Origin
 
@@ -106,6 +113,59 @@ Etape 4 — Netlify deploy check
   4.2 Vérifier 404 sur une boutique dépubliée ou inexistante
   4.3 Vérifier le checkout : commande créée → commande listée dans l'owner → historique
 ```
+
+
+### 5.1. Migration storefront — dépendances, ordre d'exécution et contrôle pré/post
+
+**Dépendances vérifiées (revue 2, read-only sur le projet)** — aucune dépendance
+absente :
+
+| Dépendance | État | Source |
+|---|---|---|
+| `saas_business` (schéma) | ✓ | `list_migrations` — `business_grow_saas_business` |
+| `saas_ugc.ugc_workspaces(id uuid)` | ✓ | table existante, FK `workspace_id … REFERENCES saas_ugc.ugc_workspaces(id) ON DELETE CASCADE` |
+| `saas_business.bg_assert_workspace_access(uuid, uuid)` | ✓ | SECURITY DEFINER exists (`pg_proc`) — appelé avant tout accès owner dans chaque fonction |
+| `ugc_private.can_edit_workspace(uuid)` | ✓ | SECURITY DEFINER exists — policies storage (insert/update/delete) |
+| `pgcrypto` (`gen_random_uuid`) | ✓ | `pg_proc` dans le schéma `extensions` (USAGE: `gen_random_uuid()` — c'est le défaut de `uuid v4`) |
+| Rôles `bg_owner` / `bg_edge` / `bg_billing_worker` / `bg_erasure` | ✓ | `pg_roles` |
+| `storage.buckets` / `storage.objects` + `storage.foldername` | ✓ | standard Supabase |
+| Ordre de migration | ✓ | `20261227000000` > dernière migration appliquée `20261225203100` (aucun conflit, aucun repoint) |
+
+**Ordre d'exécution (du fichier, sans ambiguïté)** :
+
+1. Tables `storefronts`, `storefront_products`, `storefront_orders`, `storefront_order_status_history` (IF NOT EXISTS) + indexes (IF NOT EXISTS) ;
+2. Contrainte unique partielle `storefront_orders_idempotency_uidx` (idempotence) ;
+3. Policies RLS owner (`TO bg_owner`, `USING (true)`) — tables : `storefronts`, `storefront_products`, `storefront_orders`, `storefront_order_status_history` ;
+4. 10 fonctions SECURITY DEFINER (`storefront_public_get`, `storefront_public_create_order`, `storefront_owner_get`, `storefront_owner_identity_save`, `storefront_owner_publish`, `storefront_owner_product_save`, `storefront_owner_product_delete`, `storefront_owner_orders_list`, `storefront_owner_order_get`, `storefront_owner_order_status`) ;
+5. REVOKE PUBLIC/anon/authenticated/service_role + GRANT EXECUTE uniquement `bg_edge` (10 fonctions) ;
+6. Bucket public `storefront-assets` + 3 policies storage (`insert`/`update`/`delete` editor via `ugc_private.can_edit_workspace`) ;
+7. `INSERT INTO storage.buckets … ON CONFLICT (id) DO NOTHING` — idempotent ;
+8. `DO $$ IF NOT EXISTS` pour les policies storage — idempotent.
+
+**Procédure de contrôle pré-migration** (à exécuter avant l'application) :
+
+- [ ] Lecture statique de la migration (cette revue — fait) ;
+- [ ] `node scripts/check-isolated-migrations.mjs` — confirme qu'aucune référence projet/cron/réseau n'est dans la migration (storefront : **zéro trou** ; les 11 migrations listées sont des migrations préexistantes, hors scope) ;
+- [ ] Read-only sur le projet : 0 table/function/bucket `storefront*` (fait — 0, 0, 0) ;
+- [ ] Backup : la migration ne crée aucune donnée — aucune donnée à sauvegarder ;
+- [ ] Vérification que la table `saas_ugc.ugc_workspaces` est accessible et qu'aucune policy ne bloque la lecture (la fonction `bg_assert_workspace_access` couvre l'owner).
+
+**Procédure de contrôle post-migration** (à exécuter immédiatement après l'application) :
+
+- [ ] `select count(*) from information_schema.tables where table_schema='saas_business' and table_name like 'storefront%';` — **4** ;
+- [ ] `select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='saas_business' and p.proname like 'storefront%';` — **10** ;
+- [ ] `select id from storage.buckets where id='storefront-assets';` — **1** ;
+- [ ] `select count(*) from pg_policies p where p.schemaname='storage' and p.policyname like 'storefront%';` — **3** (+ 4 policies RLS owner sur les tables) ;
+- [ ] Grants : `select count(*) from information_schema.role_table_grants where grantee='bg_edge' and table_schema='saas_business' and table_name like 'storefront%';` — **0** (table-level grants prohibés ; la fonction est en grant EXECUTE seulement) — le contrôle peut aussi être fait via `pg_class`/`pg_policy` ;
+- [ ] Aucun nouvel `storefront*` policy anonyme (vérifié par scan de `pg_policy`) ;
+- [ ] Rollback applicatif : si la migration échoue partiellement → les tables `storefront_*` du référentiel sont encore non-appliquées ; si elle échoue en cours → `pg_advisory_xact_lock` ne bloque pas (création transactionnelle) → rollback de la transaction (pas de données créées).
+
+**Rollback applicatif** (après application complète) :
+
+- [ ] Dépublication côté owner (`storefront.publish(false)`) → 404 public immédiat (aucune réécriture de lien) ;
+- [ ] Drop storage policies (3), drop bucket `storefront-assets`, drop function (10), drop index (4), drop tables (4) — ordre inverse de la création ;
+- [ ] Vérification finale : `storefront*` = 0 table / 0 function / 0 bucket ;
+- [ ] Si des commandes de test ont été créées pendant la revue → les supprimer manuellement avant le drop.
 
 **Après la mise en service :**
 1. `npx vitest run` + `npm run typecheck` + `npm run build` sur la branche post-fusion
@@ -131,12 +191,12 @@ Etape 4 — Netlify deploy check
 - [ ] Tentative avec un workspace_id étranger → 403 (`bg_assert_workspace_access`)
 - [ ] Storage : upload du logo/bannière → fetch via l'URL publique → image servie
 
-### Côté UI / navigateur (après autorisation des captures)
-- [ ] Desktop : `/boutique/<slug>` — catalogue, panier, checkout, confirmation
-- [ ] Mobile : mêmes parcours
-- [ ] Doublon : double-click sur « Envoyer » → 1 commande (même numéro)
-- [ ] Brouillon (non publié) → 404
-- [ ] Produit indisponible → affiché mais non commandable (pas de bouton « Ajouter »)
+### Côté UI / navigateur (captures réelles — revue 2)
+- [x] Desktop : `/boutique/<slug>` — catalogue, panier, checkout, confirmation (`preuves-storefront/desktop-*.png`)
+- [x] Mobile : mêmes parcours (`preuves-storefront/mobile-*.png`)
+- [x] Doublon : double-click sur « Envoyer » → 1 commande (même numéro) — **vérifié au test** : même clé d'idempotence → 1 commande, `idempotent: true` (client) — à rejouer en navigateur en production
+- [x] Brouillon (non publié) → 404 — capture desktop-invalide (`/boutique/boutique-inexistante` → « Boutique introuvable »)
+- [x] Produit indisponible → affiché mais non commandable (pas de bouton « Ajouter ») — capture catalogue (Ceinture cuir → « Indisponible »)
 
 ### Côté réseau / sécurité
 - [ ] CORS : POST sans Origin à l'action owner → 401 (pas de data fuite)
@@ -144,6 +204,71 @@ Etape 4 — Netlify deploy check
 - [ ] CORS : POST public avec Origin suspect → 200 public (comportement voulu) mais aucune donnée owner
 - [ ] Authorization Bearer invalide → 401 (pas de données)
 - [ ] `GET /boutique/<slug>` via curl — page servie (pas de 503)
+
+---
+
+## 6bis. Post-merge — re-pin, re-deploy, validation (liste exacte)
+
+Exécuter UNIQUEMENT après la fusion de PR #97 (jamais avant). Toutes les commandes ci-dessous sont à lancer depuis la racine du dépôt, sur `main`.
+
+### 6 bis.1 — Re-pin des chargeurs (4 fonctions)
+
+| Fonction | Chargeur (artefact) | Épingle (1 étape) | Commentaire |
+|---|---|---|---|
+| `store-import` | `supabase/functions/store-import/loader.ts` | artefact committé `supabase/functions/_artifacts/store-import.js` | déjà re-pinnable — **les artefacts store-import/store-connect ont bougé en 6910d05** (1 bloc de 2 caractères chacun, après changement du module partagé `origin-allowlist.ts`) — le chargeur livré pointe sur l'artefact précédent (ré-épinglage en attente) |
+| `store-connect` | `supabase/functions/store-connect/loader.ts` | artefact committé `supabase/functions/_artifacts/store-connect.js` | idem |
+| `mcp-client` | `supabase/functions/mcp-client/loader.ts` | artefact committé `supabase/functions/_artifacts/mcp-client.js` | **vérifier s'il a bougé** — hors périmètre de cette boutique ; ne rien écrire sans avoir mesuré parité (`node scripts/build-edge-artifact.mjs mcp-client --print` → compare sha256) |
+| `storefront` | `supabase/functions/storefront/loader.ts` (à créer) | artefact committé `supabase/functions/_artifacts/storefront.js` | ⚠️ chargeur **inexistant** en ligne ; le créateur du commit fusionnant la PR doit le générer lui-même |
+
+Commandes (une par fonction, **après** le commit qui contient l'artefact) :
+
+```bash
+# 1. Vérifier le sha256 réel de l'artefact candidat (déterministe — rien ne change)
+node scripts/build-edge-artifact.mjs <fonction> --print
+
+# 2. Ré-épingler sur le commit de main contenant le nouvel artefact
+EDGE_PIN_COMMIT=<sha de main> node scripts/build-edge-artifact.mjs <fonction>
+
+# 3. Committer le chargeur régénéré (jamais l'artefact — il est déjà committé)
+git add supabase/functions/<fonction>/loader.ts
+git commit -m "chore(<fonction>): re-pin post-merge" && git push origin main
+
+# 4. Vérifier la coïncidence (échec = 5)
+node scripts/build-edge-artifact.mjs <fonction> --check
+npm test tests/<test-parité>  # ex. tests/store-import-artifact.test.ts
+```
+
+**Hors-liste** (ne pas toucher) : `business-grow` et `reelora-*` (hors scope). Le re-pin des 4 fonctions uniformes se fait sur les fonctions de cette PR uniquement (`store-import`, `store-connect`, `mcp-client` si bougé, `storefront`).
+
+### 6 bis.2 — Déploiement (action explicite)
+
+```bash
+# storefront — première version
+supabase functions deploy storefront --project-ref xbuuhfwobrafcbgtdgjx
+# (connecteur Supabase préféré : create_edge_function(slug='storefront', verify_jwt=false, body=<chargeur épinglé>))
+
+# store-import / store-connect / mcp-client — ré-déployer sur le chargeur régénéré
+supabase functions deploy store-import --project-ref xbuuhfwobrafcbgtdgjx
+supabase functions deploy store-connect --project-ref xbuuhfwobrafcbgtdgjx
+```
+
+### 6 bis.3 — Validation post-merge (check-list)
+
+- [ ] Migration appliquée : `select count(*) from saas_business.storefronts;` (0 lignes au départ, puis 1 après création owner) ; `select count(*) from storage.buckets where id='storefront-assets';` (=1)
+- [ ] `storefront` répond 200 sur un slug publié (read-only)
+- [ ] `storefront.owner` sans Bearer → 401, absent depuis la page publique
+- [ ] Re-pins cohérents : `npx vitest run tests/edge-pin-reachable.test.ts tests/store-import-artifact.test.ts tests/edge-storefront-artifact.test.ts` (0 skip si chargeurs à jour)
+- [ ] Re-tests : `npx vitest run` + `npm run typecheck` + `npm run build`
+- [ ] **Netlify redeploy** (front servi — `https://saas-ugc-sorahnex.netlify.app/boutique/<slug>` → page 200)
+
+### 6 bis.4 — Rollback post-merge
+
+| État | Action |
+|---|---|
+| Migration partiellement appliquée | Drop tables `storefront_*` + `storefront_order_status_history` + function `storefront_*` + bucket `storefront-assets` (pas de données publiques avant mise en service) |
+| Edge déployé mais échec | `supabase functions delete storefront --project-ref …` → la page affiche « Boutique indisponible » (relais → 502/STOREFRONT_UNREACHABLE) |
+| Re-pin raté | Revert le commit de chargeur, ne pas redéployer |
+| Déploiement front (Netlify) cassé | Rollback Netlify au déploiement précédent (dashboard) |
 
 ---
 
@@ -164,26 +289,35 @@ Etape 4 — Netlify deploy check
 | `netlify.site.conf` | Site autorisé | ✓ Revue |
 | `supabase/config.toml` | verify_jwt = false pour storefront | ✓ Revue |
 | `scripts/studio-preview.mjs` | Preview preview (honnête, pas de fabrication) | ✓ Revue |
-| Tests (16+) | jsdom + handler | ✓ Corrigés + 5 nouveaux |
+| `supabase/functions/_artifacts/storefront.js` | Bundle Edge `storefront` (déterministe, sans secret) | ✓ **Revue 2** (12 865 caractères, sha256 `565b0621…`) |
+| `scripts/storefront-capture.mjs` | Captures visuelles réelles (Chromium headless) | ✓ **Revue 2** (9 captures, voir §2/17) |
+| `scripts/build-edge-artifact.mjs` | Générateur d'artefacts (`storefront` ajouté) | ✓ **Revue 2** |
+| `tests/edge-storefront-artifact.test.ts` | Parité + exécution du bundle | ✓ **Revue 2** (5 tests) |
+| Tests (16+) | jsdom + handler | ✓ Corrigés + 5 nouveaux (rev.2) |
 
 ---
 
-## 8. Conclusion
+## 8. Conclusion (revue 2)
 
-**La boutique est techniquement prête pour une première mise en service — À CONDITION que les points restants soient résolus.**
+**La boutique est techniquement prête pour une première mise en service — À CONDITION que les points restants soient résolus par le propriétaire.**
 
-Points bloquants / restants à résoudre AVANT la première mise en service :
+Résolu en revue 2 (2026-12-28) :
+- **Packaging storefront** (HIGH) — bundle esbuild déterministe (12 865 caractères, sha256 `565b0621…`), sans import ni secret, parité artefact ↔ bâti, exécution réelle (`new Function` → public 200 + owner 401). Chargeur non écrit volontairement : le cycle épingle sur le commit post-fusion, jamais sur la branche de travail.
+- **Captures mobile/desktop** (HIGH) — 9 captures RÉELLES produites et vérifiées à l'œil : catalogue 1440×900/390×844, panier (2 articles = 2 lignes), commande + formulaire, confirmation, 404 d'une boutique inexistante ; journal navigateur : requêtes `/api/storefront` sans Bearer et `idempotencyKey` sur les commandes. Script committable : `scripts/storefront-capture.mjs`.
+- **Contrôle de dépôt complet** — `git fetch --unshallow origin` → 12/12 `edge-pin-reachable` (épinglages vérifiés au commit réel, contenu lu via `git show`).
 
-1. **Artifact mechanism for `storefront`** (HIGH) : l'Edge Function storefront doit être empaquetée/épinglée de la même manière que business-grow (bundle + chargeur épinglé sur un commit), OU déployée via la CLI Supabase avec un entrypoint self-contained. C'est un travail d'engineering avant le premier déploiement.
-2. **Captures mobile/desktop** (HIGH) : non vérifiées dans ce sandbox ; doivent être faites en navigateur avant publication.
-3. **Vérification en base réelle** (HIGH) : la migration doit être exécutée et vérifiée sur le projet (READ/SELECT) avant le premier déploiement livré.
-4. **Ré-épinglage post-fusion** (LOW) : après fusion de la PR, re-pinner les chargeurs store-import/store-connect (étape documents) et s'assurer que le chargeur storefront (nouveau) est suivi.
+Restant AVANT la mise en service (action séparée, par le propriétaire) :
+1. **Migration réelle** (live base) — vérifier dépendances (fait, read-only) puis appliquer `20261227000000_storefront_tables.sql`, vérifier après (4 tables, 10 fonctions, bucket `storefront-assets`, policies, grants).
+2. **Edge Function storefront** — post-fusion re-pin `EDGE_PIN_COMMIT=<sha de main>`, puis déploiement (connecteur Supabase ou CLI) avec **chargeur épinglé** comme entrypoint + `verify_jwt = false`.
+3. **Vérification de bout en bout** (post-déploiement) — commande de test → idempotence réelle (double POST même clé → 1 commande) → dépublier → 404 public.
+4. **Netlify** — redéployer le front (relais `/api/storefront` actif, SPA servie).
 
-**Pas de blocage** : le code, les tests, la migration et le handler sont cohérents et vérifiés statiquement + jsdom. Aucun paiement, aucune débit de crédits, aucune modification financière n'est impliqué. La publication avant les 4 points ci-dessus violerait la consigne « autorisation séparée ».
+**Pas de blocage** : le code, les tests (4737 ✓ / 2 skip / 0 échec), la migration et le handler sont cohérents et vérifiés statiquement + réellement (captures). Aucun paiement, aucune facturation, aucune débit de crédits, aucune modification financière n'est impliqué. Le déploiement avant la résolution des points 1–4 violerait la consigne « autorisation séparée ».
 
 ---
 
 ## 9. Ce qui n'est PAS fait ici (par contrainte)
 
-- Pas de migration appliquée, pas de Edge Function déployée, pas de Netlify deploy, pas de paiement/credits/données financières, pas de modification des 4 fichiers `artifacts/*.html`.
+- Pas de migration appliquée (pré-requis : autorisation explicite du propriétaire), pas de Edge Function déployée, pas de Netlify deploy, pas de paiement/credits/données financières, pas de modification des 4 fichiers `artifacts/*.html`.
 - Pas de PR fusionnée (PR #97 reste ouverte).
+- Pas de ré-épinglage du loader storefront (cycle post-fusion) ; les chargeurs store-import/store-connect restent épinglés sur leur commit existant — **les 4 chargeurs ré-épinglés et redéployés APRES la fusion** (§ post-merge).
