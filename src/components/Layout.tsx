@@ -214,7 +214,7 @@ export default function Layout() {
           <div className="relative mt-4 overflow-hidden rounded-2xl border border-violet-300/15 bg-gradient-to-br from-violet-400/[0.10] via-panel/70 to-brand-400/[0.04] p-3.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-violet-100"><Brain size={14} /> Espace SORAHNEX Grow</div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-gris-400">Données métier isolées. Aucun accès aux crédits ni aux fichiers Studio.</p>
-            <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => navigate('/app/business/modules')}>Ouvrir les modules métier</Button>
+            <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => navigate('/app/business')}>Ouvrir les modules métier</Button>
           </div>
         )}
       </aside>
