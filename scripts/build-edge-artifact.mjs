@@ -75,6 +75,16 @@ export const FUNCTIONS = {
     artifact: 'supabase/functions/_artifacts/mcp-client.js',
     usesPostgres: true,
   },
+  // Boutique persistante (SORAHNEX) — serveur public sans JWT + owner.
+  // Même mécanisme d'artefact épinglé que `store-import`/`store-connect` :
+  // le connecteur `create_edge_function` ne transmet pas les imports
+  // multi-fichiers, donc le bundle passe par le canal épinglé.
+  'storefront': {
+    entry: 'supabase/functions/storefront/index.ts',
+    loader: 'supabase/functions/storefront/loader.ts',
+    artifact: 'supabase/functions/_artifacts/storefront.js',
+    usesPostgres: true,
+  },
 };
 
 // esbuild peut placer l'import en fin de ligne, après d'autres instructions :
