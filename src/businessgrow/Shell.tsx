@@ -136,20 +136,20 @@ export function BusinessGrowShell() {
   const aller = useCallback((f: FeatureKey) => {
     setEspace('fonctionnalites');
     setFeature(f);
-    navigate(`/business/${f}`, { replace: true });
+    navigate(`/app/business/${f}`, { replace: true });
   }, [navigate]);
 
   const allerEspace = useCallback((e: Espace) => {
     setEspace(e);
-    if (e === 'agent') navigate('/business/agent', { replace: true });
-    else if (e === 'pilotage') navigate(`/business/${pilotageVue}`, { replace: true });
-    else { setFeature(null); navigate('/business', { replace: true }); }
+    if (e === 'agent') navigate('/app/business/agent', { replace: true });
+    else if (e === 'pilotage') navigate(`/app/business/${pilotageVue}`, { replace: true });
+    else { setFeature(null); navigate('/app/business', { replace: true }); }
   }, [navigate, pilotageVue]);
 
   const demanderAgent = useCallback((texte: string) => {
     setQuestion({ texte, cle: Date.now() });
     setEspace('agent');
-    navigate('/business/agent', { replace: true });
+    navigate('/app/business/agent', { replace: true });
   }, [navigate]);
 
   const sentinelle = useMemo(
@@ -186,8 +186,8 @@ export function BusinessGrowShell() {
               {navItem(espace === 'pilotage', () => allerEspace('pilotage'), <Gauge size={16} className="text-cyan-300" />, 'Centre de pilotage', nbAlertes > 0 ? String(nbAlertes) : undefined)}
               {espace === 'pilotage' && (
                 <div className="ml-9 mt-1 space-y-0.5 border-l border-white/[0.07] pl-3">
-                  {navItem(pilotageVue === 'briefing', () => { setPilotageVue('briefing'); navigate('/business/briefing', { replace: true }); }, <ClipboardList size={14} />, 'Briefing quotidien')}
-                  {navItem(pilotageVue === 'bi', () => { setPilotageVue('bi'); navigate('/business/bi', { replace: true }); }, <BarChart3 size={14} />, 'Business Intelligence')}
+                  {navItem(pilotageVue === 'briefing', () => { setPilotageVue('briefing'); navigate('/app/business/briefing', { replace: true }); }, <ClipboardList size={14} />, 'Briefing quotidien')}
+                  {navItem(pilotageVue === 'bi', () => { setPilotageVue('bi'); navigate('/app/business/bi', { replace: true }); }, <BarChart3 size={14} />, 'Business Intelligence')}
                 </div>
               )}
               {navItem(espace === 'fonctionnalites' && !feature, () => allerEspace('fonctionnalites'), <Wallet size={16} className="text-cyan-300" />, 'Toutes les fonctionnalités')}
@@ -225,8 +225,8 @@ export function BusinessGrowShell() {
             <button type="button" onClick={() => allerEspace('fonctionnalites')} className={cn('flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold', espace === 'fonctionnalites' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300')}><Wallet size={14} /> Fonctions</button>
             {espace === 'pilotage' && (
               <span className="ml-auto flex gap-1">
-                <button type="button" onClick={() => { setPilotageVue('briefing'); navigate('/business/briefing', { replace: true }); }} className={cn('rounded-full px-2.5 py-1 text-[11px]', pilotageVue === 'briefing' ? 'bg-white/10 text-white' : 'text-slate-400')}>Briefing</button>
-                <button type="button" onClick={() => { setPilotageVue('bi'); navigate('/business/bi', { replace: true }); }} className={cn('rounded-full px-2.5 py-1 text-[11px]', pilotageVue === 'bi' ? 'bg-white/10 text-white' : 'text-slate-400')}>KPI</button>
+                <button type="button" onClick={() => { setPilotageVue('briefing'); navigate('/app/business/briefing', { replace: true }); }} className={cn('rounded-full px-2.5 py-1 text-[11px]', pilotageVue === 'briefing' ? 'bg-white/10 text-white' : 'text-slate-400')}>Briefing</button>
+                <button type="button" onClick={() => { setPilotageVue('bi'); navigate('/app/business/bi', { replace: true }); }} className={cn('rounded-full px-2.5 py-1 text-[11px]', pilotageVue === 'bi' ? 'bg-white/10 text-white' : 'text-slate-400')}>KPI</button>
               </span>
             )}
           </div>

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -49,6 +49,17 @@ const ConnexionsMcp = lazy(() => import('./integrations/ConnexionsMcpPage').then
 const BusinessGrow = lazy(() => import('./business/BusinessGrow'));
 const BusinessGrowSubscription = lazy(() => import('./pages/BusinessGrowSubscription'));
 const PaymentReturn = lazy(() => import('./pages/PaymentReturn'));
+
+/**
+ * Anciennes adresses Business Grow sans le préfixe `/app` (anciens liens,
+ * favoris, liens externes) : redirige vers l'adresse actuelle en conservant
+ * le segment d'écran et la recherche.
+ */
+function BusinessLegacyRedirect() {
+  const { pathname, search } = useLocation();
+  const suffixe = pathname.replace(/^\/business\/?/, '');
+  return <Navigate to={{ pathname: suffixe ? `/app/business/${suffixe}` : '/app/business', search }} replace />;
+}
 
 export default function App() {
   return (
@@ -133,6 +144,8 @@ export default function App() {
                   </Route>
                 </Route>
                 <Route path="/dashboard" element={<Navigate to="/app" replace />} />
+                <Route path="/business" element={<Navigate to="/app/business" replace />} />
+                <Route path="/business/*" element={<BusinessLegacyRedirect />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
