@@ -19,6 +19,15 @@
 --
 -- Application : par le processus habituel de déploiement des migrations,
 -- uniquement sur autorisation explicite. Idempotente (CREATE OR REPLACE).
+--
+-- APPLIQUÉE le 28/12/2026 sur autorisation explicite. Lors de l'application
+-- réelle, le test d'écriture a révélé un TROISIÈME rejeteur, invisible dans
+-- les seules définitions de fonctions : la contrainte de table
+-- `module_records_category_check` portait le même motif restrictif
+-- (erreur 23514 à l'insertion). La section 3 ci-dessous l'élargit de la
+-- même façon ; appliquée dans la foulée, vérifiée par un aller-retour
+-- réel (création → lecture → suppression d'une fiche bg2_proofs de test,
+-- table revenue à 0 ligne).
 
 create or replace function saas_business.bg_module_validate(p_category text, p_data jsonb)
  returns void
@@ -92,3 +101,10 @@ begin
 
   return v_record_id;
 end $function$;
+
+-- 3) Contrainte de table : même motif élargi (découverte du 28/12/2026,
+--    voir l'en-tête). Une seule instruction DROP+ADD.
+alter table saas_business.module_records
+  drop constraint module_records_category_check,
+  add constraint module_records_category_check
+  check (category ~ '^(bg_module_[a-z0-9_]{2,60}|bg2_[a-z0-9_]{2,60})$');

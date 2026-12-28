@@ -54,8 +54,13 @@ Recherche d'exhaustivité du même jour : seules **deux** fonctions déployées
 contiennent ce motif restrictif — `bg_module_validate` et
 `bg_journal_append` (dans la clause de nettoyage du champ `categorie` du
 journal, où une catégorie `bg2_*` serait silencieusement transformée en
-`NULL`). La migration préparée traite exactement ces deux fonctions, et
-aucune autre.
+`NULL`). **Correctif de terrain (28/12/2026, application autorisée)** : le
+test d'écriture réel a révélé un troisième rejeteur que la recherche dans
+les fonctions ne pouvait pas voir — la contrainte de table
+`module_records_category_check`, porteuse du même motif (erreur `23514` à
+l'insertion). La migration appliquée l'élargit dans le même mouvement ;
+recherche en base complète : aucune autre contrainte ne contient ce motif.
+B1 couvre donc trois objets : les deux fonctions et la contrainte.
 
 ### 1.3 Modification précise proposée
 
@@ -144,7 +149,15 @@ END $function$;
 
 Pour `bg_journal_append` : remettre le motif d'origine
 `'^bg_module_[a-z0-9_]{2,60}$'` dans la clause `categorie` (corps sinon
-inchangé, cf. migration d'origine `20261126120000`).
+inchangé, cf. migration d'origine `20261126120000`). Pour la contrainte de
+table :
+
+```sql
+alter table saas_business.module_records
+  drop constraint module_records_category_check,
+  add constraint module_records_category_check
+  check (category ~ '^bg_module_[a-z0-9_]{2,60}$');
+```
 
 **Condition de sécurité du retour** : la validation s'applique aussi en
 lecture. Un retour arrière effectué *après* que des fiches `bg2_*` réelles
