@@ -238,7 +238,7 @@ writeFileSync(FUNCTIONS.storefront.artifact, source, 'utf8');
 EDGE_PIN_COMMIT=<sha de main> node scripts/build-edge-artifact.mjs storefront
 # → écrit supabase/functions/_artifacts/storefront.js (identique, déterministe)
 #   et supabase/functions/storefront/loader.ts (chargeur épinglé)
-node scripts/build-edge-artifact.mjs storefront --check   # « chargeur à jour »
+EDGE_PIN_COMMIT=<sha de main> node scripts/build-edge-artifact.mjs storefront --check   # « chargeur à jour »
 
 # Tests de parité
 npx vitest run tests/edge-storefront-artifact.test.ts
@@ -261,7 +261,7 @@ Exécuter UNIQUEMENT après la fusion de PR #97 (jamais avant). Toutes les comma
 |---|---|---|---|
 | `store-import` | `supabase/functions/store-import/loader.ts` | artefact committé `supabase/functions/_artifacts/store-import.js` | déjà re-pinnable — **les artefacts store-import/store-connect ont bougé en 6910d05** (1 bloc de 2 caractères chacun, après changement du module partagé `origin-allowlist.ts`) — le chargeur livré pointe sur l'artefact précédent (ré-épinglage en attente) |
 | `store-connect` | `supabase/functions/store-connect/loader.ts` | artefact committé `supabase/functions/_artifacts/store-connect.js` | idem |
-| `mcp-client` | `supabase/functions/mcp-client/loader.ts` | artefact committé `supabase/functions/_artifacts/mcp-client.js` | **vérifier s'il a bougé** — hors périmètre de cette boutique ; ne rien écrire sans avoir mesuré parité (`node scripts/build-edge-artifact.mjs mcp-client --print` → compare sha256) |
+| `mcp-client` | `supabase/functions/mcp-client/loader.ts` | artefact committé `supabase/functions/_artifacts/mcp-client.js` | **STALE mesuré (revue finale)** : buildé = `7deb16aaa2d10a3d…` (72 921 car.) ≠ committé = `75c696734dd7fea5…`, car `src/lib/origin-allowlist.ts` a bougé en 6910d05 et l'artefact n'a pas été régénéré. **Doit être régénéré + ré-épinglé** post-fusion. **Ne jamais livrer un chargeur épinglé sur un artefact qui ne correspond plus au code** |
 | `storefront` | `supabase/functions/storefront/loader.ts` (à créer) | artefact committé `supabase/functions/_artifacts/storefront.js` | ⚠️ chargeur **inexistant** en ligne ; le créateur du commit fusionnant la PR doit le générer lui-même |
 
 Commandes (une par fonction, **après** le commit qui contient l'artefact) :
@@ -277,12 +277,23 @@ EDGE_PIN_COMMIT=<sha de main> node scripts/build-edge-artifact.mjs <fonction>
 git add supabase/functions/<fonction>/loader.ts
 git commit -m "chore(<fonction>): re-pin post-merge" && git push origin main
 
-# 4. Vérifier la coïncidence (échec = 5)
-node scripts/build-edge-artifact.mjs <fonction> --check
+# 4. Vérifier la coïncidence (échec = 5) — EDGE_PIN_COMMIT est requis (le --check compare le chargeur livré au render à commit donné)
+EDGE_PIN_COMMIT=<sha de main> node scripts/build-edge-artifact.mjs <fonction> --check
 npm test tests/<test-parité>  # ex. tests/store-import-artifact.test.ts
 ```
 
-**Hors-liste** (ne pas toucher) : `business-grow` et `reelora-*` (hors scope). Le re-pin des 4 fonctions uniformes se fait sur les fonctions de cette PR uniquement (`store-import`, `store-connect`, `mcp-client` si bougé, `storefront`).
+**Hors-liste** (ne pas toucher) : `business-grow` et `reelora-*` (hors scope). Le re-pin des 4 fonctions uniformes se fait sur les fonctions de cette PR uniquement (`store-import`, `store-connect`, `mcp-client` — **obligatoire**, voir ci-dessus, `storefront`).
+
+⚠️ **État réel mesuré le 2026-12-28** (revue finale) :
+
+| Fonction | Build vs committé | Verdict |
+|---|---|---|
+| `store-import` | `908cd696…` = `908cd696…` | ✓ artefact à jour |
+| `store-connect` | `b1d07a98…` = `b1d07a98…` | ✓ artefact à jour |
+| `mcp-client` | `7deb16aa…` (72 921) ≠ `75c69673…` | ✗ **STALE** — module partagé `origin-allowlist.ts` modifié en 6910d05, artefact jamais régénéré |
+| `storefront` | `565b0621…` = `565b0621…` | ✓ artefact à jour |
+
+⚠️ L'artefact mcp-client committé est donc DÉFAILLANT pour l'exécution du chargeur épinglé actuel (le chargeur pointe sur un commit dont l'artefact matchait l'empreinte épinglée — **le runtime est sain**, mais le dépôt ne parvient plus à reproduire l'artefact déployé). Le re-pin complet est donc **obligatoire**, pas optionnel.
 
 ### 6 bis.2 — Déploiement (action explicite)
 
@@ -291,10 +302,13 @@ npm test tests/<test-parité>  # ex. tests/store-import-artifact.test.ts
 supabase functions deploy storefront --project-ref xbuuhfwobrafcbgtdgjx
 # (connecteur Supabase préféré : create_edge_function(slug='storefront', verify_jwt=false, body=<chargeur épinglé>))
 
-# store-import / store-connect / mcp-client — ré-déployer sur le chargeur régénéré
+# store-import / store-connect / mcp-client — ré-déployer sur le chargeur régénéré/épinglé
 supabase functions deploy store-import --project-ref xbuuhfwobrafcbgtdgjx
 supabase functions deploy store-connect --project-ref xbuuhfwobrafcbgtdgjx
+supabase functions deploy mcp-client --project-ref xbuuhfwobrafcbgtdgjx
 ```
+
+> Ordre strict : fusion → ré-épinglage (après que le commit de main contient l'artefact) → migration → déploiement Edge → déploiement Netlify → tests réels. La migration **précède** le déploiement de l'Edge Function, sinon la fonction s'exécuterait contre un schéma absent.
 
 ### 6 bis.3 — Validation post-merge (check-list)
 
