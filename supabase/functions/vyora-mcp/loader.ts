@@ -5,8 +5,8 @@
 // Le code métier est lu dans public._edge_function_artifact_slices (nom + SHA-256), recomposé,
 // puis vérifié AVANT exécution : un artefact absent ou modifié n'est jamais exécuté.
 const NAME = "vyora-mcp";
-const SHA256 = "cbb2f33b554f76360c9a23256bb0709f816efc1c0939015ecdb8c65d4fdeda0b";
-const CHARS = 46891;
+const SHA256 = "5f8294ad4abf6bccf019e720660ad48dd943100bacd5caa7e75aa6b9145d9d78";
+const CHARS = 46193;
 
 function env(name: string): string {
   const g = globalThis as unknown as {

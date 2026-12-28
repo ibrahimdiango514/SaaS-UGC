@@ -134,7 +134,6 @@ export const RPC_AUTORISEES: ReadonlySet<string> = new Set([
   'mcp_contacts_list',
   'mcp_tasks_list',
   'mcp_relances_list',
-  'mcp_storefront_orders_list',
   'mcp_task_create',
   // Outil d'écriture vidéo hérité de la v3 : il était appelé par le serveur
   // déployé mais ABSENT de cette liste, ce qui l'aurait rendu inopérant dès la
@@ -390,30 +389,6 @@ export const OUTILS_LECTURE: Outil[] = [
       "jeton. Même règle de périmètre que les contacts.",
     scope: 'read',
     rpc: 'mcp_relances_list',
-    args: (e, userId) => ({
-      p_user_id: userId,
-      p_workspace_id: e.workspace_id ?? null,
-      p_limit: e.limit ?? 20,
-      p_offset: e.offset ?? 0,
-    }),
-    inputSchema: {
-      type: 'object',
-      properties: {
-        workspace_id: { type: 'string', maxLength: 64, description: "Identifiant d'entreprise pour restreindre la lecture. Omis : tous les espaces accessibles." },
-        limit: LIMITE,
-        offset: DECALAGE,
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'vyora_storefront_orders_list',
-    title: 'Lister les commandes de mes boutiques',
-    description:
-      "Liste les commandes des boutiques en ligne des espaces accessibles à l'utilisateur du jeton " +
-      '(numéro, statut, total, client, date). Même règle de périmètre que les contacts.',
-    scope: 'read',
-    rpc: 'mcp_storefront_orders_list',
     args: (e, userId) => ({
       p_user_id: userId,
       p_workspace_id: e.workspace_id ?? null,

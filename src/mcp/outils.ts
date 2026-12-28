@@ -37,7 +37,6 @@ export const OUTILS_AFFICHES: readonly OutilAffiche[] = [
   { nom: 'vyora_contacts_list', libelle: 'Mes contacts CRM', ecriture: false },
   { nom: 'vyora_tasks_list', libelle: 'Mes tâches', ecriture: false },
   { nom: 'vyora_relances_list', libelle: 'Mes relances de paiement', ecriture: false },
-  { nom: 'vyora_storefront_orders_list', libelle: 'Commandes de mes boutiques', ecriture: false },
   { nom: 'vyora_product_create', libelle: 'Créer un produit', ecriture: true },
   { nom: 'vyora_project_create', libelle: 'Créer un projet vidéo', ecriture: true },
   { nom: 'vyora_task_create', libelle: 'Créer une tâche', ecriture: true },
