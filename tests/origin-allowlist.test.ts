@@ -85,6 +85,16 @@ describe('correspondance des motifs', () => {
 });
 
 describe('origine renvoyée dans l’en-tête CORS', () => {
+  it('accepte la production sorahnex et ses prévisualisations', () => {
+    expect(resolveCorsOrigin(DEFAULT_ALLOWED_ORIGINS, 'https://saas-ugc-sorahnex.netlify.app'))
+      .toBe('https://saas-ugc-sorahnex.netlify.app');
+    expect(resolveCorsOrigin(DEFAULT_ALLOWED_ORIGINS, 'https://deploy-preview-42--saas-ugc-sorahnex.netlify.app'))
+      .toBe('https://deploy-preview-42--saas-ugc-sorahnex.netlify.app');
+    // Une origine voisine ne passe pas.
+    expect(resolveCorsOrigin(DEFAULT_ALLOWED_ORIGINS, 'https://saas-ugc-sorahnex.netlify.app.evil.test'))
+      .toBe('null');
+  });
+
   it('renvoie l’origine exacte quand elle est autorisée', () => {
     expect(resolveCorsOrigin(DEFAULT_ALLOWED_ORIGINS, 'https://vyora-ugc.netlify.app'))
       .toBe('https://vyora-ugc.netlify.app');

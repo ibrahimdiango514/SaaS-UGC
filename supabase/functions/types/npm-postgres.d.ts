@@ -40,6 +40,11 @@ declare module 'npm:postgres@3.4.5' {
     begin<T>(fn: (tx: Sql) => Promise<T>): Promise<T>;
     end(options?: { timeout?: number }): Promise<void>;
     unsafe<T = Record<string, unknown>>(query: string, values?: unknown[]): Promise<T[]>;
+    /**
+     * Transforme une valeur en JSON pour l'envoyer à Postgres.
+     * Apparaît comme argument dans les gabarits : `sql`… ${db.json(x)}` …`.
+     */
+    json<T = unknown>(value: T): unknown;
   }
 
   type Sql = Query & Extras;

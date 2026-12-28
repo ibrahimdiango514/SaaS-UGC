@@ -14,6 +14,7 @@ import {
   moduleKeyToCategory,
   type ModuleRecord,
 } from '../src/business/modules/registry';
+import { BUSINESS_NAV_GROUPS } from '../src/navigation/config';
 
 const api = vi.hoisted(() => ({
   listModuleRecords: vi.fn(async (_category?: string, _workspace?: string | null) => ({ records: [] as unknown[] })),
@@ -45,6 +46,15 @@ function record(id: string, data: Record<string, unknown>): ModuleRecord {
 }
 
 describe('Registre des modules SORAHNEX Grow', () => {
+  it('affiche un badge navigation honnête, dérivé du registre réel', () => {
+    // Le badge de la sidebar « Modules métier » ne doit jamais être figé en
+    // dur : il doit refléter le nombre réel de modules du registre.
+    const nav = BUSINESS_NAV_GROUPS.flatMap((group) => group.items).find(
+      (item) => item.to === '/app/business/modules',
+    );
+    expect(nav?.badge).toBe(String(MODULE_DEFINITIONS.length + FOUNDATION_MODULES.length));
+  });
+
   it('couvre les 17 modules : 13 outils + 4 fondations (CRM et finances inclus)', () => {
     expect(MODULE_DEFINITIONS).toHaveLength(13);
     expect(FOUNDATION_MODULES).toHaveLength(4);

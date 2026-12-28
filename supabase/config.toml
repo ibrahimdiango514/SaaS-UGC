@@ -41,6 +41,13 @@ verify_jwt = true
 [functions.business-grow]
 verify_jwt = true
 
+# La boutique sert des actions PUBLIQUES (lecture catalogue, création d'ordre)
+# sans session : le passerelle ne peut pas exiger de Bearer ici. C'est la
+# fonction elle-même qui vérifie JWT + membership workspace pour les actions
+# owner (voir handler.ts). verify_jwt = true casserait la boutique publique.
+[functions.storefront]
+verify_jwt = false
+
 # Callback MuAPI + réconciliation pg_cron : MuAPI ne peut pas envoyer de JWT
 # Supabase. La protection repose sur le jeton Vault `reelora_worker_token`
 # (comparaison à temps constant) + re-vérification serveur de l'état réel.

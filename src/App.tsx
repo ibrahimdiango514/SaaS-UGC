@@ -12,6 +12,7 @@ import NotFound from './pages/NotFound';
 const AgentSpace = lazy(() => import('./agent/AgentSpace').then((m) => ({ default: m.AgentSpace })));
 const Login = lazy(() => import('./pages/Login'));
 const PartageDocument = lazy(() => import('./pages/PartageDocument'));
+const BoutiquePublic = lazy(() => import('./pages/BoutiquePublic'));
 const Signup = lazy(() => import('./pages/Signup'));
 const OwnerBootstrap = lazy(() => import('./pages/OwnerBootstrap'));
 const OwnerConfirmation = lazy(() => import('./pages/OwnerConfirmation'));
@@ -71,6 +72,8 @@ export default function App() {
                 <Route path="/conditions" element={<Legal kind="conditions" />} />
                 <Route path="/partage/document" element={<PartageDocument />} />
                 <Route path="/apercu-studio" element={<PreviewStudio />} />
+                <Route path="/boutique" element={<BoutiquePublic />} />
+                <Route path="/boutique/:slug" element={<BoutiquePublic />} />
                 <Route element={<ProtectedRoute />}>
                   <Route element={<Layout />}>
                     <Route path="/app">

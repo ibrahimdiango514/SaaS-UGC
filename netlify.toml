@@ -98,6 +98,13 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
 
+# Relais zero-secret vers l'Edge Function `storefront` (boutique publique
+# sans session + gestion owner). Même schéma que business-grow, sans exigence
+# de Bearer : la boutique publique doit être lisible sans login.
+[[edge_functions]]
+  path = "/api/storefront"
+  function = "storefront"
+
 # Relais zero-secret vers l'Edge Function `reelora-video` (Studio, références
 # multiples). Le navigateur n'appelle jamais *.supabase.co directement : il
 # passe par cette origine, et le relais ajoute le jeton et les en-têtes.

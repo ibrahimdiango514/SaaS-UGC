@@ -1,10 +1,11 @@
 /**
  * SORAHNEX Growth OS — Lot K : vitrine commerciale.
  *
- * Fondations honnêtes : le catalogue peut être configuré, prévisualisé, exporté
- * en HTML autonome et partagé. Les demandes de commande sont saisies ou
- * importées et converties explicitement en prospect CRM. Aucun paiement en ligne
- * n'est simulé et aucune URL publique n'est annoncée sans backend public.
+ * Le catalogue peut être configuré, publié, prévisualisé, exporté en HTML
+ * autonome et partagé via la page publique `/boutique` (fragment d'URL, aucune
+ * donnée stockée sur un serveur de partage). Les demandes de commande sont
+ * saisies ou importées et converties explicitement en prospect CRM. Aucun
+ * paiement en ligne n'est simulé.
  */
 
 import { dateOnly, todayIso, phonesMatch } from '../crm/model';

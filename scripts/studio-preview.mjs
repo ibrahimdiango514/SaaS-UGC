@@ -325,6 +325,37 @@ function edgeResponse(url, body) {
     // Appelé par SasPay uniquement (signature HMAC) : jamais par le navigateur.
     return { error: { code: 'WEBHOOK_SIGNATURE_INVALID', message: 'Signature de webhook invalide.' } };
   }
+  if (fn === 'storefront') {
+    // Vitrine publique : le catalogue démo est affiché tel quel, sans rien
+    // fabriquer. Les actions owner (identité, publication, commandes) ne sont
+    // PAS simulées : leurs réponses inventées passeraient pour des écritures réelles.
+    const action = body?.action ?? 'storefront.public.get';
+    if (action === 'storefront.public.get') {
+      return {
+        data: {
+          store: {
+            name: 'Atelier SORAHNEX',
+            headline: 'Savons naturels — preview',
+            description: 'Découvrez notre gamme de produits naturels (aperçu de preview).',
+            logoPath: null,
+            bannerPath: null,
+            contactEmail: 'preview@sorahnex.local',
+            contactPhone: '+223 76 00 00 00',
+            colors: { primary: '#8b2bff' },
+            presentation: { currency: 'XOF' },
+            publishedAt: iso(-86400000),
+            categories: ['Savons'],
+            productCount: 2,
+          },
+          products: [
+            { id: 'preview-product-1', name: 'Savon karité', description: 'Savon artisanal', price: 1500, category: 'Savons', images: [], availability: 'available' },
+            { id: 'preview-product-2', name: 'Crème hydratante', description: '100% naturelle', price: 3500, category: 'Crèmes', images: [], availability: 'available' },
+          ],
+        },
+      };
+    }
+    return { error: { code: 'PREVIEW_ONLY', message: 'Action non simulée dans la preview : ' + action } };
+  }
   // Ne jamais retomber sur un corps générique : cela fait passer une fonction
   // réellement absente pour une fonction saine.
   return { error: { code: 'UNKNOWN_FUNCTION', message: 'Fonction non simulée dans la preview : ' + fn } };

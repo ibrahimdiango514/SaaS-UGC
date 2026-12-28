@@ -17,6 +17,34 @@ vi.mock('../src/business/api', async (importOriginal) => {
   return { ...actual, businessGrowApi: { ...actual.businessGrowApi, ...api } };
 });
 
+const boutiqueApi = vi.hoisted(() => ({
+  get: vi.fn(),
+  saveIdentity: vi.fn(),
+  setPublished: vi.fn(),
+  saveProduct: vi.fn(),
+  deleteProduct: vi.fn(),
+  listOrders: vi.fn(),
+  getOrder: vi.fn(),
+  setOrderStatus: vi.fn(),
+}));
+
+vi.mock('../src/business/storefront/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/business/storefront/api')>();
+  return {
+    ...actual,
+    storefrontOwner: {
+      get: boutiqueApi.get,
+      saveIdentity: boutiqueApi.saveIdentity,
+      setPublished: boutiqueApi.setPublished,
+      saveProduct: boutiqueApi.saveProduct,
+      deleteProduct: boutiqueApi.deleteProduct,
+      listOrders: boutiqueApi.listOrders,
+      getOrder: boutiqueApi.getOrder,
+      setOrderStatus: boutiqueApi.setOrderStatus,
+    },
+  };
+});
+
 import SalesWorkspace from '../src/business/sales/SalesWorkspace';
 import CatalogWorkspace from '../src/business/catalog/CatalogWorkspace';
 import CashWorkspace from '../src/business/cash/CashWorkspace';
@@ -176,20 +204,22 @@ describe('Growth OS — nouveaux modules connectés', () => {
     );
   });
 
-  it('convertit une demande de vitrine en prospect CRM sans doublon', async () => {
+  it('affiche la boutique publiée sans données différentes de celles du serveur', async () => {
+    boutiqueApi.get.mockResolvedValue({
+      storefront: {
+        id: 'store-1', slug: 'atelier-sorahnex', name: 'Atelier SORAHNEX', headline: 'Atelier SORAHNEX',
+        description: 'Savons naturels', logoPath: null, bannerPath: null,
+        contactEmail: 'contact@atelier-sorahnex.fr', contactPhone: '+223 76 00 00 00',
+        colors: { primary: '#8b2bff' }, presentation: { currency: 'XOF' }, published: true,
+        publishedAt: '2026-12-01T00:00:00.000Z',
+      },
+      products: [], orderCount: 0, newOrders: 0,
+    });
+    boutiqueApi.listOrders.mockResolvedValue({ orders: [] });
     wrap(<StorefrontWorkspace workspaceId="w1" workspaceName="Atelier SORAHNEX" onOpenContact={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Demandes/ }));
-    expect(await screen.findByText('Fatou Diarra')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Prospect' }));
-    await waitFor(() => expect(api.createModuleRecord).toHaveBeenCalledWith(
-      'bg_module_crm_contacts',
-      expect.objectContaining({ firstName: 'Fatou', type: 'prospect', source: 'boutique' }),
-      'storefront:req1',
-      'w1',
-    ));
-    expect(api.updateModuleRecord).toHaveBeenCalledWith(
-      'bg_module_storefront_requests', 'req1', expect.objectContaining({ status: 'converti' }), 'w1',
-    );
+    // La boutique publiée est affichée telle quelle par le serveur.
+    expect((await screen.findAllByText('Atelier SORAHNEX')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/boutique\/atelier-sorahnex/)).length).toBeGreaterThan(0);
   });
 
   it('prépare une campagne marketing à partir des contacts sans envoyer', async () => {

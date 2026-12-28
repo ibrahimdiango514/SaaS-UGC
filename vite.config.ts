@@ -41,6 +41,34 @@ export default defineConfig(({ mode, command }) => {
   // Même contrat que le relais Netlify : destination fixe, JWT utilisateur et
   // clé publique uniquement, jamais de secret serveur ni d'Origin/cookies du site.
   // Le navigateur appelle un chemin same-origin, même pour Supabase local.
+  const storefrontProxy = (): ProxyOptions => ({
+    target,
+    changeOrigin: true,
+    proxyTimeout: 43_000,
+    rewrite: () => '/functions/v1/storefront',
+    configure(proxy) {
+      proxy.on('proxyReq', (request) => {
+        const allowed = new Set(['host', 'authorization', 'apikey', 'content-type', 'content-length', 'transfer-encoding']);
+        for (const name of request.getHeaderNames()) {
+          if (!allowed.has(name.toLowerCase())) request.removeHeader(name);
+        }
+      });
+      proxy.on('proxyRes', (response) => {
+        delete response.headers['set-cookie'];
+        response.headers['cache-control'] = 'no-store';
+      });
+      proxy.on('error', (_error, _request, response) => {
+        if (response && 'writeHead' in response && !response.headersSent && !response.writableEnded) {
+          response.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+          response.end(JSON.stringify({ error: {
+            code: 'STOREFRONT_RELAY_UNAVAILABLE',
+            message: 'Le relais de développement ne peut pas joindre la boutique.',
+          } }));
+        }
+      });
+    },
+  });
+
   const businessProxy = (): ProxyOptions => ({
     target,
     changeOrigin: true,
@@ -68,7 +96,10 @@ export default defineConfig(({ mode, command }) => {
       });
     },
   });
-  const proxy = () => ({ '^/api/business-grow(?:\\?.*)?$': businessProxy() });
+  const proxy = () => ({
+    '^/api/business-grow(?:\\?.*)?$': businessProxy(),
+    '^/api/storefront(?:\\?.*)?$': storefrontProxy(),
+  });
 
   return {
     plugins: [
