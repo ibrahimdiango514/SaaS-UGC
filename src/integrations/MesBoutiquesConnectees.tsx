@@ -28,7 +28,7 @@
  * abonnement. L'écran hôte décide désormais, par `access`, si la lecture a
  * lieu : `locked` et `pending` n'émettent **aucune** requête.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -113,6 +113,14 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null);
   const accesActif = access.kind === 'active';
 
+  // Évite tout setState après démontage : `lire` attend des lectures réseau,
+  // le composant peut être démonté (navigation, fin de test) avant leur retour.
+  const monteRef = useRef(true);
+  useEffect(() => {
+    monteRef.current = true;
+    return () => { monteRef.current = false; };
+  }, []);
+
   const lire = useCallback(async () => {
     // Sans abonnement vérifié, on ne lit RIEN : pas de requête, pas d'état.
     if (!workspaceId || !accesActif) {
@@ -149,6 +157,7 @@ export function MesBoutiquesConnectees({ workspaceId, access, onOpenConnector }:
       }
     }));
 
+    if (!monteRef.current) return;
     setEtats(resultat);
     setChargement(false);
   }, [workspaceId, accesActif]);
