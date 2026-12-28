@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  analyserDemandes, calculerKpis, calculerSentinelle, concordancePreuve, construireBriefing,
-  consommationVehicule, ecartCloture, fiabiliteFournisseurs, produitsDormants, produitsSousSeuil,
-  resumeParrainages, resumeProduction, soldeAccord, trierTournee,
+  analyserDemandes, calculerKpis, calculerSentinelle, chiffresTelephone, concordancePreuve, construireBriefing,
+  consommationVehicule, demandeFromRecord, ecartCloture, fiabiliteFournisseurs, listePiecesJointes, memeTelephone,
+  normaliserTelephone, preuveFromRecord, produitsDormants, produitsSousSeuil,
+  resumeParrainages, resumeProduction, soldeAccord, telephoneValide, trierTournee,
   type BGData, type DemandeEntrante,
 } from '../src/businessgrow/model';
 import { prevoirTresorerie, type EntreePrevision } from '../src/business/cash/prevision';
@@ -19,9 +20,9 @@ function bgData(partiel: Partial<BGData> = {}): BGData {
 describe('Répondre d\'abord — analyse des demandes', () => {
   it('trie les demandes en attente de la plus ancienne et calcule le délai médian', () => {
     const demandes: DemandeEntrante[] = [
-      { id: '1', nom: 'A', telephone: '', canal: 'WhatsApp', message: '', statut: 'en_attente', resultat: '', creeLe: '2026-12-28T08:00:00Z', reponduLe: '', contactId: '' },
-      { id: '2', nom: 'B', telephone: '', canal: 'Appel', message: '', statut: 'repondu', resultat: '', creeLe: '2026-12-28T08:00:00Z', reponduLe: '2026-12-28T08:10:00Z', contactId: '' },
-      { id: '3', nom: 'C', telephone: '', canal: 'Appel', message: '', statut: 'conclu', resultat: '', creeLe: '2026-12-28T09:00:00Z', reponduLe: '2026-12-28T09:30:00Z', contactId: '' },
+      { id: '1', nom: 'A', telephone: '', canal: 'WhatsApp', message: '', statut: 'en_attente', resultat: '', creeLe: '2026-12-28T08:00:00Z', reponduLe: '', contactId: '', piecesJointes: [] },
+      { id: '2', nom: 'B', telephone: '', canal: 'Appel', message: '', statut: 'repondu', resultat: '', creeLe: '2026-12-28T08:00:00Z', reponduLe: '2026-12-28T08:10:00Z', contactId: '', piecesJointes: [] },
+      { id: '3', nom: 'C', telephone: '', canal: 'Appel', message: '', statut: 'conclu', resultat: '', creeLe: '2026-12-28T09:00:00Z', reponduLe: '2026-12-28T09:30:00Z', contactId: '', piecesJointes: [] },
     ];
     const analyse = analyserDemandes(demandes);
     expect(analyse.enAttente.map((d) => d.id)).toEqual(['1']);
@@ -34,12 +35,12 @@ describe('Coffre-fort de preuves — concordance', () => {
   it('signale les champs manquants sans prétendre de vérification opérateur', () => {
     const complet = concordancePreuve({
       id: 'p', type: 'paiement', reference: 'OM-1', montant: 5000, devise: 'XOF',
-      expediteur: 'Aïcha', destinataire: 'Boutique', description: '', datePreuve: '2026-12-28', creeLe: '',
+      expediteur: 'Aïcha', destinataire: 'Boutique', description: '', datePreuve: '2026-12-28', creeLe: '', piecesJointes: [],
     });
     expect(complet.niveau).toBe('complete');
     const partiel = concordancePreuve({
       id: 'p', type: 'paiement', reference: '', montant: null, devise: 'XOF',
-      expediteur: 'Aïcha', destinataire: '', description: '', datePreuve: '', creeLe: '',
+      expediteur: 'Aïcha', destinataire: '', description: '', datePreuve: '', creeLe: '', piecesJointes: [],
     });
     expect(partiel.niveau).toBe('incomplete');
     expect(partiel.manquants).toContain('référence');
@@ -48,17 +49,17 @@ describe('Coffre-fort de preuves — concordance', () => {
 
 describe('Caisse sous contrôle — écart de clôture', () => {
   it('calcule l\'écart déclaré moins attendu, null quand une valeur manque', () => {
-    expect(ecartCloture({ id: 'c', date: '2026-12-28', employe: 'Moussa', attendu: 100000, declare: 98500, devise: 'XOF', note: '', creeLe: '' })).toBe(-1500);
-    expect(ecartCloture({ id: 'c', date: '2026-12-28', employe: 'Moussa', attendu: null, declare: 98500, devise: 'XOF', note: '', creeLe: '' })).toBeNull();
+    expect(ecartCloture({ id: 'c', date: '2026-12-28', employe: 'Moussa', attendu: 100000, declare: 98500, devise: 'XOF', note: '', creeLe: '', piecesJointes: [] })).toBe(-1500);
+    expect(ecartCloture({ id: 'c', date: '2026-12-28', employe: 'Moussa', attendu: null, declare: 98500, devise: 'XOF', note: '', creeLe: '', piecesJointes: [] })).toBeNull();
   });
 });
 
 describe('Tournée commerciale — ordre par zone', () => {
   it('trie par zone puis met les visites faites en fin de zone', () => {
     const visites = trierTournee([
-      { id: '1', jour: '2026-12-28', contactId: '', nom: 'B', zone: 'Marché', repere: '', ville: '', statut: 'planifiee', commandeRef: '', encaissement: null, note: '' },
-      { id: '2', jour: '2026-12-28', contactId: '', nom: 'A', zone: 'Gare', repere: '', ville: '', statut: 'planifiee', commandeRef: '', encaissement: null, note: '' },
-      { id: '3', jour: '2026-12-28', contactId: '', nom: 'C', zone: 'Marché', repere: '', ville: '', statut: 'faite', commandeRef: '', encaissement: 1000, note: '' },
+      { id: '1', jour: '2026-12-28', contactId: '', nom: 'B', zone: 'Marché', repere: '', ville: '', statut: 'planifiee', commandeRef: '', encaissement: null, note: '', piecesJointes: [] },
+      { id: '2', jour: '2026-12-28', contactId: '', nom: 'A', zone: 'Gare', repere: '', ville: '', statut: 'planifiee', commandeRef: '', encaissement: null, note: '', piecesJointes: [] },
+      { id: '3', jour: '2026-12-28', contactId: '', nom: 'C', zone: 'Marché', repere: '', ville: '', statut: 'faite', commandeRef: '', encaissement: 1000, note: '', piecesJointes: [] },
     ]);
     expect(visites.map((v) => v.id)).toEqual(['2', '1', '3']);
   });
@@ -132,23 +133,23 @@ describe('Fiabilité fournisseurs', () => {
 describe('Production, carnet, parrainage, accords', () => {
   it('calcule le taux de pertes par produit', () => {
     const resume = resumeProduction([
-      { id: '1', date: '2026-12-27', mode: 'cuisine', produit: 'Jus', fabriquee: 100, pertes: 10, motifPertes: 'Surproduction', note: '' },
-      { id: '2', date: '2026-12-28', mode: 'cuisine', produit: 'Jus', fabriquee: 50, pertes: 5, motifPertes: '', note: '' },
+      { id: '1', date: '2026-12-27', mode: 'cuisine', produit: 'Jus', fabriquee: 100, pertes: 10, motifPertes: 'Surproduction', note: '', piecesJointes: [] },
+      { id: '2', date: '2026-12-28', mode: 'cuisine', produit: 'Jus', fabriquee: 50, pertes: 5, motifPertes: '', note: '', piecesJointes: [] },
     ]);
     expect(resume[0]).toMatchObject({ produit: 'Jus', fabriquee: 150, pertes: 15, tauxPerte: 10 });
   });
   it('calcule la consommation L/100 km quand les km sont saisis', () => {
     const conso = consommationVehicule([
-      { id: '1', vehicule: 'Hiace', conducteur: 'Ibra', date: '2026-12-28', kmDepart: 1000, kmArrivee: 1200, carburantLitres: 30, carburantCout: 18000, motif: 'Tournée', note: '' },
+      { id: '1', vehicule: 'Hiace', conducteur: 'Ibra', date: '2026-12-28', kmDepart: 1000, kmArrivee: 1200, carburantLitres: 30, carburantCout: 18000, motif: 'Tournée', note: '', piecesJointes: [] },
     ]);
     expect(conso[0].litresPour100).toBe(15);
     expect(conso[0].cout).toBe(18000);
   });
   it('classe les prescripteurs par ventes converties', () => {
     const resume = resumeParrainages([
-      { id: '1', prescripteurId: 'c1', prescripteurNom: 'Awa', filleulId: '', filleulNom: 'X', statut: 'client', montant: 50000, devise: 'XOF', date: '2026-12-01' },
-      { id: '2', prescripteurId: 'c1', prescripteurNom: 'Awa', filleulId: '', filleulNom: 'Y', statut: 'nouveau', montant: null, devise: 'XOF', date: '2026-12-02' },
-      { id: '3', prescripteurId: 'c2', prescripteurNom: 'Bob', filleulId: '', filleulNom: 'Z', statut: 'converti', montant: 10000, devise: 'XOF', date: '2026-12-03' },
+      { id: '1', prescripteurId: 'c1', prescripteurNom: 'Awa', filleulId: '', filleulNom: 'X', statut: 'client', montant: 50000, devise: 'XOF', date: '2026-12-01', piecesJointes: [] },
+      { id: '2', prescripteurId: 'c1', prescripteurNom: 'Awa', filleulId: '', filleulNom: 'Y', statut: 'nouveau', montant: null, devise: 'XOF', date: '2026-12-02', piecesJointes: [] },
+      { id: '3', prescripteurId: 'c2', prescripteurNom: 'Bob', filleulId: '', filleulNom: 'Z', statut: 'converti', montant: 10000, devise: 'XOF', date: '2026-12-03', piecesJointes: [] },
     ]);
     expect(resume[0].prescripteur).toBe('Awa');
     expect(resume[0].convertis).toBe(1);
@@ -161,7 +162,7 @@ describe('Production, carnet, parrainage, accords', () => {
         { date: '2026-12-01', montant: 100000, statut: 'payee' },
         { date: '2027-01-01', montant: 100000, statut: 'prevue' },
         { date: '2027-02-01', montant: 100000, statut: 'prevue' },
-      ], statut: 'actif', note: '',
+      ], statut: 'actif', note: '', piecesJointes: [],
     });
     expect(solde).toBe(200000);
   });
@@ -170,7 +171,7 @@ describe('Production, carnet, parrainage, accords', () => {
 describe('Briefing quotidien assemblé depuis les données réelles', () => {
   it('place les demandes en attente en priorité 1', () => {
     const data = bgData({
-      demandes: [{ id: 'd', nom: 'A', telephone: '', canal: 'WhatsApp', message: '', statut: 'en_attente', resultat: '', creeLe: '2026-12-28T08:00:00Z', reponduLe: '', contactId: '' }],
+      demandes: [{ id: 'd', nom: 'A', telephone: '', canal: 'WhatsApp', message: '', statut: 'en_attente', resultat: '', creeLe: '2026-12-28T08:00:00Z', reponduLe: '', contactId: '', piecesJointes: [] }],
     });
     const items = construireBriefing(data, null, '2026-12-28');
     expect(items[0].priorite).toBe(1);
@@ -215,5 +216,52 @@ describe('Business Intelligence — KPI depuis les vraies écritures', () => {
     } as never;
     const kpis = calculerKpis(bgData({ invoices: [brouillon] }), '2026-12-01', '2026-12-31');
     expect(kpis.chiffreAffaires).toBe(0);
+  });
+});
+
+describe('Numéros de téléphone — normalisation, validité, doublons', () => {
+  it('normalise les formats saisis vers une forme comparable', () => {
+    expect(normaliserTelephone('+223 70 12 34 56')).toBe('+22370123456');
+    expect(normaliserTelephone('00223.70.12.34.56')).toBe('+22370123456');
+    expect(normaliserTelephone('(+223) 70-12-34-56')).toBe('+22370123456');
+    expect(normaliserTelephone('70 12 34 56')).toBe('70123456');
+    expect(normaliserTelephone('   ')).toBe('');
+    expect(chiffresTelephone('+223 70 12 34 56')).toBe('22370123456');
+  });
+
+  it('valide entre 8 et 15 chiffres significatifs', () => {
+    expect(telephoneValide('+22370123456')).toBe(true);
+    expect(telephoneValide('70123456')).toBe(true);
+    expect(telephoneValide('12345')).toBe(false);
+    expect(telephoneValide('')).toBe(false);
+    expect(telephoneValide('+223701234567890123')).toBe(false);
+  });
+
+  it('détecte le même numéro avec ou sans indicatif pays', () => {
+    expect(memeTelephone('+22370123456', '70 12 34 56')).toBe(true);
+    expect(memeTelephone('0022370123456', '+22370123456')).toBe(true);
+    expect(memeTelephone('+22370123456', '+22370123457')).toBe(false);
+    expect(memeTelephone('', '+22370123456')).toBe(false);
+    // suffixe trop court : jamais assimilé à un autre numéro
+    expect(memeTelephone('+2231234', '1234')).toBe(false);
+  });
+});
+
+describe('Pièces jointes des fiches — analyse défensive', () => {
+  it('ne garde que des identifiants non vides et sans doublon', () => {
+    expect(listePiecesJointes([' a ', '', 42, null, 'a', 'b'])).toEqual(['a', 'b']);
+    expect(listePiecesJointes(undefined)).toEqual([]);
+    expect(listePiecesJointes('fichier-1')).toEqual([]);
+    expect(listePiecesJointes(Array.from({ length: 30 }, (_, i) => `f${i}`))).toHaveLength(20);
+  });
+
+  it('lit les pièces jointes stockées dans la fiche (aller-retour)', () => {
+    const demande = demandeFromRecord({
+      id: 'd1',
+      data: { nom: 'Aïcha', telephone: '+22370123456', piecesJointes: ['fichier-1', 'fichier-2'] },
+    });
+    expect(demande.piecesJointes).toEqual(['fichier-1', 'fichier-2']);
+    const preuve = preuveFromRecord({ id: 'p1', data: { reference: 'OM-1' } });
+    expect(preuve.piecesJointes).toEqual([]);
   });
 });

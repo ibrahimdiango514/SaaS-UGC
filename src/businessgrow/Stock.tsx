@@ -4,11 +4,13 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Car, Factory, PackageX, Phone, Truck } from 'lucide-react';
 import type { BGCharge } from './data';
 import {
-  consommationVehicule, fiabiliteFournisseurs, formatMontant, produitsDormants, produitsSousSeuil, resumeProduction,
+  consommationVehicule, fiabiliteFournisseurs, formatMontant, memeTelephone, normaliserTelephone, produitsDormants,
+  produitsSousSeuil, resumeProduction, telephoneValide,
 } from './model';
-import { BadgeStatut, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
-import { nextPurchaseNumber, purchaseToData } from '../business/suppliers/model';
+import { nextPurchaseNumber, purchaseToData, supplierToData, type Supplier } from '../business/suppliers/model';
 import { contactDisplayName, todayIso } from '../business/crm/model';
 
 function useForm() {
@@ -167,8 +169,20 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
   const [mode, setMode] = useState<'atelier' | 'cuisine'>('atelier');
   const [produit, setProduit] = useState(''); const [fabriquee, setFabriquee] = useState('');
   const [pertes, setPertes] = useState(''); const [motif, setMotif] = useState('');
+  const [pieces, setPieces] = useState<string[]>([]);
   const resume = useMemo(() => resumeProduction(bg.production), [bg.production]);
   const totalPertes = bg.production.reduce((s, j) => s + j.pertes, 0);
+
+  const changerPieces = async (id: string, ids: string[]) => {
+    const j = bg.production.find((x) => x.id === id);
+    if (!j) return;
+    await form.lancer(async () => { await bg.stores.production.update(id, { ...j, piecesJointes: ids }); }, 'Pièces jointes mises à jour.');
+  };
+
+  const supprimerJournee = async (id: string, ids: string[]) => {
+    await bg.stores.production.remove(id);
+    await supprimerFichiers(ids);
+  };
 
   const enregistrer = async (e: FormEvent) => {
     e.preventDefault();
@@ -177,9 +191,9 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
         date: todayIso(), mode, produit: produit.trim(),
         fabriquee: Number(fabriquee.replace(',', '.')) || 0,
         pertes: Number(pertes.replace(',', '.')) || 0,
-        motifPertes: motif.trim(), note: '',
+        motifPertes: motif.trim(), note: '', piecesJointes: pieces,
       });
-      setProduit(''); setFabriquee(''); setPertes(''); setMotif('');
+      setProduit(''); setFabriquee(''); setPertes(''); setMotif(''); setPieces([]);
     }, 'Journée de production enregistrée.');
   };
 
@@ -207,6 +221,7 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
               <Champ label="Pertes / invendus"><input className={inputCls} inputMode="decimal" value={pertes} onChange={(e) => setPertes(e.target.value)} placeholder="0" /></Champ>
             </div>
             <Champ label="Motif des pertes"><input className={inputCls} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Casse, péremption, surproduction…" /></Champ>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Photo de production / pertes" />
             <button type="submit" className={btnCyan}><Factory size={15} /> Enregistrer la journée</button>
           </form>
         </Panneau>
@@ -226,7 +241,18 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
               <summary className="cursor-pointer text-xs text-slate-400">Dernières saisies</summary>
               <ul className="mt-2 divide-y divide-white/[0.05] text-xs text-slate-400">
                 {[...bg.production].reverse().slice(0, 12).map((j) => (
-                  <li key={j.id} className="py-1.5">{dateFr(j.date)} · {j.mode === 'cuisine' ? 'Cuisine' : 'Atelier'} · {j.produit} : {j.fabriquee} fabriquées, {j.pertes} perdues{j.motifPertes ? ` (${j.motifPertes})` : ''}</li>
+                  <li key={j.id} className="py-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="flex-1">{dateFr(j.date)} · {j.mode === 'cuisine' ? 'Cuisine' : 'Atelier'} · {j.produit} : {j.fabriquee} fabriquées, {j.pertes} perdues{j.motifPertes ? ` (${j.motifPertes})` : ''}</span>
+                      <BoutonSupprimer onSupprimer={() => supprimerJournee(j.id, j.piecesJointes)} confirmation="Supprimer cette journée et ses pièces jointes ?" />
+                    </div>
+                    <div className="mt-1.5">
+                      <PiecesJointes
+                        workspaceId={bg.workspaceId} ids={j.piecesJointes}
+                        onChange={(ids) => void changerPieces(j.id, ids)}
+                      />
+                    </div>
+                  </li>
                 ))}
               </ul>
             </details>
@@ -242,39 +268,128 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
 /* ------------------------------------------------------------------ */
 
 export function FournisseursPage({ bg }: { bg: BGCharge }) {
+  const form = useForm();
+  const [nom, setNom] = useState(''); const [contactNom, setContactNom] = useState('');
+  const [tel, setTel] = useState(''); const [ville, setVille] = useState('');
+  const [editionId, setEditionId] = useState<string | null>(null);
+  const [telEdition, setTelEdition] = useState('');
   const fiabilites = useMemo(() => fiabiliteFournisseurs(bg.suppliers, bg.purchases), [bg.suppliers, bg.purchases]);
+
+  /** Numéro normalisé, '' si aucun, null si invalide (à signaler). */
+  const telephoneValideOuErreur = (brut: string): string | null => {
+    const telephone = normaliserTelephone(brut);
+    if (!telephone) return '';
+    if (!telephoneValide(telephone)) return null;
+    return telephone;
+  };
+
+  const creerFournisseur = async (e: FormEvent) => {
+    e.preventDefault();
+    const telephone = telephoneValideOuErreur(tel);
+    if (telephone === null) {
+      form.lancer(async () => { throw new Error('Numéro de téléphone invalide : 8 à 15 chiffres, avec l’indicatif pays de préférence (ex. +223 …).'); }, '');
+      return;
+    }
+    if (telephone) {
+      const doublon = bg.suppliers.find((s) => memeTelephone(s.phone, telephone));
+      if (doublon) {
+        form.lancer(async () => { throw new Error(`Ce numéro est déjà enregistré pour le fournisseur ${doublon.name}.`); }, '');
+        return;
+      }
+    }
+    await form.lancer(async () => {
+      await bg.storesCommuns.suppliers.create(supplierToData({
+        id: '', name: nom.trim(), contactName: contactNom.trim(), phone: telephone,
+        email: '', address: '', city: ville.trim(), country: '', category: '', notes: '',
+        status: 'actif', createdAt: '',
+      }));
+      setNom(''); setContactNom(''); setTel(''); setVille('');
+    }, 'Fournisseur enregistré avec son numéro.');
+  };
+
+  const enregistrerNumero = async (fournisseur: Supplier) => {
+    const telephone = telephoneValideOuErreur(telEdition);
+    if (telephone === null) {
+      form.lancer(async () => { throw new Error('Numéro de téléphone invalide : 8 à 15 chiffres, avec l’indicatif pays de préférence (ex. +223 …).'); }, '');
+      return;
+    }
+    if (telephone) {
+      const doublon = bg.suppliers.find((s) => s.id !== fournisseur.id && memeTelephone(s.phone, telephone));
+      if (doublon) {
+        form.lancer(async () => { throw new Error(`Ce numéro est déjà enregistré pour le fournisseur ${doublon.name}.`); }, '');
+        return;
+      }
+    }
+    await form.lancer(async () => {
+      await bg.storesCommuns.suppliers.update(fournisseur.id, supplierToData({ ...fournisseur, phone: telephone }));
+      setEditionId(null);
+    }, 'Numéro du fournisseur enregistré.');
+  };
+
   return (
     <div>
       <EntetePage titre="Fiabilité fournisseurs" sousTitre="Délais réels contre délais annoncés, livraisons partielles, retards : vos achats racontent quels fournisseurs tiennent parole." />
-      {!fiabilites.length ? (
-        <Vide texte="Aucun fournisseur enregistré. Ajoutez-en depuis vos achats pour suivre leur fiabilité." />
-      ) : (
-        <Panneau titre="Score par fournisseur">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-left text-sm">
-              <thead><tr className="text-xs uppercase tracking-wide text-slate-500">
-                <th className="py-2 pr-3">Fournisseur</th><th className="py-2 pr-3">Commandes</th><th className="py-2 pr-3">Reçues</th><th className="py-2 pr-3">Partielles</th><th className="py-2 pr-3">En retard</th><th className="py-2">Délai moyen</th>
-              </tr></thead>
-              <tbody className="divide-y divide-white/[0.06]">
-                {fiabilites.map((f) => (
-                  <tr key={f.fournisseur.id} className="text-slate-300">
-                    <td className="py-2.5 pr-3">
-                      <span className="font-semibold text-white">{f.fournisseur.name}</span>
-                      <span className="block text-xs text-slate-500">{f.fournisseur.city || '—'}{f.fournisseur.phone ? ` · ${f.fournisseur.phone}` : ''}</span>
-                    </td>
-                    <td className="py-2.5 pr-3">{f.commandes}</td>
-                    <td className="py-2.5 pr-3 text-emerald-300">{f.recues}</td>
-                    <td className="py-2.5 pr-3 text-amber-200">{f.partielles}</td>
-                    <td className="py-2.5 pr-3">{f.enRetard > 0 ? <span className="font-bold text-rose-300">{f.enRetard}</span> : '0'}</td>
-                    <td className="py-2.5">{f.delaiMoyenJours !== null ? `${f.delaiMoyenJours} j` : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-3 text-xs text-slate-500">Un « retard » compte une commande dont la réception réelle (ou aujourd'hui, si elle n'est pas reçue) dépasse la date annoncée. Servez-vous de ce tableau pour vos réclamations et vos choix de réassort dans Rupture zéro.</p>
+      <Bandeaux erreur={form.erreur} ok={form.ok} />
+      <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
+        <Panneau titre="Nouveau fournisseur">
+          <form onSubmit={creerFournisseur} className="space-y-3">
+            <Champ label="Nom / raison sociale"><input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} required placeholder="Ex. Faso Négoce" /></Champ>
+            <Champ label="Personne à contacter"><input className={inputCls} value={contactNom} onChange={(e) => setContactNom(e.target.value)} placeholder="Nom du commercial" /></Champ>
+            <Champ label="Téléphone / WhatsApp"><input className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} placeholder="+223 …" /></Champ>
+            <Champ label="Ville"><input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} placeholder="Bamako…" /></Champ>
+            <button type="submit" className={btnCyan}><Truck size={15} /> Enregistrer le fournisseur</button>
+          </form>
         </Panneau>
-      )}
+        {!fiabilites.length ? (
+          <Panneau><Vide texte="Aucun fournisseur enregistré. Ajoutez-en un avec ce formulaire pour suivre sa fiabilité." /></Panneau>
+        ) : (
+          <Panneau titre="Score par fournisseur">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[680px] text-left text-sm">
+                <thead><tr className="text-xs uppercase tracking-wide text-slate-500">
+                  <th className="py-2 pr-3">Fournisseur</th><th className="py-2 pr-3">Commandes</th><th className="py-2 pr-3">Reçues</th><th className="py-2 pr-3">Partielles</th><th className="py-2 pr-3">En retard</th><th className="py-2 pr-3">Délai moyen</th><th className="py-2">Contact</th>
+                </tr></thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {fiabilites.map((f) => {
+                    const s = f.fournisseur;
+                    const wa = s.phone ? lienWhatsApp(s.phone, `Bonjour ${s.name}, je reviens vers vous au sujet de nos dernières commandes.`) : null;
+                    const enEdition = editionId === s.id;
+                    return (
+                      <tr key={s.id} className="text-slate-300">
+                        <td className="py-2.5 pr-3">
+                          <span className="font-semibold text-white">{s.name}</span>
+                          <span className="block text-xs text-slate-500">{s.city || '—'}{s.contactName ? ` · ${s.contactName}` : ''}</span>
+                        </td>
+                        <td className="py-2.5 pr-3">{f.commandes}</td>
+                        <td className="py-2.5 pr-3 text-emerald-300">{f.recues}</td>
+                        <td className="py-2.5 pr-3 text-amber-200">{f.partielles}</td>
+                        <td className="py-2.5 pr-3">{f.enRetard > 0 ? <span className="font-bold text-rose-300">{f.enRetard}</span> : '0'}</td>
+                        <td className="py-2.5 pr-3">{f.delaiMoyenJours !== null ? `${f.delaiMoyenJours} j` : '—'}</td>
+                        <td className="py-2.5">
+                          {enEdition ? (
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <input className={cn(inputCls, 'w-36')} value={telEdition} onChange={(e) => setTelEdition(e.target.value)} placeholder="+223 …" aria-label={`Numéro de ${s.name}`} />
+                              <button type="button" className={btnGhost} onClick={() => void enregistrerNumero(s)}>Enregistrer</button>
+                              <button type="button" className={btnGhost} onClick={() => setEditionId(null)}>Annuler</button>
+                            </span>
+                          ) : (
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs">{s.phone || '—'}</span>
+                              {wa && <a href={wa} target="_blank" rel="noreferrer" className={btnGhost}><Phone size={12} /> WhatsApp</a>}
+                              <button type="button" className={btnGhost} onClick={() => { setEditionId(s.id); setTelEdition(s.phone || ''); }}>{s.phone ? 'Modifier' : 'Ajouter'}</button>
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">Un « retard » compte une commande dont la réception réelle (ou aujourd'hui, si elle n'est pas reçue) dépasse la date annoncée. Servez-vous de ce tableau pour vos réclamations et vos choix de réassort dans Rupture zéro.</p>
+          </Panneau>
+        )}
+      </div>
     </div>
   );
 }
@@ -288,6 +403,7 @@ export function CarnetPage({ bg }: { bg: BGCharge }) {
   const [vehicule, setVehicule] = useState(''); const [conducteur, setConducteur] = useState('');
   const [kmDepart, setKmDepart] = useState(''); const [kmArrivee, setKmArrivee] = useState('');
   const [litres, setLitres] = useState(''); const [cout, setCout] = useState(''); const [motif, setMotif] = useState('');
+  const [pieces, setPieces] = useState<string[]>([]);
   const conso = useMemo(() => consommationVehicule(bg.carnet), [bg.carnet]);
 
   const enregistrer = async (e: FormEvent) => {
@@ -299,10 +415,21 @@ export function CarnetPage({ bg }: { bg: BGCharge }) {
         kmArrivee: kmArrivee ? Number(kmArrivee.replace(',', '.')) : null,
         carburantLitres: litres ? Number(litres.replace(',', '.')) : null,
         carburantCout: cout ? Number(cout.replace(',', '.')) : null,
-        motif: motif.trim(), note: '',
+        motif: motif.trim(), note: '', piecesJointes: pieces,
       });
-      setKmDepart(''); setKmArrivee(''); setLitres(''); setCout(''); setMotif('');
+      setKmDepart(''); setKmArrivee(''); setLitres(''); setCout(''); setMotif(''); setPieces([]);
     }, 'Trajet enregistré au carnet.');
+  };
+
+  const changerPieces = async (id: string, ids: string[]) => {
+    const e = bg.carnet.find((x) => x.id === id);
+    if (!e) return;
+    await form.lancer(async () => { await bg.stores.carnet.update(id, { ...e, piecesJointes: ids }); }, 'Pièces jointes mises à jour.');
+  };
+
+  const supprimerTrajet = async (id: string, ids: string[]) => {
+    await bg.stores.carnet.remove(id);
+    await supprimerFichiers(ids);
   };
 
   return (
@@ -323,6 +450,7 @@ export function CarnetPage({ bg }: { bg: BGCharge }) {
               <Champ label="Coût carburant"><input className={inputCls} inputMode="decimal" value={cout} onChange={(e) => setCout(e.target.value)} placeholder="0" /></Champ>
             </div>
             <Champ label="Motif du déplacement"><input className={inputCls} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Tournée zone…, livraison commande…" /></Champ>
+            <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Reçu carburant / justificatif" />
             <button type="submit" className={btnCyan}><Car size={15} /> Enregistrer le trajet</button>
           </form>
         </Panneau>
@@ -345,8 +473,19 @@ export function CarnetPage({ bg }: { bg: BGCharge }) {
             {!bg.carnet.length && <Vide texte="Rien à afficher." />}
             <ul className="divide-y divide-white/[0.06] text-sm text-slate-300">
               {[...bg.carnet].reverse().slice(0, 12).map((e) => (
-                <li key={e.id} className="py-2">{dateFr(e.date)} · <strong className="text-white">{e.vehicule}</strong> ({e.conducteur || '—'}) — {e.motif || 'sans motif'}
-                  <span className="text-slate-500"> · {e.kmDepart !== null && e.kmArrivee !== null ? `${e.kmArrivee - e.kmDepart} km` : 'km —'} · {e.carburantLitres !== null ? `${e.carburantLitres} L` : 'carburant —'}</span>
+                <li key={e.id} className="py-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="flex-1">{dateFr(e.date)} · <strong className="text-white">{e.vehicule}</strong> ({e.conducteur || '—'}) — {e.motif || 'sans motif'}
+                      <span className="text-slate-500"> · {e.kmDepart !== null && e.kmArrivee !== null ? `${e.kmArrivee - e.kmDepart} km` : 'km —'} · {e.carburantLitres !== null ? `${e.carburantLitres} L` : 'carburant —'}</span>
+                    </span>
+                    <BoutonSupprimer onSupprimer={() => supprimerTrajet(e.id, e.piecesJointes)} confirmation="Supprimer ce trajet et ses pièces jointes ?" />
+                  </div>
+                  <div className="mt-1.5">
+                    <PiecesJointes
+                      workspaceId={bg.workspaceId} ids={e.piecesJointes}
+                      onChange={(ids) => void changerPieces(e.id, ids)}
+                    />
+                  </div>
                 </li>
               ))}
             </ul>

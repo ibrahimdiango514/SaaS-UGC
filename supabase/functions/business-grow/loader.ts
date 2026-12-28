@@ -6,7 +6,7 @@
 // toute exécution. Un bundle absent, tronqué, reformaté ou modifié n'est
 // JAMAIS exécuté.
 //
-// Épinglé sur business-grow.edge.js (92464 caractères).
+// Épinglé sur business-grow.edge.js (92506 caractères).
 //
 // Généré par scripts/edge-github-loader.mjs : ne pas éditer à la main.
 import postgres from "npm:postgres@3.4.5";
@@ -14,8 +14,8 @@ import postgres from "npm:postgres@3.4.5";
 const REPO = "ibrahimdiango514/SaaS-UGC";
 const COMMIT = "776a2eaff24c6967d891c61e706f6cef003e4a7e";
 const PATH = "supabase/functions/business-grow.edge.js";
-const ARTIFACT_SHA256 = "d8a21be196baed64e25367e5135068c710918e32228d96ca6391aec8930d26e9";
-const ARTIFACT_CHARS = 92464;
+const ARTIFACT_SHA256 = "9d729812ca9b1eb3e6cb71c4efa0e35f986938f918ed141f48340df40a3da852";
+const ARTIFACT_CHARS = 92506;
 
 // Le fichier est comparé TEL QUEL, saut de ligne final compris : l'empreinte
 // porte sur le fichier tel qu'il est committé.

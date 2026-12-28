@@ -13,6 +13,53 @@ export const btnGhost =
 export const btnDanger =
   'inline-flex items-center gap-2 rounded-xl border border-rose-400/30 bg-rose-400/10 px-3 py-1.5 text-xs font-medium text-rose-200 transition hover:bg-rose-400/20 disabled:opacity-50';
 
+/**
+ * Suppression en deux temps : le premier clic arme la confirmation, le
+ * second exécute. Évite les suppressions accidentelles sans ouvrir de
+ * modale. `onSupprimer` lève une erreur en cas d'échec : elle s'affiche.
+ */
+export function BoutonSupprimer({ onSupprimer, libelle = 'Supprimer', confirmation }: {
+  onSupprimer: () => Promise<void>;
+  libelle?: string;
+  confirmation?: string;
+}) {
+  const [arme, setArme] = useState(false);
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState('');
+  if (!arme) {
+    return (
+      <button type="button" className={btnDanger} onClick={() => setArme(true)} aria-label={libelle}>
+        {libelle}
+      </button>
+    );
+  }
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <span className="text-[11px] text-rose-200">{confirmation ?? 'Supprimer définitivement ?'}</span>
+      <button
+        type="button"
+        className={btnDanger}
+        disabled={occupe}
+        onClick={() => void (async () => {
+          setOccupe(true);
+          setErreur('');
+          try {
+            await onSupprimer();
+          } catch (e) {
+            setErreur(e instanceof Error ? e.message : 'Suppression impossible.');
+          } finally {
+            setOccupe(false);
+          }
+        })()}
+      >
+        {occupe ? 'Suppression…' : 'Oui, supprimer'}
+      </button>
+      <button type="button" className={btnGhost} onClick={() => setArme(false)}>Annuler</button>
+      {erreur && <span className="text-[11px] text-rose-300" role="alert">{erreur}</span>}
+    </span>
+  );
+}
+
 export function EntetePage({ titre, sousTitre, action }: { titre: string; sousTitre?: string; action?: ReactNode }) {
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -139,8 +186,16 @@ export function Barres({ valeurs, hauteur = 120, comparaison, unite = '' }: {
 }
 
 export function lienWhatsApp(telephone: string, message: string): string | null {
-  const numero = telephone.replace(/[^\d]/g, '');
+  // Numéro normalisé : `chiffresTelephone` retire le `+` (wa.me attend des
+  // chiffres seuls). Un numéro local (8-10 chiffres, sans indicatif) reçoit
+  // l'indicatif du marché principal de l'app (+223, Mali) afin que le lien
+  // fonctionne ; un numéro déjà international n'est jamais modifié.
+  const brut = (telephone ?? '').trim();
+  let numero = brut.replace(/[^\d]/g, '');
   if (!numero) return null;
+  if (brut.startsWith('00')) numero = numero.slice(2);
+  else if (!brut.startsWith('+') && numero.length <= 10) numero = `223${numero}`;
+  if (numero.length < 8 || numero.length > 15) return null;
   return `https://wa.me/${numero}?text=${encodeURIComponent(message)}`;
 }
 

@@ -33,6 +33,8 @@ export interface BGStores {
 }
 
 export interface BGCharge {
+  /** Espace de travail courant (rattachement des fichiers, entre autres). */
+  workspaceId: string | null;
   loading: boolean;
   erreur: string | null;
   data: BGData;
@@ -69,7 +71,7 @@ export interface BGCharge {
   storesCommuns: {
     contacts: RecordCollection; opportunities: RecordCollection; tasks: RecordCollection;
     activities: RecordCollection; products: RecordCollection; purchases: RecordCollection;
-    invoices: RecordCollection;
+    invoices: RecordCollection; suppliers: RecordCollection;
   };
   rechargerTout: () => Promise<void>;
   /** État de la synchronisation : flux temps réel si le canal répond, sinon actualisation automatique. */
@@ -235,7 +237,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     const loading = collections.some((c) => c.loading && !workspaceId ? false : c.loading);
 
     return {
-      loading, erreur, data,
+      workspaceId, loading, erreur, data,
       demandes, preuves, clotures, visites, rendezVous, production, carnet, parrainages, accords,
       contacts, opportunities, tasks, activities, invoices, orders, quotes,
       receivables, payments, promises, expenses, products, movements, suppliers, purchases, receipts,
@@ -243,6 +245,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
       storesCommuns: {
         contacts: contactsStore, opportunities: opportunitiesStore, tasks: tasksStore,
         activities: activitiesStore, products: productsStore, purchases: purchasesStore, invoices: invoicesStore,
+        suppliers: suppliersStore,
       },
       rechargerTout: rechargerDoux,
       sync: { mode: syncDirect ? 'direct' : 'differe', derniereMaj },
