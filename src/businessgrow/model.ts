@@ -26,7 +26,7 @@ export type FeatureKey =
   | 'repondre' | 'sentinelle' | 'caisse' | 'preuves' | 'tournee'
   | 'rupture' | 'accords' | 'prix-revient' | 'dossier' | 'rendez-vous'
   | 'destockage' | 'production' | 'carnet' | 'parrainage' | 'fournisseurs'
-  | 'crm' | 'briefing' | 'bi' | 'litiges';
+  | 'crm' | 'briefing' | 'bi' | 'litiges' | 'veille';
 
 export const BG2_CATEGORIES = {
   demandes: 'bg2_incoming_requests',
@@ -39,6 +39,9 @@ export const BG2_CATEGORIES = {
   parrainages: 'bg2_referrals',
   accords: 'bg2_payment_schedules',
   socialPosts: 'bg2_social_posts',
+  concurrents: 'bg2_competitors',
+  signaux: 'bg2_competitor_signals',
+  referenceVeille: 'bg2_competitor_reference',
 } as const;
 
 export function formatMontant(montant: number | null | undefined, devise = ''): string {
@@ -352,6 +355,62 @@ export function accordFromRecord(r: { id: string; data: Record<string, unknown> 
 export function soldeAccord(accord: AccordEchelonne): number {
   const paye = accord.echeances.filter((e) => e.statut === 'payee').reduce((s, e) => s + e.montant, 0);
   return Math.round((accord.montantTotal - paye) * 100) / 100;
+}
+
+/* ------------------------------------------------------------------ */
+/* Veille concurrentielle                                              */
+/* ------------------------------------------------------------------ */
+
+export type SourceVeille = 'manuel' | 'import_csv';
+
+export interface VeilleConcurrent {
+  id: string;
+  name: string; url: string; positioning: string; strengths: string; weaknesses: string; notes: string;
+  /** Dernier prix relevé (manuel ou import CSV), `null` si inconnu — jamais inventé. */
+  prix: number | null;
+  devise: string;
+  releveLe: string;
+  source: SourceVeille;
+  updatedAt: string;
+}
+
+export interface VeilleSignal {
+  id: string;
+  /** Concurrent concerné ; `''` = signal de marché général (sans concurrent rattaché). */
+  competitorId: string;
+  title: string;
+  kind: 'tendance' | 'contenu' | 'produit' | 'publicite';
+  platform: string; url: string;
+  metricLabel: string; metricValue: number | null;
+  observedAt: string; notes: string;
+  source: SourceVeille;
+  updatedAt: string;
+}
+
+export function concurrentFromRecord(r: { id: string; data: Record<string, unknown> }): VeilleConcurrent {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    name: str(d.name, 160), url: str(d.url, 500), positioning: str(d.positioning, 500),
+    strengths: str(d.strengths, 800), weaknesses: str(d.weaknesses, 800), notes: str(d.notes, 1000),
+    prix: numOrNull(d.prix), devise: str(d.devise, 10), releveLe: dateOnly(d.releveLe),
+    source: oneOf<SourceVeille>(d.source, ['manuel', 'import_csv'], 'manuel'),
+    updatedAt: str(d.updatedAt, 40),
+  };
+}
+
+export function signalVeilleFromRecord(r: { id: string; data: Record<string, unknown> }): VeilleSignal {
+  const d = r.data ?? {};
+  return {
+    id: r.id, competitorId: str(d.competitorId, 80),
+    title: str(d.title, 200),
+    kind: oneOf<VeilleSignal['kind']>(d.kind, ['tendance', 'contenu', 'produit', 'publicite'], 'produit'),
+    platform: str(d.platform, 80), url: str(d.url, 500),
+    metricLabel: str(d.metricLabel, 80), metricValue: numOrNull(d.metricValue),
+    observedAt: dateOnly(d.observedAt), notes: str(d.notes, 1000),
+    source: oneOf<SourceVeille>(d.source, ['manuel', 'import_csv'], 'manuel'),
+    updatedAt: str(d.updatedAt, 40),
+  };
 }
 
 /* ------------------------------------------------------------------ */

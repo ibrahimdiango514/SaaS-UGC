@@ -122,6 +122,14 @@ describe('Business Grow 2 — coquille trois espaces', () => {
     expect(screen.getByText('Ouvrir un dossier de litige')).toBeTruthy();
   });
 
+  it('ouvre la veille concurrentielle depuis sa carte (états vides)', async () => {
+    rendre('/app/business');
+    const cartes = await screen.findAllByText('Veille concurrentielle');
+    fireEvent.click(cartes[cartes.length - 1]);
+    expect(await screen.findByText(/Aucune donnée de veille pour le moment/)).toBeTruthy();
+    expect(screen.getByText('Comparatif des concurrents')).toBeTruthy();
+  });
+
   it('ouvre le CRM depuis sa carte', async () => {
     rendre('/app/business');
     const cartes = await screen.findAllByText('CRM intelligent');

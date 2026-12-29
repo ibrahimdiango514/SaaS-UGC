@@ -22,8 +22,9 @@ import { todayIso, daysBetween } from '../business/crm/model';
 import {
   BG2_CATEGORIES, demandeFromRecord, preuveFromRecord, clotureFromRecord, visiteFromRecord,
   rendezVousFromRecord, productionFromRecord, carnetFromRecord, parrainageFromRecord, accordFromRecord,
+  concurrentFromRecord, signalVeilleFromRecord,
   type AccordEchelonne, type BGData, type ClotureCaisse, type DemandeEntrante, type EntreeCarnet,
-  type JourProduction, type Parrainage, type Preuve, type RendezVous, type VisiteTournee,
+  type JourProduction, type Parrainage, type Preuve, type RendezVous, type VeilleConcurrent, type VeilleSignal, type VisiteTournee,
 } from './model';
 
 export interface BGStores {
@@ -59,6 +60,8 @@ export interface BGCharge {
   promises: PaymentPromise[];
   disputes: ReceivableDispute[];
   reminders: CollectionReminder[];
+  competitors: VeilleConcurrent[];
+  signals: VeilleSignal[];
   expenses: Expense[];
   products: Product[];
   movements: StockMovement[];
@@ -75,6 +78,7 @@ export interface BGCharge {
     activities: RecordCollection; products: RecordCollection; purchases: RecordCollection;
     invoices: RecordCollection; suppliers: RecordCollection;
     disputes: RecordCollection; reminders: RecordCollection;
+    concurrents: RecordCollection; signaux: RecordCollection;
   };
   rechargerTout: () => Promise<void>;
   /** État de la synchronisation : flux temps réel si le canal répond, sinon actualisation automatique. */
@@ -94,6 +98,8 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
   const promisesStore = useRecords(FINANCE_CATEGORIES.promises, workspaceId);
   const disputesStore = useRecords(FINANCE_CATEGORIES.disputes, workspaceId);
   const remindersStore = useRecords(FINANCE_CATEGORIES.reminders, workspaceId);
+  const concurrentsStore = useRecords(BG2_CATEGORIES.concurrents, workspaceId);
+  const signauxStore = useRecords(BG2_CATEGORIES.signaux, workspaceId);
   const expensesStore = useRecords(CASH_CATEGORIES.expenses, workspaceId);
   const productsStore = useRecords(CATALOG_CATEGORIES.products, workspaceId);
   const movementsStore = useRecords(CATALOG_CATEGORIES.movements, workspaceId);
@@ -127,7 +133,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
   reloadsRef.current = [
     contactsStore.reload, opportunitiesStore.reload, tasksStore.reload, activitiesStore.reload,
     invoicesStore.reload, ordersStore.reload, quotesStore.reload, receivablesStore.reload,
-    paymentsStore.reload, promisesStore.reload, disputesStore.reload, remindersStore.reload, expensesStore.reload, productsStore.reload,
+    paymentsStore.reload, promisesStore.reload, disputesStore.reload, remindersStore.reload, concurrentsStore.reload, signauxStore.reload, expensesStore.reload, productsStore.reload,
     movementsStore.reload, suppliersStore.reload, purchasesStore.reload, receiptsStore.reload,
     demandesStore.reload, preuvesStore.reload, cloturesStore.reload, visitesStore.reload,
     rendezVousStore.reload, productionStore.reload, carnetStore.reload, parrainagesStore.reload,
@@ -190,6 +196,8 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     const promises = promisesStore.records.map(promiseFromRecord);
     const disputes = disputesStore.records.map(disputeFromRecord);
     const reminders = remindersStore.records.map(reminderFromRecord);
+    const competitors = concurrentsStore.records.map(concurrentFromRecord);
+    const signals = signauxStore.records.map(signalVeilleFromRecord);
     const expenses = expensesStore.records.map(expenseFromRecord);
     const products = productsStore.records.map(productFromRecord);
     const movements = movementsStore.records.map(movementFromRecord);
@@ -238,7 +246,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     const prevision = prevoirTresorerie(entreePrevision, 8);
 
     const collections = [contactsStore, opportunitiesStore, tasksStore, activitiesStore, invoicesStore, ordersStore, quotesStore,
-      receivablesStore, paymentsStore, promisesStore, disputesStore, remindersStore, expensesStore, productsStore, movementsStore, suppliersStore, purchasesStore, receiptsStore,
+      receivablesStore, paymentsStore, promisesStore, disputesStore, remindersStore, concurrentsStore, signauxStore, expensesStore, productsStore, movementsStore, suppliersStore, purchasesStore, receiptsStore,
       demandesStore, preuvesStore, cloturesStore, visitesStore, rendezVousStore, productionStore, carnetStore, parrainagesStore, accordsStore];
     const erreur = collections.map((c) => c.error).find(Boolean) ?? null;
     const loading = collections.some((c) => c.loading && !workspaceId ? false : c.loading);
@@ -247,12 +255,13 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
       workspaceId, loading, erreur, data,
       demandes, preuves, clotures, visites, rendezVous, production, carnet, parrainages, accords,
       contacts, opportunities, tasks, activities, invoices, orders, quotes,
-      receivables, payments, promises, disputes, reminders, expenses, products, movements, suppliers, purchases, receipts,
+      receivables, payments, promises, disputes, reminders, competitors, signals, expenses, products, movements, suppliers, purchases, receipts,
       prevision, entreePrevision, stores,
       storesCommuns: {
         contacts: contactsStore, opportunities: opportunitiesStore, tasks: tasksStore,
         activities: activitiesStore, products: productsStore, purchases: purchasesStore, invoices: invoicesStore,
         suppliers: suppliersStore, disputes: disputesStore, reminders: remindersStore,
+        concurrents: concurrentsStore, signaux: signauxStore,
       },
       rechargerTout: rechargerDoux,
       sync: { mode: syncDirect ? 'direct' : 'differe', derniereMaj },
@@ -260,7 +269,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, contactsStore.records, opportunitiesStore.records, tasksStore.records, activitiesStore.records,
     invoicesStore.records, ordersStore.records, quotesStore.records, receivablesStore.records, paymentsStore.records,
-    promisesStore.records, disputesStore.records, remindersStore.records, expensesStore.records, productsStore.records, movementsStore.records, suppliersStore.records,
+    promisesStore.records, disputesStore.records, remindersStore.records, concurrentsStore.records, signauxStore.records, expensesStore.records, productsStore.records, movementsStore.records, suppliersStore.records,
     purchasesStore.records, receiptsStore.records, demandesStore.records, preuvesStore.records, cloturesStore.records,
     visitesStore.records, rendezVousStore.records, productionStore.records, carnetStore.records, parrainagesStore.records,
     accordsStore.records, contactsStore.loading, contactsStore.error, syncDirect, derniereMaj, rechargerDoux]);

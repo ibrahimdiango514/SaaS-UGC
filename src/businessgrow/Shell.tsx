@@ -11,7 +11,7 @@ import { Fragment, useCallback, useMemo, useState, type ComponentType } from 're
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Boxes, CalendarCheck, Car, ClipboardList, FileText, Gauge, HandCoins, Inbox,
-  Lock, MapPin, PackageX, Factory, PlugZap, Scale, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
+  Lock, MapPin, PackageX, Factory, PlugZap, Radar, Scale, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -26,6 +26,7 @@ import { CarnetPage, DestockagePage, FournisseursPage, ProductionPage, RupturePa
 import { BiPage, BriefingPage } from './Pilotage';
 import { CrmPage, ParrainagePage, RendezVousPage, RepondrePage, TourneePage } from './Vente';
 import { AgentIA } from './AgentIA';
+import { VeillePage } from './Veille';
 import { ConnectPage } from './Connect';
 import { cn } from '../components/ui';
 import { todayIso } from '../business/crm/model';
@@ -43,6 +44,7 @@ const FEATURES: FeatureMeta[] = [
   { cle: 'tournee', nom: 'Tournée commerciale', phrase: 'Visites du jour par zone, encaissements sur place', icone: MapPin, categorie: 'Vendre' },
   { cle: 'rendez-vous', nom: 'Rendez-vous tenus', phrase: 'Confirmation WhatsApp, rappels, absents signalés', icone: CalendarCheck, categorie: 'Vendre' },
   { cle: 'parrainage', nom: 'Parrainage mesuré', phrase: 'Qui vous apporte vraiment des clients', icone: Users, categorie: 'Vendre' },
+  { cle: 'veille', nom: 'Veille concurrentielle', phrase: 'Vos concurrents, leurs prix et leurs signaux — suivis dans vos données', icone: Radar, categorie: 'Vendre' },
   { cle: 'sentinelle', nom: 'Sentinelle trésorerie', phrase: 'Le trou de cash vu des semaines avant, et les leviers', icone: Gauge, categorie: 'Trésorerie & marges' },
   { cle: 'accords', nom: 'Accords échelonnés', phrase: 'Être payé en plusieurs fois, sans perdre le client', icone: HandCoins, categorie: 'Trésorerie & marges' },
   { cle: 'prix-revient', nom: 'Prix de revient réel', phrase: 'La vraie marge, produit par produit', icone: TrendingUp, categorie: 'Trésorerie & marges' },
@@ -68,6 +70,7 @@ function indicateur(cle: FeatureKey, bg: BGCharge): string {
     case 'tournee': return `${bg.visites.filter((v) => v.jour === todayIso() && v.statut === 'planifiee').length} visites aujourd'hui`;
     case 'rendez-vous': return `${bg.rendezVous.filter((r) => r.date === todayIso() && (r.statut === 'prevu' || r.statut === 'confirme')).length} aujourd'hui`;
     case 'parrainage': return `${bg.parrainages.length} parrainage(s) suivi(s)`;
+    case 'veille': return `${(bg.competitors ?? []).length} concurrent(s) suivi(s)`;
     case 'sentinelle': {
       if (!bg.prevision || !bg.entreePrevision) return '—';
       const s = calculerSentinelle(bg.prevision, bg.entreePrevision);
@@ -107,6 +110,7 @@ const PAGES: Partial<Record<FeatureKey, ComponentType<{ bg: BGCharge; aller: (f:
   tournee: ({ bg }) => <TourneePage bg={bg} />,
   'rendez-vous': ({ bg }) => <RendezVousPage bg={bg} />,
   parrainage: ({ bg }) => <ParrainagePage bg={bg} />,
+  veille: ({ bg }) => <VeillePage bg={bg} />,
   sentinelle: SentinellePage,
   accords: ({ bg }) => <AccordsPage bg={bg} />,
   'prix-revient': ({ bg }) => <PrixRevientPage bg={bg} />,
