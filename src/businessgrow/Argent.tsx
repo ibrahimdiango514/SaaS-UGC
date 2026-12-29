@@ -1,7 +1,7 @@
 /** Business Grow 2 — Argent : Sentinelle, Accords échelonnés, Prix de revient, Dossier finançable, Caisse, Preuves. */
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, Copy, FileText, HandCoins, Lock, Printer, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Copy, FileText, HandCoins, Lock, Printer, ShieldCheck, CircleCheck } from 'lucide-react';
 import type { BGCharge } from './data';
 import { nomContact } from './data';
 import {
@@ -11,7 +11,7 @@ import {
 import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
-import { computeReceivableView } from '../business/finance/model';
+import { computeReceivableView, paymentToData, validatePayment, type Receivable } from '../business/finance/model';
 import { etapePour, messageRelanceImpaye, relancesDues, totalRelancable, type RelanceDue } from '../business/finance/relances';
 import { fuitesDetectees, lignesFacturees, rapportRentabilite } from '../business/catalog/rentabilite';
 import {
@@ -44,10 +44,108 @@ function Bandeaux({ erreur, ok }: { erreur: string; ok: string }) {
 /* 2. Sentinelle trésorerie                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Encaissement direct d'une créance réelle (même validation métier que l'écran
+ * Documents : montant strictement positif, aucun dépassement du solde, aucun
+ * doublon par référence/montant/date, aucune anticipation dans le futur,
+ * créance soldée/annulée/en litige non encaissable). L'écriture passe par le
+ * magasin `payments` (catégorie finance partagée avec le module Finances).
+ */
+export function EncaissementDirect({ bg, receivable, devise }: { bg: BGCharge; receivable: Receivable; devise?: string }) {
+  const deviseAffichee = devise || 'XOF';
+  const form = useForm();
+  const [ouvert, setOuvert] = useState(false);
+  const [montant, setMontant] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [methode, setMethode] = useState('especes');
+  const [reference, setReference] = useState('');
+  const [confirme, setConfirme] = useState('');
+  const vue = computeReceivableView(receivable, bg.payments);
+  const solde = vue.balance;
+  if (solde <= 0 || vue.effectiveStatus === 'annulee') return null;
+
+  const enregistrer = async (e: FormEvent) => {
+    e.preventDefault();
+    await form.lancer(async () => {
+      const montantNum = Number(montant.replace(',', '.'));
+      const validation = validatePayment(
+        { receivableId: receivable.id, amount: Number.isFinite(montantNum) ? montantNum : null, paidAt: date, reference: reference.trim() || undefined },
+        vue,
+        bg.payments,
+      );
+      if (!validation.ok) throw new Error(validation.errors.join(' '));
+      await bg.storesCommuns.payments.create(paymentToData({
+        id: '', receivableId: receivable.id, amount: montantNum, paidAt: date,
+        method: methode as never, reference: reference.trim(), note: 'Encaissement depuis la Sentinelle',
+        author: '', clientRequestId: `sentinelle-${receivable.id}-${Date.now()}`,
+        cancelled: false, cancellationReason: '', cancelledAt: '', createdAt: '',
+      }));
+      const nouveauSolde = Math.max(0, solde - montantNum);
+      setConfirme(`Encaissement enregistré — nouveau solde restant : ${formatMontant(nouveauSolde, deviseAffichee)}.`);
+      setMontant(''); setReference(''); setOuvert(false);
+    }, 'Encaissement enregistré.');
+  };
+
+  if (!ouvert) {
+    return (
+      <div className="mt-2">
+        <button type="button" className={btnGhost} onClick={() => setOuvert(true)}>
+          <CircleCheck size={15} /> Encaisser (solde restant : {formatMontant(solde, deviseAffichee)})
+        </button>
+        {confirme && <p className="mt-1.5 text-xs text-emerald-300">{confirme}</p>}
+        {form.erreur && <p className="mt-1.5 text-xs text-rose-300">{form.erreur}</p>}
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={enregistrer} className="mt-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-left">
+      <p className="mb-2 text-xs font-semibold text-slate-300">Encaisser la créance {receivable.description || receivable.reference} — solde restant {formatMontant(solde, deviseAffichee)}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Champ label="Montant reçu">
+          <input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} required placeholder={String(solde)} aria-label="Montant reçu" />
+        </Champ>
+        <Champ label="Date du paiement">
+          <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} required aria-label="Date du paiement" />
+        </Champ>
+        <Champ label="Moyen">
+          <select className={inputCls} value={methode} onChange={(e) => setMethode(e.target.value)} aria-label="Moyen de paiement">
+            <option value="especes">Espèces</option>
+            <option value="transfer">Virement</option>
+            <option value="mobile_money">Mobile Money</option>
+            <option value="cheque">Chèque</option>
+            <option value="carte">Carte</option>
+            <option value="autre">Autre</option>
+          </select>
+        </Champ>
+        <Champ label="Référence (reçu, transaction…)">
+          <input className={inputCls} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Optionnel" aria-label="Référence du paiement" />
+        </Champ>
+      </div>
+      {form.erreur && <p className="mt-2 text-xs text-rose-300">{form.erreur}</p>}
+      {form.ok && <p className="mt-2 text-xs text-emerald-300">{form.ok}</p>}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="submit" className={btnCyan}>Confirmer l’encaissement</button>
+        <button type="button" className={btnGhost} onClick={() => setOuvert(false)}>Annuler</button>
+      </div>
+    </form>
+  );
+}
+
 export function SentinellePage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) => void }) {
   const s = useMemo(() => (bg.prevision && bg.entreePrevision ? calculerSentinelle(bg.prevision, bg.entreePrevision) : null), [bg.prevision, bg.entreePrevision]);
   if (!s) return <Vide texte="Chargement de la trésorerie…" />;
   const ton = s.niveau === 'critique' ? 'text-rose-300' : s.niveau === 'alerte' ? 'text-amber-300' : s.niveau === 'ok' ? 'text-emerald-300' : 'text-slate-300';
+  const creancesOuvertes = useMemo(
+    () => bg.receivables
+      .map((r) => {
+        const vue = computeReceivableView(r, bg.payments);
+        return { receivable: r, balance: vue.balance, montantRecu: vue.paid, montantTotal: vue.paid + vue.balance, joursDeRetard: vue.daysOverdue };
+      })
+      .filter((r) => r.balance > 0)
+      .sort((a, b) => b.joursDeRetard - a.joursDeRetard),
+    [bg.receivables, bg.payments],
+  );
+  const deviseSentinelle = bg.invoices[0]?.currency || 'XOF';
   const sortiesConnues = bg.entreePrevision && bg.entreePrevision.depenses.length
     ? Math.round((bg.entreePrevision.depenses.filter((d) => d.date).length / bg.entreePrevision.depenses.length) * 100)
     : null;
@@ -71,6 +169,7 @@ export function SentinellePage({ bg, aller }: { bg: BGCharge; aller: (f: Feature
           {!s.actions.length && <p className="text-sm text-slate-400">Aucun levier nécessaire sur l'horizon — la trajectoire est tenable.</p>}
           <ul className="space-y-3">
             {s.actions.map((a, i) => (
+
               <li key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
                 <p className="text-sm font-semibold text-white">{a.label}</p>
                 <p className="text-xs text-slate-400">{a.fondement}</p>
@@ -82,6 +181,29 @@ export function SentinellePage({ bg, aller }: { bg: BGCharge; aller: (f: Feature
             <button type="button" className={btnCyan} onClick={() => aller('accords')}>Mettre en place des accords</button>
             <button type="button" className={btnGhost} onClick={() => aller('repondre')}>Relancer les demandes</button>
           </div>
+        </Panneau>
+      </div>
+      <div className="mb-5">
+        <Panneau titre="Créances ouvertes — encaisser">
+          {creancesOuvertes.length === 0 ? (
+            <p className="text-sm text-slate-400">Aucune créance ouverte : rien à encaisser pour l’instant.</p>
+          ) : (
+            <ul className="space-y-3">
+              {creancesOuvertes.map((cr) => (
+                <li key={cr.receivable.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                  <p className="text-sm font-semibold text-white">
+                    {cr.receivable.description || cr.receivable.reference || 'Créance'} — {formatMontant(cr.balance, deviseSentinelle)}
+                    {cr.joursDeRetard > 0 ? <span className="ml-2 text-xs font-bold text-rose-300">en retard de {cr.joursDeRetard} j</span> : null}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {cr.receivable.dueDate ? `Échéance ${dateFr(cr.receivable.dueDate)}` : 'Sans échéance fixée'}
+                    {` · déjà encaissé ${formatMontant(cr.montantRecu, deviseSentinelle)} sur ${formatMontant(cr.montantTotal, deviseSentinelle)}`}
+                  </p>
+                  <EncaissementDirect bg={bg} receivable={cr.receivable} devise={deviseSentinelle} />
+                </li>
+              ))}
+            </ul>
+          )}
         </Panneau>
       </div>
       <Panneau titre={`Projection semaine par semaine (${s.prevision.horizon} semaines)`}>

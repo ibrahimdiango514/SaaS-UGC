@@ -87,6 +87,7 @@ export interface BGCharge {
     contacts: RecordCollection; opportunities: RecordCollection; tasks: RecordCollection;
     activities: RecordCollection; products: RecordCollection; purchases: RecordCollection;
     invoices: RecordCollection; suppliers: RecordCollection;
+    payments: RecordCollection; receivables: RecordCollection;
     disputes: RecordCollection; reminders: RecordCollection;
     concurrents: RecordCollection; signaux: RecordCollection;
     obligations: RecordCollection; actionsConformite: RecordCollection;
@@ -283,6 +284,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
         contacts: contactsStore, opportunities: opportunitiesStore, tasks: tasksStore,
         activities: activitiesStore, products: productsStore, purchases: purchasesStore, invoices: invoicesStore,
         suppliers: suppliersStore, disputes: disputesStore, reminders: remindersStore,
+        payments: paymentsStore, receivables: receivablesStore,
         concurrents: concurrentsStore, signaux: signauxStore,
         obligations: obligationsStore, actionsConformite: actionsConformiteStore,
       },
