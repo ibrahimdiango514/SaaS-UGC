@@ -12,7 +12,7 @@ import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EnteteP
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
 import { computeReceivableView } from '../business/finance/model';
-import { etapePour, messageRelanceImpaye } from '../business/finance/relances';
+import { etapePour, messageRelanceImpaye, relancesDues, totalRelancable, type RelanceDue } from '../business/finance/relances';
 import { fuitesDetectees, lignesFacturees, rapportRentabilite } from '../business/catalog/rentabilite';
 import {
   alerteEcheance, brouillonReponse, dossierFrom, dossierToData, dossiersAQctiver,
@@ -124,6 +124,28 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
     .map((r) => computeReceivableView(r, bg.payments))
     .filter((v) => v.balance > 0 && v.daysOverdue > 0)
     .sort((a, b) => b.daysOverdue - a.daysOverdue), [bg.receivables, bg.payments]);
+  // Relances dues (étape commerciale, statut, prochaine étape) — triées par retard.
+  const dues = useMemo(
+    () => relancesDues(bg.receivables, bg.payments, bg.reminders ?? [], bg.contacts, { aujourdHui: todayIso() }),
+    [bg.receivables, bg.payments, bg.reminders, bg.contacts],
+  );
+  const deviseDefautAccords = bg.invoices[0]?.currency || 'XOF';
+  const totalDu = useMemo(() => totalRelancable(dues, deviseDefautAccords), [dues, deviseDefautAccords]);
+  const prochainePlanifiee = (receivableId: string): string | null => {
+    const futures = (bg.reminders ?? [])
+      .filter((r) => r.receivableId === receivableId && r.status === 'a_faire' && r.dueDate)
+      .sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));
+    return futures[0]?.dueDate ?? null;
+  };
+  const copierRelance = async (due: RelanceDue) => {
+    await form.lancer(async () => {
+      try {
+        await navigator.clipboard.writeText(due.message);
+      } catch {
+        throw new Error('Copie impossible dans ce navigateur : ouvrez l’aperçu du message et copiez le texte manuellement.');
+      }
+    }, 'Message de relance copié — relisez-le avant envoi, rien n’est parti automatiquement.');
+  };
 
   const genererEcheances = (montantTotal: number, n: number, debutIso: string): EcheanceAccord[] => {
     const base = Math.floor((montantTotal / n) * 100) / 100;
@@ -174,6 +196,71 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
     <div>
       <EntetePage titre="Accords échelonnés" sousTitre="Transformez les impayés en flux planifié : échéancier clair, promesses datées, relance à chaque échéance échue." />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
+      <Panneau titre="Relances à traiter — en tête de liste" className="mb-5">
+        {!dues.length && <Vide texte="Aucune relance en attente : aucune créance échue et impayée dans vos données actuelles (les créances sans montant connu restent visibles dans le panneau de litiges si elles sont contestées)." />}
+        {totalDu !== null && (
+          <p className="mb-3 text-sm text-slate-400">
+            <span className="font-bold text-cyan-200">{dues.length} créance(s)</span> à relancer ·{' '}
+            <span className="font-bold text-cyan-200">{formatMontant(totalDu, deviseDefautAccords)}</span> réellement dû
+            (les montants d’origine inconnus sont exclus du total, jamais estimés).
+          </p>
+        )}
+        <ul className="divide-y divide-white/[0.06]">
+          {dues.slice(0, 12).map((due) => {
+            const planifiee = prochainePlanifiee(due.receivable.id);
+            const tonEtape = due.ton === 'cordial' ? 'cyan' : due.ton === 'ferme' ? 'amber' : 'rose';
+            const wa = due.contact ? lienWhatsApp(due.contact.whatsapp || due.contact.phone, due.message) : null;
+            return (
+              <li key={due.receivable.id} className="py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-white">
+                      {due.contact ? contactDisplayName(due.contact) : '—'} · {due.receivable.reference}
+                    </span>
+                    <span className="block text-xs text-slate-400">
+                      Échéance {dateFr(due.receivable.dueDate)} · {due.joursDeRetard} j de retard
+                      {' · '}{due.montantDu !== null
+                        ? `${formatMontant(due.montantDu, deviseDefautAccords)} restant dû`
+                        : 'montant d’origine inconnu'}
+                    </span>
+                    <span className="block text-xs text-slate-500">
+                      {planifiee
+                        ? `Prochaine relance planifiée : le ${dateFr(planifiee)}${planifiee < todayIso() ? ' — date dépassée, à traiter maintenant' : ''}`
+                        : 'Aucune relance planifiée pour cette créance'}
+                      {' · '}{due.prochaine}
+                    </span>
+                  </span>
+                  <BadgeStatut texte={due.etapeLabel} ton={tonEtape} />
+                  <BadgeStatut
+                    texte={due.dejaFaite ? 'Étape déjà relancée' : 'À relancer'}
+                    ton={due.dejaFaite ? 'emerald' : 'amber'}
+                  />
+                  {due.decisionRequise && <BadgeStatut texte="Décision requise" ton="rose" />}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button type="button" className={btnGhost} onClick={() => void copierRelance(due)}>
+                    <Copy size={13} /> Copier le message
+                  </button>
+                  {wa && (
+                    <a href={wa} target="_blank" rel="noreferrer" className={btnGhost}>
+                      Relancer (WhatsApp)
+                    </a>
+                  )}
+                  <details className="text-xs text-slate-500">
+                    <summary className="cursor-pointer hover:text-slate-300">Aperçu du message</summary>
+                    <pre className="mt-2 max-w-xl whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-black/30 p-3 text-xs leading-relaxed text-slate-300">
+                      {due.message}
+                    </pre>
+                  </details>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {dues.length > 12 && (
+          <p className="mt-2 text-xs text-slate-500">…et {dues.length - 12} autre(s) créance(s) en retard, traitées après celles-ci (triées par retard décroissant).</p>
+        )}
+      </Panneau>
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Nouvel accord">
           <form onSubmit={creer} className="space-y-3">

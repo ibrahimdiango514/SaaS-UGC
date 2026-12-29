@@ -57,6 +57,7 @@ CSV/Excel, les liens, l'e-mail et les rappels internes.
 | # | Ce qui a été livré | Où | Branché dans l'interface ? |
 |---|---|---|---|
 | 1 | Dossier de litige : montant, devise, échéance, alerte, inventaire de preuves, brouillon de réponse | `finance/litiges.ts` | **Oui** — écran « Dossiers de litige » (Trésorerie & marges), branché le 29/12/2026 |
+| 2 | Relances progressives : prochaine relance planifiée visible, statut par créance en tête de liste | `finance/relances.ts` | **Oui** — panneau « Relances à traiter » en tête d'Accords échelonnés (étape, statut, planification, message copiable) |
 | 3 | Prévision de trésorerie 4/8/12 semaines, actions chiffrées en cas de trou | `cash/prevision.ts` | **Oui** — écran Trésorerie |
 | 5 | Marge réelle par produit, ventes à perte, doublons d'abonnement, couverture du coût | `catalog/rentabilite.ts` | **Oui** — écran « Prix de revient réel » + panneau « Fuites détectées » |
 | 6 | Prochaine action obligatoire, classement des prospects, capture validée, message à copier | `crm/pilote.ts` | **Oui** — panneau « Pilote du jour » dans le CRM (planification sur fiche + capture rapide) |
@@ -68,7 +69,6 @@ CSV/Excel, les liens, l'e-mail et les rappels internes.
 
 | # | Reste à faire |
 |---|---|
-| 2 | Relances progressives : l'existant (modèles, promesses, statuts) est complet ; manquent la prochaine relance planifiée visible et le statut par créance en tête de liste |
 | 4 | Lien partageable, statut « vu », langue du document |
 | 7 | Modèles hors recouvrement (situations commerciales, SAV) |
 | 10 | Échéances et conformité : rien n'existe |
