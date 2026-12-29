@@ -372,18 +372,53 @@ export function normalizeToolProposalArguments(
 export const CATEGORIES_LISIBLES: readonly string[] = [
   ...new Set([
     ...Object.values(CATEGORIE_PAR_OUTIL),
+    // CRM et catalogue
     'bg_module_crm_contacts',
     'bg_module_crm_opportunities',
     'bg_module_crm_tasks',
+    'bg_module_crm_activities',
+    'bg_module_crm_segments',
     'bg_module_catalog_products',
     'bg_module_catalog_movements',
     'bg_module_stock_movements',
-    'bg_module_cash_expenses',
+    'bg_module_suppliers',
+    'bg_module_purchase_orders',
+    'bg_module_goods_receipts',
+    // Ventes, argent, litiges
     'bg_module_sales_invoices',
     'bg_module_sales_quotes',
     'bg_module_sales_orders',
     'bg_module_receivables',
     'bg_module_receivable_payments',
+    'bg_module_cash_expenses',
+    'bg_module_payment_promises',
+    'bg_module_marketing_campaigns',
+    'bg_module_automation_runs',
+    'bg_module_storefront_requests',
+    // Modules Business Grow (bg2) : tournée, rendez-vous, preuves, caisse…
+    'bg2_tour_visits',
+    'bg2_appointments',
+    'bg2_referrals',
+    'bg2_incoming_requests',
+    'bg2_production_days',
+    'bg2_cash_closings',
+    'bg2_proofs',
+    'bg2_vehicle_logs',
+    'bg2_payment_schedules',
+    'bg2_social_posts',
+    'bg2_message_templates',
+    'bg2_document_events',
+    'bg2_competitors',
+    'bg2_competitor_signals',
+    'bg2_competitor_reference',
+    'bg2_compliance_profile',
+    'bg2_compliance_obligations',
+    'bg2_compliance_actions',
+    // Exclusions volontaires (vérifiées par test) :
+    // - bg_module_storefront_settings : réglages boutique, identifiants possibles ;
+    // - bg2_document_shares : jetons de partage, jamais exposés au modèle ;
+    // - bg_module_agent_journal : journal interne des exécutions de l’agent ;
+    // - bg_module_automation_rules : configuration d’automatisation, pas des données.
   ]),
 ];
 
@@ -412,7 +447,7 @@ const schemaObjet = (properties: Record<string, unknown>, required: string[] = [
 export const OUTILS_MODELE: readonly AiToolDefinition[] = [
   {
     name: 'lire_enregistrements',
-    description: 'Lit les enregistrements réels d’une catégorie de modules de CETTE entreprise (clients, factures, devis, paiements, stock…). À utiliser pour vérifier un montant, un statut ou l’existence d’une donnée avant de répondre. Lecture seule, aucune écriture.',
+    description: 'Lit les enregistrements réels d’une catégorie de modules de CETTE entreprise (CRM, ventes, argent, stock, tournée, rendez-vous, production, caisse, preuves, veille, conformité, carnet…). À utiliser pour vérifier un montant, un statut ou l’existence d’une donnée avant de répondre. Lecture seule, aucune écriture.',
     parameters: schemaObjet({
       categorie: { type: 'string', enum: CATEGORIES_LISIBLES, description: 'Catégorie de module à lire.' },
       limite: { type: 'integer', minimum: 1, maximum: 50, description: 'Nombre maximal d’enregistrements (défaut 20).' },

@@ -156,3 +156,28 @@ describe('Boucle modèle ⇄ lectures', () => {
     expect(resultat.lectures.length).toBeGreaterThan(0);
   });
 });
+
+describe('Couverture de lecture de l’agent (Lot 4)', () => {
+  it('toutes les catégories métier réelles des modules sont lisibles, scopées', () => {
+    const attendues = [
+      'bg_module_crm_activities', 'bg_module_crm_segments', 'bg_module_suppliers',
+      'bg_module_purchase_orders', 'bg_module_goods_receipts', 'bg_module_payment_promises',
+      'bg_module_marketing_campaigns', 'bg_module_automation_runs', 'bg_module_storefront_requests',
+      'bg2_tour_visits', 'bg2_appointments', 'bg2_referrals', 'bg2_incoming_requests',
+      'bg2_production_days', 'bg2_cash_closings', 'bg2_proofs', 'bg2_vehicle_logs',
+      'bg2_payment_schedules', 'bg2_social_posts', 'bg2_message_templates', 'bg2_document_events',
+      'bg2_competitors', 'bg2_competitor_signals', 'bg2_competitor_reference',
+      'bg2_compliance_profile', 'bg2_compliance_obligations', 'bg2_compliance_actions',
+    ];
+    for (const categorie of attendues) {
+      expect(CATEGORIES_LISIBLES, categorie).toContain(categorie);
+    }
+  });
+
+  it('les catégories sensibles ou méta restent hors de portée du modèle', () => {
+    expect(CATEGORIES_LISIBLES).not.toContain('bg_module_storefront_settings');
+    expect(CATEGORIES_LISIBLES).not.toContain('bg2_document_shares');
+    expect(CATEGORIES_LISIBLES).not.toContain('bg_module_agent_journal');
+    expect(CATEGORIES_LISIBLES).not.toContain('bg_module_automation_rules');
+  });
+});

@@ -1690,3 +1690,37 @@ describe('Documents joints et transcription vocale (Lot 2)', () => {
     expect(body.error.message).toContain('Aucun modèle de transcription');
   });
 });
+
+describe('Lecture agent d’un module bg2 (Lot 4)', () => {
+  it('l’outil natif lit les visites de tournée scopées et remet le résultat au modèle', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    vi.mocked(store.listScopedModuleRecords!).mockImplementation(async (_u: string, _w: string, categorie: string) =>
+      categorie === 'bg2_tour_visits'
+        ? [{ id: 'v1', data: { contact: 'Aïcha Diarra', zone: 'Bamako', statut: 'planifiee', date: '2026-12-29' } }]
+        : []);
+    const complete = vi.mocked(dependencies.complete);
+    complete
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'call-tour', name: 'lire_enregistrements', arguments: { categorie: 'bg2_tour_visits', limite: 5 } }],
+      })
+      .mockResolvedValueOnce({ content: 'Vous avez 1 visite de tournée prévue : Aïcha Diarra (Bamako).', inputTokens: 4, outputTokens: 6 });
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Quelles sont mes visites de tournée aujourd’hui ?',
+      idempotencyKey,
+      workspaceId: workspaceA,
+    }));
+    const body = await response.json() as { data: { status: string; assistantReply: string } };
+
+    expect(response.status).toBe(200);
+    expect(body.data.status).toBe('succeeded');
+    expect(body.data.assistantReply).toContain('Aïcha Diarra');
+    expect(store.listScopedModuleRecords).toHaveBeenCalledWith(userA, workspaceA, 'bg2_tour_visits');
+    const deuxiemeMessages = (complete.mock.calls[1]?.[2] ?? []) as { role: string; content: string }[];
+    const messageOutil = deuxiemeMessages.find((m) => m.role === 'tool');
+    expect(messageOutil?.content).toContain('Bamako');
+  });
+});

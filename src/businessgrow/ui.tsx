@@ -145,7 +145,7 @@ export function Barres({ valeurs, hauteur = 120, comparaison, unite = '' }: {
             const x = avecComparaison ? i * pas + pas * 0.16 : i * pas + pas * 0.19;
             const actif = survole === i;
             return (
-              <g key={`${v.label}-${i}`} onMouseEnter={() => setSurvole(i)} className="cursor-pointer">
+              <g key={`${v.label}-${i}`} onMouseEnter={() => setSurvole(i)} onFocus={() => setSurvole(i)} onClick={() => setSurvole(i)} tabIndex={0} className="cursor-pointer outline-none" aria-label={`${v.label} : ${Math.round(v.valeur)}${unite ? ` ${unite}` : ''}`}>
                 {avecComparaison && (
                   <rect x={x + largeurBarre + pas * 0.06} y={hauteur - hPrec} width={largeurBarre} height={hPrec} rx={3}
                     fill="#475569" opacity={actif ? 0.95 : 0.65} style={{ transition: 'opacity .15s' }} />

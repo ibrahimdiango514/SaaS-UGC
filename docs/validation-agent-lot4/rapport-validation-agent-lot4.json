@@ -1,0 +1,85 @@
+{
+  "genereLe": "2026-12-29T23:37:29.230Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 14,
+  "passes": 14,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "BI : titre pilotage réel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "BI : CA 30 j = 150 000 XOF (factures seedées)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "BI : encaissements = 80 000",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "BI : dépenses payées = 15 000",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "BI : delta vs période préc. +50 %",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "BI : meilleur produit = Riz parfumé 25 kg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "BI : graphique en barres interactif présent",
+      "ok": true,
+      "detail": "30 barres"
+    },
+    {
+      "nom": "BI : détail de barre au clic (100 000)",
+      "ok": true,
+      "detail": "barre100k=1 labels=2026-12-24 : 100000 XOF svgTexts=100000"
+    },
+    {
+      "nom": "Briefing : titre du jour",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "Briefing : panneau priorités de l’agent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "Briefing : créance en retard = 111 000 en jeu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "Briefing : grille du jour (créances en retard)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "Agent : réponse tournée du jour affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ]
+}

@@ -895,9 +895,11 @@ function SuiviDevis({ bg, onRelance, ouvrirDevis }: {
                         <button type="button" disabled className={btnGhost + ' opacity-50'}>{libelleOuverture}</button>
                       )}
                     </div>
-                    {canal !== 'email' && !lienOuverture && (
+                    {!lienOuverture && (
                       <p className="mt-1.5 text-xs text-amber-200">
-                        Aucun numéro joignable pour ce client sur ce canal : complétez sa fiche CRM ou utilisez la copie du message.
+                        {canal === 'email'
+                          ? 'Aucune adresse e-mail pour ce client : complétez sa fiche CRM ou utilisez la copie du message.'
+                          : 'Aucun numéro joignable pour ce client sur ce canal : complétez sa fiche CRM ou utilisez la copie du message.'}
                       </p>
                     )}
                   </div>
