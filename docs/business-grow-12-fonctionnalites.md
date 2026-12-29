@@ -56,13 +56,13 @@ CSV/Excel, les liens, l'e-mail et les rappels internes.
 
 | # | Ce qui a été livré | Où | Branché dans l'interface ? |
 |---|---|---|---|
-| 1 | Dossier de litige : montant, devise, échéance, alerte, inventaire de preuves, brouillon de réponse | `finance/litiges.ts` | **Non** — module testé, écran à brancher |
+| 1 | Dossier de litige : montant, devise, échéance, alerte, inventaire de preuves, brouillon de réponse | `finance/litiges.ts` | **Oui** — écran « Dossiers de litige » (Trésorerie & marges), branché le 29/12/2026 |
 | 3 | Prévision de trésorerie 4/8/12 semaines, actions chiffrées en cas de trou | `cash/prevision.ts` | **Oui** — écran Trésorerie |
-| 5 | Marge réelle par produit, ventes à perte, doublons d'abonnement, couverture du coût | `catalog/rentabilite.ts` | **Non** — module testé, écran à brancher |
-| 6 | Prochaine action obligatoire, classement des prospects, capture validée, message à copier | `crm/pilote.ts` | **Non** — module testé, écran à brancher |
-| 8 | Briefing : 3 priorités maximum, tri déterministe | `agent/socle/briefing.ts` | **Non** — module testé, écran à brancher |
+| 5 | Marge réelle par produit, ventes à perte, doublons d'abonnement, couverture du coût | `catalog/rentabilite.ts` | **Oui** — écran « Prix de revient réel » + panneau « Fuites détectées » |
+| 6 | Prochaine action obligatoire, classement des prospects, capture validée, message à copier | `crm/pilote.ts` | **Oui** — panneau « Pilote du jour » dans le CRM (planification sur fiche + capture rapide) |
+| 8 | Briefing : 3 priorités maximum, tri déterministe | `agent/socle/briefing.ts` | **Oui** — panneau « Priorités de l'agent » dans le Briefing quotidien |
 | 9 | Phrase → règle structurée, test à blanc sur données réelles | `automation/phrase.ts` | **Oui** — formulaire Automatisations |
-| Socle | Autonomie fermée par défaut, 9 outils à schéma fermé, journal annulable, contenu externe = donnée | `agent/socle/` | **Non** — briques prêtes |
+| Socle | Autonomie fermée par défaut, 9 outils à schéma fermé, journal annulable, contenu externe = donnée | `agent/socle/` | **Partiel** — briefing branché ; le reste demeure des briques prêtes |
 
 ### Fonctionnalités non commencées (à dire clairement)
 

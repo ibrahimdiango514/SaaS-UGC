@@ -26,7 +26,7 @@ export type FeatureKey =
   | 'repondre' | 'sentinelle' | 'caisse' | 'preuves' | 'tournee'
   | 'rupture' | 'accords' | 'prix-revient' | 'dossier' | 'rendez-vous'
   | 'destockage' | 'production' | 'carnet' | 'parrainage' | 'fournisseurs'
-  | 'crm' | 'briefing' | 'bi';
+  | 'crm' | 'briefing' | 'bi' | 'litiges';
 
 export const BG2_CATEGORIES = {
   demandes: 'bg2_incoming_requests',

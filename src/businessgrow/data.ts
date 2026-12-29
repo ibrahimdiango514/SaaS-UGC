@@ -12,7 +12,7 @@ import { supabase } from '../lib/supabase';
 import { CRM_CATEGORIES, FINANCE_CATEGORIES, useRecords, type RecordCollection } from '../business/records/useRecords';
 import { SALES_CATEGORIES, invoiceFromRecord, orderFromRecord, quoteFromRecord, type Invoice, type Quote, type SalesOrder } from '../business/sales/model';
 import { contactFromRecord, opportunityFromRecord, taskFromRecord, activityFromRecord, type Contact, type CrmActivity, type CrmTask, type Opportunity } from '../business/crm/model';
-import { paymentFromRecord, promiseFromRecord, receivableFromRecord, type Payment, type PaymentPromise, type Receivable } from '../business/finance/model';
+import { disputeFromRecord, paymentFromRecord, promiseFromRecord, receivableFromRecord, reminderFromRecord, type CollectionReminder, type Payment, type PaymentPromise, type Receivable, type ReceivableDispute } from '../business/finance/model';
 import { expenseFromRecord, CASH_CATEGORIES, type Expense } from '../business/cash/model';
 import { movementFromRecord, productFromRecord, CATALOG_CATEGORIES, type Product, type StockMovement } from '../business/catalog/model';
 import { purchaseFromRecord, receiptFromRecord, supplierFromRecord, SUPPLIER_CATEGORIES, type GoodsReceipt, type PurchaseOrder, type Supplier } from '../business/suppliers/model';
@@ -57,6 +57,8 @@ export interface BGCharge {
   receivables: Receivable[];
   payments: Payment[];
   promises: PaymentPromise[];
+  disputes: ReceivableDispute[];
+  reminders: CollectionReminder[];
   expenses: Expense[];
   products: Product[];
   movements: StockMovement[];
@@ -72,6 +74,7 @@ export interface BGCharge {
     contacts: RecordCollection; opportunities: RecordCollection; tasks: RecordCollection;
     activities: RecordCollection; products: RecordCollection; purchases: RecordCollection;
     invoices: RecordCollection; suppliers: RecordCollection;
+    disputes: RecordCollection; reminders: RecordCollection;
   };
   rechargerTout: () => Promise<void>;
   /** État de la synchronisation : flux temps réel si le canal répond, sinon actualisation automatique. */
@@ -89,6 +92,8 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
   const receivablesStore = useRecords(FINANCE_CATEGORIES.receivables, workspaceId);
   const paymentsStore = useRecords(FINANCE_CATEGORIES.payments, workspaceId);
   const promisesStore = useRecords(FINANCE_CATEGORIES.promises, workspaceId);
+  const disputesStore = useRecords(FINANCE_CATEGORIES.disputes, workspaceId);
+  const remindersStore = useRecords(FINANCE_CATEGORIES.reminders, workspaceId);
   const expensesStore = useRecords(CASH_CATEGORIES.expenses, workspaceId);
   const productsStore = useRecords(CATALOG_CATEGORIES.products, workspaceId);
   const movementsStore = useRecords(CATALOG_CATEGORIES.movements, workspaceId);
@@ -122,7 +127,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
   reloadsRef.current = [
     contactsStore.reload, opportunitiesStore.reload, tasksStore.reload, activitiesStore.reload,
     invoicesStore.reload, ordersStore.reload, quotesStore.reload, receivablesStore.reload,
-    paymentsStore.reload, promisesStore.reload, expensesStore.reload, productsStore.reload,
+    paymentsStore.reload, promisesStore.reload, disputesStore.reload, remindersStore.reload, expensesStore.reload, productsStore.reload,
     movementsStore.reload, suppliersStore.reload, purchasesStore.reload, receiptsStore.reload,
     demandesStore.reload, preuvesStore.reload, cloturesStore.reload, visitesStore.reload,
     rendezVousStore.reload, productionStore.reload, carnetStore.reload, parrainagesStore.reload,
@@ -183,6 +188,8 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     const receivables = receivablesStore.records.map(receivableFromRecord);
     const payments = paymentsStore.records.map(paymentFromRecord);
     const promises = promisesStore.records.map(promiseFromRecord);
+    const disputes = disputesStore.records.map(disputeFromRecord);
+    const reminders = remindersStore.records.map(reminderFromRecord);
     const expenses = expensesStore.records.map(expenseFromRecord);
     const products = productsStore.records.map(productFromRecord);
     const movements = movementsStore.records.map(movementFromRecord);
@@ -231,7 +238,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     const prevision = prevoirTresorerie(entreePrevision, 8);
 
     const collections = [contactsStore, opportunitiesStore, tasksStore, activitiesStore, invoicesStore, ordersStore, quotesStore,
-      receivablesStore, paymentsStore, promisesStore, expensesStore, productsStore, movementsStore, suppliersStore, purchasesStore, receiptsStore,
+      receivablesStore, paymentsStore, promisesStore, disputesStore, remindersStore, expensesStore, productsStore, movementsStore, suppliersStore, purchasesStore, receiptsStore,
       demandesStore, preuvesStore, cloturesStore, visitesStore, rendezVousStore, productionStore, carnetStore, parrainagesStore, accordsStore];
     const erreur = collections.map((c) => c.error).find(Boolean) ?? null;
     const loading = collections.some((c) => c.loading && !workspaceId ? false : c.loading);
@@ -240,12 +247,12 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
       workspaceId, loading, erreur, data,
       demandes, preuves, clotures, visites, rendezVous, production, carnet, parrainages, accords,
       contacts, opportunities, tasks, activities, invoices, orders, quotes,
-      receivables, payments, promises, expenses, products, movements, suppliers, purchases, receipts,
+      receivables, payments, promises, disputes, reminders, expenses, products, movements, suppliers, purchases, receipts,
       prevision, entreePrevision, stores,
       storesCommuns: {
         contacts: contactsStore, opportunities: opportunitiesStore, tasks: tasksStore,
         activities: activitiesStore, products: productsStore, purchases: purchasesStore, invoices: invoicesStore,
-        suppliers: suppliersStore,
+        suppliers: suppliersStore, disputes: disputesStore, reminders: remindersStore,
       },
       rechargerTout: rechargerDoux,
       sync: { mode: syncDirect ? 'direct' : 'differe', derniereMaj },
@@ -253,7 +260,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, contactsStore.records, opportunitiesStore.records, tasksStore.records, activitiesStore.records,
     invoicesStore.records, ordersStore.records, quotesStore.records, receivablesStore.records, paymentsStore.records,
-    promisesStore.records, expensesStore.records, productsStore.records, movementsStore.records, suppliersStore.records,
+    promisesStore.records, disputesStore.records, remindersStore.records, expensesStore.records, productsStore.records, movementsStore.records, suppliersStore.records,
     purchasesStore.records, receiptsStore.records, demandesStore.records, preuvesStore.records, cloturesStore.records,
     visitesStore.records, rendezVousStore.records, productionStore.records, carnetStore.records, parrainagesStore.records,
     accordsStore.records, contactsStore.loading, contactsStore.error, syncDirect, derniereMaj, rechargerDoux]);

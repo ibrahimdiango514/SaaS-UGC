@@ -11,7 +11,7 @@ import { Fragment, useCallback, useMemo, useState, type ComponentType } from 're
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Boxes, CalendarCheck, Car, ClipboardList, FileText, Gauge, HandCoins, Inbox,
-  Lock, MapPin, PackageX, Factory, PlugZap, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
+  Lock, MapPin, PackageX, Factory, PlugZap, Scale, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -21,7 +21,7 @@ import {
   type FeatureKey,
 } from './model';
 import { BadgeStatut, Barres, Panneau, Stat } from './ui';
-import { AccordsPage, CaissePage, DossierPage, PreuvesPage, PrixRevientPage, SentinellePage } from './Argent';
+import { AccordsPage, CaissePage, DossierPage, LitigesPage, PreuvesPage, PrixRevientPage, SentinellePage } from './Argent';
 import { CarnetPage, DestockagePage, FournisseursPage, ProductionPage, RupturePage } from './Stock';
 import { BiPage, BriefingPage } from './Pilotage';
 import { CrmPage, ParrainagePage, RendezVousPage, RepondrePage, TourneePage } from './Vente';
@@ -46,6 +46,7 @@ const FEATURES: FeatureMeta[] = [
   { cle: 'sentinelle', nom: 'Sentinelle trésorerie', phrase: 'Le trou de cash vu des semaines avant, et les leviers', icone: Gauge, categorie: 'Trésorerie & marges' },
   { cle: 'accords', nom: 'Accords échelonnés', phrase: 'Être payé en plusieurs fois, sans perdre le client', icone: HandCoins, categorie: 'Trésorerie & marges' },
   { cle: 'prix-revient', nom: 'Prix de revient réel', phrase: 'La vraie marge, produit par produit', icone: TrendingUp, categorie: 'Trésorerie & marges' },
+  { cle: 'litiges', nom: 'Dossiers de litige', phrase: 'Contestation client : preuves réunies, échéances suivies, réponse préparée', icone: Scale, categorie: 'Trésorerie & marges' },
   { cle: 'dossier', nom: 'Dossier finançable', phrase: 'Un dossier prêteur assemblé depuis vos données', icone: FileText, categorie: 'Trésorerie & marges' },
   { cle: 'rupture', nom: 'Rupture zéro', phrase: 'Le stock qui ne bloque jamais la vente', icone: PackageX, categorie: 'Stock & production' },
   { cle: 'destockage', nom: 'Déstockage des dormants', phrase: 'Remettre en mouvement l\'argent qui dort', icone: Boxes, categorie: 'Stock & production' },
@@ -74,6 +75,10 @@ function indicateur(cle: FeatureKey, bg: BGCharge): string {
     }
     case 'accords': return `${bg.accords.filter((a) => a.statut === 'actif').length} accord(s) actif(s)`;
     case 'prix-revient': return `${bg.products.filter((p) => p.cost !== null).length}/${bg.products.length} coûts connus`;
+    case 'litiges': {
+      const n = (bg.disputes ?? []).filter((d) => d.status === 'ouvert' || d.status === 'en_cours').length;
+      return n ? `${n} ouvert(s)` : 'Aucun';
+    }
     case 'dossier': return bg.payments.some((p) => !p.cancelled) ? 'Historique prêt' : 'À alimenter';
     case 'rupture': return `${produitsSousSeuil(bg.products, bg.movements).length} sous le seuil`;
     case 'production': return `${bg.production.filter((j) => j.date === todayIso()).length} saisie(s) du jour`;
@@ -105,6 +110,7 @@ const PAGES: Partial<Record<FeatureKey, ComponentType<{ bg: BGCharge; aller: (f:
   sentinelle: SentinellePage,
   accords: ({ bg }) => <AccordsPage bg={bg} />,
   'prix-revient': ({ bg }) => <PrixRevientPage bg={bg} />,
+  litiges: ({ bg }) => <LitigesPage bg={bg} />,
   dossier: ({ bg }) => <DossierPage bg={bg} />,
   rupture: ({ bg }) => <RupturePage bg={bg} />,
   destockage: ({ bg }) => <DestockagePage bg={bg} />,
@@ -180,7 +186,7 @@ export function BusinessGrowShell() {
         <aside className="hidden w-72 shrink-0 flex-col border-r border-white/[0.06] bg-black/40 lg:flex">
           <div className="border-b border-white/[0.06] px-4 py-4">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-cyan-300">Business Grow</p>
-            <p className="mt-0.5 text-xs text-slate-500">Pilotage d'entreprise — 18 fonctions</p>
+            <p className="mt-0.5 text-xs text-slate-500">Pilotage d'entreprise — {FEATURES.length + 2} fonctions</p>
           </div>
           <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3">
             <section>
@@ -277,7 +283,7 @@ function AccueilFonctionnalites({ bg, aller, sentinelleJours }: { bg: BGCharge; 
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-white">Vos outils de pilotage</h1>
-        <p className="mt-1 text-sm text-slate-400">Dix-huit fonctions qui résolvent les problèmes qui coûtent de l'argent — pas des tableaux de bord décoratifs.</p>
+        <p className="mt-1 text-sm text-slate-400">{FEATURES.length + 2} fonctions qui résolvent les problèmes qui coûtent de l'argent — pas des tableaux de bord décoratifs.</p>
       </div>
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Demandes en attente" valeur={enAttente} sous="Répondre d'abord" />
