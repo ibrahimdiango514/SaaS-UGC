@@ -85,6 +85,23 @@ const HANDLERS_BG2: Record<string, (a: Record<string, unknown>) => FicheBg2> = {
 };
 
 /**
+ * Dépose le brouillon préparé par l'agent dans le compositeur Connect
+ * (même clé `localStorage` que le handoff Studio) : à l'ouverture de
+ * Connect → Réseaux sociaux, le texte (et le média HTTPS éventuel) est
+ * prérempli et l'utilisateur confirme — l'agent n'envoie jamais rien.
+ * Le brouillon reste aussi dans le sélecteur de brouillons du panneau.
+ */
+function deposerBrouillonCompositeur(data: Record<string, unknown>): void {
+  try {
+    const texte = typeof data.texte === 'string' ? data.texte : '';
+    const mediaUrl = typeof data.mediaUrl === 'string' && data.mediaUrl ? data.mediaUrl : undefined;
+    localStorage.setItem('sorahnex.socialDraft', JSON.stringify({
+      texte: texte.slice(0, 5000), mediaUrl, source: 'agent', at: Date.now(),
+    }));
+  } catch { /* stockage indisponible : le brouillon reste accessible dans le panneau */ }
+}
+
+/**
  * Outils que l'Edge déployé accepte dans le journal (`NOMS_OUTILS_AGENT`).
  * Les outils bg2_* n'y figurent pas encore côté serveur : pour eux, le
  * journal garde résumé + catégorie + enregistrement écrit — trace complète,
@@ -173,6 +190,7 @@ function OperationsRapides({ workspaceId, apresAction }: { workspaceId: string; 
       }
       const fiche = HANDLERS_BG2[op.outil](valeurs);
       const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
+      if (op.outil === 'preparer_publication_sociale') deposerBrouillonCompositeur(fiche.data);
       await journaliser(workspaceId, { statut: 'executee', enregistrementId: cree.recordId, resume: op.label, categorie: fiche.categorie, source: 'operations-rapides-agent' });
       setRetour(fiche.message);
       setValeurs({});
@@ -331,6 +349,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       if (handlerBg2) {
         const ficheBg2 = handlerBg2(p.arguments);
         const cree = await businessGrowApi.createModuleRecord(ficheBg2.categorie, ficheBg2.data, null, workspaceId);
+        if (p.outil === 'preparer_publication_sociale') deposerBrouillonCompositeur(ficheBg2.data);
         enregistrementId = cree.recordId; categorieJournal = ficheBg2.categorie;
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: ficheBg2.message } : x)));
       } else if ((OUTILS_FICHE as readonly string[]).includes(p.outil)) {

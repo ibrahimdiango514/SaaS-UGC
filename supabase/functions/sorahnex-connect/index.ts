@@ -292,15 +292,34 @@ interface ZernioAccount {
   status?: string; needsReconnection?: boolean; profileId?: string; avatarUrl?: string;
 }
 
+/** Vocabulaire local des statuts de compte (aligné sur le CHECK de bgc_social_accounts). */
+const STATUTS_COMPTE_CONNUS = new Set(['connected', 'disconnected', 'parked', 'needs_reconnect']);
+
+/**
+ * Ramène le statut Zernio d'un compte au vocabulaire local — Phase 5.
+ * La liste des comptes n'est plus filtrée sur `status=connected` côté
+ * Zernio : un compte déconnecté/parké doit apparaître dans l'UI (badge
+ * « à reconnecter », exclu des destinations) et son statut doit se
+ * propager au miroir local, au lieu de rester figé sur `connected`.
+ */
+function statutCompteNormalise(brut: string, needsReconnection: boolean): string {
+  const s = brut.trim().toLowerCase();
+  if (STATUTS_COMPTE_CONNUS.has(s)) return s;
+  if (needsReconnection) return 'needs_reconnect';
+  // Statut Zernio inconnu : considéré connecté — un échec réel sera
+  // signalé explicitement par Zernio à la publication (422 account_restricted).
+  return 'connected';
+}
+
 async function zernioListerComptes(profileId: string): Promise<ZernioAccount[]> {
-  const r = await zernioFetch(`/accounts?profileId=${encodeURIComponent(profileId)}&status=connected&limit=100`);
+  const r = await zernioFetch(`/accounts?profileId=${encodeURIComponent(profileId)}&limit=100`);
   exigerOkZernio(r);
   const data = (r.body?.data ?? []) as Array<Record<string, unknown>>;
   return data.map((a) => ({
     id: str(a.id), platform: str(a.platform),
     username: str(a.username ?? a.handle, 120) || undefined,
     displayName: str(a.displayName ?? a.name, 120) || undefined,
-    status: str(a.status, 40) || undefined,
+    status: statutCompteNormalise(str(a.status, 40), a.needsReconnection === true),
     needsReconnection: a.needsReconnection === true,
     profileId: str(a.profileId, 80) || undefined,
     avatarUrl: str(a.avatarUrl ?? a.profilePictureUrl, 400) || undefined,

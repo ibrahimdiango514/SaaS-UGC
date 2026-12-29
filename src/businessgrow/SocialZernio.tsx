@@ -83,6 +83,11 @@ const STATUT_TONS: Record<string, 'emerald' | 'cyan' | 'amber' | 'rose'> = {
   published: 'emerald', scheduled: 'cyan', draft: 'amber', brouillon: 'amber',
   partial: 'amber', failed: 'rose', publishing: 'cyan', pending_approval: 'amber', cancelled: 'rose',
 };
+/** Libellés des statuts de COMPTE social (distincts des statuts de publication). */
+const STATUT_COMPTE_LIBELLES: Record<string, string> = {
+  connected: 'Connecté', disconnected: 'Déconnecté',
+  parked: 'En pause (limite atteinte ou facturation)', needs_reconnect: 'Reconnexion requise',
+};
 
 function typeMediaPour(url: string): 'image' | 'video' {
   return /\.(mp4|mov|webm|m4v)(\?|#|$)/i.test(url) ? 'video' : 'image';
@@ -95,9 +100,10 @@ function messageErreurEdge(res: ResultatEdge): string {
   return `Échec (HTTP ${res.status}). Réessayez dans un instant.`;
 }
 
-/** Un compte déconnecté ou en reconnexion requise ne peut pas recevoir de publication. */
+/** Un compte déconnecté, en pause ou en reconnexion requise ne peut pas recevoir de publication. */
 function compteUtilisable(c: CompteSocial): boolean {
-  return c.status !== 'disconnected' && c.needsReconnection !== true && c.status !== 'needs_reconnection';
+  return c.status !== 'disconnected' && c.status !== 'parked'
+    && c.needsReconnection !== true && c.status !== 'needs_reconnection';
 }
 
 interface ValidationIssue { severity?: string; platform?: string; message?: string; code?: string | null }
@@ -140,7 +146,7 @@ function auteurCommentaire(c: Record<string, unknown>): string {
   return nom ? String(nom) : 'Auteur inconnu';
 }
 
-interface BrouillonRecu { texte: string; mediaUrl?: string }
+interface BrouillonRecu { texte: string; mediaUrl?: string; source?: string }
 
 export function SocialPanel({ bg }: { bg: BGCharge }) {
   const workspaceId = bg.workspaceId;
@@ -228,7 +234,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   useEffect(() => {
     let annule = false;
     (async () => {
-      // Brouillon reçu de Studio (bouton « Publier sur les réseaux »).
+      // Brouillon reçu de Studio (bouton « Publier sur les réseaux ») ou de l'Agent IA.
       try {
         const brut = localStorage.getItem('sorahnex.socialDraft');
         if (brut) {
@@ -240,9 +246,12 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
           if (d.mediaUrl && !mediaRefuse) setMedias([{ type: typeMediaPour(d.mediaUrl), url: d.mediaUrl }]);
           localStorage.removeItem('sorahnex.socialDraft');
           if (!annule) {
+            const origine = d.source === 'agent'
+              ? 'Publication préparée par l’Agent IA'
+              : 'Contenu reçu de SORAHNEX Studio';
             setBanniere({ ok: true, texte: mediaRefuse
-              ? 'Contenu reçu de SORAHNEX Studio : le texte est chargé dans le compositeur, mais le média n’était pas une URL HTTPS publique — il n’a pas été repris. Ajoutez un média HTTPS ou téléversez le fichier avant de confirmer.'
-              : 'Contenu reçu de SORAHNEX Studio : il est chargé dans le compositeur (section Publications) — vérifiez-le puis confirmez l’envoi.' });
+              ? `${origine} : le texte est chargé dans le compositeur, mais le média n’était pas une URL HTTPS publique — il n’a pas été repris. Ajoutez un média HTTPS ou téléversez le fichier avant de confirmer.`
+              : `${origine} : il est chargé dans le compositeur (section Publications) — vérifiez-le puis confirmez l’envoi.` });
             setSection('C');
           }
           // Pas de retour anticipé : la détection du service continue ci-dessous (Phase 4).
@@ -815,12 +824,18 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                   <p className="text-xs text-slate-500">
                     {reconnexion
                       ? 'Reconnexion requise : la session du réseau a expiré — reconnectez le compte.'
-                      : (STATUT_LIBELLES[c.status ?? ''] ?? c.status ?? 'Connecté')}
+                      : (STATUT_COMPTE_LIBELLES[c.status ?? ''] ?? 'Connecté')}
                   </p>
                 </div>
-                {reconnexion
-                  ? <BadgeStatut texte="Reconnexion requise" ton="amber" />
-                  : <BadgeStatut texte="Connecté" ton="emerald" />}
+                {reconnexion ? (
+                  <BadgeStatut texte="Reconnexion requise" ton="amber" />
+                ) : c.status === 'disconnected' ? (
+                  <BadgeStatut texte="Déconnecté" ton="rose" />
+                ) : c.status === 'parked' ? (
+                  <BadgeStatut texte="En pause" ton="amber" />
+                ) : (
+                  <BadgeStatut texte="Connecté" ton="emerald" />
+                )}
                 <div className="flex gap-1.5">
                   {reconnexion && (
                     <button
@@ -914,7 +929,9 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                             const coche = destinationsChoisies.has(c.id);
                             const def = plateformeParSlug(c.platform);
                             const utilisable = compteUtilisable(c);
-                            const raison = c.status === 'disconnected' ? 'déconnecté' : 'reconnexion requise';
+                            const raison = c.status === 'disconnected' ? 'déconnecté'
+                              : c.status === 'parked' ? 'en pause (limite ou facturation)'
+                              : 'en reconnexion requise';
                             return (
                               <button
                                 key={c.id}
@@ -922,7 +939,9 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                                 aria-pressed={coche}
                                 disabled={!utilisable}
                                 onClick={() => setDestinationsChoisies((s) => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
-                                title={utilisable ? undefined : `Compte ${raison} : reconnectez-le en section B`}
+                                title={utilisable ? undefined : c.status === 'parked'
+                                  ? `Compte ${raison} : vérifiez la limite de comptes ou la facturation Zernio`
+                                  : `Compte ${raison} : reconnectez-le en section B`}
                                 className={cn(
                                   'rounded-full px-3 py-1 text-xs font-medium transition',
                                   !utilisable ? 'cursor-not-allowed bg-white/[0.03] text-slate-600 line-through' : coche ? 'bg-cyan-400 text-slate-950' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]',

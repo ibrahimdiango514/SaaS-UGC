@@ -1,5 +1,9 @@
 # SORAHNEX Connect — Réseaux sociaux Zernio : Phase 4 (finalisation fonctionnelle)
 
+> **Suite :** Phase 5 — préparation commerciale et validation finale
+> (audit sécurité multi-entreprises, matrice de coûts, protocole de tests
+> réels, liste de déploiement groupé) → [`zernio-phase5.md`](./zernio-phase5.md).
+
 **Date :** 29 décembre 2026 · **Branche :** `arena/99928e98-saas-ugc` · **PR :** #101 (non fusionnée)
 **Statut :** code prêt à accueillir les premières entreprises après déploiement —
 **Edge non déployée, migrations non appliquées** (20261228230000 / 20261228240000),

@@ -15,7 +15,8 @@
 export interface SocialDraftHandoff {
   texte: string;
   mediaUrl?: string;
-  source: 'studio';
+  /** 'studio' = bouton « Publier sur les réseaux » ; 'agent' = brouillon préparé par l'Agent IA (Phase 5). */
+  source: 'studio' | 'agent';
   at: number;
 }
 
