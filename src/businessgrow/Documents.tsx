@@ -28,7 +28,7 @@ import {
   documentImprimable, lienPartageable, ouvrirImprimable, type DocumentPartageable,
 } from '../business/sales/document';
 import {
-  creerPartageSecurise, lienPartageSecurise, listerPartagesSecurises,
+  creerPartageSecurise, lienPartageSecurise, listerPartagesSecurises, revoquerPartageSecurise,
   type StatistiquesPartage,
 } from '../business/sales/shareApi';
 import {
@@ -38,10 +38,10 @@ import {
 import { FINANCE_CATEGORIES } from '../business/records/useRecords';
 import {
   BG2_CATEGORIES, LIBELLES_EVENEMENT_DOCUMENT, consultationReelle,
-  evenementDocumentToData, evenementsPourDocument, partageToData,
+  evenementDocumentToData, evenementsPourDocument, partageToData, partagesPourDocument,
   type TypeEvenementDocument,
 } from './model';
-import { BadgeStatut, Champ, EntetePage, Panneau, Stat, Vide, btnCyan, btnGhost, dateFr, horodatage, inputCls } from './ui';
+import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Stat, Vide, btnCyan, btnGhost, dateFr, horodatage, inputCls } from './ui';
 import { cn } from '../components/ui';
 
 type Onglet = 'devis' | 'factures' | 'commandes';
@@ -96,6 +96,7 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
   const [ok, setOk] = useState('');
   const [occuper, setOccuper] = useState(false);
   const [lienCopie, setLienCopie] = useState('');
+  const [expireJours, setExpireJours] = useState('');
   const [statsPartages, setStatsPartages] = useState<StatistiquesPartage[] | null>(null);
   const [partageSecuriseActif, setPartageSecuriseActif] = useState<boolean | null>(null);
 
@@ -254,7 +255,7 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
     const date = kind === 'devis' ? (doc as Quote).issuedAt : kind === 'facture' ? (doc as Invoice).issuedAt : (doc as SalesOrder).orderedAt;
     const entreprise = doc.notes?.startsWith('Entreprise : ') ? doc.notes.slice('Entreprise : '.length).trim() : entrepriseDefaut;
     const snapshot = documentPartageableDe(kind, numero, date, echeance, doc.currency, conditionsDe(kind, doc), lignes, nomClient(doc.contactId), entreprise);
-    const cree = await creerPartageSecurise({ workspaceId, documentKind: kind, documentId: doc.id, documentNumber: numero, snapshot });
+    const cree = await creerPartageSecurise({ workspaceId, documentKind: kind, documentId: doc.id, documentNumber: numero, snapshot, expireJours: expireJours ? Number(expireJours) : null });
     let lien = '';
     if (cree) {
       lien = lienPartageSecurise(cree.token);
@@ -264,7 +265,7 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
         shareId: cree.shareId, creeLe: new Date().toISOString(), vues: 0,
         premierApercuLe: '', dernierApercuLe: '', reponse: '', reponduLe: '',
       }), null, workspaceId);
-      await ecrireEvenement(workspaceId, kind, doc.id, numero, 'lien_partage', `Lien de partage sécurisé créé pour consultation suivie (${numero}).`);
+      await ecrireEvenement(workspaceId, kind, doc.id, numero, 'lien_partage', `Lien de partage sécurisé créé pour consultation suivie (${numero})${expireJours ? `, valable ${expireJours} jours.` : ', sans expiration.'}`);
     } else {
       lien = lienPartageable(snapshot);
       await businessGrowApi.createModuleRecord(BG2_CATEGORIES.documentShares, partageToData({
@@ -329,6 +330,21 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
   const reponseClient = selection
     ? partagesEnrichis.find((p) => p.documentKind === selection.kind && p.documentId === selection.id && p.reponse)
     : undefined;
+  const partagesSelection = selection
+    ? partagesPourDocument(partagesEnrichis, selection.kind, selection.id)
+    : [];
+
+  const revoquerLien = async (miroirId: string, shareId: string, kind: KindDoc, numero: string) => {
+    if (!workspaceId) throw new Error('Aucune entreprise active.');
+    await lancer(async () => {
+      const resultat = await revoquerPartageSecurise(workspaceId, shareId);
+      if (resultat === null) throw new Error('Révocation impossible : la migration des partages sécurisés n’est pas encore appliquée.');
+      if (resultat === false) throw new Error('Lien introuvable côté serveur (déjà révoqué ?).');
+      await businessGrowApi.deleteModuleRecord(BG2_CATEGORIES.documentShares, miroirId, workspaceId);
+      await ecrireEvenement(workspaceId, kind, selection?.id ?? '', numero, 'statut', `Lien de partage révoqué pour ${numero} : le lien ne fonctionne plus.`);
+      await chargerStats();
+    }, 'Lien révoqué : il ne fonctionne plus.');
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6" data-testid="documents-page">
@@ -476,6 +492,14 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
                       <FileText size={14} /> Créer la facture
                     </button>
                   )}
+                  <label className="flex items-center gap-1.5 text-xs text-slate-400">
+                    Lien valable
+                    <select className={inputCls + ' w-auto'} value={expireJours} onChange={(e) => setExpireJours(e.target.value)} aria-label="Expiration du lien de partage">
+                      <option value="">Sans limite</option>
+                      <option value="7">7 jours</option>
+                      <option value="30">30 jours</option>
+                    </select>
+                  </label>
                   <button type="button" disabled={occuper || (selection!.kind !== 'commande' && (selectionne as Quote | Invoice).status === 'brouillon')}
                     className={btnCyan}
                     title={(selection!.kind !== 'commande' && (selectionne as Quote | Invoice).status === 'brouillon') ? 'Émettez ou marquez envoyé le document avant de le partager.' : undefined}
@@ -504,6 +528,28 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
                     </div>
                   </div>
                 )}
+
+                <div>
+                  <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">Liens de partage</h3>
+                  {partagesSelection.length ? (
+                    <ul className="space-y-1.5">
+                      {partagesSelection.map((p) => (
+                        <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-2.5 py-1.5 text-xs text-slate-300">
+                          <span>
+                            {p.mode === 'securise' ? 'Lien sécurisé' : 'Lien simple (sans suivi)'} — créé le {horodatage(p.creeLe)}
+                            {p.mode === 'securise' && (p.vues !== null ? ` · ${p.vues} vue(s)` : '')}
+                            {p.premierApercuLe ? ` · première consultation le ${horodatage(p.premierApercuLe)}` : ''}
+                            {p.reponse ? ` · réponse client : ${p.reponse}` : ''}
+                          </span>
+                          {p.mode === 'securise' && p.shareId && (
+                            <BoutonSupprimer libelle="Révoquer le lien" confirmation="Révoquer ce lien ? Le client ne pourra plus l’ouvrir."
+                              onSupprimer={async () => revoquerLien(p.id, p.shareId, selection!.kind, selectionne!.number)} />
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="text-xs text-slate-500">Aucun lien de partage créé pour ce document.</p>}
+                </div>
 
                 <div>
                   <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">Historique du document</h3>

@@ -135,6 +135,25 @@ export async function ouvrirPartagePublic(token: string): Promise<OuvertureParta
   }
 }
 
+/**
+ * Révoque un partage sécurisé : le lien cesse immédiatement de fonctionner.
+ * Retourne `null` si la migration n'est pas appliquée, `false` si le partage
+ * est introuvable dans ce workspace, `true` si révoqué.
+ */
+export async function revoquerPartageSecurise(workspaceId: string, shareId: string): Promise<boolean | null> {
+  try {
+    const resultat = await rpc<{ revoked?: boolean }>('bg_document_share_revoke', {
+      p_workspace_id: workspaceId,
+      p_share_id: shareId,
+    });
+    return Boolean(resultat?.revoked);
+  } catch (cause) {
+    if (erreurAbsente(cause)) return null;
+    if (/share_not_found/.test(cause instanceof Error ? cause.message : '')) return false;
+    throw cause;
+  }
+}
+
 /** Page publique : le client accepte ou refuse un devis partagé. */
 export async function repondrePartagePublic(token: string, reponse: 'accepte' | 'refuse'): Promise<boolean> {
   try {

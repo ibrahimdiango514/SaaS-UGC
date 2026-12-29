@@ -20,7 +20,7 @@
 
 begin;
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto with schema extensions;
 
 create table if not exists saas_business.bg_document_shares (
   id uuid primary key default gen_random_uuid(),
@@ -73,8 +73,8 @@ begin
   if p_kind is null or p_kind not in ('devis', 'facture', 'commande') then
     raise exception 'invalid_kind';
   end if;
-  if p_document_ref is null or char_length(p_document_ref) not in (1..80)
-     or p_document_number is null or char_length(p_document_number) not in (1..60) then
+  if p_document_ref is null or char_length(p_document_ref) < 1 or char_length(p_document_ref) > 80
+     or p_document_number is null or char_length(p_document_number) < 1 or char_length(p_document_number) > 60 then
     raise exception 'invalid_document_ref';
   end if;
   if p_snapshot is null or jsonb_typeof(p_snapshot) <> 'object' or pg_column_size(p_snapshot) > 32768 then
@@ -84,12 +84,12 @@ begin
     raise exception 'invalid_expiry';
   end if;
 
-  v_token := translate(encode(gen_random_bytes(32), 'base64'), '+/=', '-_');
+  v_token := translate(encode(extensions.gen_random_bytes(32), 'base64'), '+/=', '-_');
   insert into saas_business.bg_document_shares
     (workspace_id, created_by, kind, document_ref, document_number, snapshot, token_hash, expires_at)
   values (
     p_workspace_id, v_uid, p_kind, p_document_ref, p_document_number, p_snapshot,
-    encode(digest(v_token, 'sha256'), 'hex'),
+    encode(extensions.digest(v_token, 'sha256'), 'hex'),
     case when p_expires_days is null then null else now() + make_interval(days => p_expires_days) end
   )
   returning id into v_id;
@@ -120,7 +120,9 @@ begin
   select coalesce(jsonb_agg(to_jsonb(s) - 'snapshot' - 'token_hash' order by s.created_at desc), '[]'::jsonb)
     into v_rows
   from saas_business.bg_document_shares s
-  where s.workspace_id = p_workspace_id;
+  where s.workspace_id = p_workspace_id
+  order by s.created_at desc
+  limit 500;
 
   return jsonb_build_object('shares', v_rows);
 end $$;
@@ -140,10 +142,10 @@ declare
   v_hash text;
   v_share saas_business.bg_document_shares%rowtype;
 begin
-  if p_token is null or char_length(p_token) not in (16..200) then
+  if p_token is null or char_length(p_token) < 16 or char_length(p_token) > 200 then
     raise exception 'share_not_found';
   end if;
-  v_hash := encode(digest(p_token, 'sha256'), 'hex');
+  v_hash := encode(extensions.digest(p_token, 'sha256'), 'hex');
 
   select * into v_share
   from saas_business.bg_document_shares
@@ -187,10 +189,10 @@ begin
   if p_response is null or p_response not in ('accepte', 'refuse') then
     raise exception 'invalid_response';
   end if;
-  if p_token is null or char_length(p_token) not in (16..200) then
+  if p_token is null or char_length(p_token) < 16 or char_length(p_token) > 200 then
     raise exception 'share_not_found';
   end if;
-  v_hash := encode(digest(p_token, 'sha256'), 'hex');
+  v_hash := encode(extensions.digest(p_token, 'sha256'), 'hex');
 
   select * into v_share
   from saas_business.bg_document_shares
@@ -216,5 +218,32 @@ begin
 end $$;
 revoke all on function public.bg_document_share_respond(text, text) from public, authenticated;
 grant execute on function public.bg_document_share_respond(text, text) to anon, authenticated, service_role;
+
+-- ---------------------------------------------------------------------------
+-- Révocation (vendeur authentifié) : le lien cesse immédiatement de fonctionner
+-- ---------------------------------------------------------------------------
+create or replace function public.bg_document_share_revoke(p_workspace_id uuid, p_share_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_deleted integer;
+begin
+  if v_uid is null then raise exception 'not_authenticated'; end if;
+  if p_workspace_id is null or p_share_id is null then raise exception 'invalid_workspace'; end if;
+  perform saas_business.bg_lock_workspace_access(v_uid, p_workspace_id, true);
+
+  delete from saas_business.bg_document_shares
+  where id = p_share_id and workspace_id = p_workspace_id;
+  get diagnostics v_deleted = row_count;
+  if v_deleted = 0 then raise exception 'share_not_found'; end if;
+
+  return jsonb_build_object('revoked', true, 'share_id', p_share_id);
+end $$;
+revoke all on function public.bg_document_share_revoke(uuid, uuid) from public, anon;
+grant execute on function public.bg_document_share_revoke(uuid, uuid) to authenticated, service_role;
 
 commit;
