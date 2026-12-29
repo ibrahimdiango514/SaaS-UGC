@@ -26,7 +26,9 @@ export type FeatureKey =
   | 'repondre' | 'sentinelle' | 'caisse' | 'preuves' | 'tournee'
   | 'rupture' | 'accords' | 'prix-revient' | 'dossier' | 'rendez-vous'
   | 'destockage' | 'production' | 'carnet' | 'parrainage' | 'fournisseurs'
-  | 'crm' | 'briefing' | 'bi' | 'litiges' | 'veille';
+  | 'crm' | 'briefing' | 'bi' | 'litiges' | 'veille' | 'conformite';
+
+import type { ActionConformite, Cadence, ObligationReglementaire, StatutAction } from '../business/finance/conformite';
 
 export const BG2_CATEGORIES = {
   demandes: 'bg2_incoming_requests',
@@ -42,6 +44,9 @@ export const BG2_CATEGORIES = {
   concurrents: 'bg2_competitors',
   signaux: 'bg2_competitor_signals',
   referenceVeille: 'bg2_competitor_reference',
+  profilConformite: 'bg2_compliance_profile',
+  obligations: 'bg2_compliance_obligations',
+  actionsConformite: 'bg2_compliance_actions',
 } as const;
 
 export function formatMontant(montant: number | null | undefined, devise = ''): string {
@@ -410,6 +415,32 @@ export function signalVeilleFromRecord(r: { id: string; data: Record<string, unk
     observedAt: dateOnly(d.observedAt), notes: str(d.notes, 1000),
     source: oneOf<SourceVeille>(d.source, ['manuel', 'import_csv'], 'manuel'),
     updatedAt: str(d.updatedAt, 40),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Échéances et conformité                                             */
+/* ------------------------------------------------------------------ */
+
+export function obligationFromRecord(r: { id: string; data: Record<string, unknown> }): ObligationReglementaire {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    libelle: str(d.libelle, 200), organisme: str(d.organisme, 160), pays: str(d.pays, 120),
+    cadence: oneOf<Cadence>(d.cadence, ['ponctuelle', 'mensuelle', 'trimestrielle', 'annuelle'], 'ponctuelle'),
+    jourDuMois: numOrNull(d.jourDuMois), moisDepart: numOrNull(d.moisDepart), moisAnnuel: numOrNull(d.moisAnnuel),
+    dateUnique: dateOnly(d.dateUnique), source: str(d.source, 500), verifieLe: dateOnly(d.verifieLe),
+    suspendue: d.suspendue === true, notes: str(d.notes, 1000), updatedAt: str(d.updatedAt, 40),
+  };
+}
+
+export function actionConformiteFromRecord(r: { id: string; data: Record<string, unknown> }): ActionConformite {
+  const d = r.data ?? {};
+  return {
+    id: r.id, obligationId: str(d.obligationId, 80), datePrevue: dateOnly(d.datePrevue),
+    statut: oneOf<StatutAction>(d.statut, ['effectue', 'en_cours', 'annule'], 'en_cours'),
+    dateRealisation: dateOnly(d.dateRealisation), reference: str(d.reference, 120),
+    notes: str(d.notes, 1000), piecesJointes: listePiecesJointes(d.piecesJointes), updatedAt: str(d.updatedAt, 40),
   };
 }
 

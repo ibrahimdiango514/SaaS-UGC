@@ -63,6 +63,8 @@ CSV/Excel, les liens, l'e-mail et les rappels internes.
 | 6 | Prochaine action obligatoire, classement des prospects, capture validée, message à copier | `crm/pilote.ts` | **Oui** — panneau « Pilote du jour » dans le CRM (planification sur fiche + capture rapide) |
 | 8 | Briefing : 3 priorités maximum, tri déterministe | `agent/socle/briefing.ts` | **Oui** — panneau « Priorités de l'agent » dans le Briefing quotidien |
 | 9 | Phrase → règle structurée, test à blanc sur données réelles | `automation/phrase.ts` | **Oui** — formulaire Automatisations |
+| 10 | Échéances et conformité : profil réglementaire, obligations déclarées et sourcées, agenda, statuts, historique, justificatifs | `finance/conformite.ts` | **Oui** — écran « Échéances & conformité » (aucune obligation inventée : tout est déclaré avec source + date de vérification) |
+| 11 | Veille concurrence : fiches concurrents, signaux, comparatif de prix, synthèse | `growth/veille.ts` | **Oui** — écran « Veille concurrentielle » (saisie manuelle + import CSV, sources affichées) |
 | Socle | Autonomie fermée par défaut, 9 outils à schéma fermé, journal annulable, contenu externe = donnée | `agent/socle/` | **Partiel** — briefing branché ; le reste demeure des briques prêtes |
 
 ### Fonctionnalités non commencées (à dire clairement)
@@ -71,8 +73,6 @@ CSV/Excel, les liens, l'e-mail et les rappels internes.
 |---|---|
 | 4 | Lien partageable, statut « vu », langue du document |
 | 7 | Modèles hors recouvrement (situations commerciales, SAV) |
-| 10 | Échéances et conformité : rien n'existe |
-| 11 | Veille concurrence : modèle présent, aucune interface, aucune écriture |
 | 12 | Déclencheur « du chiffre à la vidéo » depuis une donnée Grow |
 
 ### Suite explicitement non faite

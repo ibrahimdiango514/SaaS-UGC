@@ -11,7 +11,7 @@ import { Fragment, useCallback, useMemo, useState, type ComponentType } from 're
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Boxes, CalendarCheck, Car, ClipboardList, FileText, Gauge, HandCoins, Inbox,
-  Lock, MapPin, PackageX, Factory, PlugZap, Radar, Scale, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
+  Landmark, Lock, MapPin, PackageX, Factory, PlugZap, Radar, Scale, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +27,7 @@ import { BiPage, BriefingPage } from './Pilotage';
 import { CrmPage, ParrainagePage, RendezVousPage, RepondrePage, TourneePage } from './Vente';
 import { AgentIA } from './AgentIA';
 import { VeillePage } from './Veille';
+import { ConformitePage } from './Conformite';
 import { ConnectPage } from './Connect';
 import { cn } from '../components/ui';
 import { todayIso } from '../business/crm/model';
@@ -56,6 +57,7 @@ const FEATURES: FeatureMeta[] = [
   { cle: 'fournisseurs', nom: 'Fiabilité fournisseurs', phrase: 'Qui livre vraiment, et dans les délais', icone: Truck, categorie: 'Stock & production' },
   { cle: 'caisse', nom: 'Caisse sous contrôle', phrase: 'Clôtures attribuées, écarts écrits noir sur blanc', icone: Lock, categorie: 'Confiance & contrôle' },
   { cle: 'preuves', nom: 'Coffre-fort de preuves', phrase: 'Chaque remise et encaissement laisse une trace', icone: ShieldCheck, categorie: 'Confiance & contrôle' },
+  { cle: 'conformite', nom: 'Échéances & conformité', phrase: 'Vos obligations déclarées, leurs alertes et vos justificatifs', icone: Landmark, categorie: 'Confiance & contrôle' },
   { cle: 'carnet', nom: 'Carnet véhicule', phrase: 'Chaque kilomètre et chaque litre justifiés', icone: Car, categorie: 'Confiance & contrôle' },
 ];
 const CATEGORIES = ['Vendre', 'Trésorerie & marges', 'Stock & production', 'Confiance & contrôle'] as const;
@@ -88,6 +90,7 @@ function indicateur(cle: FeatureKey, bg: BGCharge): string {
     case 'fournisseurs': return `${bg.suppliers.length} fournisseur(s)`;
     case 'caisse': return `${bg.clotures.length} clôture(s)`;
     case 'preuves': return `${bg.preuves.length} preuve(s)`;
+    case 'conformite': return `${(bg.obligations ?? []).length} obligation(s) suivie(s)`;
     case 'carnet': return `${bg.carnet.length} trajet(s)`;
     default: return '';
   }
@@ -122,6 +125,7 @@ const PAGES: Partial<Record<FeatureKey, ComponentType<{ bg: BGCharge; aller: (f:
   fournisseurs: ({ bg }) => <FournisseursPage bg={bg} />,
   caisse: ({ bg }) => <CaissePage bg={bg} />,
   preuves: ({ bg }) => <PreuvesPage bg={bg} />,
+  conformite: ({ bg }) => <ConformitePage bg={bg} />,
   carnet: ({ bg }) => <CarnetPage bg={bg} />,
 };
 
