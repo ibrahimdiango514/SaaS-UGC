@@ -10,8 +10,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUp, Check, Film, ImagePlus, Loader2, MessageSquarePlus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowUp, Check, FileText, Film, ImagePlus, Loader2, MessageSquarePlus, Mic, Paperclip, RefreshCw, Sparkles, Square, Trash2, X } from 'lucide-react';
 import { businessGrowApi, type BusinessConversation, type BusinessMessage, type BusinessToolExecution } from '../business/api';
+import { extraireTexteDocument, type DocumentJoint } from './documentsJointes';
 import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
 import { lireJournal } from '../business/agent/journalApi';
 import type { EntreeJournal } from '../business/agent/socle/journal';
@@ -523,6 +524,16 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
   const [propositions, setPropositions] = useState<Proposition[]>([]);
   const [etape, setEtape] = useState(0);
   const [imagesJointes, setImagesJointes] = useState<ImageJointe[]>([]);
+  const [documentsJoints, setDocumentsJoints] = useState<DocumentJoint[]>([]);
+  const fichierDocRef = useRef<HTMLInputElement | null>(null);
+  const docsParMessage = useRef<Map<string, string[]>>(new Map());
+  const [etatVocal, setEtatVocal] = useState<'inactif' | 'enregistrement' | 'transcription'>('inactif');
+  const [dureeVocale, setDureeVocale] = useState(0);
+  const [noteVocale, setNoteVocale] = useState('');
+  const enregistreurRef = useRef<MediaRecorder | null>(null);
+  const fluxVocalRef = useRef<MediaStream | null>(null);
+  const morceauxVocalRef = useRef<Blob[]>([]);
+  const minuteurVocalRef = useRef<number | null>(null);
   const [executions, setExecutions] = useState<BusinessToolExecution[]>([]);
   const aperusParMessage = useRef<Map<string, string[]>>(new Map());
   const fichierPhotoRef = useRef<HTMLInputElement | null>(null);
@@ -608,6 +619,97 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
       }
     }
   };
+  const joindreDocuments = async (fichiers: FileList | null) => {
+    if (!fichiers?.length) return;
+    setErreur('');
+    let places = documentsJoints.length;
+    for (const fichier of Array.from(fichiers)) {
+      if (places >= 3) {
+        setErreur('Au plus 3 documents joints par message : retirez-en un pour en joindre un autre.');
+        break;
+      }
+      const extrait = await extraireTexteDocument(fichier);
+      if (extrait.erreur || !extrait.document) {
+        setErreur(extrait.erreur ?? `« ${fichier.name} » n’a pas pu être joint.`);
+        continue;
+      }
+      setDocumentsJoints((courants) => (courants.length >= 3 ? courants : [...courants, extrait.document as DocumentJoint]));
+      places += 1;
+    }
+  };
+
+  const arreterFluxVocal = () => {
+    if (minuteurVocalRef.current) { window.clearInterval(minuteurVocalRef.current); minuteurVocalRef.current = null; }
+    fluxVocalRef.current?.getTracks().forEach((piste) => piste.stop());
+    fluxVocalRef.current = null;
+  };
+
+  const terminerVocal = async (mimeTypeRecu: string) => {
+    arreterFluxVocal();
+    enregistreurRef.current = null;
+    setEtatVocal('transcription');
+    const typeAudio = mimeTypeRecu.split(';')[0] || 'audio/webm';
+    const blob = new Blob(morceauxVocalRef.current, { type: typeAudio });
+    morceauxVocalRef.current = [];
+    if (!blob.size) {
+      setEtatVocal('inactif');
+      setErreur('Enregistrement vide : aucune parole n’a été captée. Parlez après le départ de l’enregistrement, puis arrêtez-le.');
+      return;
+    }
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => resolve(String(lecteur.result).split(',', 2)[1] ?? '');
+        lecteur.onerror = () => reject(new Error('Lecture de l’enregistrement impossible.'));
+        lecteur.readAsDataURL(blob);
+      });
+      const res = await businessGrowApi.transcribeAudio(base64, typeAudio, 'fr');
+      const texte = (res.text ?? '').trim();
+      if (!texte) {
+        setErreur('La transcription n’a produit aucun texte (parole inaudible ou silence ?). Réessayez, ou saisissez votre message au clavier.');
+        return;
+      }
+      setSaisie((courante) => (courante.trim() ? `${courante.trim()} ${texte}` : texte));
+      setNoteVocale(`Transcription reçue (${res.model}) : elle est dans la zone de saisie — vérifiez-la, puis envoyez.`);
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Transcription impossible.');
+    } finally {
+      setEtatVocal('inactif');
+    }
+  };
+
+  const demarrerVocal = async () => {
+    setErreur('');
+    setNoteVocale('');
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setErreur('Microphone non pris en charge par ce navigateur : saisissez votre message au clavier.');
+      return;
+    }
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
+      const recorder = mimeType ? new MediaRecorder(flux, { mimeType }) : new MediaRecorder(flux);
+      morceauxVocalRef.current = [];
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) morceauxVocalRef.current.push(e.data); };
+      recorder.onstop = () => { void terminerVocal(recorder.mimeType); };
+      enregistreurRef.current = recorder;
+      fluxVocalRef.current = flux;
+      recorder.start();
+      setEtatVocal('enregistrement');
+      setDureeVocale(0);
+      minuteurVocalRef.current = window.setInterval(() => setDureeVocale((d) => d + 1), 1000);
+    } catch {
+      setErreur('Accès au microphone refusé ou indisponible. Autorisez le micro dans votre navigateur, ou saisissez votre message au clavier.');
+    }
+  };
+
+  const arreterVocal = () => {
+    const recorder = enregistreurRef.current;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    else { arreterFluxVocal(); setEtatVocal('inactif'); }
+  };
+
   useEffect(() => { if (selectionnee) void chargerMessages(selectionnee); }, [selectionnee, chargerMessages]);
   useEffect(() => { const el = filRef.current; if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }, [messages, messagesLocaux, propositions]);
 
@@ -645,16 +747,21 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
     return true;
   };
 
-  const envoyer = async (texte: string, imagesEnvoyees?: ImageJointe[]) => {
-    const contenu = texte.trim();
-    if (!contenu || envoi) return;
+  const envoyer = async (texte: string, imagesEnvoyees?: ImageJointe[], documentsEnvoyes?: DocumentJoint[]) => {
+    const contenuSaisi = texte.trim();
+    const avecPieces = Boolean(imagesEnvoyees?.length || documentsEnvoyes?.length);
+    if ((!contenuSaisi && !avecPieces) || envoi) return;
+    const contenu = contenuSaisi || 'Analysez les pièces jointes.';
     setErreur(''); setSaisie(''); setEnvoi(true); setEtape(1);
     if (imagesEnvoyees?.length) setImagesJointes([]);
+    if (documentsEnvoyes?.length) setDocumentsJoints([]);
+    setNoteVocale('');
     const optimiste: BusinessMessage = {
       id: `local-${Date.now()}`, author_role: 'user', content: contenu, created_at: new Date().toISOString(),
     };
     setMessages((m) => [...m, optimiste]);
     if (imagesEnvoyees?.length) aperusParMessage.current.set(optimiste.id, imagesEnvoyees.map((i) => i.apercu));
+    if (documentsEnvoyes?.length) docsParMessage.current.set(optimiste.id, documentsEnvoyes.map((d) => d.nom));
     let conversationId: string | null = selectionnee;
     try {
       if (!conversationId) {
@@ -666,8 +773,12 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
       const reponse = await businessGrowApi.sendMessage(conversationId!, contenu, `bg2-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, {
         workspaceId: workspaceId ?? undefined,
         ...(imagesEnvoyees?.length ? { images: imagesEnvoyees.map((i) => ({ mimeType: i.mimeType, dataBase64: i.dataBase64 })) } : {}),
+        ...(documentsEnvoyes?.length ? { documents: documentsEnvoyes.map((d) => ({ nom: d.nom, mimeType: d.mimeType, texte: d.texte })) } : {}),
       });
       if (reponse.providerAvailable) setEtape(2);
+      if (reponse.documentsIgnores?.length) {
+        setErreur(`Documents ignorés par le serveur (vides ou au-delà des plafonds) : ${reponse.documentsIgnores.join(', ')}.`);
+      }
       if (reponse.toolProposals?.length) {
         setPropositions(reponse.toolProposals.map((p, i) => ({
           id: p.id ?? `prop-${Date.now()}-${i}`, outil: p.toolName, resume: p.summary,
@@ -877,6 +988,15 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
                 <div key={m.id} className="flex justify-end">
                   <div className="max-w-[85%] rounded-3xl bg-cyan-400 px-4 py-3 text-sm font-medium text-slate-950">
                     {m.content && <div className="whitespace-pre-wrap">{m.content}</div>}
+                    {(docsParMessage.current.get(m.id) ?? []).length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {(docsParMessage.current.get(m.id) ?? []).map((nom, i) => (
+                          <span key={`${nom}-${i}`} className="inline-flex items-center gap-1 rounded-lg bg-slate-950/15 px-2 py-1 text-[11px] font-semibold">
+                            <FileText size={11} /> {nom}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     {(aperusParMessage.current.get(m.id) ?? []).length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {(aperusParMessage.current.get(m.id) ?? []).map((src, i) => (
@@ -975,6 +1095,25 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
                 <p className="mt-1.5 text-[11px] text-slate-500">Journal réel des propositions du modèle sur cette conversation — une exécution n’apparaît qu’après votre validation.</p>
               </div>
             )}
+            {documentsJoints.length > 0 && (
+              <div className="mb-2">
+                <div className="flex flex-wrap gap-2">
+                  {documentsJoints.map((doc, i) => (
+                    <span key={`${doc.nom}-${i}`} className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-xs text-slate-200">
+                      <FileText size={13} className="text-cyan-300" />
+                      <span className="max-w-[180px] truncate">{doc.nom}</span>
+                      <span className="text-slate-500">{doc.texte.length.toLocaleString('fr-FR')} car.</span>
+                      <button type="button" aria-label={`Retirer ${doc.nom}`}
+                        onClick={() => setDocumentsJoints((courants) => courants.filter((_, j) => j !== i))}
+                        className="flex h-4 w-4 items-center justify-center rounded-full bg-white/10 text-white">
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <p className="pt-1 text-[11px] text-slate-500">Le texte extrait de ces documents est transmis à l’agent avec votre message. Les fichiers eux-mêmes ne sont pas conservés dans l’historique.</p>
+              </div>
+            )}
             {imagesJointes.length > 0 && (
               <div className="mb-2">
                 <div className="flex flex-wrap gap-2">
@@ -992,7 +1131,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
                 <p className="pt-1 text-[11px] text-slate-500">Photos jointes : analysées par le modèle vision. Elles ne sont pas conservées dans l’historique du message.</p>
               </div>
             )}
-            <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie, imagesJointes); }}
+            <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie, imagesJointes, documentsJoints); }}
               className="flex items-end gap-2 rounded-[26px] border border-white/10 bg-white/[0.04] p-2 pl-4 focus-within:border-cyan-400/50">
               <input ref={fichierPhotoRef} type="file" accept="image/*" multiple className="hidden"
                 onChange={(e) => { void joindrePhotos(e.target.files); e.target.value = ''; }} />
@@ -1000,15 +1139,37 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">
                 <ImagePlus size={17} />
               </button>
+              <input ref={fichierDocRef} type="file" accept=".pdf,.docx,.xlsx,.csv,.tsv,.txt,.md,.json" multiple className="hidden"
+                onChange={(e) => { void joindreDocuments(e.target.files); e.target.value = ''; }} />
+              <button type="button" onClick={() => fichierDocRef.current?.click()} aria-label="Joindre un document (PDF, Word, Excel, CSV ou texte)"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">
+                <Paperclip size={17} />
+              </button>
               <textarea value={saisie} onChange={(e) => setSaisie(e.target.value)} rows={1}
                 placeholder="Demandez à votre agent… (relances, analyse, programme de demain)"
                 className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm text-white outline-none placeholder:text-slate-500"
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void envoyer(saisie, imagesJointes); } }} />
-              <button type="submit" disabled={envoi || !saisie.trim()} aria-label="Envoyer"
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void envoyer(saisie, imagesJointes, documentsJoints); } }} />
+              {etatVocal === 'enregistrement' && (
+                <span className="shrink-0 text-xs font-semibold text-red-300" aria-live="polite">
+                  {Math.floor(dureeVocale / 60)}:{String(dureeVocale % 60).padStart(2, '0')}
+                </span>
+              )}
+              <button type="button" onClick={() => (etatVocal === 'enregistrement' ? arreterVocal() : void demarrerVocal())}
+                disabled={etatVocal === 'transcription' || envoi}
+                aria-label={etatVocal === 'enregistrement' ? 'Arrêter l’enregistrement et transcrire' : 'Enregistrer un message vocal (dictée)'}
+                className={etatVocal === 'enregistrement'
+                  ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white transition hover:bg-red-400'
+                  : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200 disabled:opacity-40'}>
+                {etatVocal === 'transcription'
+                  ? <Loader2 size={17} className="animate-spin" />
+                  : etatVocal === 'enregistrement' ? <Square size={14} /> : <Mic size={17} />}
+              </button>
+              <button type="submit" disabled={envoi || (!saisie.trim() && !imagesJointes.length && !documentsJoints.length)} aria-label="Envoyer"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40">
                 <ArrowUp size={17} />
               </button>
             </form>
+            {noteVocale && <p className="pt-1.5 text-center text-[11px] text-cyan-300" aria-live="polite">{noteVocale}</p>}
             <p className="pt-2 text-center text-[11px] text-slate-600">
               L'agent travaille sur les données de votre entreprise, avec vos permissions. Vérifiez les montants avant de confirmer une action.
             </p>

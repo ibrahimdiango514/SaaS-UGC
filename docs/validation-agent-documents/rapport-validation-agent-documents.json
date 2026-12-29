@@ -1,0 +1,105 @@
+{
+  "genereLe": "2026-12-29T23:24:07.723Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 15,
+  "passes": 15,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Agent IA ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "bouton document présent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "bouton micro présent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "puce du document texte affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "ancien .doc refusé avec explication",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "puce du document Word affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "réponse de l’agent affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "payload : 2 documents transmis avec leurs textes extraits",
+      "ok": true,
+      "detail": "[{\"nom\":\"releve-caisse.txt\",\"longueur\":79},{\"nom\":\"note-stock.docx\",\"longueur\":69}]"
+    },
+    {
+      "nom": "noms des documents affichés sur la bulle utilisateur",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "état « enregistrement » visible (bouton stop)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "erreur serveur de transcription affichée telle quelle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "payload audio envoyé (base64 + type audio)",
+      "ok": true,
+      "detail": "audio/webm"
+    },
+    {
+      "nom": "note de transcription affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "transcription insérée dans la zone de saisie",
+      "ok": true,
+      "detail": "Quels sont mes devis en attente de réponse ?"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "documentsPayload": [
+    {
+      "nom": "releve-caisse.txt",
+      "mimeType": "text/plain",
+      "longueurTexte": 79
+    },
+    {
+      "nom": "note-stock.docx",
+      "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "longueurTexte": 69
+    }
+  ],
+  "transcription": {
+    "mimeType": "audio/webm",
+    "longueurBase64": 22024
+  }
+}

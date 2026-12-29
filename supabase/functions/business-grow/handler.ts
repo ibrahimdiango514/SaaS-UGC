@@ -7,7 +7,9 @@ import {
   extractUserStatement,
   normalizeRoleKey,
   normalizeToolProposalArguments,
+  contexteDocuments,
   OUTILS_MODELE,
+  parseDocumentInputs,
   type AgentMemoryItem,
   type BusinessRoleKey,
   type ExtractedToolProposal,
@@ -36,6 +38,7 @@ export type BusinessAction =
   | 'conversations.delete'
   | 'messages.list'
   | 'messages.send'
+  | 'messages.transcribe'
   | 'memory.get'
   | 'memory.consent'
   | 'memory.profile.save'
@@ -342,10 +345,20 @@ export interface BusinessGrowDependencies {
   ) => Promise<ProviderReply>;
   probe?: (provider: BusinessProvider, config: ProviderConfig) => Promise<ProviderProbeResult>;
   discoverModels?: (provider: BusinessProvider, config: ProviderConfig) => Promise<string[]>;
+  /**
+   * Transcription vocale (Lot 2) : convertit un enregistrement de
+   * l’utilisateur en texte via un modèle de transcription réellement
+   * configuré chez un fournisseur. Absente ou sans modèle adapté ⇒
+   * `messages.transcribe` répond 503 explicite ; aucun texte inventé.
+   */
+  transcribeAudio?: (input: { audioBase64: string; mimeType: string; language?: string }) => Promise<{ text: string; provider: string; model: string }>;
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json; charset=utf-8' };
 const maxMessageLength = 12_000;
+/** Plafond du base64 audio envoyé pour transcription (~6 Mio d’audio). */
+const maxAudioBase64Chars = 8_000_000;
+const mimeTypesAudioAutorises = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/vorbis', 'audio/x-m4a'];
 const maxHistoryMessages = 40;
 const maxHistoryCharacters = 60_000;
 const systemMessage = 'Vous êtes le copilote Grow de SORAHNEX. Répondez en français, sauf demande contraire. Distinguez les faits connus des hypothèses et n’inventez pas les données métier absentes.';
@@ -1219,6 +1232,32 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
           data = { messages: await dependencies.store.listMessages(userId, conversationId) };
           break;
         }
+        case 'messages.transcribe': {
+          const mimeType = string(body.mimeType, 80).split(';')[0].trim().toLowerCase();
+          const audioBase64 = typeof body.audioBase64 === 'string' ? body.audioBase64 : '';
+          const languageBrute = string(body.language, 16);
+          const language = languageBrute || undefined;
+          if (!mimeTypesAudioAutorises.includes(mimeType)) {
+            return response(failure('INVALID_AUDIO', 'Format audio non pris en charge pour la transcription (webm, mp4, mp3, wav, ogg).'), 400, origin, dependencies.allowedOrigins);
+          }
+          if (!audioBase64 || audioBase64.length > maxAudioBase64Chars) {
+            return response(failure('INVALID_AUDIO', 'Enregistrement invalide ou trop volumineux pour la transcription.'), 400, origin, dependencies.allowedOrigins);
+          }
+          if (!dependencies.transcribeAudio) {
+            return response(failure('TRANSCRIPTION_UNAVAILABLE', 'La transcription vocale n’est pas configurée sur ce serveur : aucun service de voix n’est branché.'), 503, origin, dependencies.allowedOrigins);
+          }
+          try {
+            const resultatTranscription = await dependencies.transcribeAudio({ audioBase64, mimeType, language });
+            data = { ok: true, text: resultatTranscription.text, provider: resultatTranscription.provider, model: resultatTranscription.model };
+          } catch (error) {
+            const code = error instanceof ProviderCallError ? error.code : 'TRANSCRIPTION_FAILED';
+            const messageTranscription = code === 'TRANSCRIPTION_NOT_CONFIGURED' || code === 'TRANSCRIPTION_MODEL_NOT_FOUND'
+              ? 'Aucun modèle de transcription vocale n’est disponible chez les fournisseurs configurés.'
+              : 'La transcription a échoué chez le fournisseur. Réessayez, ou saisissez votre message au clavier.';
+            return response(failure(code, messageTranscription), 503, origin, dependencies.allowedOrigins);
+          }
+          break;
+        }
         case 'messages.send': {
           const conversationId = uuid(body.conversationId);
           const content = string(body.content, maxMessageLength);
@@ -1230,6 +1269,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
           if (!parsedImages.ok) {
             return response(failure('INVALID_IMAGE', parsedImages.error), 400, origin, dependencies.allowedOrigins);
           }
+          const parsedDocuments = parseDocumentInputs(body.documents);
           const roleKey = normalizeRoleKey(body.roleKey);
           const explicitRouting = body.routing && typeof body.routing === 'object' && !Array.isArray(body.routing)
             ? body.routing
@@ -1266,7 +1306,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
             workspaceId = scope.workspaceId;
           }
 
-          const requestHash = await sha256(`${conversationId}\n${roleKey}\n${content}`);
+          const requestHash = await sha256(`${conversationId}\n${roleKey}\n${content}\nDOCS:${parsedDocuments.documents.map((d) => `${d.nom}:${d.texte}`).join('\n')}`);
 
           // Mémoire du périmètre actif : mémoire scopée à l'entreprise quand le
           // store l'expose (Phase 3), sinon repli sur la mémoire utilisateur
@@ -1324,7 +1364,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
           );
           history.push({
             role: 'user',
-            content,
+            content: `${content}${contexteDocuments(parsedDocuments.documents)}`,
             ...(parsedImages.images.length ? { images: parsedImages.images } : {}),
           });
 
@@ -1659,6 +1699,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
               ...submitted,
               status: 'succeeded',
               providerAvailable: true,
+              ...(parsedDocuments.ignores.length ? { documentsIgnores: parsedDocuments.ignores } : {}),
               provider: {
                 key: result.provider && result.provider !== provider ? result.provider : provider,
                 model: result.model ?? route.providerModelKey,

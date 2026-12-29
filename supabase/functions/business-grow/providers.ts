@@ -694,3 +694,122 @@ export function providerOrder(value: string): BusinessProvider[] {
     .filter((item) => /^[a-z][a-z0-9_-]{1,39}$/.test(item));
   return [...new Set(parsed)];
 }
+
+// ---------------------------------------------------------------------------
+// Transcription vocale (Lot 2) — POST multipart vers l’endpoint standard
+// `/audio/transcriptions` d’un fournisseur réellement configuré, sur un
+// modèle de transcription découvert dans SON catalogue (whisper, voxtral…).
+// Aucun modèle adapté ⇒ ProviderCallError explicite : le handler répond 503
+// et l’interface dit la vérité. Aucun texte n’est jamais fabriqué ici.
+// ---------------------------------------------------------------------------
+
+export interface TranscriptionInput {
+  audioBase64: string;
+  mimeType: string;
+  language?: string;
+}
+
+export interface TranscriptionResult {
+  text: string;
+  provider: string;
+  model: string;
+}
+
+/** Un modèle « peut transcrire » si son nom relève des familles speech-to-text connues. */
+export function isTranscriptionModelName(name: string): boolean {
+  return /whisper|voxtral|transcri|speech-to-text|s2t/i.test(name);
+}
+
+function extensionAudio(mimeType: string): string {
+  switch (mimeType) {
+    case 'audio/webm': return 'webm';
+    case 'audio/mp4': return 'mp4';
+    case 'audio/mpeg': return 'mp3';
+    case 'audio/wav': case 'audio/x-wav': return 'wav';
+    case 'audio/ogg': return 'ogg';
+    default: return 'webm';
+  }
+}
+
+function decoderBase64Audio(base64: string): Uint8Array<ArrayBuffer> {
+  const binaire = atob(base64.replace(/\s/g, ''));
+  const octets = new Uint8Array(binaire.length);
+  for (let i = 0; i < binaire.length; i += 1) octets[i] = binaire.charCodeAt(i);
+  return octets;
+}
+
+/**
+ * Transcrit avec UN fournisseur donné : liste ses modèles, choisit le premier
+ * modèle de transcription de son catalogue, puis appelle l’endpoint standard.
+ * L’URL de transcription se déduit de l’URL des modèles du même fournisseur
+ * (même base, convention `/models` → `/audio/transcriptions`).
+ */
+export async function transcribeWithConfig(
+  providerId: string,
+  config: ProviderConfig,
+  input: TranscriptionInput,
+  fetcher: typeof fetch = fetch,
+): Promise<TranscriptionResult> {
+  const adapter = adapterFor(providerId, config);
+  if (!adapter) throw new ProviderCallError('PROVIDER_ADAPTER_NOT_IMPLEMENTED', false);
+  const modelsUrl = adapter.modelsUrl({ apiKey: config.apiKey || null, accountId: config.accountId ?? null });
+  if (!modelsUrl) throw new ProviderCallError('PROVIDER_NOT_CONFIGURED', false);
+  const models = await aiCoreListModels(providerId, config, fetcher);
+  const model = models.find(isTranscriptionModelName);
+  if (!model) throw new ProviderCallError('TRANSCRIPTION_MODEL_NOT_FOUND', false);
+  const url = modelsUrl.replace(/\/models\/?(\?.*)?$/, '/audio/transcriptions');
+  if (url === modelsUrl) throw new ProviderCallError('PROVIDER_ADAPTER_NOT_IMPLEMENTED', false);
+  const formulaire = new FormData();
+  formulaire.append('file', new Blob([decoderBase64Audio(input.audioBase64)], { type: input.mimeType }), `audio.${extensionAudio(input.mimeType)}`);
+  formulaire.append('model', model);
+  if (input.language) formulaire.append('language', input.language);
+  let response: Response;
+  try {
+    response = await fetcher(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.apiKey}` },
+      body: formulaire,
+      signal: AbortSignal.timeout(requestTimeoutMs),
+    });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : '';
+    throw new ProviderCallError(name === 'TimeoutError' || name === 'AbortError' ? 'PROVIDER_TIMEOUT' : 'PROVIDER_NETWORK_ERROR', true);
+  }
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    if (!response.ok) throw providerError(response.status);
+    throw new ProviderCallError('PROVIDER_INVALID_RESPONSE', true);
+  }
+  if (!response.ok) throw providerError(response.status);
+  const texte = (payload as { text?: unknown } | null)?.text;
+  if (typeof texte !== 'string') throw new ProviderCallError('PROVIDER_INVALID_RESPONSE', true);
+  return { text: texte, provider: providerId, model };
+}
+
+/**
+ * Essaie chaque fournisseur configuré du registre (clé présente) jusqu’à ce
+ * qu’un modèle de transcription réponde. Aucun fournisseur configuré ⇒
+ * TRANSCRIPTION_NOT_CONFIGURED ; configurés mais aucun modèle adapté ou tous
+ * en échec ⇒ la dernière erreur explicite est remontée.
+ */
+export async function transcribeWithProviders(
+  input: TranscriptionInput,
+  fetcher: typeof fetch = fetch,
+): Promise<TranscriptionResult> {
+  let derniereErreur: ProviderCallError | null = null;
+  let fournisseurConfigure = false;
+  for (const cle of registeredProviderKeys()) {
+    const config = providerConfigFor(cle);
+    if (!config?.apiKey) continue;
+    fournisseurConfigure = true;
+    try {
+      return await transcribeWithConfig(cle, config, input, fetcher);
+    } catch (error) {
+      derniereErreur = error instanceof ProviderCallError ? error : new ProviderCallError('PROVIDER_UNAVAILABLE', true);
+    }
+  }
+  if (!fournisseurConfigure) throw new ProviderCallError('TRANSCRIPTION_NOT_CONFIGURED', false);
+  throw derniereErreur ?? new ProviderCallError('TRANSCRIPTION_NOT_CONFIGURED', false);
+}

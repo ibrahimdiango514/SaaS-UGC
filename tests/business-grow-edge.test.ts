@@ -1584,3 +1584,109 @@ describe('Boucle d’outils natifs (Lot 1)', () => {
     expect(store.createToolExecution).toHaveBeenCalled();
   });
 });
+
+describe('Documents joints et transcription vocale (Lot 2)', () => {
+  it('transmet le texte des documents joints au modèle, sans l’écrire dans le message conservé', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    const complete = vi.mocked(dependencies.complete);
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Analyse ce relevé',
+      idempotencyKey,
+      workspaceId: workspaceA,
+      documents: [
+        { nom: 'releve.csv', mimeType: 'text/csv', texte: 'Date;Montant\n2026-12-01;42 500' },
+        { nom: 'vide.txt', mimeType: 'text/plain', texte: '   ' },
+      ],
+    }));
+    const body = await response.json() as { data: { status: string; documentsIgnores?: string[] } };
+
+    expect(response.status).toBe(200);
+    expect(body.data.status).toBe('succeeded');
+    expect(body.data.documentsIgnores).toEqual(['vide.txt']);
+    const messagesModele = complete.mock.calls[0][2] as { role: string; content: string }[];
+    const messageUtilisateur = messagesModele.find((m) => m.role === 'user');
+    expect(messageUtilisateur?.content).toContain('Analyse ce relevé');
+    expect(messageUtilisateur?.content).toContain('releve.csv');
+    expect(messageUtilisateur?.content).toContain('42 500');
+    // Le message conservé ne contient que le texte saisi (comme les images).
+    const appelSoumission = vi.mocked(store.submitUserMessage).mock.calls[0] as unknown[];
+    expect(appelSoumission[2]).toBe('Analyse ce relevé');
+    expect(String(appelSoumission[2])).not.toContain('42 500');
+  });
+
+  it('transcription sans service branché : 503 explicite, aucun texte fabriqué', async () => {
+    const { handler } = fixture();
+    const response = await handler(request({
+      action: 'messages.transcribe',
+      audioBase64: 'AAAA',
+      mimeType: 'audio/webm',
+    }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'TRANSCRIPTION_UNAVAILABLE' },
+    });
+  });
+
+  it('transcription avec service : renvoie le texte réel du fournisseur', async () => {
+    const base = fixture();
+    const transcribeAudio = vi.fn(async () => ({
+      text: 'Relance Moussa demain matin',
+      provider: 'groq',
+      model: 'whisper-large-v3-turbo',
+    }));
+    base.dependencies.transcribeAudio = transcribeAudio;
+    const handler = createBusinessGrowHandler(base.dependencies);
+
+    const response = await handler(request({
+      action: 'messages.transcribe',
+      audioBase64: 'AAAA',
+      mimeType: 'audio/webm;codecs=opus',
+      language: 'fr',
+    }));
+    const body = await response.json() as { data: { text: string; model: string } };
+
+    expect(response.status).toBe(200);
+    expect(body.data.text).toBe('Relance Moussa demain matin');
+    expect(body.data.model).toBe('whisper-large-v3-turbo');
+    expect(transcribeAudio).toHaveBeenCalledWith({
+      audioBase64: 'AAAA', mimeType: 'audio/webm', language: 'fr',
+    });
+  });
+
+  it('transcription : format audio refusé avant tout appel fournisseur', async () => {
+    const base = fixture();
+    const transcribeAudio = vi.fn(async () => ({ text: 'x', provider: 'groq', model: 'whisper-large-v3-turbo' }));
+    base.dependencies.transcribeAudio = transcribeAudio;
+    const handler = createBusinessGrowHandler(base.dependencies);
+
+    const response = await handler(request({
+      action: 'messages.transcribe',
+      audioBase64: 'AAAA',
+      mimeType: 'video/mp4',
+    }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: 'INVALID_AUDIO' } });
+    expect(transcribeAudio).not.toHaveBeenCalled();
+  });
+
+  it('transcription : aucun modèle adapté chez les fournisseurs ⇒ 503 intelligible', async () => {
+    const base = fixture();
+    base.dependencies.transcribeAudio = vi.fn(async () => {
+      throw new ProviderCallError('TRANSCRIPTION_MODEL_NOT_FOUND', false);
+    });
+    const handler = createBusinessGrowHandler(base.dependencies);
+
+    const response = await handler(request({
+      action: 'messages.transcribe',
+      audioBase64: 'AAAA',
+      mimeType: 'audio/webm',
+    }));
+    expect(response.status).toBe(503);
+    const body = await response.json() as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('TRANSCRIPTION_MODEL_NOT_FOUND');
+    expect(body.error.message).toContain('Aucun modèle de transcription');
+  });
+});

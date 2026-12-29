@@ -208,14 +208,14 @@ check('bouton photo présent', await page.getByRole('button', { name: /joindre u
 // Fichier non-image rejeté explicitement.
 const cheminTxt = path.join(tmpdir(), 'validation-note.txt');
 writeFileSync(cheminTxt, 'Ceci n’est pas une image.');
-await page.locator('input[type="file"]').setInputFiles(cheminTxt);
+await page.locator('input[type="file"][accept^="image"]').setInputFiles(cheminTxt);
 await page.waitForTimeout(600);
 check('fichier non-image rejeté avec message explicite', await attendreTexte('n’est pas une image', 8000));
 
 // Photo réelle (PNG 1×1) : aperçu puis envoi avec image transmise.
 const cheminPng = path.join(tmpdir(), 'validation-photo.png');
 writeFileSync(cheminPng, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64'));
-await page.locator('input[type="file"]').setInputFiles(cheminPng);
+await page.locator('input[type="file"][accept^="image"]').setInputFiles(cheminPng);
 let apercuVisible = 0;
 for (let tentative = 0; tentative < 25 && apercuVisible === 0; tentative += 1) {
   apercuVisible = await page.locator('img[alt="validation-photo.png"]').count();

@@ -15,6 +15,7 @@ import {
   providerConfigFor,
   providerOrder,
   registeredProviderKeys,
+  transcribeWithProviders,
   type BusinessProvider,
   type ProviderConfig,
 } from './providers.ts';
@@ -751,6 +752,7 @@ Deno.serve(createBusinessGrowHandler({
   complete: (provider, config, messages, meta) => callProvider(provider, config, messages, fetch, undefined, meta),
   probe: probeProvider,
   discoverModels: listRemoteModels,
+  transcribeAudio: (input) => transcribeWithProviders(input, fetch),
   // Import & Connect : la même règle que `store-import`, une seule source en
   // base (`saas_business.bg_import_access`). Aucun second système d'abonnement.
   checkImportConnectAccess: (userId: string) => store.checkImportConnectAccess(userId),

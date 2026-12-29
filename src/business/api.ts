@@ -188,6 +188,8 @@ export interface BusinessSendOptions {
   workspaceId?: string | null;
   /** Images redimensionnées pour le modèle vision (jamais une URL, jamais un secret). */
   images?: Array<{ mimeType: string; dataBase64: string }>;
+  /** Documents joints (Lot 2) : texte déjà extrait côté client, borné. */
+  documents?: Array<{ nom: string; mimeType: string; texte: string }>;
   routing?: {
     selectionMode?: 'auto' | 'manual';
     preferredProviderKey?: string | null;
@@ -279,6 +281,10 @@ const READ_ACTIONS = new Set([
   'status', 'models.list', 'roles.list', 'routing.get', 'quota.status',
   'requests.list', 'tools.list', 'integrations.list', 'conversations.list',
   'messages.list', 'memory.get', 'agent.reports.list',
+  // Transcription (Lot 2) : ne lit que l'enregistrement fourni et n'écrit
+  // rien — rejouable sans risque, et son erreur réelle doit remonter telle
+  // quelle (503 « aucun modèle de transcription » plutôt qu'un générique).
+  'messages.transcribe',
 ]);
 
 // Le préfixe de protocole est volontairement inconnu des anciennes versions
@@ -584,6 +590,7 @@ export const businessGrowApi = {
       attemptsCount?: number;
       usage?: { inputTokens: number | null; outputTokens: number | null };
       toolProposals?: Array<{ id: string | null; toolName: string; riskLevel: string; summary: string; arguments: Record<string, unknown> }>;
+      documentsIgnores?: string[];
     }>('messages.send', {
       conversationId,
       content,
@@ -592,6 +599,13 @@ export const businessGrowApi = {
       ...(options?.workspaceId ? { workspaceId: options.workspaceId } : {}),
       ...(options?.routing ? { routing: options.routing } : {}),
       ...(options?.images?.length ? { images: options.images } : {}),
+      ...(options?.documents?.length ? { documents: options.documents } : {}),
+    }),
+  transcribeAudio: (audioBase64: string, mimeType: string, language?: string) =>
+    invoke<{ ok: boolean; text: string; provider: string; model: string }>('messages.transcribe', {
+      audioBase64,
+      mimeType,
+      ...(language ? { language } : {}),
     }),
   getMemory: (workspaceId?: string | null) => invoke<BusinessMemory>('memory.get', workspaceId ? { workspaceId } : {}),
   setMemoryConsent: (enabled: boolean, workspaceId?: string | null) =>

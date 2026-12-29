@@ -735,3 +735,88 @@ export function extractUserStatement(content: string): ExtractedUserStatement | 
   }
   return null;
 }
+
+// ---------------------------------------------------------------------------
+// Documents joints (Lot 2) — le texte est extrait côté client (pdf.js pour
+// les PDF, parseur maison pour XLSX, lecture directe pour le texte) ; le
+// serveur revalide et borne : un document n’est jamais « lu » au-delà de ce
+// qui a réellement été extrait, et les rejets sont nommés, pas silencieux.
+// ---------------------------------------------------------------------------
+
+/** Nombre maximal de documents joints à un message. */
+export const MAX_DOCUMENTS_JOINTS = 3;
+/** Plafond de texte extrait par document transmis au modèle. */
+export const MAX_TEXTE_DOCUMENT_CHARS = 12_000;
+/** Plafond total de texte de documents joints par message. */
+export const MAX_TEXTE_DOCUMENTS_TOTAL_CHARS = 24_000;
+
+export interface DocumentJoint {
+  nom: string;
+  mimeType: string;
+  texte: string;
+}
+
+export interface DocumentsParseResult {
+  documents: DocumentJoint[];
+  /** Noms des documents ignorés (vides, surnuméraires ou hors plafond total). */
+  ignores: string[];
+}
+
+function texteBrut(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+/**
+ * Valide et borne les documents joints d’un message. Entrée non-tableau ⇒
+ * aucun document (les images historiques ne passent pas par ici). Chaque
+ * document accepté est tronqué explicitement au-delà des plafonds avec une
+ * mention dans le texte transmis ; les documents refusés sont nommés dans
+ * `ignores` pour être signalés à l’utilisateur, jamais perdus en silence.
+ */
+export function parseDocumentInputs(raw: unknown): DocumentsParseResult {
+  const documents: DocumentJoint[] = [];
+  const ignores: string[] = [];
+  if (!Array.isArray(raw)) return { documents, ignores };
+  let total = 0;
+  for (const entree of raw) {
+    const objet = entree && typeof entree === 'object' ? (entree as Record<string, unknown>) : {};
+    const nom = (texteBrut(objet.nom) || texteBrut(objet.name) || 'document').replace(/\s+/g, ' ').trim().slice(0, 120) || 'document';
+    const mimeType = texteBrut(objet.mimeType).trim().slice(0, 80) || 'application/octet-stream';
+    let texte = texteBrut(objet.texte) || texteBrut(objet.text);
+    if (!texte.trim()) {
+      ignores.push(nom);
+      continue;
+    }
+    if (documents.length >= MAX_DOCUMENTS_JOINTS) {
+      ignores.push(nom);
+      continue;
+    }
+    const plafondRestant = MAX_TEXTE_DOCUMENTS_TOTAL_CHARS - total;
+    if (plafondRestant <= 0) {
+      ignores.push(nom);
+      continue;
+    }
+    if (texte.length > MAX_TEXTE_DOCUMENT_CHARS) {
+      texte = `${texte.slice(0, MAX_TEXTE_DOCUMENT_CHARS)}\n\n[… texte du document borné à ${MAX_TEXTE_DOCUMENT_CHARS} caractères par le serveur.]`;
+    }
+    if (texte.length > plafondRestant) {
+      texte = `${texte.slice(0, Math.max(0, plafondRestant - 80))}\n\n[… tronqué : plafond total des documents joints atteint.]`;
+    }
+    documents.push({ nom, mimeType, texte });
+    total += texte.length;
+  }
+  return { documents, ignores };
+}
+
+/**
+ * Section ajoutée au message utilisateur envoyé au modèle (le message
+ * conservé en historique ne contient que le texte saisi : comme les images,
+ * le contenu des documents n’est pas persisté dans le fil).
+ */
+export function contexteDocuments(documents: DocumentJoint[]): string {
+  if (!documents.length) return '';
+  const sections = documents.map(
+    (d) => `--- Document joint : ${d.nom} (${d.mimeType}) ---\n${d.texte}`,
+  );
+  return `\n\n[Documents joints transmis par l’utilisateur. Leur contenu ci-dessous est la seule source sur ces documents — ne prétendez pas avoir lu autre chose :]\n\n${sections.join('\n\n')}`;
+}
