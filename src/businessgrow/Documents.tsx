@@ -38,11 +38,15 @@ import {
 import { FINANCE_CATEGORIES } from '../business/records/useRecords';
 import { orderStockMovements } from '../business/catalog/model';
 import {
-  BG2_CATEGORIES, LIBELLES_EVENEMENT_DOCUMENT, consultationReelle,
-  evenementDocumentToData, evenementsPourDocument, partageToData, partagesPourDocument,
-  type TypeEvenementDocument,
+  BG2_CATEGORIES, LIBELLES_EVENEMENT_DOCUMENT, LIBELLES_SUIVI_DEVIS, SEUIL_RELANCE_DEVIS_JOURS,
+  consultationReelle, evenementDocumentToData, evenementsPourDocument, lignesSuiviDevis,
+  partageToData, partagesPourDocument,
+  type CategorieSuiviDevis, type LigneSuiviDevis, type TypeEvenementDocument,
 } from './model';
-import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Stat, Vide, btnCyan, btnGhost, dateFr, horodatage, inputCls } from './ui';
+import {
+  CANAUX_MESSAGE, LIBELLES_VARIABLES, remplirModele, resoudreModele, type CanalMessage,
+} from '../business/growth/messages';
+import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Stat, Vide, btnCyan, btnGhost, dateFr, horodatage, inputCls, lienWhatsApp } from './ui';
 import { cn } from '../components/ui';
 
 type Onglet = 'devis' | 'factures' | 'commandes';
@@ -167,6 +171,25 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
     if (selection.kind === 'facture') return bg.invoices.find((f) => f.id === selection.id) ?? null;
     return bg.orders.find((o) => o.id === selection.id) ?? null;
   }, [selection, bg.quotes, bg.invoices, bg.orders]);
+
+  /**
+   * Enregistre la préparation d'une relance de devis dans son historique.
+   * Contrairement aux autres événements, une relance n'est pas un effet
+   * secondaire : si l'enregistrement échoue, l'erreur remonte à l'écran pour
+   * ne jamais laisser croire à une relance tracée. Le détail dit exactement
+   * ce qui s'est passé (copie ou ouverture de canal) sans inventer ni envoi,
+   * ni consultation, ni réponse du client.
+   */
+  const enregistrerRelance = async (quote: Quote, canal: CanalMessage, action: 'copie' | 'ouverture') => {
+    if (!workspaceId) throw new Error('Aucune entreprise active.');
+    const contactRelance = bg.contacts.find((c) => c.id === quote.contactId);
+    const canalLabel = CANAUX_MESSAGE.find((c) => c.value === canal)?.label ?? canal;
+    const detail = `Relance ${action === 'copie' ? 'copiée' : 'préparée (ouverture du canal)'} via ${canalLabel} pour ${quote.number}${contactRelance ? ` (${contactDisplayName(contactRelance)})` : ''} — aucun envoi automatique ; aucune consultation ni réponse du client n’est enregistrée.`;
+    await businessGrowApi.createModuleRecord(BG2_CATEGORIES.documentEvents, evenementDocumentToData({
+      documentKind: 'devis', documentId: quote.id, documentNumber: quote.number,
+      type: 'relance', detail, date: new Date().toISOString(), auteur: 'Propriétaire',
+    }), null, workspaceId);
+  };
 
   /* ------------------------------ actions ------------------------------ */
 
@@ -416,6 +439,14 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
             onCreer={(v) => void lancer(() => creerDocument(v), 'Document créé en brouillon. Émettez-le avant partage.')}
           />
 
+          {onglet === 'devis' && (
+            <SuiviDevis bg={bg}
+              onRelance={(quote, canalRelance, action) => void lancer(
+                () => enregistrerRelance(quote, canalRelance, action),
+                'Relance enregistrée dans l’historique du devis.')}
+              ouvrirDevis={(id) => setSelection({ kind: 'devis', id })} />
+          )}
+
           <Panneau titre={onglet === 'devis' ? 'Vos devis' : onglet === 'factures' ? 'Vos factures' : 'Vos commandes'}>
             {onglet === 'devis' && (devis.length ? devis.map((q) => (
               <LigneDocument key={q.id} kind="devis" numero={q.number} client={nomClient(q.contactId)}
@@ -660,6 +691,227 @@ function ActionsDevis({ quote, occuper, onEnvoye, onAccepte, onRefuse, onConvert
         <button type="button" disabled={occuper} className={btnCyan} onClick={onConvertir}><FileText size={14} /> Convertir en commande</button>
       )}
     </>
+  );
+}
+
+type FiltreSuiviDevis = 'tous' | Exclude<CategorieSuiviDevis, 'brouillon'>;
+
+const TONS_SUIVI_DEVIS: Record<Exclude<CategorieSuiviDevis, 'brouillon'>, TonBadge> = {
+  en_attente: 'cyan', a_relancer: 'amber', accepte: 'emerald', refuse: 'rose', expire: 'neutre',
+};
+const CATEGORIES_RELANCABLES: ReadonlySet<CategorieSuiviDevis> = new Set(['en_attente', 'a_relancer', 'expire']);
+
+/**
+ * Suivi commercial des devis envoyés sans réponse.
+ *
+ * Les lignes viennent de `lignesSuiviDevis` (statut réel + date de validité +
+ * ancienneté du marquage envoyé, seuil de relance `SEUIL_RELANCE_DEVIS_JOURS`).
+ * La relance utilise le scénario P2 `relance_apres_devis` (modèle personnalisé
+ * du workspace prioritaire via `resoudreModele`), rempli avec les informations
+ * exactes du devis et du client ; les variables introuvables sont signalées,
+ * jamais inventées. Copier ou ouvrir un canal pré-rempli n'envoie rien : ces
+ * gestes sont seulement datés dans l'historique du devis (« Relance préparée »),
+ * sans aucun statut de consultation ou de réponse fabriqué. Le lien du devis
+ * n'est pas reconstruit (le jeton n'est jamais conservé) : il reste une variable
+ * à compléter par l'utilisateur.
+ */
+function SuiviDevis({ bg, onRelance, ouvrirDevis }: {
+  bg: BGCharge;
+  onRelance: (quote: Quote, canal: CanalMessage, action: 'copie' | 'ouverture') => void;
+  ouvrirDevis: (id: string) => void;
+}) {
+  const [filtre, setFiltre] = useState<FiltreSuiviDevis>('tous');
+  const [relanceId, setRelanceId] = useState('');
+  const [canal, setCanal] = useState<CanalMessage>('whatsapp');
+  const [copieFait, setCopieFait] = useState(false);
+  const [erreurCopie, setErreurCopie] = useState('');
+
+  const lignes = useMemo(() => lignesSuiviDevis(bg.quotes), [bg.quotes]);
+  const suivis = lignes.filter((l) => l.categorie !== 'brouillon');
+  const brouillons = lignes.length - suivis.length;
+  const compte = (cat: Exclude<CategorieSuiviDevis, 'brouillon'>) =>
+    suivis.filter((l) => l.categorie === cat).length;
+  const visibles = filtre === 'tous' ? suivis : suivis.filter((l) => l.categorie === filtre);
+  const ligneRelance: LigneSuiviDevis | null = lignes.find((l) => l.quote.id === relanceId) ?? null;
+
+  const basculerRelance = (id: string) => {
+    setRelanceId((courant) => (courant === id ? '' : id));
+    setCopieFait(false); setErreurCopie('');
+  };
+
+  const contactRelance = ligneRelance ? bg.contacts.find((c) => c.id === ligneRelance.quote.contactId) : undefined;
+  const quoteRelance = ligneRelance?.quote ?? null;
+  const entrepriseRelance = quoteRelance?.notes?.startsWith('Entreprise : ')
+    ? quoteRelance.notes.slice('Entreprise : '.length).trim() : '';
+  const variablesRelance: Record<string, string> = ligneRelance ? {
+    client: contactRelance ? contactDisplayName(contactRelance) : '',
+    entreprise: entrepriseRelance,
+    numero: ligneRelance.quote.number,
+    montant: `${formatMontantSomme(ligneRelance.total)} ${ligneRelance.quote.currency}`,
+    echeance: ligneRelance.quote.expiresAt ? dateFr(ligneRelance.quote.expiresAt) : '',
+  } : {};
+  const modeleRelance = resoudreModele('relance_apres_devis', canal, bg.modelesMessages);
+  const texteRempli = modeleRelance ? remplirModele(modeleRelance.texte, variablesRelance) : null;
+  const objetRempli = modeleRelance ? remplirModele(modeleRelance.objet, variablesRelance) : null;
+  const telephoneRelance = contactRelance?.whatsapp || contactRelance?.phone || '';
+  const lienWa = texteRempli ? lienWhatsApp(telephoneRelance, texteRempli.texte) : null;
+  const lienSms = canal === 'sms' && telephoneRelance && texteRempli
+    ? `sms:${telephoneRelance.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(texteRempli.texte)}` : null;
+  const lienMail = canal === 'email' && texteRempli
+    ? `mailto:${contactRelance?.email ?? ''}?subject=${encodeURIComponent(objetRempli?.texte ?? '')}&body=${encodeURIComponent(texteRempli.texte)}` : null;
+  const lienOuverture = canal === 'whatsapp' ? lienWa : canal === 'sms' ? lienSms : lienMail;
+  const libelleOuverture = canal === 'whatsapp' ? 'Ouvrir dans WhatsApp'
+    : canal === 'sms' ? 'Ouvrir l’application SMS' : 'Ouvrir dans l’e-mail';
+
+  const copierRelance = async () => {
+    if (!quoteRelance || !texteRempli) return;
+    setErreurCopie(''); setCopieFait(false);
+    const complet = canal === 'email' && objetRempli?.texte
+      ? `Objet : ${objetRempli.texte}\n\n${texteRempli.texte}` : texteRempli.texte;
+    try {
+      await navigator.clipboard.writeText(complet);
+      setCopieFait(true);
+      onRelance(quoteRelance, canal, 'copie');
+    } catch {
+      setErreurCopie('Copie impossible dans ce navigateur (permissions). Sélectionnez le texte de l’aperçu et copiez-le manuellement — rien n’est parti automatiquement.');
+    }
+  };
+
+  const filtres: { valeur: FiltreSuiviDevis; libelle: string; nombre: number }[] = [
+    { valeur: 'tous', libelle: 'Tous', nombre: suivis.length },
+    { valeur: 'en_attente', libelle: 'En attente', nombre: compte('en_attente') },
+    { valeur: 'a_relancer', libelle: 'À relancer', nombre: compte('a_relancer') },
+    { valeur: 'accepte', libelle: 'Acceptés', nombre: compte('accepte') },
+    { valeur: 'refuse', libelle: 'Refusés', nombre: compte('refuse') },
+    { valeur: 'expire', libelle: 'Expirés', nombre: compte('expire') },
+  ];
+
+  return (
+    <Panneau titre="Suivi des devis envoyés">
+      <p className="mb-3 text-xs leading-relaxed text-slate-400">
+        Devis marqués envoyés, triés par priorité de relance. La date affichée est celle du marquage « envoyé »
+        enregistré par le vendeur : aucune consultation du client n’est déduite ni affichée sans preuve serveur.
+      </p>
+      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filtrer le suivi des devis">
+        {filtres.map((f) => (
+          <button key={f.valeur} type="button" aria-pressed={filtre === f.valeur}
+            onClick={() => setFiltre(f.valeur)}
+            className={filtre === f.valeur ? btnCyan + ' px-2.5 py-1 text-xs' : btnGhost + ' px-2.5 py-1 text-xs'}>
+            {f.libelle} ({f.nombre})
+          </button>
+        ))}
+      </div>
+      {brouillons > 0 && (
+        <p className="mb-3 text-xs text-slate-500">
+          {brouillons} devis brouillon(s), pas encore envoyé(s), hors de ce suivi.
+        </p>
+      )}
+      {visibles.length === 0 ? (
+        <Vide texte={suivis.length === 0
+          ? 'Aucun devis envoyé pour le moment : marquez un devis comme envoyé pour le suivre ici.'
+          : 'Aucun devis dans cette catégorie.'} />
+      ) : (
+        <ul className="space-y-2">
+          {visibles.map((ligne) => {
+            const { quote, categorie, joursSansReponse } = ligne;
+            if (categorie === 'brouillon') return null;
+            const contact = bg.contacts.find((c) => c.id === quote.contactId);
+            const ouvert = relanceId === quote.id;
+            const relancable = CATEGORIES_RELANCABLES.has(categorie);
+            return (
+              <li key={quote.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onClick={() => ouvrirDevis(quote.id)}
+                    className="text-sm font-semibold text-white hover:text-cyan-200">
+                    Devis {quote.number}
+                  </button>
+                  <BadgeStatut ton={TONS_SUIVI_DEVIS[categorie]} texte={LIBELLES_SUIVI_DEVIS[categorie]} />
+                </div>
+                <p className="mt-1 text-xs text-slate-300">
+                  {contact ? contactDisplayName(contact) : 'Client non renseigné'} · {formatMontantSomme(ligne.total)} {quote.currency}
+                </p>
+                {(categorie === 'en_attente' || categorie === 'a_relancer') && (
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    {joursSansReponse !== null
+                      ? `Marqué envoyé le ${dateFr(quote.updatedAt || quote.issuedAt)} · ${joursSansReponse} j sans réponse`
+                      : 'Marqué envoyé (date non renseignée)'}
+                    {categorie === 'a_relancer' ? ` — au-delà du seuil de relance (${SEUIL_RELANCE_DEVIS_JOURS} j)` : ''}
+                  </p>
+                )}
+                {categorie === 'expire' && (
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    {quote.expiresAt ? `Validité dépassée le ${dateFr(quote.expiresAt)}` : 'Devis expiré'}
+                  </p>
+                )}
+                {(categorie === 'accepte' || categorie === 'refuse') && quote.updatedAt && (
+                  <p className="mt-0.5 text-xs text-slate-400">Statut enregistré le {dateFr(quote.updatedAt)}</p>
+                )}
+                {relancable && (
+                  <button type="button" className={btnGhost + ' mt-2'} onClick={() => basculerRelance(quote.id)}>
+                    {ouvert ? 'Fermer la relance' : 'Relancer'}
+                  </button>
+                )}
+                {ouvert && ligneRelance?.quote.id === quote.id && (
+                  <div className="mt-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3">
+                    <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Canal de la relance">
+                      {CANAUX_MESSAGE.map((c) => (
+                        <button key={c.value} type="button" aria-pressed={canal === c.value}
+                          onClick={() => { setCanal(c.value); setCopieFait(false); setErreurCopie(''); }}
+                          className={canal === c.value ? btnCyan + ' px-2.5 py-1 text-xs' : btnGhost + ' px-2.5 py-1 text-xs'}>
+                          {c.label}
+                        </button>
+                      ))}
+                      {modeleRelance?.source === 'personnalise' && (
+                        <span className="text-xs text-slate-500">Modèle personnalisé : {modeleRelance.nom}</span>
+                      )}
+                    </div>
+                    {canal === 'email' && objetRempli && (
+                      <p className="mb-1.5 text-xs font-semibold text-slate-300">Objet : {objetRempli.texte}</p>
+                    )}
+                    <textarea readOnly value={texteRempli?.texte ?? ''} rows={6} className={inputCls}
+                      aria-label="Message de relance pré-rempli" />
+                    {texteRempli && texteRempli.manquantes.length > 0 && (
+                      <p className="mt-1.5 text-xs leading-relaxed text-amber-200">
+                        À compléter avant l’envoi : {texteRempli.manquantes.map((v) => LIBELLES_VARIABLES[v] ?? v).join(', ')}.
+                        {' '}Pour le lien du devis, créez un lien de partage depuis le détail du devis puis collez-le ici.
+                      </p>
+                    )}
+                    {copieFait && (
+                      <p className="mt-1.5 text-xs text-emerald-300">
+                        Message copié — relance datée dans l’historique du devis. Rien n’a été envoyé.
+                      </p>
+                    )}
+                    {erreurCopie && <p className="mt-1.5 text-xs text-rose-300">{erreurCopie}</p>}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" className={btnCyan} onClick={() => void copierRelance()}>
+                        <Copy size={14} /> Copier le message
+                      </button>
+                      {lienOuverture ? (
+                        <a href={lienOuverture} target="_blank" rel="noreferrer" className={btnGhost}
+                          onClick={() => { if (quoteRelance) onRelance(quoteRelance, canal, 'ouverture'); }}>
+                          {libelleOuverture}
+                        </a>
+                      ) : (
+                        <button type="button" disabled className={btnGhost + ' opacity-50'}>{libelleOuverture}</button>
+                      )}
+                    </div>
+                    {canal !== 'email' && !lienOuverture && (
+                      <p className="mt-1.5 text-xs text-amber-200">
+                        Aucun numéro joignable pour ce client sur ce canal : complétez sa fiche CRM ou utilisez la copie du message.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-3 text-xs leading-relaxed text-slate-500">
+        Copier ou ouvrir un canal ne déclenche aucun envoi automatique. Chaque préparation est datée dans
+        l’historique du devis ; ni consultation ni réponse du client ne sont inventées.
+      </p>
+    </Panneau>
   );
 }
 

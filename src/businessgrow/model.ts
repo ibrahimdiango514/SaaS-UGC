@@ -9,8 +9,8 @@
 
 import { dateOnly, daysBetween, todayIso } from '../business/crm/model';
 import type { Contact, CrmTask, Opportunity } from '../business/crm/model';
-import type { Invoice, SalesOrder } from '../business/sales/model';
-import { computeTotals } from '../business/sales/model';
+import type { Invoice, Quote, SalesOrder } from '../business/sales/model';
+import { computeTotals, quoteIsExpired } from '../business/sales/model';
 import type { Payment, PaymentPromise, Receivable } from '../business/finance/model';
 import { computeReceivableView } from '../business/finance/model';
 import type { Product, StockMovement } from '../business/catalog/model';
@@ -810,7 +810,7 @@ export function calculerKpis(data: BGData, from: string, to: string, devisePrefe
 
 export type TypeEvenementDocument =
   | 'cree' | 'modifie' | 'emis' | 'envoye' | 'lien_partage' | 'consulte'
-  | 'accepte' | 'refuse' | 'paiement' | 'converti' | 'statut';
+  | 'accepte' | 'refuse' | 'paiement' | 'converti' | 'statut' | 'relance';
 
 export interface EvenementDocument {
   id: string;
@@ -825,14 +825,14 @@ export interface EvenementDocument {
 
 const TYPES_EVENEMENT_DOCUMENT: readonly TypeEvenementDocument[] = [
   'cree', 'modifie', 'emis', 'envoye', 'lien_partage', 'consulte',
-  'accepte', 'refuse', 'paiement', 'converti', 'statut',
+  'accepte', 'refuse', 'paiement', 'converti', 'statut', 'relance',
 ];
 
 export const LIBELLES_EVENEMENT_DOCUMENT: Record<TypeEvenementDocument, string> = {
   cree: 'Créé', modifie: 'Modifié', emis: 'Émis', envoye: 'Marqué envoyé',
   lien_partage: 'Lien de partage créé', consulte: 'Consulté par le client',
   accepte: 'Accepté', refuse: 'Refusé', paiement: 'Paiement enregistré',
-  converti: 'Converti', statut: 'Statut mis à jour',
+  converti: 'Converti', statut: 'Statut mis à jour', relance: 'Relance préparée',
 };
 
 export function evenementDocumentFromRecord(r: { id: string; data: Record<string, unknown> }): EvenementDocument {
@@ -923,6 +923,85 @@ export function partagesPourDocument(
   return partages
     .filter((p) => p.documentKind === documentKind && p.documentId === documentId)
     .sort((a, b) => (b.creeLe || '').localeCompare(a.creeLe || ''));
+}
+
+/* ------------------------------------------------------------------ */
+/* Suivi des devis envoyés sans réponse                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Seuil (en jours) au-delà duquel un devis envoyé sans réponse est proposé
+ * en relance prioritaire. En dessous, il reste simplement « en attente ».
+ */
+export const SEUIL_RELANCE_DEVIS_JOURS = 3;
+
+export type CategorieSuiviDevis =
+  | 'brouillon' | 'en_attente' | 'a_relancer' | 'accepte' | 'refuse' | 'expire';
+
+export const LIBELLES_SUIVI_DEVIS: Record<Exclude<CategorieSuiviDevis, 'brouillon'>, string> = {
+  en_attente: 'En attente de réponse',
+  a_relancer: 'À relancer',
+  accepte: 'Accepté',
+  refuse: 'Refusé',
+  expire: 'Expiré',
+};
+
+/**
+ * Jours écoulés depuis le marquage « envoyé » du devis. La date de référence
+ * est `updatedAt` (le marquage envoyé le met à jour), repli sur `issuedAt`.
+ * C'est une mesure d'ancienneté du statut, jamais une preuve de consultation.
+ */
+export function joursSansReponseDevis(quote: Quote, today = todayIso()): number | null {
+  const base = dateOnly(quote.updatedAt) || dateOnly(quote.issuedAt);
+  if (!base) return null;
+  const jours = daysBetween(base, today);
+  return jours === null ? null : Math.max(0, jours);
+}
+
+/**
+ * Catégorie de suivi d'un devis, déduite de SON statut réel et de sa date de
+ * validité uniquement. Un devis converti a nécessairement été accepté avant
+ * conversion : il est rangé avec les acceptés. L'expiration reprend la règle
+ * du modèle ventes (`quoteIsExpired` : envoyé et date de validité dépassée).
+ */
+export function categorieSuiviDevis(quote: Quote, today = todayIso()): CategorieSuiviDevis {
+  if (quote.status === 'brouillon') return 'brouillon';
+  if (quote.status === 'expire' || quoteIsExpired(quote, today)) return 'expire';
+  if (quote.status === 'accepte' || quote.status === 'converti') return 'accepte';
+  if (quote.status === 'refuse') return 'refuse';
+  const jours = joursSansReponseDevis(quote, today) ?? 0;
+  return jours >= SEUIL_RELANCE_DEVIS_JOURS ? 'a_relancer' : 'en_attente';
+}
+
+export interface LigneSuiviDevis {
+  quote: Quote;
+  /** Total TTC du devis, calculé depuis ses lignes réelles. */
+  total: number;
+  joursSansReponse: number | null;
+  categorie: CategorieSuiviDevis;
+}
+
+/**
+ * Lignes du panneau de suivi : tous les devis, brouillons inclus (le panneau
+ * les écarte de l'affichage suivi mais peut les compter honnêtement), triés
+ * pour la relance : à relancer d'abord (plus anciens en tête), puis en
+ * attente, expirés, acceptés, refusés, brouillons.
+ */
+export function lignesSuiviDevis(quotes: readonly Quote[], today = todayIso()): LigneSuiviDevis[] {
+  const ordre: Record<CategorieSuiviDevis, number> = {
+    a_relancer: 0, en_attente: 1, expire: 2, accepte: 3, refuse: 4, brouillon: 5,
+  };
+  return quotes
+    .map((quote) => ({
+      quote,
+      total: computeTotals(quote.lines).total,
+      joursSansReponse: joursSansReponseDevis(quote, today),
+      categorie: categorieSuiviDevis(quote, today),
+    }))
+    .sort((a, b) =>
+      ordre[a.categorie] - ordre[b.categorie]
+      || (b.joursSansReponse ?? -1) - (a.joursSansReponse ?? -1)
+      || (b.quote.updatedAt || '').localeCompare(a.quote.updatedAt || ''));
 }
 
 /**
