@@ -14,16 +14,37 @@
  * `ZERNIO_WEBHOOK_SECRET`), jamais du code.
  */
 
-/** Slugs plateformes Zernio v2 (docs.zernio.com/platforms). X = `twitter`. */
+/**
+ * Slugs plateformes Zernio v2 — source officielle : guide « Connecting
+ * accounts » (docs.zernio.com/guides/connecting-accounts : « platform is
+ * one of ») et page /platforms (catégories Social + Messaging), vérifiés
+ * le 29 décembre 2026. X = `twitter`, Google Business = `googlebusiness`.
+ * La parité avec l'inventaire frontend (`src/connect/social-platforms.ts`)
+ * est verrouillée par `tests/zernio-inventory.test.ts`.
+ */
 export const ZERNIO_PLATFORM_SLUGS = [
   'facebook', 'instagram', 'tiktok', 'linkedin', 'youtube', 'twitter',
-  'pinterest', 'threads', 'snapchat', 'reddit', 'bluesky',
+  'pinterest', 'threads', 'bluesky', 'googlebusiness',
+  'whatsapp', 'telegram', 'discord', 'slack',
+  'snapchat', 'reddit',
 ] as const;
 
 export type ZernioPlatformSlug = (typeof ZERNIO_PLATFORM_SLUGS)[number];
 
 export function isZernioPlatformSlug(v: unknown): v is ZernioPlatformSlug {
   return typeof v === 'string' && (ZERNIO_PLATFORM_SLUGS as readonly string[]).includes(v);
+}
+
+/**
+ * Slugs connus de Zernio mais NON connectables à ce jour : Reddit bloque
+ * les applications tierces ; Snapchat est en bêta fermée (29/12/2026).
+ * Le serveur refuse toute connexion pour eux — l'interface ne doit jamais
+ * les présenter comme connectables (inventaire + refus 422 ci-dessous).
+ */
+export const ZERNIO_PLATFORMS_INDISPONIBLES = ['reddit', 'snapchat'] as const;
+
+export function isZernioPlatformConnectable(slug: string): boolean {
+  return isZernioPlatformSlug(slug) && !(ZERNIO_PLATFORMS_INDISPONIBLES as readonly string[]).includes(slug);
 }
 
 function b64ToBytes(b64: string): Uint8Array {
@@ -99,11 +120,12 @@ export interface ZernioPostInput {
  * Corps `POST /v2/posts` selon la référence officielle :
  * - `publishNow` bat `scheduledFor` ; `isDraft` bat les deux.
  * - `scheduledFor` ISO 8601 avec offset, ou local lu dans `timezone`.
- * - Instagram/TikTok/YouTube exigent un média : refusé ICI, avant l'appel,
- *   avec un message clair plutôt qu'un 400 opaque de la plateforme.
+ * - Instagram/TikTok/YouTube/Pinterest exigent un média : refusé ICI, avant
+ *   l'appel, avec un message clair plutôt qu'un 400 opaque de la plateforme.
+ *   (Même ensemble que `mediaRequis` dans `src/connect/social-platforms.ts`.)
  */
 export function construireCorpsPost(input: ZernioPostInput): Record<string, unknown> {
-  const mediaNecessaire = new Set(['instagram', 'tiktok', 'youtube']);
+  const mediaNecessaire = new Set(['instagram', 'tiktok', 'youtube', 'pinterest']);
   const sansMedia = input.destinations.filter((d) => mediaNecessaire.has(d.platform));
   if (sansMedia.length > 0 && (!input.mediaItems || input.mediaItems.length === 0)) {
     throw new Error(

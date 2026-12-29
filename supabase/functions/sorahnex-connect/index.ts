@@ -48,7 +48,7 @@
  * reflétés honnêtement dans l'interface et les erreurs.
  */
 import {
-  cleEvenementZernio, construireCorpsPost, isZernioPlatformSlug,
+  cleEvenementZernio, construireCorpsPost, isZernioPlatformConnectable, isZernioPlatformSlug,
   messageErreurZernio, verifierSignatureZernio, type ZernioPlatformSlug,
 } from './logic.ts';
 
@@ -742,8 +742,12 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
   if (act === 'zernio.connect.start') {
     const platform = str(body.platform ?? '', 30) as ZernioPlatformSlug;
     if (!isZernioPlatformSlug(platform)) return erreur(422, 'invalid_platform', 'Plateforme inconnue.');
-    if (platform === 'reddit') {
-      return erreur(422, 'platform_unavailable', 'Reddit est temporairement indisponible chez Zernio (Reddit bloque les applications tierces) : connexion impossible pour le moment.');
+    if (!isZernioPlatformConnectable(platform)) {
+      // Reddit (blocage tiers) et Snapchat (bêta fermée, vérifié 29/12/2026) :
+      // jamais présentés comme connectables, refusés ici aussi par principe.
+      return erreur(422, 'platform_unavailable', platform === 'snapchat'
+        ? 'Snapchat est en bêta fermée chez Zernio : connexion pas encore ouverte. Nous l’activerons dès son ouverture.'
+        : 'Reddit est temporairement indisponible chez Zernio (Reddit bloque les applications tierces) : connexion impossible pour le moment.');
     }
     const { profileId } = await zernioProfilAssure(claims.sub, ws, '');
     const origin = env('ZERNIO_REDIRECT_URL') || req.headers.get('origin') || '';
@@ -868,32 +872,40 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
   }
 
   if (act === 'zernio.posts.retry') {
+    // Endpoint officiel (vérifié 29/12/2026, docs.zernio.com/v2/posts/
+    // create-post-retry) : POST /v2/posts/{postId}/retries relance les
+    // destinations échouées d'un post failed/partial (202 + job). Sans
+    // `platforms`, toutes les destinations échouées sont réessayées.
+    // Recréer le post republierait ce qui a déjà réussi : à éviter (doc).
     const local = await lirePostLocal(ws, str(body.localId ?? '', 80));
     if (!local) return erreur(404, 'post_not_found', 'Publication locale introuvable.');
-    const payload = (local.payload ?? {}) as { corps?: Record<string, unknown> };
-    const corpsOrig = (payload.corps ?? {}) as Record<string, unknown>;
-    const retryCorps: Record<string, unknown> = {
-      ...corpsOrig, publishNow: true, isDraft: false, scheduledFor: undefined, queuedFromProfile: undefined,
-    };
-    delete retryCorps.scheduledFor;
-    delete retryCorps.queuedFromProfile;
-    const cleRetry = uuid();
-    const r = await zernioFetch('/posts', { method: 'POST', body: retryCorps, idempotencyKey: cleRetry });
+    if (!local.zernio_post_id) {
+      return erreur(422, 'post_never_sent', 'Cette publication n’a jamais été envoyée à Zernio : il n’y a rien à relancer. Envoyez-la depuis le compositeur.');
+    }
+    const plateformesFiltrees = ((body.platforms ?? []) as unknown[])
+      .map((p) => str(p, 30))
+      .filter((p) => isZernioPlatformSlug(p));
+    const corpsRetry: Record<string, unknown> = plateformesFiltrees.length
+      ? { platforms: plateformesFiltrees.map((platform) => ({ platform })) }
+      : {};
+    const r = await zernioFetch(`/posts/${encodeURIComponent(local.zernio_post_id)}/retries`, { method: 'POST', body: corpsRetry });
+    if (r.status === 409) {
+      return erreur(409, 'retry_refused', 'Relance refusée par Zernio (409) : la publication n’est pas dans un état relançable (déjà publiée ou programmée), ou un contenu identique est déjà actif sur le même compte.');
+    }
     exigerOkZernio(r);
-    const nouveauId = str(r.body?.id ?? '', 80);
+    const jobId = str(r.body?.id ?? '', 120);
+    const resultPostId = str((r.body?.result as Record<string, unknown> | undefined)?.postId ?? '', 80);
     await rpc('bgc_social_post_set_status', {
-      p_zernio_post_id: local.zernio_post_id ?? '', p_status: 'publishing', p_error: null, p_published_urls: [],
+      p_zernio_post_id: local.zernio_post_id, p_status: 'publishing', p_error: null, p_published_urls: [],
     }).catch(() => null);
-    await rpc('bgc_social_post_upsert', {
-      p_user_id: claims.sub, p_workspace_id: ws, p_connection_id: null,
-      p_external_id: cleRetry, p_zernio_post_id: nouveauId || null,
-      p_source: local.source, p_content: local.content,
-      p_media: local.media ?? [], p_destinations: local.destinations ?? [],
-      p_scheduled_for: null, p_status: str(r.body?.status ?? '', 40) || 'publishing', p_error: null,
-      p_payload: { corps: retryCorps },
-    }).catch(() => null);
-    await journaliser(claims.sub, ws, null, 'zernio', 'sync', true, 'Publication relancée (nouvelle tentative d’envoi).', 1);
-    return json(200, { ok: true, postId: nouveauId });
+    const destsRetry = (Array.isArray(local.destinations) ? local.destinations : []) as Array<{ platform: string }>;
+    await miroirPostModule(claims.sub, ws, local.id, donneesMiroirPost({
+      zernioPostId: resultPostId || local.zernio_post_id, externalId: local.external_id, source: local.source,
+      content: local.content, destinations: destsRetry, status: 'publishing',
+      scheduledFor: null, error: null,
+    })).catch(() => null);
+    await journaliser(claims.sub, ws, null, 'zernio', 'sync', true, 'Destinations échouées relancées chez Zernio (POST /v2/posts/{id}/retries).', 1);
+    return json(200, { ok: true, postId: resultPostId || local.zernio_post_id, jobId });
   }
 
   if (act === 'zernio.media.prepare') {
@@ -919,14 +931,18 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
 
   if (act === 'zernio.analytics.posts') {
     const { profileId } = await zernioProfilAssure(claims.sub, ws, '');
-    const r = await zernioFetch(`/metrics/posts?profileId=${encodeURIComponent(profileId)}&limit=20`);
+    const limitBrut = Number(body.limit ?? 20);
+    const limit = Number.isFinite(limitBrut) ? Math.min(100, Math.max(1, Math.trunc(limitBrut))) : 20;
+    const r = await zernioFetch(`/metrics/posts?profileId=${encodeURIComponent(profileId)}&limit=${limit}`);
     exigerOkZernio(r);
     return json(200, { ok: true, data: r.body?.data ?? r.body ?? {} });
   }
 
   if (act === 'zernio.inbox.conversations') {
     const { profileId } = await zernioProfilAssure(claims.sub, ws, '');
-    const r = await zernioFetch(`/conversations?profileId=${encodeURIComponent(profileId)}&status=active&limit=20`);
+    const limitBrut = Number(body.limit ?? 20);
+    const limit = Number.isFinite(limitBrut) ? Math.min(100, Math.max(1, Math.trunc(limitBrut))) : 20;
+    const r = await zernioFetch(`/conversations?profileId=${encodeURIComponent(profileId)}&status=active&limit=${limit}`);
     exigerOkZernio(r);
     return json(200, { ok: true, conversations: r.body?.data ?? [] });
   }

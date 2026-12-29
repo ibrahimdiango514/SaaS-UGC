@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ZERNIO_PLATFORM_SLUGS, cleEvenementZernio, construireCorpsPost,
-  isZernioPlatformSlug, messageErreurZernio, typeMediaDepuisUrl,
+  isZernioPlatformConnectable, isZernioPlatformSlug, messageErreurZernio, typeMediaDepuisUrl,
   verifierSignatureZernio,
 } from '../supabase/functions/sorahnex-connect/logic';
 
@@ -98,12 +98,32 @@ describe('construction du corps de publication', () => {
     expect(() => construireCorpsPost({ content: 'X', destinations: [{ platform: 'facebook', accountId: '' }], mode: 'now' })).toThrow(/Compte manquant/);
   });
 
-  it('les 11 slugs officiels couvrent les réseaux attendus', () => {
-    for (const slug of ['facebook', 'instagram', 'tiktok', 'linkedin', 'youtube', 'twitter', 'pinterest', 'threads', 'snapchat', 'reddit', 'bluesky']) {
+  it('les slugs officiels couvrent sociaux + Google Business + messagerie (guide Connecting accounts, 29/12/2026)', () => {
+    for (const slug of ['facebook', 'instagram', 'tiktok', 'linkedin', 'youtube', 'twitter', 'pinterest', 'threads', 'bluesky', 'googlebusiness', 'whatsapp', 'telegram', 'discord', 'slack', 'snapchat', 'reddit']) {
       expect(ZERNIO_PLATFORM_SLUGS).toContain(slug);
       expect(isZernioPlatformSlug(slug)).toBe(true);
     }
     expect(isZernioPlatformSlug('x')).toBe(false);
+    expect(isZernioPlatformSlug('google-business')).toBe(false);
+  });
+
+  it('Reddit et Snapchat ne sont jamais connectables côté serveur', () => {
+    expect(isZernioPlatformConnectable('reddit')).toBe(false);
+    expect(isZernioPlatformConnectable('snapchat')).toBe(false);
+    expect(isZernioPlatformConnectable('instagram')).toBe(true);
+    expect(isZernioPlatformConnectable('googlebusiness')).toBe(true);
+    expect(isZernioPlatformConnectable('whatsapp')).toBe(true);
+    expect(isZernioPlatformConnectable('inconnu')).toBe(false);
+  });
+
+  it('Pinterest exige un média comme Instagram/TikTok/YouTube', () => {
+    expect(() => construireCorpsPost({
+      content: 'X', destinations: [{ platform: 'pinterest', accountId: 'a1' }], mode: 'now',
+    })).toThrow(/pinterest.*exige une image ou une vidéo/);
+    expect(() => construireCorpsPost({
+      content: 'X', destinations: [{ platform: 'pinterest', accountId: 'a1' }],
+      mediaItems: [{ type: 'image', url: 'https://cdn.example/pin.jpg' }], mode: 'now',
+    })).not.toThrow();
   });
 });
 

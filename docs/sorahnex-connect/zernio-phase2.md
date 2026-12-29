@@ -122,3 +122,8 @@ confirmés par un appel réel avant commercialisation :
 4. Les statuts reviennent par webhook ; Business Grow retrouve les
    publications via le miroir `bg2_social_posts` ; les échecs se relancent
    en un clic ; la boîte de réception répond depuis SORAHNEX.
+
+
+---
+
+**Phase 3 (29 décembre 2026).** L’espace Réseaux sociaux est restructuré en sections A–E et l’inventaire passe aux 16 plateformes officielles (dont Google Business Profile et les canaux WhatsApp/Telegram/Discord/Slack ; Reddit et Snapchat non connectables). Tests réels lecture seule exécutés (authentification Zernio confirmée). Voir `zernio-phase3.md` dans ce dossier.
