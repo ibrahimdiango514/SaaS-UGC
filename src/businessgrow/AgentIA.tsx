@@ -613,6 +613,27 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
   }, [selectionnee, workspaceId]);
 
   useEffect(() => { void chargerExecutions(); }, [chargerExecutions]);
+
+  // Lot 5 : pendant qu’une tâche attend une décision, le journal se
+  // rafraîchit seul — la progression reste visible sans rechargement.
+  useEffect(() => {
+    if (!executions.some((e) => e.status === 'pending_approval')) return;
+    const minuteur = window.setInterval(() => { void chargerExecutions(); }, 6000);
+    return () => window.clearInterval(minuteur);
+  }, [executions, chargerExecutions]);
+
+  const [refusArme, setRefusArme] = useState<string | null>(null);
+  /** Interrompre une tâche en attente : refus enregistré côté serveur. */
+  const refuserExecution = async (e: BusinessToolExecution) => {
+    try {
+      await businessGrowApi.resolveTool(e.id, 'rejected', workspaceId ?? undefined);
+      setPropositions((ps) => ps.map((x) => (x.id === e.id ? { ...x, statut: 'rejetee' as const } : x)));
+      setRefusArme(null);
+      await chargerExecutions();
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : 'Refus de la tâche impossible.');
+    }
+  };
   useEffect(() => { void chargerExecutions(); }, [propositions, chargerExecutions]);
 
   const joindrePhotos = async (fichiers: FileList | null) => {
@@ -1097,27 +1118,51 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
             {executions.length > 0 && (
               <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Exécutions d’outils de l’agent</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Tâches et exécutions de l’agent</p>
                   <button type="button" onClick={() => void chargerExecutions()} aria-label="Actualiser les exécutions"
                     className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:border-cyan-400/40">
                     <RefreshCw size={11} /> Actualiser
                   </button>
                 </div>
-                <ul className="space-y-1.5">
-                  {executions.slice(0, 5).map((e) => {
+                <ul className="space-y-2">
+                  {executions.slice(0, 8).map((e) => {
                     const lib = libelleExecution(e);
+                    const resume = typeof e.input_args?.summary === 'string' && e.input_args.summary.trim()
+                      ? e.input_args.summary.trim()
+                      : e.tool_name;
                     return (
-                      <li key={e.id} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="min-w-0">
-                          <span className="block truncate font-medium text-slate-200">{e.tool_name}</span>
-                          <span className="text-[11px] text-slate-500">{dateFr(e.created_at)}</span>
-                        </span>
-                        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${lib.ton}`} title={e.error_message ?? undefined}>{lib.texte}</span>
+                      <li key={e.id} className="text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium text-slate-200">{resume}</span>
+                            <span className="text-[11px] text-slate-500">{e.tool_name} · {dateFr(e.created_at)}</span>
+                          </span>
+                          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${lib.ton}`}>{lib.texte}</span>
+                        </div>
+                        {e.status === 'failed' && e.error_message && (
+                          <p className="pt-0.5 text-[11px] text-rose-300">{e.error_message}</p>
+                        )}
+                        {e.status === 'pending_approval' && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span className="text-[11px] text-slate-500">En attente : confirmez ou refusez dans la carte de la conversation.</span>
+                            {refusArme === e.id ? (
+                              <button type="button" onClick={() => void refuserExecution(e)}
+                                className="rounded-lg border border-rose-400/40 px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-400/10">
+                                Confirmer le refus
+                              </button>
+                            ) : (
+                              <button type="button" onClick={() => setRefusArme(e.id)}
+                                className="rounded-lg border border-white/15 px-2 py-0.5 text-[11px] font-semibold text-slate-300 hover:border-rose-400/40 hover:text-rose-200">
+                                Refuser (interrompre)
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </li>
                     );
                   })}
                 </ul>
-                <p className="mt-1.5 text-[11px] text-slate-500">Journal réel des propositions du modèle sur cette conversation — une exécution n’apparaît qu’après votre validation.</p>
+                <p className="mt-1.5 text-[11px] text-slate-500">Journal réel et durable des lectures et propositions de l’agent sur cette conversation : les lectures s’exécutent seules, les écritures attendent votre validation dans les cartes. Le journal se ré-actualise seul tant qu’une tâche attend votre décision.</p>
               </div>
             )}
             {documentsJoints.length > 0 && (

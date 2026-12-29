@@ -234,7 +234,7 @@ await envoiPromise;
 check('réponse de l’agent relue et affichée', await attendreTexte('Aïcha Diarra est votre cliente', 30000));
 check('payload : 1 image transmise au modèle (JPEG compressé)', Array.isArray(dernierEnvoi?.images) && dernierEnvoi.images.length === 1 && dernierEnvoi.images[0].mimeType === 'image/jpeg' && dernierEnvoi.images[0].dataBase64?.length > 20, JSON.stringify(dernierEnvoi?.images?.map((i) => i.mimeType)));
 check('carte de proposition en attente de validation', await attendreTexte("Action préparée par l'agent"));
-check('panneau « Exécutions d’outils » alimenté par tools.list', await attendreTexte('Exécutions d’outils de l’agent', 20000));
+check('panneau « Tâches et exécutions » alimenté par tools.list', await attendreTexte('Tâches et exécutions de l’agent', 20000));
 check('statuts réels affichés (en attente + exécutée)', (await attendreTexte('En attente de validation', 8000)) && (await attendreTexte('Exécutée', 8000)));
 await capture('02-executions-et-proposition.png');
 

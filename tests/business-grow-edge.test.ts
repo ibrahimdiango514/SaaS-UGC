@@ -1724,3 +1724,41 @@ describe('Lecture agent d’un module bg2 (Lot 4)', () => {
     expect(messageOutil?.content).toContain('Bamako');
   });
 });
+
+describe('Journal de tâches des lectures (Lot 5)', () => {
+  it('chaque lecture native devient une exécution durable résolue « executed »', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    const resolveToolExecution = vi.fn(async () => true);
+    Object.assign(store, { resolveToolExecution });
+    vi.mocked(store.listScopedModuleRecords!).mockImplementation(async (_u: string, _w: string, categorie: string) =>
+      categorie === 'bg2_tour_visits'
+        ? [{ id: 'v1', data: { contact: 'Aïcha Diarra', zone: 'Bamako' } }]
+        : []);
+    const complete = vi.mocked(dependencies.complete);
+    complete
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'call-journal', name: 'lire_enregistrements', arguments: { categorie: 'bg2_tour_visits', limite: 5 } }],
+      })
+      .mockResolvedValueOnce({ content: '1 visite : Aïcha Diarra.', inputTokens: 4, outputTokens: 6 });
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Mes tournées du jour ?',
+      idempotencyKey,
+      workspaceId: workspaceA,
+    }));
+
+    expect(response.status).toBe(200);
+    const creation = vi.mocked(store.createToolExecution!).mock.calls.find(
+      (appel) => (appel[3] as { toolName?: string }).toolName === 'lire_enregistrements',
+    );
+    expect(creation).toBeTruthy();
+    expect((creation![3] as { riskLevel?: string }).riskLevel).toBe('read_only');
+    expect((creation![3] as { summary?: string }).summary).toContain('bg2_tour_visits');
+    expect(resolveToolExecution).toHaveBeenCalledWith(
+      userA, '77777777-7777-4777-8777-777777777777', 'executed', expect.objectContaining({ outil: 'lire_enregistrements' }),
+    );
+  });
+});

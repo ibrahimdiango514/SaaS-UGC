@@ -181,3 +181,63 @@ describe('Couverture de lecture de l’agent (Lot 4)', () => {
     expect(CATEGORIES_LISIBLES).not.toContain('bg_module_automation_rules');
   });
 });
+
+describe('Journal durable des étapes (Lot 5)', () => {
+  it('chaque lecture réussie est journalisée comme étape de tâche', async () => {
+    const journaliserEtape = vi.fn(async () => undefined);
+    const appeler = vi.fn()
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'c1', name: 'lire_enregistrements', arguments: { categorie: 'bg2_tour_visits', limite: 5 } }],
+      })
+      .mockResolvedValueOnce({ content: 'Visite lue.', inputTokens: 4, outputTokens: 5 });
+    const resultat = await completerAvecLecturesOutils(
+      [{ role: 'user', content: 'Mes tournées ?' }],
+      dependances({ appeler, journaliserEtape }),
+    );
+    expect(resultat.reponse.content).toBe('Visite lue.');
+    expect(journaliserEtape).toHaveBeenCalledTimes(1);
+    expect(journaliserEtape).toHaveBeenCalledWith({
+      outil: 'lire_enregistrements', categorie: 'bg2_tour_visits', ok: true,
+    });
+  });
+
+  it('une lecture en échec est journalisée en erreur, sans bloquer la réponse', async () => {
+    const journaliserEtape = vi.fn(async () => undefined);
+    const appeler = vi.fn()
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'c1', name: 'lire_enregistrements', arguments: { categorie: 'bg_module_sales_invoices', limite: 5 } }],
+      })
+      .mockResolvedValueOnce({ content: 'Je n’ai pas pu lire les factures.', inputTokens: 4, outputTokens: 5 });
+    const resultat = await completerAvecLecturesOutils(
+      [{ role: 'user', content: 'Mes factures ?' }],
+      dependances({
+        appeler,
+        journaliserEtape,
+        lireEnregistrements: vi.fn(async () => { throw new Error('délai dépassé'); }),
+      }),
+    );
+    expect(resultat.reponse.content).toContain('pas pu lire');
+    expect(journaliserEtape).toHaveBeenCalledWith(expect.objectContaining({
+      outil: 'lire_enregistrements', categorie: 'bg_module_sales_invoices', ok: false,
+    }));
+  });
+
+  it('un échec du journal lui-même ne casse jamais la boucle', async () => {
+    const appeler = vi.fn()
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'c1', name: 'rechercher_contact', arguments: { requete: 'Aïcha' } }],
+      })
+      .mockResolvedValueOnce({ content: 'Trouvée.', inputTokens: 4, outputTokens: 5 });
+    const resultat = await completerAvecLecturesOutils(
+      [{ role: 'user', content: 'Qui est Aïcha ?' }],
+      dependances({
+        appeler,
+        journaliserEtape: vi.fn(async () => { throw new Error('journal indisponible'); }),
+      }),
+    );
+    expect(resultat.reponse.content).toBe('Trouvée.');
+  });
+});

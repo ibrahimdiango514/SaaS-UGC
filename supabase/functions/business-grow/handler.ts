@@ -361,7 +361,7 @@ const maxAudioBase64Chars = 8_000_000;
 const mimeTypesAudioAutorises = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/vorbis', 'audio/x-m4a'];
 const maxHistoryMessages = 40;
 const maxHistoryCharacters = 60_000;
-const systemMessage = 'Vous êtes le copilote Grow de SORAHNEX. Répondez en français, sauf demande contraire. Distinguez les faits connus des hypothèses et n’inventez pas les données métier absentes.';
+const systemMessage = 'Vous êtes le copilote Grow de SORAHNEX. Répondez en français, sauf demande contraire. Distinguez les faits connus des hypothèses et n’inventez pas les données métier absentes. Vous n’avez pas d’accès à Internet en temps réel : ne prétendez jamais avoir consulté le web.';
 
 function isOriginAllowed(origin: string | null, allowedOrigins: string[]): boolean {
   if (!origin) return false;
@@ -1560,6 +1560,33 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
                     });
                   },
                   maxTours: 3,
+                  // Lot 5 : chaque lecture devient une étape durable du
+                  // journal de tâches (exécutions), relue ensuite dans
+                  // l’interface même si la requête HTTP est terminée.
+                  journaliserEtape: async (etape) => {
+                    if (!dependencies.store.createToolExecution) return;
+                    const cible = etape.categorie ?? etape.requete ?? 'données';
+                    const cree = await dependencies.store.createToolExecution(userId, conversationId, submitted.requestId, {
+                      // Nom d’outil de lecture hors union des propositions :
+                      // l’exécution partagée porte le risque read_only.
+                      toolName: etape.outil as ExtractedToolProposal['toolName'],
+                      riskLevel: 'read_only',
+                      summary: etape.ok
+                        ? `Lecture ${cible} effectuée par l’agent`
+                        : `Lecture ${cible} en échec`,
+                      arguments: {
+                        ...(etape.categorie ? { categorie: etape.categorie } : {}),
+                        ...(etape.requete ? { requete: etape.requete } : {}),
+                        ...(etape.ok ? {} : { erreur: etape.erreur ?? 'Lecture impossible' }),
+                      },
+                    });
+                    if (dependencies.store.resolveToolExecution) {
+                      await dependencies.store.resolveToolExecution(
+                        userId, cree, etape.ok ? 'executed' : 'failed',
+                        { outil: etape.outil },
+                      );
+                    }
+                  },
                 });
                 result = boucle.reponse;
                 propositionsNatives = boucle.propositions;

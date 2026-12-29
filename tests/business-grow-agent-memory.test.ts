@@ -143,6 +143,17 @@ describe('injection de la mémoire dans le prompt', () => {
     });
     expect(prompt).toBe('BASE.');
   });
+
+  it('interdit de prétendre un accès web temps réel (Lot 5)', () => {
+    const prompt = buildBusinessSystemInstruction({
+      baseSystemMessage: 'BASE.',
+      roleKey: 'business_advisor',
+      agentMemories: [],
+      workspaceContext: { workspace: { name: 'Traoré Distribution' }, brands: [], products: [] } as never,
+    });
+    expect(prompt).toContain('pas d’accès à Internet en temps réel');
+    expect(prompt).toContain('veille concurrentielle saisie');
+  });
 });
 
 // ---------------------------------------------------------------------------

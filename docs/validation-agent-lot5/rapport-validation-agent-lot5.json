@@ -1,0 +1,80 @@
+{
+  "genereLe": "2026-12-29T23:42:54.205Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 12,
+  "passes": 12,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Agent IA ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "panneau « Tâches et exécutions » visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "étape de lecture persistée affichée (bg2_tour_visits)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "statut « Exécutée » de la lecture",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "proposition en attente visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "erreur de la lecture échouée affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "armement de confirmation du refus",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "refus enregistré côté serveur (tools.resolve)",
+      "ok": true,
+      "detail": "{\"action\":\"v3.tools.resolve\",\"executionId\":\"exec-pending\",\"decision\":\"rejected\",\"workspaceId\":\"ws-demo\"}"
+    },
+    {
+      "nom": "badge « Refusée » après rechargement du journal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "journal relu après rechargement (historique persistant)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "refus toujours visible après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "derniereResolution": {
+    "action": "v3.tools.resolve",
+    "executionId": "exec-pending",
+    "decision": "rejected",
+    "workspaceId": "ws-demo"
+  }
+}
