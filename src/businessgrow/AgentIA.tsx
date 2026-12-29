@@ -10,14 +10,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUp, Check, Loader2, MessageSquarePlus, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowUp, Check, Film, Loader2, MessageSquarePlus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
 import { businessGrowApi, type BusinessConversation, type BusinessMessage } from '../business/api';
 import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
 import { lireJournal } from '../business/agent/journalApi';
 import type { EntreeJournal } from '../business/agent/socle/journal';
 import type { NomOutil } from '../business/agent/socle/outils';
 import { analyserQuestion, type DonneesAgent } from '../business/agent/moteurLocal';
-import { createStudioContentRequest } from '../studio/runtime/contentRequests';
+import { btnGhost } from './ui';
+import { createStudioContentRequest, listStudioContentRequests, type StudioContentRequest } from '../studio/runtime/contentRequests';
+import { buildStudioLocationStateFromBrief } from '../contracts/business-grow';
 import { CRM_CATEGORIES } from '../business/records/useRecords';
 import type { BGCharge } from './data';
 import { todayIso } from '../business/crm/model';
@@ -264,6 +266,152 @@ const COMMANDES_RAPIDES = [
   'Prépare un rapport de situation.',
 ];
 
+export function libelleStatutDemandeStudio(status: string): string {
+  switch (status) {
+    case 'submitted': return 'Envoyée à Studio';
+    case 'accepted': return 'Acceptée par Studio';
+    case 'in_progress': return 'Génération en cours dans Studio';
+    case 'completed': return 'Vidéo terminée dans Studio';
+    case 'cancelled': return 'Annulée';
+    default: return status;
+  }
+}
+
+/** Premier média exploitable d'une demande terminée ; jamais d'URL inventée. */
+export function mediaDepuisDemande(demande: StudioContentRequest): { url: string; nom: string } {
+  const sorties = Array.isArray(demande.linked_outputs) ? demande.linked_outputs : [];
+  for (const sortie of sorties) {
+    if (sortie && typeof sortie === 'object') {
+      const r = sortie as Record<string, unknown>;
+      const url = [r.url, r.file_url, r.mediaUrl, r.signedUrl, r.publicUrl]
+        .find((v) => typeof v === 'string' && v.trim().length > 0);
+      if (url) return { url: String(url), nom: String(r.name ?? r.file_name ?? r.filename ?? r.id ?? 'vidéo Studio') };
+    }
+  }
+  const premierFichier = demande.linked_file_ids?.[0];
+  return { url: '', nom: premierFichier ? `fichier Studio ${premierFichier}` : '' };
+}
+
+function texteCampagneDepuisBrief(brief: Record<string, unknown>): string {
+  const parties = [brief.hook, brief.angle, brief.cta]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .map((v) => v.trim());
+  return parties.join('\n');
+}
+
+/**
+ * Suivi des demandes vidéo Studio depuis Business Grow : statuts réels lus
+ * par RPC, et pour les créations terminées, rattachement à un brouillon de
+ * campagne (bg2_social_posts, relu dans Connect) ou à un modèle de message.
+ * Aucune génération n'est lancée depuis ce panneau.
+ */
+function SuiviStudio({ workspaceId, apresAction }: { workspaceId: string | null; apresAction: () => void }) {
+  const navigate = useNavigate();
+  const [demandes, setDemandes] = useState<StudioContentRequest[]>([]);
+  const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const [message, setMessage] = useState('');
+
+  const recharger = useCallback(async () => {
+    setChargement(true);
+    try {
+      setDemandes(await listStudioContentRequests(20));
+    } catch {
+      setErreur('Suivi Studio indisponible pour le moment (connexion).');
+    } finally { setChargement(false); }
+  }, []);
+  useEffect(() => { void recharger(); }, [recharger]);
+
+  const preparerCampagne = async (demande: StudioContentRequest) => {
+    if (!workspaceId) return;
+    setErreur(''); setMessage('');
+    const brief = (demande.brief ?? {}) as Record<string, unknown>;
+    const media = mediaDepuisDemande(demande);
+    const texte = texteCampagneDepuisBrief(brief) || String(brief.summary ?? '') || 'Vidéo Studio terminée';
+    try {
+      const cree = await businessGrowApi.createModuleRecord(BG2_CATEGORIES.socialPosts, {
+        texte, plateformes: '', dateSouhaitee: '', mediaUrl: media.url,
+        statut: 'brouillon', status: 'brouillon', source: 'studio-handoff',
+        creeLe: new Date().toISOString(),
+        note: `Création Studio récupérée (demande ${demande.id.slice(0, 8)}${media.nom ? `, ${media.nom}` : ''}). Relisez et confirmez l’envoi dans Connect.`,
+      }, null, workspaceId);
+      await journaliser(workspaceId, {
+        outil: 'preparer_publication_sociale', resume: `Campagne préparée depuis la vidéo Studio « ${String(brief.product ?? 'terminée')} »`,
+        source: 'suivi-studio', statut: 'executee', enregistrementId: cree.recordId, categorie: BG2_CATEGORIES.socialPosts,
+      });
+      apresAction();
+      setMessage('Brouillon de campagne créé avec la vidéo Studio : relisez-le dans SORAHNEX Connect → Réseaux sociaux avant tout envoi.');
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Création du brouillon de campagne impossible.');
+    }
+  };
+
+  if (!chargement && !demandes.length && !erreur) {
+    return (
+      <p className="pb-2 text-center text-[11px] text-slate-600">
+        Aucune demande vidéo Studio pour le moment — demandez-moi : « Prépare une vidéo Studio pour mon produit le plus vendu ».
+      </p>
+    );
+  }
+
+  return (
+    <div className="mb-2 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <Film size={13} className="text-cyan-300" /> Vidéos Studio — suivi des demandes
+        </p>
+        <button type="button" className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300"
+          onClick={() => void recharger()} disabled={chargement}>
+          <RefreshCw size={12} className={chargement ? 'animate-spin' : ''} /> Actualiser
+        </button>
+      </div>
+      {erreur && <p className="mt-1.5 text-xs text-rose-300">{erreur}</p>}
+      {message && <p className="mt-1.5 text-xs text-emerald-300">{message}</p>}
+      <ul className="mt-2 space-y-2">
+        {demandes.map((d) => {
+          const brief = (d.brief ?? {}) as Record<string, unknown>;
+          const produit = typeof brief.product === 'string' && brief.product.trim() ? brief.product : 'Produit (voir le brief dans Studio)';
+          const media = mediaDepuisDemande(d);
+          return (
+            <li key={d.id} className="rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-white">{produit}</span>
+                <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                  d.status === 'completed' ? 'bg-emerald-400/15 text-emerald-200'
+                  : d.status === 'cancelled' ? 'bg-rose-400/15 text-rose-200'
+                  : 'bg-cyan-400/15 text-cyan-200')}>
+                  {libelleStatutDemandeStudio(d.status)}{d.linked_job_status ? ` · ${d.linked_job_status}` : ''}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Demande du {dateFr(d.created_at)} · source {d.source}
+                {d.status === 'completed' ? ` · ${d.linked_file_ids?.length ?? 0} fichier(s) produit(s)` : ''}
+              </p>
+              {d.status === 'completed' && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button type="button" className={btnGhost} onClick={() => void preparerCampagne(d)}>
+                    Préparer une campagne avec cette vidéo
+                  </button>
+                  <button type="button" className={btnGhost}
+                    onClick={() => navigate('/app/business/messages', { state: { produit: typeof brief.product === 'string' ? brief.product : '' } })}>
+                    Utiliser dans un message
+                  </button>
+                  {media.url && (
+                    <a href={media.url} target="_blank" rel="noreferrer" className={btnGhost}>Voir le fichier vidéo</a>
+                  )}
+                </div>
+              )}
+              {d.status !== 'completed' && d.status !== 'cancelled' && (
+                <p className="mt-1 text-[11px] text-slate-500">La génération et son devis en crédits se confirment dans Studio — rien n’est débité depuis Grow.</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** Rendu structuré sûr (aucun HTML injecté) : titres `##`, puces `-`, **gras**. */
 function RenduTexte({ texte }: { texte: string }) {
   const lignes = texte.split('\n');
@@ -470,7 +618,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
         setPropositions((ps) => ps.map((x) => (x.id === p.id
           ? { ...x, statut: 'executee', message: 'Demande de création vidéo préparée dans Studio (aucune génération lancée — choisissez le devis dans Studio).' }
           : x)));
-        navigate('/app/studio', { state: { fromBusinessGrow: true } });
+        navigate('/app/studio', { state: buildStudioLocationStateFromBrief(brief) ?? { fromBusinessGrow: true } });
       } else if (p.outil === 'planifier_action_crm') {
         const contactId = String(p.arguments.contactId ?? '');
         if (!contactId) throw new Error('Contact introuvable pour cette action.');
@@ -661,6 +809,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
         <div className="shrink-0 px-4 pb-4 sm:px-8">
           <div className="mx-auto max-w-3xl">
             <OperationsRapides workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
+            <SuiviStudio workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
             <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie); }}
               className="flex items-end gap-2 rounded-[26px] border border-white/10 bg-white/[0.04] p-2 pl-4 focus-within:border-cyan-400/50">
               <textarea value={saisie} onChange={(e) => setSaisie(e.target.value)} rows={1}

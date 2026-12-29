@@ -1,0 +1,117 @@
+{
+  "genereLe": "2026-12-29T16:54:13.171Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 17,
+  "passes": 17,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Agent IA ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "brief vidéo préparé depuis les chiffres",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "script proposé en 4 temps",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "accroche du script visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "demande Studio créée (RPC)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "navigation vers Studio",
+      "ok": true,
+      "detail": "http://127.0.0.1:5176/app/studio"
+    },
+    {
+      "nom": "Studio : brief pré-rempli (produit, accroche, angle, CTA)",
+      "ok": true,
+      "detail": "Produit : Riz parfumé 25 kg — Accroche : « Riz parfumé 25 kg » : ce que nos clients achètent le plus"
+    },
+    {
+      "nom": "Studio : aucun crédit consommé au transfert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "aucune génération lancée depuis Grow",
+      "ok": true,
+      "detail": "générations=0"
+    },
+    {
+      "nom": "suivi Studio : vidéo terminée visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "brouillon de campagne créé en magasin",
+      "ok": true,
+      "detail": "posts=1"
+    },
+    {
+      "nom": "média Studio réel rattaché (URL du fichier)",
+      "ok": true,
+      "detail": "https://studio.exemple.test/riz-ugc.mp4"
+    },
+    {
+      "nom": "brouillon jamais envoyé d’office",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "confirmation affichée (relecture dans Connect)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "navigation vers les Modèles de messages",
+      "ok": true,
+      "detail": "http://127.0.0.1:5176/app/business/messages"
+    },
+    {
+      "nom": "produit pré-rempli dans le contexte du message",
+      "ok": true,
+      "detail": "Riz parfumé 25 kg"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "preuves": {
+    "demandeCreee": true,
+    "generationsLancees": 0,
+    "brouillonsCampagne": [
+      {
+        "statut": "brouillon",
+        "mediaUrl": "https://studio.exemple.test/riz-ugc.mp4"
+      }
+    ]
+  }
+}

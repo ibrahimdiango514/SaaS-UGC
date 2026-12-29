@@ -379,6 +379,28 @@ function reponseTresorerie(d: DonneesAgent): ReponseLocale {
   return { texte: texte + piedSource(d), propositions: [], intention: 'tresorerie' };
 }
 
+/**
+ * Script proposé à partir du brief (accroche, angle, appel à l'action) —
+ * uniquement des éléments du brief, aucun chiffre ni promesse inventés.
+ * L'utilisateur le relit avant de confirmer la demande Studio.
+ */
+export function composerScriptVideo(brief: {
+  product?: unknown; hook?: unknown; angle?: unknown; cta?: unknown; summary?: unknown;
+}): string {
+  const produit = typeof brief.product === 'string' && brief.product.trim() ? brief.product.trim() : 'votre produit';
+  const accroche = typeof brief.hook === 'string' && brief.hook.trim() ? brief.hook.trim() : `« ${produit} » : à quoi ça sert vraiment`;
+  const angle = typeof brief.angle === 'string' && brief.angle.trim() ? brief.angle.trim() : `Présenter « ${produit} » à partir de son usage réel.`;
+  const cta = typeof brief.cta === 'string' && brief.cta.trim() ? brief.cta.trim() : 'Découvrir le produit';
+  const resume = typeof brief.summary === 'string' ? brief.summary.trim() : '';
+  return [
+    'Script proposé (à valider avant la demande Studio) :',
+    `1. Accroche — ${accroche}`,
+    `2. Démonstration — ${angle}`,
+    resume ? `3. Preuve par l’usage — ${resume}` : `3. Preuve par l’usage — montrer « ${produit} » en situation réelle, sans promesse chiffrée.`,
+    `4. Appel à l’action — ${cta}`,
+  ].join('\n');
+}
+
 function reponseStudio(d: DonneesAgent): ReponseLocale {
   const brief = construireBriefStudio({ invoices: d.factures, produits: d.produits, nomEntreprise: d.entreprise ?? '' });
   if (brief.vide) {
@@ -387,7 +409,8 @@ function reponseStudio(d: DonneesAgent): ReponseLocale {
   const propositions = [prop('preparer_video_studio',
     `Préparer la demande vidéo Studio pour « ${String(brief.state.ugcBrief.product ?? 'le produit retenu')} » (aucune génération, devis dans Studio)`,
     { brief: brief.state.ugcBrief }, 0)];
-  return { texte: `## Brief vidéo préparé depuis vos chiffres\n${brief.texte}` + piedSource(d), propositions, intention: 'studio' };
+  const script = composerScriptVideo(brief.state.ugcBrief);
+  return { texte: `## Brief vidéo préparé depuis vos chiffres\n${brief.texte}\n\n${script}` + piedSource(d), propositions, intention: 'studio' };
 }
 
 function reponseRapport(d: DonneesAgent): ReponseLocale {

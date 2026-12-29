@@ -13,6 +13,7 @@
  * l'utilisateur, et aucun statut d'envoi n'est jamais écrit.
  */
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Copy, Mail, MessageCircle, Pencil, Save, Smartphone } from 'lucide-react';
 import type { BGCharge } from './data';
 import { businessGrowApi } from '../business/api';
@@ -41,6 +42,13 @@ export function MessagesPage({ bg }: { bg: BGCharge }) {
   const [contactId, setContactId] = useState('');
   const [entreprise, setEntreprise] = useState('');
   const [produit, setProduit] = useState('');
+  // Pont Studio → message : une création terminée peut pré-remplir le produit.
+  const location = useLocation();
+  useEffect(() => {
+    const etat = location.state as { produit?: unknown } | null;
+    if (typeof etat?.produit === 'string' && etat.produit.trim()) setProduit(produit => produit || etat.produit as string);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [documentRef, setDocumentRef] = useState('');
   const [date, setDate] = useState(aujourd);
   const [montantLibre, setMontantLibre] = useState('');

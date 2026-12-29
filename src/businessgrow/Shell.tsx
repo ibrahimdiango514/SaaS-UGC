@@ -7,7 +7,7 @@
  * héritées (module_records) sont relues telles quelles par `data.ts`.
  */
 
-import { Fragment, useCallback, useMemo, useState, type ComponentType } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Boxes, CalendarCheck, Car, ClipboardList, FileText, Gauge, HandCoins, Inbox,
@@ -156,6 +156,21 @@ export function BusinessGrowShell() {
   });
   const [pilotageVue, setPilotageVue] = useState<'briefing' | 'bi'>(segment === 'bi' ? 'bi' : 'briefing');
   const [question, setQuestion] = useState<{ texte: string; cle: number } | null>(null);
+
+  // Synchronise l'écran affiché avec l'URL : une navigation directe (lien
+  // depuis l'agent, retour navigateur, URL externe) doit ouvrir la bonne
+  // fonctionnalité sans rechargement complet.
+  useEffect(() => {
+    if (segment === 'agent') { setEspace('agent'); return; }
+    if (segment === 'connect') { setEspace('connect'); return; }
+    if (segment === 'bi' || segment === 'briefing' || segment === 'pilotage') {
+      setEspace('pilotage');
+      setPilotageVue(segment === 'bi' ? 'bi' : 'briefing');
+      return;
+    }
+    const cle = FEATURES.find((f) => f.cle === segment)?.cle;
+    if (cle) { setEspace('fonctionnalites'); setFeature(cle); }
+  }, [segment]);
 
   const aller = useCallback((f: FeatureKey) => {
     setEspace('fonctionnalites');
