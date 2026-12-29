@@ -4,7 +4,7 @@
 // Deno (Edge), Node (tests vitest) et dans le bundle esbuild de Grow.
 // Les secrets et l'accès réseau sont TOUJOURS injectés par l'hôte.
 
-export type AiChatRole = 'system' | 'user' | 'assistant';
+export type AiChatRole = 'system' | 'user' | 'assistant' | 'tool';
 
 /** Image transmise au modèle pour analyse visuelle (base64 sans préfixe data:). */
 export interface AiImageInput {
@@ -15,6 +15,10 @@ export interface AiImageInput {
 export interface AiChatMessage {
   role: AiChatRole;
   content: string;
+  /** Réponse d'outil à un appel du modèle (`tool_call_id` du fournisseur). */
+  toolCallId?: string;
+  /** Appels d'outils émis par le modèle sur un message assistant (boucle). */
+  toolCalls?: AiToolCall[];
   /**
    * Images jointes à CE message. Elles ne sont jamais fusionnées dans le texte :
    * chaque adaptateur les place dans le format multimodal natif du fournisseur.
@@ -25,6 +29,25 @@ export interface AiChatMessage {
 export interface AiCallOptions {
   temperature?: number;
   maxOutputTokens?: number;
+  /**
+   * Outils natifs (function calling) proposés au modèle. Absent ou vide =
+   * comportement historique (texte seul) : aucun `tools` n'est envoyé.
+   */
+  tools?: readonly AiToolDefinition[];
+}
+
+/** Appel d'outil émis par le modèle, normalisé depuis la réponse fournisseur. */
+export interface AiToolCall {
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+}
+
+/** Définition d'outil présentée au modèle (schéma JSON, découverte dynamique). */
+export interface AiToolDefinition {
+  name: string;
+  description: string;
+  parameters: Record<string, unknown>;
 }
 
 /** Identifiants d'un fournisseur — JAMAIS sérialisés dans une réponse. */
@@ -76,6 +99,8 @@ export interface AiParsedResult {
   content: string;
   inputTokens: number | null;
   outputTokens: number | null;
+  /** Appels d'outils natifs de la réponse, quand le modèle en a émis. */
+  toolCalls?: AiToolCall[];
 }
 
 /**

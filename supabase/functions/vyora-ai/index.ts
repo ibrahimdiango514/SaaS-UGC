@@ -29,6 +29,8 @@ import {
   type AiEngineDeps,
   type AiRegistrySnapshot,
   type AiRoutingLogEntry,
+  type AiToolCall,
+  type AiToolDefinition,
 } from "../_shared/ai-core/index.ts";
 
 type Json = Record<string, unknown>;
@@ -147,12 +149,16 @@ const SYSTEM = {
  * acceptable ici, sans modification de code.
  */
 export type ProviderName = string;
-export type MessageRole = "system" | "user" | "assistant";
+export type MessageRole = "system" | "user" | "assistant" | "tool";
 
 type ProviderMessage = {
   role: MessageRole;
   content: string;
   images?: Array<{ mimeType: string; dataBase64: string }>;
+  /** Réponse d'outil (`tool_call_id`) dans une boucle d'appels du modèle. */
+  toolCallId?: string;
+  /** Appels d'outils émis par le modèle sur ce message assistant. */
+  toolCalls?: AiToolCall[];
 };
 
 interface ProviderResult {
@@ -166,6 +172,8 @@ interface CompleteOptions {
   jsonMode?: boolean;
   maxTokens?: number;
   temperature?: number;
+  /** Outils natifs proposés au modèle (boucle d'outils de l'espace appelant). */
+  tools?: readonly AiToolDefinition[];
 }
 
 /**
@@ -299,8 +307,33 @@ function readHistory(body: Json): ProviderMessage[] {
     // l'écarte et le texte du message reste la seule entrée transmise.
     const images = parsedImages.ok ? parsedImages.images : [];
     if (!content && images.length === 0) continue;
-    if (role !== "system" && role !== "user" && role !== "assistant") continue;
-    history.push({ role, content, ...(images.length ? { images } : {}) });
+    if (role !== "system" && role !== "user" && role !== "assistant" && role !== "tool") continue;
+    const toolCallsBruts = Array.isArray(item.tool_calls) ? item.tool_calls : [];
+    const toolCalls: AiToolCall[] = [];
+    for (const appelBrut of toolCallsBruts.slice(0, 16)) {
+      const appel = rec(appelBrut);
+      const fn = rec(appel.function);
+      const name = typeof fn.name === "string" ? fn.name.trim().slice(0, 64) : "";
+      if (!name) continue;
+      let args: Record<string, unknown> = {};
+      if (typeof fn.arguments === "string" && fn.arguments.trim()) {
+        try {
+          const parsed: unknown = JSON.parse(fn.arguments);
+          if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) args = parsed as Record<string, unknown>;
+        } catch { args = {}; }
+      }
+      toolCalls.push({
+        id: typeof appel.id === "string" && appel.id ? appel.id.slice(0, 128) : `call-${toolCalls.length}`,
+        name,
+        arguments: args,
+      });
+    }
+    history.push({
+      role, content,
+      ...(images.length ? { images } : {}),
+      ...(role === "tool" && typeof item.tool_call_id === "string" ? { toolCallId: item.tool_call_id.slice(0, 128) } : {}),
+      ...(toolCalls.length ? { toolCalls } : {}),
+    });
   }
   return history;
 }
@@ -608,6 +641,8 @@ function aiEngineDeps(): AiEngineDeps {
 interface CompleteResultEx extends ProviderResult {
   tokenUsage: { input_tokens: number | null; output_tokens: number | null } | null;
   costUsd: number | null;
+  /** Appels d'outils natifs du modèle, quand la voie centrale en a émis. */
+  toolCalls?: AiToolCall[] | null;
 }
 
 /**
@@ -628,6 +663,7 @@ async function completeViaCore(
       options: {
         ...(typeof options.temperature === "number" ? { temperature: options.temperature } : {}),
         ...(typeof options.maxTokens === "number" ? { maxOutputTokens: options.maxTokens } : {}),
+        ...(options.tools?.length ? { tools: options.tools } : {}),
       },
       role: meta.roleKey,
       preferProvider: options.prefer ?? null,
@@ -636,13 +672,14 @@ async function completeViaCore(
       taskKey: meta.roleKey,
       requestKey: meta.requestKey,
     });
-    if (outcome.ok && outcome.content && outcome.providerKey && outcome.providerModelKey) {
+    if (outcome.ok && (outcome.content || outcome.toolCalls?.length) && outcome.providerKey && outcome.providerModelKey) {
       return {
         provider: outcome.providerKey as ProviderName,
         model: outcome.providerModelKey,
-        content: outcome.content,
+        content: outcome.content ?? "",
         tokenUsage: { input_tokens: outcome.inputTokens, output_tokens: outcome.outputTokens },
         costUsd: outcome.estimatedCostUsd,
+        toolCalls: outcome.toolCalls ?? null,
       };
     }
     // A hard budget rejection must never escape through the legacy fallback.
@@ -812,6 +849,20 @@ export async function handler(req: Request): Promise<Response> {
       } else if (!messages.some((m) => m.role === "system")) {
         messages = [{ role: "system", content: `${SYSTEM.brand}\n${SYSTEM.honesty}` }, ...messages];
       }
+      // Outils natifs déclarés par l'appelant (boucle d'outils Grow) : bornés
+      // et validés ici ; tout outil mal formé est écarté, jamais transmis tel quel.
+      const outilsDeclares: AiToolDefinition[] = [];
+      if (Array.isArray(body.tools)) {
+        for (const outilBrut of body.tools.slice(0, 16)) {
+          const outil = rec(outilBrut);
+          const name = str(outil.name, 64);
+          const description = str(outil.description, 600);
+          const parameters = rec(outil.parameters);
+          if (name && description && Object.keys(parameters).length > 0) {
+            outilsDeclares.push({ name, description, parameters });
+          }
+        }
+      }
       const result = await completeViaCore(
         messages,
         {
@@ -819,6 +870,7 @@ export async function handler(req: Request): Promise<Response> {
           maxTokens: clamp(body.max_tokens, 64, 4096, 2400),
           jsonMode: body.json === true,
           ...(temperature === undefined ? {} : { temperature }),
+          ...(outilsDeclares.length ? { tools: outilsDeclares } : {}),
         },
         {
           routeModel: str(body.model, 120) || null,
@@ -837,6 +889,7 @@ export async function handler(req: Request): Promise<Response> {
         provider: result.provider,
         model: result.model,
         content: result.content,
+        ...(result.toolCalls?.length ? { tool_calls: result.toolCalls } : {}),
         usage,
         ...(result.tokenUsage ? { token_usage: result.tokenUsage } : {}),
         ...(internal && result.costUsd !== null ? { cost_usd: result.costUsd } : {}),

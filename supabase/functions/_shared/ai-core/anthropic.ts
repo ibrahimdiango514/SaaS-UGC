@@ -19,9 +19,14 @@ export function createAnthropicAdapter(baseUrl: string): AiProviderAdapter {
       const turns: Array<{ role: 'user' | 'assistant'; content: string }> = [];
       for (const message of messages) {
         if (message.role === 'system') continue;
+        // Cet adaptateur historique ne parle pas le function calling natif :
+        // un résultat d'outil devient un tour utilisateur préfixé, sans jamais
+        // prétendre un support d'outils Anthropic inexistant ici.
+        const role = message.role === 'tool' ? 'user' : message.role;
+        const content = message.role === 'tool' ? `[Résultat d’outil] ${message.content}` : message.content;
         const previous = turns[turns.length - 1];
-        if (previous?.role === message.role) previous.content += `\n\n${message.content}`;
-        else turns.push({ role: message.role, content: message.content });
+        if (previous?.role === role) previous.content += `\n\n${content}`;
+        else turns.push({ role, content });
       }
       if (!turns.length || turns[0].role !== 'user') throw new AiProviderError('AI_INVALID_RESPONSE', false);
       const maxTokens = options?.maxOutputTokens ?? 4096;

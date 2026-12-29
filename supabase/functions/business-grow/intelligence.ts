@@ -1,3 +1,5 @@
+import type { AiToolCall, AiToolDefinition } from '../_shared/ai-core/types.ts';
+
 export type BusinessRoleKey =
   | 'business_advisor'
   | 'business_analysis'
@@ -245,6 +247,9 @@ export function buildBusinessSystemInstruction(input: {
     'Si et seulement si une action structurée concrète doit être soumise à l’approbation de l’utilisateur (mémoriser un fait clé, créer un plan d’action, préparer un brief de campagne, préparer un brief vidéo vers Studio UGC, ou préparer une ACTION MÉTIER), tu peux ajouter à la toute fin de ta réponse un bloc caché compact (< 400 caractères) exact, toujours fermé par --> : <!--REELORA_TOOL_PROPOSALS:[{"toolName":"propose_memory_save|propose_action_plan|propose_campaign_brief|handoff_ugc_brief|propose_business_action","summary":"...","arguments":{...}}]-->. Pour handoff_ugc_brief, utilise les clés product, angle, hook, targetAudience. N’exécute jamais d’action sans validation humaine.',
   );
   sections.push(
+    'Si des outils de lecture sont déclarés dans la demande (lire_enregistrements, rechercher_contact), appelle-les pour vérifier les données réelles de l’entreprise avant de conclure — n’annonce jamais un chiffre non lu dans un résultat d’outil ou dans le diagnostic ci-dessus.',
+  );
+  sections.push(
     [
       'Pour une ACTION MÉTIER, utilise toolName "propose_business_action" avec exactement ces clés :',
       '{"outil":"<nom>","resume":"<une phrase, 400 caractères max>","donnees":{...}}.',
@@ -353,6 +358,296 @@ export function normalizeToolProposalArguments(
   }
 
   return rawArgs;
+}
+
+/* ------------------------------------------------------------------ */
+/* Outils natifs du modèle (function calling) — Lot 1                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Catégories lisibles par l'outil `lire_enregistrements` : uniquement des
+ * catégories de modules réelles, déjà scopées par entreprise côté serveur.
+ * Aucune catégorie hors de cette liste ne peut être lue par le modèle.
+ */
+export const CATEGORIES_LISIBLES: readonly string[] = [
+  ...new Set([
+    ...Object.values(CATEGORIE_PAR_OUTIL),
+    'bg_module_crm_contacts',
+    'bg_module_crm_opportunities',
+    'bg_module_crm_tasks',
+    'bg_module_catalog_products',
+    'bg_module_catalog_movements',
+    'bg_module_stock_movements',
+    'bg_module_cash_expenses',
+    'bg_module_sales_invoices',
+    'bg_module_sales_quotes',
+    'bg_module_sales_orders',
+    'bg_module_receivables',
+    'bg_module_receivable_payments',
+  ]),
+];
+
+const CATEGORIES_LISIBLES_SET = new Set(CATEGORIES_LISIBLES);
+
+/** Outils de lecture exécutés immédiatement dans la boucle (aucune approbation). */
+export const OUTILS_LECTURE_MODELE: ReadonlySet<string> = new Set([
+  'lire_enregistrements',
+  'rechercher_contact',
+]);
+
+const schemaObjet = (properties: Record<string, unknown>, required: string[] = []): Record<string, unknown> => ({
+  type: 'object',
+  properties,
+  ...(required.length ? { required } : {}),
+  additionalProperties: true,
+});
+
+/**
+ * Définitions des outils présentées au modèle (découverte dynamique).
+ * Les outils de proposition réutilisent EXACTEMENT la normalisation et les
+ * niveaux de risque du parcours historique par blocs texte ; les deux outils
+ * de lecture sont les seuls exécutés sans approbation, et uniquement en
+ * lecture scopée entreprise.
+ */
+export const OUTILS_MODELE: readonly AiToolDefinition[] = [
+  {
+    name: 'lire_enregistrements',
+    description: 'Lit les enregistrements réels d’une catégorie de modules de CETTE entreprise (clients, factures, devis, paiements, stock…). À utiliser pour vérifier un montant, un statut ou l’existence d’une donnée avant de répondre. Lecture seule, aucune écriture.',
+    parameters: schemaObjet({
+      categorie: { type: 'string', enum: CATEGORIES_LISIBLES, description: 'Catégorie de module à lire.' },
+      limite: { type: 'integer', minimum: 1, maximum: 50, description: 'Nombre maximal d’enregistrements (défaut 20).' },
+    }, ['categorie']),
+  },
+  {
+    name: 'rechercher_contact',
+    description: 'Recherche un client ou prospect de CETTE entreprise par nom, téléphone ou e-mail. À utiliser avant de parler d’un client précis. Lecture seule.',
+    parameters: schemaObjet({
+      requete: { type: 'string', description: 'Nom, partie de nom, téléphone ou e-mail à rechercher.' },
+    }, ['requete']),
+  },
+  {
+    name: 'propose_business_action',
+    description: 'Propose une action métier concrète (créer un devis/une facture, enregistrer un paiement, ajouter un contact, créer une tâche, planifier une relance, ouvrir un litige, modifier une facture, préparer un message) SOUMISE À L’APPROBATION de l’utilisateur. N’exécute rien : crée une proposition visible et annulable.',
+    parameters: schemaObjet({
+      outil: { type: 'string', enum: NOMS_OUTILS_METIER, description: 'Action métier proposée.' },
+      resume: { type: 'string', maxLength: 400, description: 'Une phrase décrivant ce qui sera fait.' },
+      donnees: { type: 'object', description: 'Données de l’action, uniquement celles fournies ou lues par les outils.' },
+    }, ['outil', 'resume', 'donnees']),
+  },
+  {
+    name: 'propose_memory_save',
+    description: 'Propose d’enregistrer un fait durable dans la mémoire de l’agent (approbation requise).',
+    parameters: schemaObjet({
+      category: { type: 'string' },
+      summary: { type: 'string' },
+    }, ['summary']),
+  },
+  {
+    name: 'propose_action_plan',
+    description: 'Propose un plan d’action structuré à valider par l’utilisateur (approbation requise).',
+    parameters: schemaObjet({ summary: { type: 'string' } }),
+  },
+  {
+    name: 'propose_campaign_brief',
+    description: 'Propose un brief de campagne marketing à valider par l’utilisateur (approbation requise).',
+    parameters: schemaObjet({ summary: { type: 'string' } }),
+  },
+  {
+    name: 'handoff_ugc_brief',
+    description: 'Prépare un brief vidéo publicitaire vers le Studio (transmission sans génération payante ; le coût éventuel sera confirmé dans le Studio). Approbation requise.',
+    parameters: schemaObjet({
+      product: { type: 'string' },
+      angle: { type: 'string' },
+      hook: { type: 'string' },
+      targetAudience: { type: 'string' },
+      cta: { type: 'string' },
+      preferredRatio: { type: 'string', enum: ['9:16', '1:1', '16:9'] },
+    }, ['product', 'angle']),
+  },
+  {
+    name: 'request_connector_read',
+    description: 'Demande la lecture d’un connecteur externe (réseau social, boutique…) DANS LE CADRE DES CAPACITÉS RÉELLEMENT ACTIVES. Ne prétend jamais qu’une connexion existe si elle n’est pas vérifiée.',
+    parameters: schemaObjet({ summary: { type: 'string' } }),
+  },
+];
+
+/**
+ * Convertit un appel d'outil natif de proposition en proposition persistable
+ * (même normalisation et même risque que le parcours par blocs texte).
+ * Retourne `null` pour un outil inconnu ou une lecture (non persistable ici).
+ */
+export function propositionDepuisAppelOutil(
+  name: string,
+  rawArgs: Record<string, unknown>,
+): ExtractedToolProposal | null {
+  if (!VALID_TOOLS.has(name)) return null;
+  const toolName = name as BusinessToolName;
+  const summaryRaw = cleanOptString(rawArgs.summary, 240)
+    ?? cleanOptString(rawArgs.resume, 240)
+    ?? name;
+  return {
+    toolName,
+    riskLevel: TOOL_RISK_MAP[toolName],
+    summary: summaryRaw,
+    arguments: normalizeToolProposalArguments(toolName, rawArgs, summaryRaw),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Boucle modèle ⇄ outils de lecture                                  */
+/* ------------------------------------------------------------------ */
+
+export interface MessageBoucleOutils {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string;
+  images?: Array<{ mimeType: string; dataBase64: string }>;
+  toolCallId?: string;
+  toolCalls?: AiToolCall[];
+}
+
+export interface ReponseBoucleOutils {
+  content: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  toolCalls?: AiToolCall[];
+}
+
+export interface DependancesBoucleOutils {
+  /** Appel au modèle (avec les outils déclarés par l'appelant). */
+  appeler: (messages: MessageBoucleOutils[]) => Promise<ReponseBoucleOutils>;
+  /** Lecture scopée entreprise d'une catégorie (liste blanche vérifiée ici). */
+  lireEnregistrements: (categorie: string, limite: number) => Promise<unknown[]>;
+  /** Recherche de contacts scopée entreprise (filtrage côté dépendance). */
+  rechercherContact: (requete: string) => Promise<unknown[]>;
+  /** Tours de lecture maximum (défaut 3, borné 1..5). */
+  maxTours?: number;
+}
+
+export interface LectureEffectuee {
+  nom: string;
+  arguments: Record<string, unknown>;
+  ok: boolean;
+}
+
+export interface ResultatBoucleOutils {
+  reponse: ReponseBoucleOutils;
+  /** Propositions d'écriture collectées (à persister pour approbation). */
+  propositions: ExtractedToolProposal[];
+  /** Lectures réellement tentées, dans l'ordre (journal de la boucle). */
+  lectures: LectureEffectuee[];
+  tours: number;
+}
+
+const MAX_LECTURES_BOUCLER = 12;
+const MAX_CARACTERES_RESULTAT_OUTIL = 6000;
+
+function bornerResultatOutil(valeur: unknown): string {
+  const texte = JSON.stringify(valeur) ?? 'null';
+  return texte.length > MAX_CARACTERES_RESULTAT_OUTIL
+    ? `${texte.slice(0, MAX_CARACTERES_RESULTAT_OUTIL)}… [résultat tronqué]`
+    : texte;
+}
+
+/**
+ * Exécute UN outil de lecture et retourne le contenu (JSON borné) à remettre
+ * au modèle. Toute erreur devient un résultat d'outil explicite — jamais une
+ * exception qui ferait échouer la réponse entière, jamais un contenu inventé.
+ */
+export async function executerLectureOutil(
+  appel: AiToolCall,
+  dependances: DependancesBoucleOutils,
+): Promise<string> {
+  if (appel.name === 'lire_enregistrements') {
+    const categorie = typeof appel.arguments.categorie === 'string' ? appel.arguments.categorie.trim() : '';
+    if (!CATEGORIES_LISIBLES_SET.has(categorie)) {
+      return bornerResultatOutil({ erreur: `Catégorie non lisible : ${categorie || '(absente)'}. Catégories autorisées : ${CATEGORIES_LISIBLES.join(', ')}.` });
+    }
+    const limiteBrute = typeof appel.arguments.limite === 'number' ? appel.arguments.limite : 20;
+    const limite = Math.max(1, Math.min(50, Math.floor(limiteBrute) || 20));
+    const enregistrements = await dependances.lireEnregistrements(categorie, limite);
+    return bornerResultatOutil({ categorie, nombre: enregistrements.length, enregistrements: enregistrements.slice(0, limite) });
+  }
+  if (appel.name === 'rechercher_contact') {
+    const requete = cleanOptString(appel.arguments.requete, 120) ?? '';
+    if (requete.length < 2) {
+      return bornerResultatOutil({ erreur: 'Requête trop courte : au moins 2 caractères (nom, téléphone ou e-mail).' });
+    }
+    const contacts = await dependances.rechercherContact(requete);
+    return bornerResultatOutil({ requete, nombre: contacts.length, contacts: contacts.slice(0, 20) });
+  }
+  return bornerResultatOutil({ erreur: `Outil de lecture inconnu : ${appel.name}` });
+}
+
+/**
+ * Boucle modèle ⇄ outils : tant que le modèle demande des LECTURES, on les
+ * exécute (scopées entreprise par les dépendances) et on lui remet les
+ * résultats ; les propositions d'écriture sont collectées (et acquittées au
+ * modèle comme « en attente d'approbation »), jamais exécutées ici.
+ * Bornée en tours et en nombre de lectures : la boucle s'arrête toujours.
+ */
+export async function completerAvecLecturesOutils(
+  historique: readonly MessageBoucleOutils[],
+  dependances: DependancesBoucleOutils,
+): Promise<ResultatBoucleOutils> {
+  const maxTours = Math.max(1, Math.min(5, Math.floor(dependances.maxTours ?? 3) || 3));
+  const messages: MessageBoucleOutils[] = [...historique];
+  const propositions: ExtractedToolProposal[] = [];
+  const lectures: LectureEffectuee[] = [];
+
+  const collecterProposition = (appel: AiToolCall): string => {
+    const proposition = propositionDepuisAppelOutil(appel.name, appel.arguments);
+    if (!proposition) {
+      return bornerResultatOutil({ erreur: `Outil inconnu ou invalide (${appel.name}) : aucune action enregistrée.` });
+    }
+    const doublon = propositions.some((p) => p.toolName === proposition.toolName
+      && JSON.stringify(p.arguments) === JSON.stringify(proposition.arguments));
+    if (!doublon) propositions.push(proposition);
+    return bornerResultatOutil({
+      statut: 'proposition_enregistree_en_attente_approbation',
+      outil: appel.name,
+      note: 'Proposition présentée à l’utilisateur : elle ne sera exécutée qu’après son approbation explicite.',
+    });
+  };
+
+  let reponse = await dependances.appeler(messages);
+  let tours = 0;
+  while (reponse.toolCalls?.length && tours < maxTours) {
+    tours += 1;
+    messages.push({ role: 'assistant', content: reponse.content ?? '', toolCalls: reponse.toolCalls });
+    let aLu = false;
+    for (const appel of reponse.toolCalls) {
+      if (OUTILS_LECTURE_MODELE.has(appel.name)) {
+        aLu = true;
+        if (lectures.length >= MAX_LECTURES_BOUCLER) {
+          messages.push({
+            role: 'tool', toolCallId: appel.id,
+            content: bornerResultatOutil({ erreur: 'Limite de lectures atteinte pour cette demande : conclus avec les résultats déjà obtenus.' }),
+          });
+          continue;
+        }
+        try {
+          const contenu = await executerLectureOutil(appel, dependances);
+          lectures.push({ nom: appel.name, arguments: appel.arguments, ok: !contenu.includes('"erreur"') });
+          messages.push({ role: 'tool', toolCallId: appel.id, content: contenu });
+        } catch (error) {
+          lectures.push({ nom: appel.name, arguments: appel.arguments, ok: false });
+          messages.push({
+            role: 'tool', toolCallId: appel.id,
+            content: bornerResultatOutil({ erreur: `Lecture impossible (${appel.name}) : ${error instanceof Error ? error.message.slice(0, 200) : 'erreur inconnue'}.` }),
+          });
+        }
+      } else {
+        messages.push({ role: 'tool', toolCallId: appel.id, content: collecterProposition(appel) });
+      }
+    }
+    if (!aLu) break;
+    reponse = await dependances.appeler(messages);
+  }
+  // Dernier tour : collecter les propositions natives non encore acquittées.
+  for (const appel of reponse.toolCalls ?? []) {
+    if (!OUTILS_LECTURE_MODELE.has(appel.name)) collecterProposition(appel);
+  }
+  return { reponse, propositions, lectures, tours };
 }
 
 export function extractToolProposals(rawText: string): {

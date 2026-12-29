@@ -11,7 +11,7 @@
 // l'implémentation (`_shared/ai-core`).
 export type BusinessProvider = string;
 export type ExtensibleProviderId = string;
-export type ChatRole = 'system' | 'user' | 'assistant';
+export type ChatRole = 'system' | 'user' | 'assistant' | 'tool';
 
 export interface ChatImage {
   mimeType: string;
@@ -23,6 +23,10 @@ export interface ChatMessage {
   content: string;
   /** Images jointes au message, transmises au modèle vision choisi par le registre. */
   images?: ChatImage[];
+  /** Réponse d'outil (`tool_call_id`) dans une boucle d'appels du modèle. */
+  toolCallId?: string;
+  /** Appels d'outils émis par le modèle sur un message assistant (boucle). */
+  toolCalls?: AiToolCall[];
 }
 
 export interface ProviderConfig {
@@ -43,12 +47,16 @@ export interface ProviderConfig {
 export interface ProviderCompletionOptions {
   temperature?: number;
   maxOutputTokens?: number;
+  /** Outils natifs proposés au modèle (function calling), quand l'appelant en déclare. */
+  tools?: readonly AiToolDefinition[];
 }
 
 export interface ProviderReply {
   content: string;
   inputTokens: number | null;
   outputTokens: number | null;
+  /** Appels d'outils natifs émis par le modèle, quand la demande en proposait. */
+  toolCalls?: AiToolCall[];
   /** Fournisseur qui a réellement répondu (le moteur central peut basculer). */
   provider?: ExtensibleProviderId;
   /** Modèle réellement utilisé côté moteur central. */
@@ -286,7 +294,7 @@ function adapterFor(providerId: string, config?: ProviderConfig | null): AiProvi
 import {
   resolveAiAdapter,
 } from '../_shared/ai-core/adapters.ts';
-import type { AiProviderAdapter } from '../_shared/ai-core/types.ts';
+import type { AiProviderAdapter, AiToolCall, AiToolDefinition } from '../_shared/ai-core/types.ts';
 import type { AiAdapterKind, AiProviderDescriptor } from '../_shared/ai-core/types.ts';
 
 function mapAiCoreError(error: unknown): ProviderCallError {
@@ -363,6 +371,7 @@ async function aiCoreComplete(
     const parsed = adapter.parse(payload);
     return {
       content: parsed.content,
+      ...(parsed.toolCalls?.length ? { toolCalls: parsed.toolCalls } : {}),
       inputTokens: parsed.inputTokens,
       outputTokens: parsed.outputTokens,
     };
@@ -484,6 +493,8 @@ function centralEngineUrl(): string {
 export interface CentralRouteMeta {
   model?: string | null;
   roleKey?: string | null;
+  /** Outils natifs à déclarer au moteur central pour cet appel (boucle Grow). */
+  tools?: readonly AiToolDefinition[];
 }
 
 export function buildCentralRequest(
@@ -495,12 +506,17 @@ export function buildCentralRequest(
   return {
     action: 'complete',
     prefer: provider,
-    messages: messages.map(({ role, content, images }) => ({
-      role,
-      content,
-      ...(images?.length ? { images } : {}),
+    messages: messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+      ...(m.images?.length ? { images: m.images } : {}),
+      ...(m.toolCallId ? { tool_call_id: m.toolCallId } : {}),
+      ...(m.toolCalls?.length
+        ? { tool_calls: m.toolCalls.map((t) => ({ id: t.id, type: 'function', function: { name: t.name, arguments: JSON.stringify(t.arguments ?? {}) } })) }
+        : {}),
     })),
     ...(meta?.model ? { model: meta.model } : {}),
+    ...(meta?.tools?.length ? { tools: meta.tools } : {}),
     ...(meta?.roleKey ? { role_key: meta.roleKey } : {}),
     ...(typeof options?.temperature === 'number' ? { temperature: options.temperature } : {}),
     ...(typeof options?.maxOutputTokens === 'number' ? { max_tokens: options.maxOutputTokens } : {}),
@@ -537,11 +553,32 @@ async function callCentralEngine(
     throw new ProviderCallError(code === 'AI_TIMEOUT' ? 'PROVIDER_TIMEOUT' : code, true);
   }
   const content = typeof payload.content === 'string' ? payload.content.trim() : '';
-  if (!content) throw new ProviderCallError('PROVIDER_EMPTY_RESPONSE', true);
+  const appelsBruts = Array.isArray(payload.tool_calls) ? payload.tool_calls : [];
+  const toolCallsCentral: AiToolCall[] = [];
+  for (const brut of appelsBruts.slice(0, 16)) {
+    const appel = asRecord(brut);
+    const fn = asRecord(appel.function);
+    const name = typeof fn.name === 'string' ? fn.name.trim().slice(0, 64) : '';
+    if (!name) continue;
+    let args: Record<string, unknown> = {};
+    if (typeof fn.arguments === 'string' && fn.arguments.trim()) {
+      try {
+        const parsed: unknown = JSON.parse(fn.arguments);
+        if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) args = parsed as Record<string, unknown>;
+      } catch { args = {}; }
+    }
+    toolCallsCentral.push({
+      id: typeof appel.id === 'string' && appel.id ? appel.id.slice(0, 128) : `call-${toolCallsCentral.length}`,
+      name,
+      arguments: args,
+    });
+  }
+  if (!content && !toolCallsCentral.length) throw new ProviderCallError('PROVIDER_EMPTY_RESPONSE', true);
   const tokenUsage = asRecord(payload.token_usage);
   const usage = asRecord(payload.usage);
   return {
     content,
+    ...(toolCallsCentral.length ? { toolCalls: toolCallsCentral } : {}),
     inputTokens: tokenCount(tokenUsage.input_tokens ?? usage.input_tokens ?? usage.prompt_tokens),
     outputTokens: tokenCount(tokenUsage.output_tokens ?? usage.output_tokens ?? usage.completion_tokens),
     provider: typeof payload.provider === 'string' ? payload.provider as ExtensibleProviderId : provider,
@@ -575,7 +612,10 @@ export async function callProvider(
   }
   const effective = providerConfigFor(provider, config);
   if (!effective) throw new ProviderCallError('PROVIDER_NOT_CONFIGURED', false);
-  return await adapter.complete(effective, messages, fetcher, options);
+  const avecOutils = options?.tools?.length || meta?.tools?.length
+    ? { ...options, tools: options?.tools ?? meta?.tools }
+    : options;
+  return await adapter.complete(effective, messages, fetcher, avecOutils);
 }
 
 export async function probeProvider(

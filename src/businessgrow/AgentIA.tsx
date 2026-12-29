@@ -10,8 +10,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowUp, Check, Film, Loader2, MessageSquarePlus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
-import { businessGrowApi, type BusinessConversation, type BusinessMessage } from '../business/api';
+import { ArrowUp, Check, Film, ImagePlus, Loader2, MessageSquarePlus, RefreshCw, Sparkles, Trash2, X } from 'lucide-react';
+import { businessGrowApi, type BusinessConversation, type BusinessMessage, type BusinessToolExecution } from '../business/api';
 import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
 import { lireJournal } from '../business/agent/journalApi';
 import type { EntreeJournal } from '../business/agent/socle/journal';
@@ -438,6 +438,71 @@ function RenduTexte({ texte }: { texte: string }) {
   );
 }
 
+/**
+ * Étapes visibles de la tâche en cours (Lot 1). Chaque transition est pilotée
+ * par un événement réel (envoi, réponse du fournisseur, réponse relue) —
+ * jamais une animation décorative qui simulerait un travail absent.
+ */
+const ETAPES_AGENT = ['Demande envoyée à l’agent', 'Réflexion du modèle', 'Réception et vérification de la réponse'] as const;
+
+interface ImageJointe {
+  nom: string;
+  apercu: string;
+  mimeType: string;
+  dataBase64: string;
+}
+
+/**
+ * Compresse une photo choisie (max 1024 px, JPEG) pour le modèle vision :
+ * limites serveur connues (5 images, ~1M de caractères base64 chacune).
+ * L'aperçu local sert à l'affichage immédiat ; il n'est pas conservé dans
+ * l'historique du message côté serveur.
+ */
+function compresserImage(fichier: File): Promise<ImageJointe> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(fichier);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const max = 1024;
+        const echelle = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * echelle));
+        canvas.height = Math.max(1, Math.round(img.height * echelle));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Impossible de préparer l’image dans ce navigateur.');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        const dataBase64 = dataUrl.split(',')[1] ?? '';
+        if (!dataBase64 || dataBase64.length > 950_000) {
+          throw new Error('Image trop volumineuse après compression pour le modèle vision (limite serveur).');
+        }
+        resolve({ nom: fichier.name, apercu: dataUrl, mimeType: 'image/jpeg', dataBase64 });
+      } catch (e) {
+        reject(e instanceof Error ? e : new Error('Image illisible.'));
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Image illisible dans ce navigateur.'));
+    };
+    img.src = url;
+  });
+}
+
+function libelleExecution(e: BusinessToolExecution): { texte: string; ton: string } {
+  switch (e.status) {
+    case 'pending_approval': return { texte: 'En attente de validation', ton: 'border-amber-400/30 bg-amber-400/10 text-amber-200' };
+    case 'approved': return { texte: 'Approuvée', ton: 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200' };
+    case 'executed': return { texte: 'Exécutée', ton: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' };
+    case 'rejected': return { texte: 'Refusée', ton: 'border-white/10 bg-white/[0.04] text-slate-400' };
+    case 'failed': return { texte: 'Échec', ton: 'border-rose-400/30 bg-rose-400/10 text-rose-200' };
+    default: return { texte: e.status, ton: 'border-white/10 bg-white/[0.04] text-slate-300' };
+  }
+}
+
 export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg }: {
   workspaceId: string | null;
   questionInitiale?: string;
@@ -456,6 +521,11 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState('');
   const [propositions, setPropositions] = useState<Proposition[]>([]);
+  const [etape, setEtape] = useState(0);
+  const [imagesJointes, setImagesJointes] = useState<ImageJointe[]>([]);
+  const [executions, setExecutions] = useState<BusinessToolExecution[]>([]);
+  const aperusParMessage = useRef<Map<string, string[]>>(new Map());
+  const fichierPhotoRef = useRef<HTMLInputElement | null>(null);
   const [journal, setJournal] = useState<EntreeJournal[]>([]);
   const filRef = useRef<HTMLDivElement>(null);
 
@@ -509,6 +579,35 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
 
   useEffect(() => { void chargerConversations(); }, [chargerConversations]);
   useEffect(() => { void chargerJournal(); }, [chargerJournal]);
+
+  const chargerExecutions = useCallback(async (conversationId?: string | null) => {
+    const cible = conversationId ?? selectionnee;
+    if (!cible) { setExecutions([]); return; }
+    try {
+      const resultat = await businessGrowApi.listTools(cible, workspaceId ?? undefined);
+      setExecutions(resultat.tools ?? []);
+    } catch { /* le journal d'exécutions ne bloque jamais la conversation */ }
+  }, [selectionnee, workspaceId]);
+
+  useEffect(() => { void chargerExecutions(); }, [chargerExecutions]);
+  useEffect(() => { void chargerExecutions(); }, [propositions, chargerExecutions]);
+
+  const joindrePhotos = async (fichiers: FileList | null) => {
+    if (!fichiers?.length) return;
+    setErreur('');
+    for (const fichier of Array.from(fichiers).slice(0, 3)) {
+      if (!fichier.type.startsWith('image/')) {
+        setErreur(`« ${fichier.name} » n’est pas une image : seuls les formats image sont admis ici pour le moment.`);
+        continue;
+      }
+      try {
+        const compressee = await compresserImage(fichier);
+        setImagesJointes((courantes) => (courantes.length >= 3 ? courantes : [...courantes, compressee]));
+      } catch (e) {
+        setErreur(e instanceof Error ? e.message : 'Image illisible.');
+      }
+    }
+  };
   useEffect(() => { if (selectionnee) void chargerMessages(selectionnee); }, [selectionnee, chargerMessages]);
   useEffect(() => { const el = filRef.current; if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }, [messages, messagesLocaux, propositions]);
 
@@ -546,14 +645,16 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
     return true;
   };
 
-  const envoyer = async (texte: string) => {
+  const envoyer = async (texte: string, imagesEnvoyees?: ImageJointe[]) => {
     const contenu = texte.trim();
     if (!contenu || envoi) return;
-    setErreur(''); setSaisie(''); setEnvoi(true);
+    setErreur(''); setSaisie(''); setEnvoi(true); setEtape(1);
+    if (imagesEnvoyees?.length) setImagesJointes([]);
     const optimiste: BusinessMessage = {
       id: `local-${Date.now()}`, author_role: 'user', content: contenu, created_at: new Date().toISOString(),
     };
     setMessages((m) => [...m, optimiste]);
+    if (imagesEnvoyees?.length) aperusParMessage.current.set(optimiste.id, imagesEnvoyees.map((i) => i.apercu));
     let conversationId: string | null = selectionnee;
     try {
       if (!conversationId) {
@@ -562,7 +663,11 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
         conversationId = creee.conversationId;
         setSelectionnee(conversationId);
       }
-      const reponse = await businessGrowApi.sendMessage(conversationId!, contenu, `bg2-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, { workspaceId: workspaceId ?? undefined });
+      const reponse = await businessGrowApi.sendMessage(conversationId!, contenu, `bg2-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, {
+        workspaceId: workspaceId ?? undefined,
+        ...(imagesEnvoyees?.length ? { images: imagesEnvoyees.map((i) => ({ mimeType: i.mimeType, dataBase64: i.dataBase64 })) } : {}),
+      });
+      if (reponse.providerAvailable) setEtape(2);
       if (reponse.toolProposals?.length) {
         setPropositions(reponse.toolProposals.map((p, i) => ({
           id: p.id ?? `prop-${Date.now()}-${i}`, outil: p.toolName, resume: p.summary,
@@ -577,6 +682,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
       }
       if (reponse.providerAvailable) {
         setModeLocal(false);
+        setEtape(3);
       } else if (!repondreLocal(contenu, optimiste, conversationId!)) {
         setErreur('Aucun fournisseur IA n\'est actuellement disponible : votre message est enregistré, l\'agent répondra dès sa reconnexion.');
       }
@@ -584,7 +690,12 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
       if (!(conversationId && repondreLocal(contenu, optimiste, conversationId))) {
         setErreur(e instanceof Error ? e.message : 'Échec de l\'envoi.');
       }
-    } finally { setEnvoi(false); }
+    } finally {
+      setEnvoi(false);
+      if (etape > 0) { setEtape(3); }
+      void chargerExecutions(conversationId);
+      window.setTimeout(() => setEtape(0), 3000);
+    }
   };
 
   useEffect(() => {
@@ -764,7 +875,16 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
             {filAffiche.map((m) => (
               m.author_role === 'user' ? (
                 <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-cyan-400 px-4 py-3 text-sm font-medium text-slate-950">{m.content}</div>
+                  <div className="max-w-[85%] rounded-3xl bg-cyan-400 px-4 py-3 text-sm font-medium text-slate-950">
+                    {m.content && <div className="whitespace-pre-wrap">{m.content}</div>}
+                    {(aperusParMessage.current.get(m.id) ?? []).length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {(aperusParMessage.current.get(m.id) ?? []).map((src, i) => (
+                          <img key={i} src={src} alt="Photo jointe" className="h-16 w-16 rounded-xl border border-slate-950/20 object-cover" />
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div key={m.id} className="flex gap-3">
@@ -794,8 +914,27 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
                 {p.statut === 'rejetee' ? 'Refusé : ' : p.statut === 'echouee' ? 'Échec : ' : 'Fait : '}{p.resume}{p.message ? ` — ${p.message}` : ''}
               </p>
             ))}
-            {envoi && (
-              <p className="flex items-center gap-2 text-sm text-slate-400"><Loader2 size={15} className="animate-spin text-cyan-300" /> L'agent consulte vos données…</p>
+            {etape > 0 && (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5" aria-live="polite">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Progression de la tâche</p>
+                <ol className="space-y-1.5">
+                  {ETAPES_AGENT.map((libelle, i) => {
+                    const numero = i + 1;
+                    const fait = etape > numero;
+                    const actif = etape === numero;
+                    return (
+                      <li key={libelle} className={`flex items-center gap-2 text-sm ${fait ? 'text-emerald-300' : actif ? 'text-slate-100' : 'text-slate-500'}`}>
+                        {fait
+                          ? <Check size={14} className="shrink-0" />
+                          : actif
+                            ? <Loader2 size={14} className="shrink-0 animate-spin text-cyan-300" />
+                            : <span className="h-[14px] w-[14px] shrink-0 rounded-full border border-white/20" />}
+                        {libelle}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
             )}
             {filLocalActif && (
               <p className="rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-4 py-2 text-xs text-cyan-100">
@@ -810,12 +949,61 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
           <div className="mx-auto max-w-3xl">
             <OperationsRapides workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
             <SuiviStudio workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
-            <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie); }}
+            {executions.length > 0 && (
+              <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Exécutions d’outils de l’agent</p>
+                  <button type="button" onClick={() => void chargerExecutions()} aria-label="Actualiser les exécutions"
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:border-cyan-400/40">
+                    <RefreshCw size={11} /> Actualiser
+                  </button>
+                </div>
+                <ul className="space-y-1.5">
+                  {executions.slice(0, 5).map((e) => {
+                    const lib = libelleExecution(e);
+                    return (
+                      <li key={e.id} className="flex items-center justify-between gap-2 text-xs">
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-slate-200">{e.tool_name}</span>
+                          <span className="text-[11px] text-slate-500">{dateFr(e.created_at)}</span>
+                        </span>
+                        <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${lib.ton}`} title={e.error_message ?? undefined}>{lib.texte}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-1.5 text-[11px] text-slate-500">Journal réel des propositions du modèle sur cette conversation — une exécution n’apparaît qu’après votre validation.</p>
+              </div>
+            )}
+            {imagesJointes.length > 0 && (
+              <div className="mb-2">
+                <div className="flex flex-wrap gap-2">
+                  {imagesJointes.map((im, i) => (
+                    <span key={`${im.nom}-${i}`} className="relative h-14 w-14 overflow-hidden rounded-xl border border-white/15">
+                      <img src={im.apercu} alt={im.nom} className="h-full w-full object-cover" />
+                      <button type="button" aria-label={`Retirer ${im.nom}`}
+                        onClick={() => setImagesJointes((courantes) => courantes.filter((_, j) => j !== i))}
+                        className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-slate-950/70 text-white">
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <p className="pt-1 text-[11px] text-slate-500">Photos jointes : analysées par le modèle vision. Elles ne sont pas conservées dans l’historique du message.</p>
+              </div>
+            )}
+            <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie, imagesJointes); }}
               className="flex items-end gap-2 rounded-[26px] border border-white/10 bg-white/[0.04] p-2 pl-4 focus-within:border-cyan-400/50">
+              <input ref={fichierPhotoRef} type="file" accept="image/*" multiple className="hidden"
+                onChange={(e) => { void joindrePhotos(e.target.files); e.target.value = ''; }} />
+              <button type="button" onClick={() => fichierPhotoRef.current?.click()} aria-label="Joindre une photo"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">
+                <ImagePlus size={17} />
+              </button>
               <textarea value={saisie} onChange={(e) => setSaisie(e.target.value)} rows={1}
                 placeholder="Demandez à votre agent… (relances, analyse, programme de demain)"
                 className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm text-white outline-none placeholder:text-slate-500"
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void envoyer(saisie); } }} />
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void envoyer(saisie, imagesJointes); } }} />
               <button type="submit" disabled={envoi || !saisie.trim()} aria-label="Envoyer"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40">
                 <ArrowUp size={17} />

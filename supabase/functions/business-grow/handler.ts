@@ -2,14 +2,17 @@ import { buildBusinessReport, defaultPeriod, isReportType, reportForModel, valid
 import {
   buildBusinessSystemInstruction,
   BUSINESS_ROLE_SPECS,
+  completerAvecLecturesOutils,
   extractToolProposals,
   extractUserStatement,
   normalizeRoleKey,
   normalizeToolProposalArguments,
+  OUTILS_MODELE,
   type AgentMemoryItem,
   type BusinessRoleKey,
   type ExtractedToolProposal,
   type MemorySnapshot,
+  type MessageBoucleOutils,
   type WorkspaceCompanyContext,
 } from './intelligence.ts';
 import { parseImageInputs } from '../_shared/ai-core/images.ts';
@@ -1485,14 +1488,47 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
 
             const startedAt = Date.now();
             let result: ProviderReply;
+            // Propositions issues d'appels d'outils natifs (function calling),
+            // fusionnées plus bas avec celles des blocs texte historiques.
+            let propositionsNatives: ExtractedToolProposal[] = [];
             try {
               // Le route choisi par le registre (modèle + rôle) part avec
               // l'appel : le moteur central l'exécute en tête de chaîne et
               // peut basculer sur un secours compatible (SORAHNEX AI CORE).
-              result = await dependencies.complete(provider, effectiveConfig, history, {
-                model: selectedModel,
-                roleKey,
-              });
+              if (workspaceId && dependencies.store.listScopedModuleRecords) {
+                const storeScopé = dependencies.store.listScopedModuleRecords;
+                const boucle = await completerAvecLecturesOutils(history as MessageBoucleOutils[], {
+                  appeler: (messages) => dependencies.complete(provider, effectiveConfig, messages as ChatMessage[], {
+                    model: selectedModel,
+                    roleKey,
+                    tools: OUTILS_MODELE,
+                  }),
+                  lireEnregistrements: async (categorie, limite) => {
+                    const lignes = await storeScopé(userId, workspaceId, categorie);
+                    return lignes.slice(0, limite);
+                  },
+                  rechercherContact: async (requete) => {
+                    const lignes = await storeScopé(userId, workspaceId, 'bg_module_crm_contacts');
+                    const cible = requete.toLowerCase();
+                    return lignes.filter((ligne) => {
+                      const data = (ligne as { data?: Record<string, unknown> }).data ?? {};
+                      const champs = [data.firstName, data.lastName, data.company, data.phone, data.whatsapp, data.email]
+                        .filter((v): v is string => typeof v === 'string')
+                        .join(' ')
+                        .toLowerCase();
+                      return champs.includes(cible);
+                    });
+                  },
+                  maxTours: 3,
+                });
+                result = boucle.reponse;
+                propositionsNatives = boucle.propositions;
+              } else {
+                result = await dependencies.complete(provider, effectiveConfig, history, {
+                  model: selectedModel,
+                  roleKey,
+                });
+              }
             } catch (error) {
               const providerError = error instanceof ProviderCallError
                 ? error
@@ -1535,7 +1571,9 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
               continue;
             }
 
-            const { cleanText, proposals } = extractToolProposals(result.content);
+            const extraites = extractToolProposals(result.content);
+            const cleanText = extraites.cleanText;
+            const proposals = [...propositionsNatives, ...extraites.proposals].slice(0, 8);
             const successLatencyMs = Date.now() - startedAt;
             await dependencies.store.finalizeAttempt(userId, submitted.requestId, route.attemptId, {
               status: 'succeeded',
@@ -1629,7 +1667,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
               roleKey,
               fallbackUsed: attemptNumber > 1,
               attemptsCount: attemptNumber,
-              assistantReply: cleanText,
+              assistantReply: cleanText || (createdTools.length ? 'Je vous propose les actions ci-dessous, à valider dans l’historique.' : cleanText),
               usage: {
                 inputTokens: result.inputTokens,
                 outputTokens: result.outputTokens,

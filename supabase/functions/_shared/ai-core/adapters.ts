@@ -25,6 +25,7 @@ import {
   AiProviderAdapter,
   AiProviderDescriptor,
   AiProviderError,
+  AiToolCall,
 } from './types.ts';
 
 const DEFAULT_MAX_OUTPUT_TOKENS = 4096;
@@ -48,7 +49,7 @@ function cleanContent(raw: unknown): string {
 
 function requireConfigured(credentials: AiCredentials, model: string, messages: AiChatMessage[]): void {
   if (!credentials.apiKey || !model) throw new AiProviderError('AI_NOT_CONFIGURED', false);
-  if (!messages.length || messages.some((m) => !m.content.trim() && !m.images?.length)) {
+  if (!messages.length || messages.some((m) => !m.content.trim() && !m.images?.length && !m.toolCalls?.length && m.role !== 'tool')) {
     throw new AiProviderError('AI_INVALID_RESPONSE', false);
   }
 }
@@ -58,22 +59,69 @@ function openAiBody(model: string, messages: AiChatMessage[], options?: AiCallOp
     model,
     // Format multimodal OpenAI : `content` devient un tableau de parties. Un
     // message sans image garde une chaîne simple (compatibilité maximale).
-    messages: messages.map((m) => ({
-      role: m.role,
-      content: m.images?.length
-        ? [
-            ...(m.content.trim() ? [{ type: 'text', text: m.content }] : []),
-            ...m.images.map((image) => ({
-              type: 'image_url',
-              image_url: { url: `data:${image.mimeType};base64,${image.dataBase64}` },
-            })),
-          ]
-        : m.content,
-    })),
+    messages: messages.map((m) => {
+      if (m.role === 'tool') {
+        return { role: 'tool', tool_call_id: m.toolCallId ?? '', content: m.content };
+      }
+      const message: Record<string, unknown> = {
+        role: m.role,
+        content: m.images?.length
+          ? [
+              ...(m.content.trim() ? [{ type: 'text', text: m.content }] : []),
+              ...m.images.map((image) => ({
+                type: 'image_url',
+                image_url: { url: `data:${image.mimeType};base64,${image.dataBase64}` },
+              })),
+            ]
+          : m.content,
+      };
+      if (m.toolCalls?.length) {
+        message.tool_calls = m.toolCalls.map((t) => ({
+          id: t.id,
+          type: 'function',
+          function: { name: t.name, arguments: JSON.stringify(t.arguments ?? {}) },
+        }));
+      }
+      return message;
+    }),
     max_tokens: options?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
   };
   if (typeof options?.temperature === 'number') body.temperature = options.temperature;
+  if (options?.tools?.length) {
+    body.tools = options.tools.map((t) => ({
+      type: 'function',
+      function: { name: t.name, description: t.description, parameters: t.parameters },
+    }));
+    body.tool_choice = 'auto';
+  }
   return body;
+}
+
+/** Appels d'outils natifs d'une réponse OpenAI, arguments JSON parsés avec prudence. */
+function parseToolCalls(raw: unknown): AiToolCall[] {
+  if (!Array.isArray(raw)) return [];
+  const appels: AiToolCall[] = [];
+  for (const entree of raw.slice(0, 16)) {
+    const appel = rec(entree);
+    const fn = rec(appel.function);
+    const name = typeof fn.name === 'string' ? fn.name.trim().slice(0, 64) : '';
+    if (!name) continue;
+    let args: Record<string, unknown> = {};
+    if (typeof fn.arguments === 'string' && fn.arguments.trim()) {
+      try {
+        const parsed: unknown = JSON.parse(fn.arguments);
+        if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) args = parsed as Record<string, unknown>;
+      } catch { args = {}; }
+    } else if (fn.arguments !== null && typeof fn.arguments === 'object' && !Array.isArray(fn.arguments)) {
+      args = fn.arguments as Record<string, unknown>;
+    }
+    appels.push({
+      id: typeof appel.id === 'string' && appel.id ? appel.id.slice(0, 128) : `call-${appels.length}`,
+      name,
+      arguments: args,
+    });
+  }
+  return appels;
 }
 
 /** Parseur commun : réponse au format OpenAI (choices + usage). */
@@ -82,12 +130,16 @@ function parseOpenAi(payload: unknown): AiParsedResult {
   const choices = Array.isArray(data.choices) ? data.choices : [];
   const message = rec(rec(choices[0]).message);
   const content = cleanContent(message.content);
-  if (!content) throw new AiProviderError('AI_EMPTY_RESPONSE', true);
+  const toolCalls = parseToolCalls(message.tool_calls);
+  // Une réponse « appels d'outils seuls » (content vide) est légitime dans une
+  // boucle d'outils : seul un contenu vide SANS appel est une réponse vide.
+  if (!content && !toolCalls.length) throw new AiProviderError('AI_EMPTY_RESPONSE', true);
   const usage = rec(data.usage);
   return {
     content,
     inputTokens: num(usage.prompt_tokens),
     outputTokens: num(usage.completion_tokens),
+    ...(toolCalls.length ? { toolCalls } : {}),
   };
 }
 

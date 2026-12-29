@@ -1494,3 +1494,93 @@ describe('SORAHNEX Grow — Import & Connect exige un abonnement actif', () => {
     }
   });
 });
+
+
+const workspaceA = '13131313-1313-4131-8131-131313131313';
+
+function fixtureAvecLectures() {
+  const fixtureBase = fixture();
+  const { store } = fixtureBase;
+  vi.mocked(store.selectRoute).mockResolvedValue({
+    attemptId: '99999999-9999-4999-8999-999999999999',
+    providerKey: 'groq',
+    modelKey: 'groq-logical-key',
+    providerModelKey: 'verified-groq-model',
+  });
+  Object.assign(store, {
+    getConversationScope: vi.fn(async () => ({ workspaceId: workspaceA })),
+    listScopedModuleRecords: vi.fn(async (_u: string, _w: string, categorie: string) =>
+      categorie === 'bg_module_crm_contacts'
+        ? [{ id: 'c1', data: { firstName: 'Aïcha', lastName: 'Diarra', email: 'aicha@exemple.ml' } }]
+        : []),
+    createToolExecution: vi.fn(async () => '77777777-7777-4777-8777-777777777777'),
+  });
+  return fixtureBase;
+}
+
+describe('Boucle d’outils natifs (Lot 1)', () => {
+  it('lit un contact via l’outil natif, remet le résultat au modèle, puis conclut', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    const complete = vi.mocked(dependencies.complete);
+    complete
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'call-1', name: 'rechercher_contact', arguments: { requete: 'Aïcha' } }],
+      })
+      .mockResolvedValueOnce({ content: 'Aïcha Diarra est bien votre cliente.', inputTokens: 4, outputTokens: 6 });
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Qui est ma cliente Aïcha ?',
+      idempotencyKey,
+      workspaceId: workspaceA,
+    }));
+    const body = await response.json() as { data: { status: string; assistantReply: string } };
+
+    expect(response.status).toBe(200);
+    expect(body.data.status).toBe('succeeded');
+    expect(body.data.assistantReply).toContain('Aïcha Diarra');
+    expect(store.listScopedModuleRecords).toHaveBeenCalledWith(userA, workspaceA, 'bg_module_crm_contacts');
+    expect(complete).toHaveBeenCalledTimes(2);
+    const premiereMeta = complete.mock.calls[0][3] as { tools?: { name: string }[] };
+    expect(premiereMeta.tools?.map((t) => t.name)).toContain('lire_enregistrements');
+    const deuxiemeMessages = complete.mock.calls[1][2] as { role: string; content: string }[];
+    const messageOutil = deuxiemeMessages.find((m) => m.role === 'tool');
+    expect(messageOutil?.content).toContain('Diarra');
+  });
+
+  it('une proposition native seule devient une proposition persistée à approuver', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    const complete = vi.mocked(dependencies.complete);
+    complete.mockResolvedValueOnce({
+      content: '', inputTokens: 2, outputTokens: 2,
+      toolCalls: [{
+        id: 'call-2', name: 'propose_business_action',
+        arguments: { outil: 'creer_devis', resume: 'Créer le devis pour Aïcha Diarra', donnees: { contactId: 'c1' } },
+      }],
+    });
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Crée un devis pour Aïcha.',
+      idempotencyKey,
+      workspaceId: workspaceA,
+    }));
+    const body = await response.json() as {
+      data: {
+        assistantReply: string;
+        toolProposals?: { toolName: string; arguments: Record<string, unknown> }[];
+      };
+    };
+
+    expect(response.status).toBe(200);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(body.data.toolProposals).toHaveLength(1);
+    expect(body.data.toolProposals?.[0].toolName).toBe('propose_business_action');
+    expect(body.data.toolProposals?.[0].arguments).toMatchObject({ outil: 'creer_devis', categorie: 'bg_module_sales_quotes' });
+    expect(body.data.assistantReply).toContain('à valider');
+    expect(store.createToolExecution).toHaveBeenCalled();
+  });
+});
