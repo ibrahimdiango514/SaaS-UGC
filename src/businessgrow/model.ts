@@ -26,7 +26,7 @@ export type FeatureKey =
   | 'repondre' | 'sentinelle' | 'caisse' | 'preuves' | 'tournee'
   | 'rupture' | 'accords' | 'prix-revient' | 'dossier' | 'rendez-vous'
   | 'destockage' | 'production' | 'carnet' | 'parrainage' | 'fournisseurs'
-  | 'crm' | 'briefing' | 'bi' | 'litiges' | 'veille' | 'conformite';
+  | 'crm' | 'briefing' | 'bi' | 'litiges' | 'veille' | 'conformite' | 'documents';
 
 import type { ActionConformite, Cadence, ObligationReglementaire, StatutAction } from '../business/finance/conformite';
 
@@ -47,6 +47,8 @@ export const BG2_CATEGORIES = {
   profilConformite: 'bg2_compliance_profile',
   obligations: 'bg2_compliance_obligations',
   actionsConformite: 'bg2_compliance_actions',
+  documentEvents: 'bg2_document_events',
+  documentShares: 'bg2_document_shares',
 } as const;
 
 export function formatMontant(montant: number | null | undefined, devise = ''): string {
@@ -796,6 +798,146 @@ export function calculerKpis(data: BGData, from: string, to: string, devisePrefe
     facturesEnRetard: enRetard.length,
     montantEnRetard: Math.round(enRetard.reduce((s, v) => s + v.balance, 0) * 100) / 100,
     derniereMaj: nowIso,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Documents commerciaux : historique et partages                      */
+/* ------------------------------------------------------------------ */
+
+export type TypeEvenementDocument =
+  | 'cree' | 'modifie' | 'emis' | 'envoye' | 'lien_partage' | 'consulte'
+  | 'accepte' | 'refuse' | 'paiement' | 'converti' | 'statut';
+
+export interface EvenementDocument {
+  id: string;
+  documentKind: 'devis' | 'facture' | 'commande';
+  documentId: string;
+  documentNumber: string;
+  type: TypeEvenementDocument;
+  detail: string;
+  date: string;
+  auteur: string;
+}
+
+const TYPES_EVENEMENT_DOCUMENT: readonly TypeEvenementDocument[] = [
+  'cree', 'modifie', 'emis', 'envoye', 'lien_partage', 'consulte',
+  'accepte', 'refuse', 'paiement', 'converti', 'statut',
+];
+
+export const LIBELLES_EVENEMENT_DOCUMENT: Record<TypeEvenementDocument, string> = {
+  cree: 'Créé', modifie: 'Modifié', emis: 'Émis', envoye: 'Marqué envoyé',
+  lien_partage: 'Lien de partage créé', consulte: 'Consulté par le client',
+  accepte: 'Accepté', refuse: 'Refusé', paiement: 'Paiement enregistré',
+  converti: 'Converti', statut: 'Statut mis à jour',
+};
+
+export function evenementDocumentFromRecord(r: { id: string; data: Record<string, unknown> }): EvenementDocument {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    documentKind: oneOf<EvenementDocument['documentKind']>(d.documentKind, ['devis', 'facture', 'commande'], 'devis'),
+    documentId: str(d.documentId, 80),
+    documentNumber: str(d.documentNumber, 60),
+    type: oneOf<TypeEvenementDocument>(d.type, TYPES_EVENEMENT_DOCUMENT, 'statut'),
+    detail: str(d.detail, 500),
+    date: str(d.date, 40),
+    auteur: str(d.auteur, 120),
+  };
+}
+
+export function evenementDocumentToData(e: Omit<EvenementDocument, 'id'>): Record<string, unknown> {
+  return {
+    documentKind: e.documentKind, documentId: e.documentId, documentNumber: e.documentNumber,
+    type: e.type, detail: e.detail, date: e.date, auteur: e.auteur,
+  };
+}
+
+/**
+ * Enregistrement de partage côté vendeur (miroir). Le mode « securise »
+ * repose sur la migration `bg_document_shares` (RPC) : ses statistiques de
+ * consultation sont réelles. Le mode « fragment » est l'ancien lien stateless :
+ * il est journalisé mais ne prouve AUCUNE consultation.
+ */
+export interface EnregistrementPartage {
+  id: string;
+  documentKind: 'devis' | 'facture' | 'commande';
+  documentId: string;
+  documentNumber: string;
+  mode: 'securise' | 'fragment';
+  /** Identifiant du partage sécurisé côté serveur (mode securise uniquement). */
+  shareId: string;
+  creeLe: string;
+  vues: number | null;
+  premierApercuLe: string;
+  dernierApercuLe: string;
+  reponse: 'accepte' | 'refuse' | '';
+  reponduLe: string;
+}
+
+export function partageFromRecord(r: { id: string; data: Record<string, unknown> }): EnregistrementPartage {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    documentKind: oneOf<EnregistrementPartage['documentKind']>(d.documentKind, ['devis', 'facture', 'commande'], 'devis'),
+    documentId: str(d.documentId, 80),
+    documentNumber: str(d.documentNumber, 60),
+    mode: oneOf<EnregistrementPartage['mode']>(d.mode, ['securise', 'fragment'], 'fragment'),
+    shareId: str(d.shareId, 80),
+    creeLe: str(d.creeLe, 40),
+    vues: numOrNull(d.vues),
+    premierApercuLe: str(d.premierApercuLe, 40),
+    dernierApercuLe: str(d.dernierApercuLe, 40),
+    reponse: oneOf<EnregistrementPartage['reponse']>(d.reponse, ['accepte', 'refuse', ''], ''),
+    reponduLe: str(d.reponduLe, 40),
+  };
+}
+
+export function partageToData(p: Omit<EnregistrementPartage, 'id'>): Record<string, unknown> {
+  return {
+    documentKind: p.documentKind, documentId: p.documentId, documentNumber: p.documentNumber,
+    mode: p.mode, shareId: p.shareId, creeLe: p.creeLe, vues: p.vues,
+    premierApercuLe: p.premierApercuLe, dernierApercuLe: p.dernierApercuLe,
+    reponse: p.reponse, reponduLe: p.reponduLe,
+  };
+}
+
+export function evenementsPourDocument(
+  evenements: readonly EvenementDocument[],
+  documentKind: EvenementDocument['documentKind'],
+  documentId: string,
+): EvenementDocument[] {
+  return evenements
+    .filter((e) => e.documentKind === documentKind && e.documentId === documentId)
+    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+
+export function partagesPourDocument(
+  partages: readonly EnregistrementPartage[],
+  documentKind: EnregistrementPartage['documentKind'],
+  documentId: string,
+): EnregistrementPartage[] {
+  return partages
+    .filter((p) => p.documentKind === documentKind && p.documentId === documentId)
+    .sort((a, b) => (b.creeLe || '').localeCompare(a.creeLe || ''));
+}
+
+/**
+ * Consultation RÉELLE : seulement un partage sécurisé avec premier aperçu
+ * horodaté côté serveur. Un lien fragment ne produit jamais ce statut.
+ */
+export function consultationReelle(
+  partages: readonly EnregistrementPartage[],
+  documentKind: EnregistrementPartage['documentKind'],
+  documentId: string,
+): { consulte: boolean; dernierApercuLe: string; vues: number } {
+  const securises = partagesPourDocument(partages, documentKind, documentId)
+    .filter((p) => p.mode === 'securise' && p.premierApercuLe);
+  if (!securises.length) return { consulte: false, dernierApercuLe: '', vues: 0 };
+  return {
+    consulte: true,
+    dernierApercuLe: securises.map((p) => p.dernierApercuLe || p.premierApercuLe).sort().pop() ?? '',
+    vues: securises.reduce((s, p) => s + (p.vues ?? 0), 0),
   };
 }
 

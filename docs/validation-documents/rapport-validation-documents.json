@@ -1,0 +1,158 @@
+{
+  "genereLe": "2026-12-29T16:38:01.963Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 23,
+  "passes": 23,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Devis & factures ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "partage sécurisé actif dans le mock (RPC)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "devis DEV créé et détail ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "total du devis affiché (37 000)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "brouillon non partageable sans envoi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "devis marqué envoyé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "lien de partage sécurisé créé (#s=)",
+      "ok": true,
+      "detail": "http://127.0.0.1:5176/partage/document#s=tok-validation-1-xxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "nom": "page publique : consultation enregistrée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "page publique : numéro de devis visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "version imprimable/PDF générée depuis le lien",
+      "ok": true,
+      "detail": "longueur=2010 DEV=true"
+    },
+    {
+      "nom": "réponse du client enregistrée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "statut Consulté réel côté vendeur",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "réponse « Accepté par le client » visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "commande créée depuis le devis",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "facture brouillon créée depuis la commande",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "facture émise (encaissements débloqués)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "paiement supérieur au solde rejeté proprement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "paiement partiel enregistré (déjà payé 10 000)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "facture soldée après le solde",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "historique : paiements tracés",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "magasin : 2 paiements réels écrits",
+      "ok": true,
+      "detail": "[10000,27000]"
+    },
+    {
+      "nom": "magasin : consultation serveur comptée (≥1 vue)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "preuves": {
+    "devis": [
+      {
+        "numero": "DEV-2026-0001",
+        "statut": "converti"
+      }
+    ],
+    "commandes": 1,
+    "factures": [
+      {
+        "numero": "FAC-2026-0001",
+        "statut": "envoyee",
+        "receivableId": "val-bg-module-receivables-11"
+      }
+    ],
+    "paiements": [
+      10000,
+      27000
+    ],
+    "partagesServeur": [
+      {
+        "numero": "DEV-2026-0001",
+        "vues": 2,
+        "reponse": "accepte"
+      }
+    ],
+    "evenements": 9
+  }
+}

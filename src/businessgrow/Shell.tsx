@@ -28,6 +28,7 @@ import { CrmPage, ParrainagePage, RendezVousPage, RepondrePage, TourneePage } fr
 import { AgentIA } from './AgentIA';
 import { VeillePage } from './Veille';
 import { ConformitePage } from './Conformite';
+import { DocumentsPage } from './Documents';
 import { ConnectPage } from './Connect';
 import { cn } from '../components/ui';
 import { todayIso } from '../business/crm/model';
@@ -41,6 +42,7 @@ interface FeatureMeta {
 
 const FEATURES: FeatureMeta[] = [
   { cle: 'crm', nom: 'CRM intelligent', phrase: 'Vos clients, leur historique, leurs prochaines actions', icone: Users, categorie: 'Vendre' },
+  { cle: 'documents', nom: 'Devis & factures', phrase: 'Créez, partagez et suivez vos documents commerciaux, paiements compris', icone: FileText, categorie: 'Vendre' },
   { cle: 'repondre', nom: "Répondre d'abord", phrase: 'Capturez la demande entrante, répondez avant le concurrent', icone: Inbox, categorie: 'Vendre' },
   { cle: 'tournee', nom: 'Tournée commerciale', phrase: 'Visites du jour par zone, encaissements sur place', icone: MapPin, categorie: 'Vendre' },
   { cle: 'rendez-vous', nom: 'Rendez-vous tenus', phrase: 'Confirmation WhatsApp, rappels, absents signalés', icone: CalendarCheck, categorie: 'Vendre' },
@@ -69,6 +71,7 @@ function indicateur(cle: FeatureKey, bg: BGCharge): string {
       return n ? `${n} en attente` : 'À jour';
     }
     case 'crm': return `${bg.contacts.length} contacts`;
+    case 'documents': return `${bg.quotes.length + bg.invoices.length} documents`;
     case 'tournee': return `${bg.visites.filter((v) => v.jour === todayIso() && v.statut === 'planifiee').length} visites aujourd'hui`;
     case 'rendez-vous': return `${bg.rendezVous.filter((r) => r.date === todayIso() && (r.statut === 'prevu' || r.statut === 'confirme')).length} aujourd'hui`;
     case 'parrainage': return `${bg.parrainages.length} parrainage(s) suivi(s)`;
@@ -110,6 +113,7 @@ function alerte(cle: FeatureKey, bg: BGCharge): boolean {
 const PAGES: Partial<Record<FeatureKey, ComponentType<{ bg: BGCharge; aller: (f: FeatureKey) => void }>>> = {
   repondre: ({ bg }) => <RepondrePage bg={bg} />,
   crm: CrmPage,
+  documents: ({ bg }) => <DocumentsPage bg={bg} />,
   tournee: ({ bg }) => <TourneePage bg={bg} />,
   'rendez-vous': ({ bg }) => <RendezVousPage bg={bg} />,
   parrainage: ({ bg }) => <ParrainagePage bg={bg} />,

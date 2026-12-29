@@ -24,7 +24,9 @@ import {
   BG2_CATEGORIES, demandeFromRecord, preuveFromRecord, clotureFromRecord, visiteFromRecord,
   rendezVousFromRecord, productionFromRecord, carnetFromRecord, parrainageFromRecord, accordFromRecord,
   concurrentFromRecord, signalVeilleFromRecord, obligationFromRecord, actionConformiteFromRecord,
+  evenementDocumentFromRecord, partageFromRecord,
   type AccordEchelonne, type BGData, type ClotureCaisse, type DemandeEntrante, type EntreeCarnet,
+  type EvenementDocument, type EnregistrementPartage,
   type JourProduction, type Parrainage, type Preuve, type RendezVous, type VeilleConcurrent, type VeilleSignal, type VisiteTournee,
 } from './model';
 
@@ -32,6 +34,7 @@ export interface BGStores {
   demandes: RecordCollection; preuves: RecordCollection; clotures: RecordCollection;
   visites: RecordCollection; rendezVous: RecordCollection; production: RecordCollection;
   carnet: RecordCollection; parrainages: RecordCollection; accords: RecordCollection;
+  documentEvents: RecordCollection; documentShares: RecordCollection;
 }
 
 export interface BGCharge {
@@ -63,6 +66,8 @@ export interface BGCharge {
   reminders: CollectionReminder[];
   competitors: VeilleConcurrent[];
   signals: VeilleSignal[];
+  evenementsDocuments: EvenementDocument[];
+  partagesDocuments: EnregistrementPartage[];
   obligations: ObligationReglementaire[];
   actionsConformite: ActionConformite[];
   expenses: Expense[];
@@ -122,6 +127,8 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
   const carnetStore = useRecords(BG2_CATEGORIES.carnet, workspaceId);
   const parrainagesStore = useRecords(BG2_CATEGORIES.parrainages, workspaceId);
   const accordsStore = useRecords(BG2_CATEGORIES.accords, workspaceId);
+  const documentEventsStore = useRecords(BG2_CATEGORIES.documentEvents, workspaceId);
+  const documentSharesStore = useRecords(BG2_CATEGORIES.documentShares, workspaceId);
 
   const [syncDirect, setSyncDirect] = useState(false);
   const [derniereMaj, setDerniereMaj] = useState<string | null>(null);
@@ -132,8 +139,9 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     demandes: demandesStore, preuves: preuvesStore, clotures: cloturesStore, visites: visitesStore,
     rendezVous: rendezVousStore, production: productionStore, carnet: carnetStore,
     parrainages: parrainagesStore, accords: accordsStore,
+    documentEvents: documentEventsStore, documentShares: documentSharesStore,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [demandesStore, preuvesStore, cloturesStore, visitesStore, rendezVousStore, productionStore, carnetStore, parrainagesStore, accordsStore]);
+  }), [demandesStore, preuvesStore, cloturesStore, visitesStore, rendezVousStore, productionStore, carnetStore, parrainagesStore, accordsStore, documentEventsStore, documentSharesStore]);
 
   const reloadsRef = useRef<Array<() => Promise<void>>>([]);
   reloadsRef.current = [
@@ -143,7 +151,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     movementsStore.reload, suppliersStore.reload, purchasesStore.reload, receiptsStore.reload,
     demandesStore.reload, preuvesStore.reload, cloturesStore.reload, visitesStore.reload,
     rendezVousStore.reload, productionStore.reload, carnetStore.reload, parrainagesStore.reload,
-    accordsStore.reload,
+    accordsStore.reload, documentEventsStore.reload, documentSharesStore.reload,
   ];
   const rechargerDoux = useCallback(async () => {
     if (chargementRef.current) return;
@@ -222,6 +230,8 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     const carnet = carnetStore.records.map(carnetFromRecord);
     const parrainages = parrainagesStore.records.map(parrainageFromRecord);
     const accords = accordsStore.records.map(accordFromRecord);
+    const evenementsDocuments = documentEventsStore.records.map(evenementDocumentFromRecord);
+    const partagesDocuments = documentSharesStore.records.map(partageFromRecord);
 
     const data: BGData = {
       contacts, opportunities, tasks, invoices, orders, receivables, payments, promises,
@@ -255,7 +265,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
 
     const collections = [contactsStore, opportunitiesStore, tasksStore, activitiesStore, invoicesStore, ordersStore, quotesStore,
       receivablesStore, paymentsStore, promisesStore, disputesStore, remindersStore, concurrentsStore, signauxStore, obligationsStore, actionsConformiteStore, expensesStore, productsStore, movementsStore, suppliersStore, purchasesStore, receiptsStore,
-      demandesStore, preuvesStore, cloturesStore, visitesStore, rendezVousStore, productionStore, carnetStore, parrainagesStore, accordsStore];
+      demandesStore, preuvesStore, cloturesStore, visitesStore, rendezVousStore, productionStore, carnetStore, parrainagesStore, accordsStore, documentEventsStore, documentSharesStore];
     const erreur = collections.map((c) => c.error).find(Boolean) ?? null;
     const loading = collections.some((c) => c.loading && !workspaceId ? false : c.loading);
 
@@ -263,7 +273,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
       workspaceId, loading, erreur, data,
       demandes, preuves, clotures, visites, rendezVous, production, carnet, parrainages, accords,
       contacts, opportunities, tasks, activities, invoices, orders, quotes,
-      receivables, payments, promises, disputes, reminders, competitors, signals, obligations, actionsConformite, expenses, products, movements, suppliers, purchases, receipts,
+      receivables, payments, promises, disputes, reminders, competitors, signals, evenementsDocuments, partagesDocuments, obligations, actionsConformite, expenses, products, movements, suppliers, purchases, receipts,
       prevision, entreePrevision, stores,
       storesCommuns: {
         contacts: contactsStore, opportunities: opportunitiesStore, tasks: tasksStore,
@@ -281,7 +291,7 @@ export function useBusinessGrowData(workspaceId: string | null): BGCharge {
     promisesStore.records, disputesStore.records, remindersStore.records, concurrentsStore.records, signauxStore.records, obligationsStore.records, actionsConformiteStore.records, expensesStore.records, productsStore.records, movementsStore.records, suppliersStore.records,
     purchasesStore.records, receiptsStore.records, demandesStore.records, preuvesStore.records, cloturesStore.records,
     visitesStore.records, rendezVousStore.records, productionStore.records, carnetStore.records, parrainagesStore.records,
-    accordsStore.records, contactsStore.loading, contactsStore.error, syncDirect, derniereMaj, rechargerDoux]);
+    accordsStore.records, documentEventsStore.records, documentSharesStore.records, contactsStore.loading, contactsStore.error, syncDirect, derniereMaj, rechargerDoux]);
 }
 
 export function nomContact(contacts: readonly Contact[], contactId: string): string {
