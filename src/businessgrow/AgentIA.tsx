@@ -8,13 +8,18 @@
  * (aucun outil financier n'écrit depuis l'agent).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowUp, Check, Loader2, MessageSquarePlus, Sparkles, Trash2, X } from 'lucide-react';
 import { businessGrowApi, type BusinessConversation, type BusinessMessage } from '../business/api';
 import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
 import { lireJournal } from '../business/agent/journalApi';
 import type { EntreeJournal } from '../business/agent/socle/journal';
 import type { NomOutil } from '../business/agent/socle/outils';
+import { analyserQuestion, type DonneesAgent } from '../business/agent/moteurLocal';
+import { createStudioContentRequest } from '../studio/runtime/contentRequests';
+import { CRM_CATEGORIES } from '../business/records/useRecords';
+import type { BGCharge } from './data';
 import { todayIso } from '../business/crm/model';
 import { BG2_CATEGORIES, normaliserTelephone } from './model';
 import { cn } from '../components/ui';
@@ -25,7 +30,7 @@ interface Proposition {
   outil: string;
   resume: string;
   arguments: Record<string, unknown>;
-  statut: 'en_attente' | 'executee' | 'acceptee' | 'rejetee';
+  statut: 'en_attente' | 'executee' | 'acceptee' | 'rejetee' | 'echouee';
   message?: string;
 }
 
@@ -78,6 +83,17 @@ const HANDLERS_BG2: Record<string, (a: Record<string, unknown>) => FicheBg2> = {
     texte: argStr(a, 'texte', 'contenu', 'message'), plateformes: argStr(a, 'plateformes', 'reseaux'),
     dateSouhaitee: argStr(a, 'date', 'dateSouhaitee'), mediaUrl: argStr(a, 'mediaUrl', 'media', 'lien'),
     statut: 'brouillon', status: 'brouillon', source: 'agent', creeLe: new Date().toISOString() } }),
+  enregistrer_observation_veille: (a) => {
+    const kinds = ['produit', 'publicite', 'contenu', 'tendance'];
+    const kind = argStr(a, 'kind', 'type');
+    return { categorie: BG2_CATEGORIES.signaux, message: 'Observation enregistrée dans la veille concurrentielle.', data: {
+      competitorId: argStr(a, 'competitorId', 'concurrentId'), title: argStr(a, 'titre', 'title'),
+      kind: kinds.includes(kind) ? kind : 'produit', platform: 'Agent IA', url: '',
+      metricLabel: 'Prix relevé', metricValue: argNum(a, 'metricValue', 'montant', 'prix'),
+      observedAt: argStr(a, 'date', 'observedAt') || todayIso(),
+      notes: 'Observation préparée par l’agent, confirmée par l’utilisateur.', source: 'manuel',
+      updatedAt: new Date().toISOString() } };
+  },
   noter_parrainage: (a) => ({ categorie: BG2_CATEGORIES.parrainages, message: 'Parrainage enregistré.', data: {
     prescripteurId: argStr(a, 'prescripteurId'), prescripteurNom: argStr(a, 'prescripteur', 'prescripteurNom'),
     filleulId: argStr(a, 'filleulId'), filleulNom: argStr(a, 'filleul', 'filleulNom'), statut: 'nouveau',
@@ -239,22 +255,86 @@ const COMMANDES_RAPIDES = [
   'Prépare mon programme commercial de demain.',
   'Quels sont les trois problèmes les plus urgents de mon entreprise ?',
   'Prépare une relance pour mes clients qui n\'ont pas payé.',
+  'Analyse mes marges et les ventes à perte.',
+  'Quels produits risquent une rupture de stock ?',
+  'Quelles échéances et obligations sont en retard ?',
+  'Que disent mes observations sur mes concurrents ?',
+  'Quels clients risquent de devenir inactifs ?',
+  'Prépare une vidéo Studio pour mon produit le plus vendu.',
+  'Prépare un rapport de situation.',
 ];
 
-export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: {
+/** Rendu structuré sûr (aucun HTML injecté) : titres `##`, puces `-`, **gras**. */
+function RenduTexte({ texte }: { texte: string }) {
+  const lignes = texte.split('\n');
+  const gras = (ligne: string, cle: string) => ligne.split('**').map((morceau, i) => (
+    i % 2 === 1 ? <strong key={`${cle}-${i}`} className="font-semibold text-white">{morceau}</strong> : <span key={`${cle}-${i}`}>{morceau}</span>
+  ));
+  return (
+    <div className="space-y-1.5">
+      {lignes.map((ligne, i) => {
+        const t = ligne.trim();
+        if (!t) return null;
+        if (t.startsWith('## ')) return <h3 key={i} className="pt-2 text-sm font-bold text-white first:pt-0">{gras(t.slice(3), `h${i}`)}</h3>;
+        if (t.startsWith('- ')) {
+          return (
+            <p key={i} className="flex gap-2">
+              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-300" />
+              <span className="min-w-0">{gras(t.slice(2), `b${i}`)}</span>
+            </p>
+          );
+        }
+        return <p key={i}>{gras(t, `p${i}`)}</p>;
+      })}
+    </div>
+  );
+}
+
+export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg }: {
   workspaceId: string | null;
   questionInitiale?: string;
   onQuestionConsommee?: () => void;
+  /** Données réelles des modules (même workspace) pour le moteur local. */
+  bg?: BGCharge | null;
 }) {
+  const navigate = useNavigate();
   const [conversations, setConversations] = useState<BusinessConversation[]>([]);
   const [selectionnee, setSelectionnee] = useState<string | null>(null);
   const [messages, setMessages] = useState<BusinessMessage[]>([]);
+  const [messagesLocaux, setMessagesLocaux] = useState<BusinessMessage[]>([]);
+  const [modeLocal, setModeLocal] = useState(false);
+  const [convLocaleId, setConvLocaleId] = useState<string | null>(null);
   const [saisie, setSaisie] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState('');
   const [propositions, setPropositions] = useState<Proposition[]>([]);
   const [journal, setJournal] = useState<EntreeJournal[]>([]);
   const filRef = useRef<HTMLDivElement>(null);
+
+  const donneesAgent = useMemo<DonneesAgent | null>(() => {
+    if (!bg || bg.loading) return null;
+    const aujourd = todayIso();
+    const deviseDefaut = bg.invoices[0]?.currency || 'XOF';
+    const brutLitiges = new Map((bg.storesCommuns.disputes?.records ?? []).map((r) => [r.id, r.data]));
+    return {
+      aujourdHui: aujourd,
+      contacts: bg.contacts, taches: bg.tasks, opportunites: bg.opportunities,
+      factures: bg.invoices, produits: bg.products, mouvements: bg.movements,
+      creances: bg.receivables, paiements: bg.payments, relances: bg.reminders,
+      litigesChiffres: (bg.disputes ?? []).flatMap((d) => {
+        const data = brutLitiges.get(d.id) ?? {};
+        const montant = typeof data.montant === 'number' ? data.montant : null;
+        if (montant === null) return [];
+        return [{
+          id: d.id, creanceId: d.receivableId, montant,
+          devise: typeof data.devise === 'string' ? data.devise : deviseDefaut,
+          echeance: typeof data.echeance === 'string' ? data.echeance : '', statut: d.status,
+        }];
+      }),
+      depenses: bg.expenses, obligations: bg.obligations ?? [], actionsConformite: bg.actionsConformite ?? [],
+      concurrents: bg.competitors ?? [], signaux: bg.signals ?? [], prevision: bg.prevision,
+    };
+  }, [bg]);
 
   const chargerConversations = useCallback(async () => {
     if (!workspaceId) return;
@@ -282,7 +362,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
   useEffect(() => { void chargerConversations(); }, [chargerConversations]);
   useEffect(() => { void chargerJournal(); }, [chargerJournal]);
   useEffect(() => { if (selectionnee) void chargerMessages(selectionnee); }, [selectionnee, chargerMessages]);
-  useEffect(() => { const el = filRef.current; if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }, [messages, propositions]);
+  useEffect(() => { const el = filRef.current; if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }, [messages, messagesLocaux, propositions]);
 
   const nouvelleConversation = async () => {
     if (!workspaceId) return;
@@ -290,8 +370,32 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       const res = await businessGrowApi.createConversation('Nouvelle conversation', workspaceId);
       setSelectionnee(res.conversationId);
       setMessages([]);
+      setMessagesLocaux([]);
+      setPropositions([]);
       await chargerConversations();
     } catch (e) { setErreur(e instanceof Error ? e.message : 'Impossible de créer la conversation.'); }
+  };
+
+  /**
+   * Repli local déterministe : quand le fournisseur distant est indisponible
+   * (ou l'envoi échoue), l'agent répond depuis les données réelles déjà
+   * chargées des modules — jamais une réponse inventée, jamais un blocage.
+   */
+  const repondreLocal = (contenu: string, optimiste: BusinessMessage, conversationId: string): boolean => {
+    if (!donneesAgent) return false;
+    const rep = analyserQuestion(contenu, donneesAgent);
+    const assistant: BusinessMessage = {
+      id: `locale-assist-${Date.now()}`, author_role: 'assistant', content: rep.texte, created_at: new Date().toISOString(),
+    };
+    setMessagesLocaux((m) => [...m, optimiste, assistant]);
+    setConvLocaleId(conversationId);
+    setModeLocal(true);
+    if (rep.propositions.length) {
+      setPropositions((ps) => [...ps, ...rep.propositions.map((p) => ({
+        id: p.id, outil: p.outil, resume: p.resume, arguments: p.arguments, statut: 'en_attente' as const,
+      }))]);
+    }
+    return true;
   };
 
   const envoyer = async (texte: string) => {
@@ -302,8 +406,8 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       id: `local-${Date.now()}`, author_role: 'user', content: contenu, created_at: new Date().toISOString(),
     };
     setMessages((m) => [...m, optimiste]);
+    let conversationId: string | null = selectionnee;
     try {
-      let conversationId = selectionnee;
       if (!conversationId) {
         if (!workspaceId) throw new Error('Aucune entreprise active.');
         const creee = await businessGrowApi.createConversation(contenu.slice(0, 60), workspaceId);
@@ -323,11 +427,15 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
         await chargerMessages(conversationId!);
         if (tentative === 3) await chargerConversations();
       }
-      if (!reponse.providerAvailable) {
+      if (reponse.providerAvailable) {
+        setModeLocal(false);
+      } else if (!repondreLocal(contenu, optimiste, conversationId!)) {
         setErreur('Aucun fournisseur IA n\'est actuellement disponible : votre message est enregistré, l\'agent répondra dès sa reconnexion.');
       }
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Échec de l\'envoi.');
+      if (!(conversationId && repondreLocal(contenu, optimiste, conversationId))) {
+        setErreur(e instanceof Error ? e.message : 'Échec de l\'envoi.');
+      }
     } finally { setEnvoi(false); }
   };
 
@@ -352,6 +460,34 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
         if (p.outil === 'preparer_publication_sociale') deposerBrouillonCompositeur(ficheBg2.data);
         enregistrementId = cree.recordId; categorieJournal = ficheBg2.categorie;
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: ficheBg2.message } : x)));
+      } else if (p.outil === 'preparer_video_studio') {
+        // « Du chiffre à la vidéo » : on prépare la DEMANDE dans Studio.
+        // Aucune génération payante n'est lancée ici — le devis et la
+        // confirmation restent dans Studio, comme le handoff existant.
+        const brief = (p.arguments.brief ?? {}) as Record<string, unknown>;
+        const requete = await createStudioContentRequest('business_grow', brief);
+        enregistrementId = requete?.id ?? null;
+        setPropositions((ps) => ps.map((x) => (x.id === p.id
+          ? { ...x, statut: 'executee', message: 'Demande de création vidéo préparée dans Studio (aucune génération lancée — choisissez le devis dans Studio).' }
+          : x)));
+        navigate('/app/studio', { state: { fromBusinessGrow: true } });
+      } else if (p.outil === 'planifier_action_crm') {
+        const contactId = String(p.arguments.contactId ?? '');
+        if (!contactId) throw new Error('Contact introuvable pour cette action.');
+        await businessGrowApi.updateModuleRecord(CRM_CATEGORIES.contacts, contactId, {
+          nextAction: String(p.arguments.action ?? 'Rappeler le client'),
+          nextActionAt: String(p.arguments.date ?? todayIso()),
+        }, workspaceId);
+        enregistrementId = contactId; categorieJournal = CRM_CATEGORIES.contacts;
+        setPropositions((ps) => ps.map((x) => (x.id === p.id
+          ? { ...x, statut: 'executee', message: 'Prochaine action inscrite sur la fiche du contact (aucun message envoyé).' }
+          : x)));
+      } else if (p.outil === 'preparer_rapport') {
+        // Le rapport vit dans le fil + le journal de l'agent ; rien d'autre
+        // n'est écrit — le statut « validee » (sans enregistrement) le dit.
+        setPropositions((ps) => ps.map((x) => (x.id === p.id
+          ? { ...x, statut: 'acceptee', message: 'Rapport de situation enregistré dans l\'historique de l\'agent.' }
+          : x)));
       } else if ((OUTILS_FICHE as readonly string[]).includes(p.outil)) {
         const fiche = construireFiche(p.outil as NomOutil, p.arguments, todayIso());
         if (fiche) {
@@ -367,7 +503,11 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Proposition enregistrée.' } : x)));
       }
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Échec de l\'exécution.');
+      const messageErreur = e instanceof Error ? e.message : 'Échec de l\'exécution.';
+      setErreur(messageErreur);
+      setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'echouee', message: messageErreur } : x)));
+      await journaliser(workspaceId, { outil: p.outil, resume: p.resume, source: 'espace-agent-ia', statut: 'echouee' });
+      void chargerJournal();
       return;
     }
     // « executee » seulement si un enregistrement a réellement été écrit ;
@@ -405,6 +545,9 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       </div>
     );
   }
+
+  const filLocalActif = modeLocal && convLocaleId !== null && convLocaleId === selectionnee;
+  const filAffiche = filLocalActif ? messagesLocaux : messages;
 
   return (
     <div className="flex h-full min-h-0">
@@ -453,7 +596,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       <div className="flex min-w-0 flex-1 flex-col">
         <div ref={filRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           <div className="mx-auto max-w-3xl space-y-5">
-            {!messages.length && !envoi && (
+            {!filAffiche.length && !envoi && (
               <div className="pt-10 text-center">
                 <Sparkles size={28} className="mx-auto text-cyan-300" />
                 <h2 className="mt-3 text-xl font-bold text-white">Que puis-je faire pour votre entreprise ?</h2>
@@ -470,7 +613,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
                 </div>
               </div>
             )}
-            {messages.map((m) => (
+            {filAffiche.map((m) => (
               m.author_role === 'user' ? (
                 <div key={m.id} className="flex justify-end">
                   <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-cyan-400 px-4 py-3 text-sm font-medium text-slate-950">{m.content}</div>
@@ -478,8 +621,8 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
               ) : (
                 <div key={m.id} className="flex gap-3">
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-400/15 text-cyan-300"><Sparkles size={14} /></span>
-                  <div className="min-w-0 whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
-                    {m.content}
+                  <div className="min-w-0 text-sm leading-relaxed text-slate-200">
+                    <RenduTexte texte={m.content} />
                     <span className="block pt-1 text-[11px] text-slate-600">{dateFr(m.created_at)}</span>
                   </div>
                 </div>
@@ -499,12 +642,17 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
             ))}
             {propositions.filter((p) => p.statut !== 'en_attente').map((p) => (
               <p key={p.id} className={cn('rounded-xl border px-3 py-2 text-xs',
-                p.statut === 'rejetee' ? 'border-rose-400/20 bg-rose-400/[0.05] text-rose-200' : 'border-emerald-400/20 bg-emerald-400/[0.05] text-emerald-200')}>
-                {p.statut === 'rejetee' ? 'Refusé : ' : 'Fait : '}{p.resume}{p.message ? ` — ${p.message}` : ''}
+                p.statut === 'rejetee' || p.statut === 'echouee' ? 'border-rose-400/20 bg-rose-400/[0.05] text-rose-200' : 'border-emerald-400/20 bg-emerald-400/[0.05] text-emerald-200')}>
+                {p.statut === 'rejetee' ? 'Refusé : ' : p.statut === 'echouee' ? 'Échec : ' : 'Fait : '}{p.resume}{p.message ? ` — ${p.message}` : ''}
               </p>
             ))}
             {envoi && (
               <p className="flex items-center gap-2 text-sm text-slate-400"><Loader2 size={15} className="animate-spin text-cyan-300" /> L'agent consulte vos données…</p>
+            )}
+            {filLocalActif && (
+              <p className="rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-4 py-2 text-xs text-cyan-100">
+                Mode local actif : le fournisseur IA est indisponible, ces réponses sont calculées directement depuis vos données Business Grow (modules réels, datées du jour). Les actions préparées restent soumises à votre confirmation.
+              </p>
             )}
             {erreur && <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-sm text-amber-100">{erreur}</p>}
           </div>

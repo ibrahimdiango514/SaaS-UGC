@@ -259,7 +259,7 @@ export function BusinessGrowShell() {
           <div className="min-h-0 flex-1 overflow-y-auto">
             {espace === 'agent' ? (
               <div className="h-full">
-                <AgentIA key={question?.cle ?? 'agent'} workspaceId={workspaceId}
+                <AgentIA key={question?.cle ?? 'agent'} workspaceId={workspaceId} bg={bg}
                   questionInitiale={question?.texte}
                   onQuestionConsommee={() => setQuestion(null)} />
               </div>

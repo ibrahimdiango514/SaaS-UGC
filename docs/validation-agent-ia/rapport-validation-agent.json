@@ -1,0 +1,124 @@
+{
+  "genereLe": "2026-12-29T16:21:35.458Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 17,
+  "passes": 17,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Agent IA ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "réponse relances en mode local",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "total réellement dû affiché (141 000)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "bandeau mode local visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "confirmation relance → rappel réellement écrit",
+      "ok": true,
+      "detail": "0 → 1"
+    },
+    {
+      "nom": "journal de l’agent tracé (executee)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "statut « Fait » affiché",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "analyse marges : produit à perte nommé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "mention « vendu à perte »",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "tâche préparée affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "tâche réellement créée dans le CRM",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "brief vidéo préparé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "demande Studio créée via RPC (aucune génération)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "navigation vers Studio après confirmation",
+      "ok": true,
+      "detail": "http://127.0.0.1:5176/app/studio"
+    },
+    {
+      "nom": "veille relue : Boutique Nord",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "prix relevé 17 000 affiché",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Warning: Encountered two children with the same key, `%s`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.%s locale-creer_tache-0 \n ",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "preuves": {
+    "rappelsCrees": 1,
+    "entreesJournal": 3,
+    "demandeStudioRecue": true,
+    "tachesApresParcours": 2
+  }
+}
