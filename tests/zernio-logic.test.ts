@@ -125,6 +125,23 @@ describe('construction du corps de publication', () => {
       mediaItems: [{ type: 'image', url: 'https://cdn.example/pin.jpg' }], mode: 'now',
     })).not.toThrow();
   });
+
+  it('customContent : le texte propre d’une destination est transmis, vide omis (Phase 4)', () => {
+    const corps = construireCorpsPost({
+      content: 'Commun',
+      destinations: [
+        { platform: 'facebook', accountId: 'a1' },
+        { platform: 'instagram', accountId: 'a2', customContent: '  Lien en bio  ' },
+        { platform: 'threads', accountId: 'a3', customContent: '   ' },
+      ],
+      mediaItems: [{ type: 'image', url: 'https://cdn.example/x.jpg' }],
+      mode: 'now',
+    });
+    const plateformes = corps.platforms as Array<Record<string, unknown>>;
+    expect(plateformes[0]).toEqual({ platform: 'facebook', accountId: 'a1' });
+    expect(plateformes[1]).toEqual({ platform: 'instagram', accountId: 'a2', customContent: 'Lien en bio' });
+    expect(plateformes[2]).toEqual({ platform: 'threads', accountId: 'a3' });
+  });
 });
 
 describe('erreurs et utilitaires', () => {

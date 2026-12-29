@@ -14,7 +14,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  SOCIAL_CATEGORY_LIBELLES, SOCIAL_PLATFORMS, plateformesConnectables,
+  SOCIAL_CATEGORY_LIBELLES, SOCIAL_FAMILLE_LIBELLES, SOCIAL_PLATFORMS, plateformeParSlug, plateformesConnectables,
 } from '../src/connect/social-platforms';
 import {
   ZERNIO_PLATFORMS_INDISPONIBLES, ZERNIO_PLATFORM_SLUGS, construireCorpsPost,
@@ -61,5 +61,28 @@ describe('inventaire des plateformes sociales (A · Découvrir)', () => {
         expect(sansMedia, p.slug).not.toThrow();
       }
     }
+  });
+
+  it('familles (Phase 4) : messagerie = canaux, publication = YouTube + Google Business', () => {
+    for (const p of SOCIAL_PLATFORMS) {
+      expect(SOCIAL_FAMILLE_LIBELLES[p.famille], p.slug).toBeTruthy();
+      if (p.famille === 'messagerie') expect(p.publication, p.slug).toBe('canal');
+      else if (p.connectable) expect(p.publication, p.slug).toBe('complete');
+    }
+    expect(SOCIAL_PLATFORMS.filter((p) => p.famille === 'messagerie')).toHaveLength(4);
+    expect(SOCIAL_PLATFORMS.filter((p) => p.famille === 'plateforme-publication').map((p) => p.slug).sort())
+      .toEqual(['googlebusiness', 'youtube']);
+    expect(SOCIAL_PLATFORMS.filter((p) => p.famille === 'reseau-social')).toHaveLength(10);
+  });
+
+  it('opérations documentées : renseignées pour les connectables, vides pour les indisponibles', () => {
+    for (const p of SOCIAL_PLATFORMS) {
+      if (p.connectable) expect(p.operations.length, p.slug).toBeGreaterThan(0);
+      else expect(p.operations, p.slug).toEqual([]);
+    }
+  });
+
+  it('LinkedIn prend en charge les commentaires (mentionAuthor officiel)', () => {
+    expect(plateformeParSlug('linkedin')?.commentaires).toBe(true);
   });
 });

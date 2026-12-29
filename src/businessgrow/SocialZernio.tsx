@@ -23,7 +23,7 @@
  * (`confirmed:true` obligatoire côté serveur). L'Agent IA et Studio ne
  * font que préparer des brouillons — jamais d'envoi automatique.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, LayoutGrid,
   Link2, Loader2, MessageSquare, PenLine, RefreshCw, Search, Send, ShieldCheck,
@@ -32,7 +32,7 @@ import {
 import { useRecords } from '../business/records/useRecords';
 import { CONNECT_CATEGORIES, SOCIAL_CATEGORIES, connectionToData } from '../connect/model';
 import {
-  SOCIAL_CATEGORY_LIBELLES, SOCIAL_PLATFORMS, plateformeParSlug,
+  SOCIAL_CATEGORY_LIBELLES, SOCIAL_FAMILLE_LIBELLES, SOCIAL_PLATFORMS, plateformeParSlug,
   type SocialPlatformCategory,
 } from '../connect/social-platforms';
 import type { BGCharge } from './data';
@@ -95,6 +95,14 @@ function messageErreurEdge(res: ResultatEdge): string {
   return `Échec (HTTP ${res.status}). Réessayez dans un instant.`;
 }
 
+/** Un compte déconnecté ou en reconnexion requise ne peut pas recevoir de publication. */
+function compteUtilisable(c: CompteSocial): boolean {
+  return c.status !== 'disconnected' && c.needsReconnection !== true && c.status !== 'needs_reconnection';
+}
+
+interface ValidationIssue { severity?: string; platform?: string; message?: string; code?: string | null }
+interface ValidationDest { platform?: string; accountId?: string; characters?: { count?: number; limit?: number } | null }
+
 function formatNombre(v: unknown): string | null {
   if (typeof v === 'number' && Number.isFinite(v)) return new Intl.NumberFormat('fr-FR').format(v);
   if (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v)) {
@@ -116,6 +124,20 @@ function lignesMetriques(stats: Record<string, unknown> | null): Array<Record<st
     }
   }
   return [];
+}
+
+/** Texte d'un commentaire Zernio (champ variable selon les réseaux : lecture défensive). */
+function texteCommentaire(c: Record<string, unknown>): string {
+  const t = c.text ?? c.content ?? c.body ?? c.message;
+  return typeof t === 'string' ? t : '';
+}
+
+/** Auteur d'un commentaire Zernio (forme variable selon les réseaux : lecture défensive). */
+function auteurCommentaire(c: Record<string, unknown>): string {
+  const a = c.author as Record<string, unknown> | undefined;
+  const nom = (typeof a?.name === 'string' && a.name) || (typeof a?.username === 'string' && a.username)
+    || (typeof c.authorName === 'string' && c.authorName) || (typeof c.username === 'string' && c.username);
+  return nom ? String(nom) : 'Auteur inconnu';
 }
 
 interface BrouillonRecu { texte: string; mediaUrl?: string }
@@ -147,6 +169,9 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   const [cleIdempotence, setCleIdempotence] = useState(() => crypto.randomUUID());
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [televersement, setTeleversement] = useState(false);
+  // Textes propres par compte (customContent officiel) + dernière vérification Zernio.
+  const [textesParCompte, setTextesParCompte] = useState<Record<string, string>>({});
+  const [validation, setValidation] = useState<{ valid: boolean; issues: ValidationIssue[]; destinations: ValidationDest[] } | null>(null);
   const [calMois, setCalMois] = useState(() => {
     const d = new Date();
     return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -157,6 +182,14 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   const [conversationsChargees, setConversationsChargees] = useState(false);
   const [reponse, setReponse] = useState<Record<string, string>>({});
   const [convChoisie, setConvChoisie] = useState<string | null>(null);
+
+  // Commentaires (section E, Phase 4)
+  const [commentAccountId, setCommentAccountId] = useState<string>('');
+  const [commentPostId, setCommentPostId] = useState<string>('');
+  const [commentaires, setCommentaires] = useState<Array<Record<string, unknown>>>([]);
+  const [commentairesCharges, setCommentairesCharges] = useState(false);
+  const [reponseCommentaire, setReponseCommentaire] = useState<Record<string, string>>({});
+  const [reponsePrivee, setReponsePrivee] = useState<Record<string, string>>({});
 
   // Statistiques (section D)
   const [stats, setStats] = useState<Record<string, unknown> | null>(null);
@@ -176,17 +209,20 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     [brouillonsStore.records],
   );
 
-  const chargerComptesEtPosts = useCallback(async () => {
-    if (!workspaceId) return;
+  const chargerComptesEtPosts = useCallback(async (): Promise<CompteSocial[]> => {
+    if (!workspaceId) return [];
     const [accRes, postsRes] = await Promise.all([
       appelerEdgeConnect('zernio.accounts.list', { workspaceId }),
       appelerEdgeConnect('zernio.posts.list', { workspaceId }),
     ]);
+    let frais: CompteSocial[] = [];
     if (accRes.ok) {
-      setComptes((accRes.body.accounts ?? []) as CompteSocial[]);
+      frais = (accRes.body.accounts ?? []) as CompteSocial[];
+      setComptes(frais);
       setEtatService('pret');
     }
     if (postsRes.ok) setPosts((postsRes.body.posts ?? []) as PostServeur[]);
+    return frais;
   }, [workspaceId]);
 
   useEffect(() => {
@@ -198,13 +234,18 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         if (brut) {
           const d = JSON.parse(brut) as BrouillonRecu;
           if (d.texte) setTexte(d.texte.slice(0, 5000));
-          if (d.mediaUrl) setMedias([{ type: typeMediaPour(d.mediaUrl), url: d.mediaUrl }]);
+          // Zernio ne peut joindre qu'un média HTTPS public : tout autre lien
+          // (aperçu local blob:, etc.) est écarté et dit, jamais envoyé en douce.
+          const mediaRefuse = !!d.mediaUrl && !d.mediaUrl.startsWith('https://');
+          if (d.mediaUrl && !mediaRefuse) setMedias([{ type: typeMediaPour(d.mediaUrl), url: d.mediaUrl }]);
           localStorage.removeItem('sorahnex.socialDraft');
           if (!annule) {
-            setBanniere({ ok: true, texte: 'Contenu reçu de SORAHNEX Studio : il est chargé dans le compositeur (section Publications) — vérifiez-le puis confirmez l’envoi.' });
+            setBanniere({ ok: true, texte: mediaRefuse
+              ? 'Contenu reçu de SORAHNEX Studio : le texte est chargé dans le compositeur, mais le média n’était pas une URL HTTPS publique — il n’a pas été repris. Ajoutez un média HTTPS ou téléversez le fichier avant de confirmer.'
+              : 'Contenu reçu de SORAHNEX Studio : il est chargé dans le compositeur (section Publications) — vérifiez-le puis confirmez l’envoi.' });
             setSection('C');
           }
-          return;
+          // Pas de retour anticipé : la détection du service continue ci-dessous (Phase 4).
         }
       } catch { /* handoff optionnel */ }
 
@@ -262,17 +303,44 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     } finally { setOccupe(false); }
   };
 
+  // Surveillance du retour OAuth : après l'ouverture de la fenêtre
+  // d'autorisation, on interroge périodiquement la liste des comptes du
+  // serveur (via l'Edge, qui resynchronise depuis Zernio) et on bascule en
+  // section B dès que le compte apparaît — sans obliger à cliquer manuellement.
+  const surveillanceRef = useRef(0);
+  useEffect(() => () => { surveillanceRef.current++; }, []);
+  const surveillerConnexion = async (slug: string, avantN: number, avaitReconnexion: boolean) => {
+    const jeton = ++surveillanceRef.current;
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setTimeout(r, 6000));
+      if (surveillanceRef.current !== jeton) return;
+      const frais = await chargerComptesEtPosts();
+      if (surveillanceRef.current !== jeton) return;
+      const deLaPlateforme = frais.filter((c) => c.platform === slug);
+      const recoEncore = deLaPlateforme.some((c) => c.needsReconnection === true || c.status === 'needs_reconnection');
+      const reconnecte = avaitReconnexion && deLaPlateforme.length > 0 && !recoEncore;
+      if (deLaPlateforme.length > avantN || reconnecte) {
+        setBanniere({ ok: true, texte: 'Connexion détectée : votre compte apparaît dans « Mes comptes » (section B) et dans le compositeur.' });
+        setSection('B');
+        return;
+      }
+    }
+  };
+
   const connecterPlateforme = async (slug: string) => {
     if (!workspaceId || occupe) return;
     setOccupe(true);
     setBanniere(null);
+    const avant = comptes.filter((c) => c.platform === slug);
+    const avantReco = avant.some((c) => c.needsReconnection === true || c.status === 'needs_reconnection');
     try {
       if (!profilActif && !(await activationInterne())) return;
       const res = await appelerEdgeConnect('zernio.connect.start', { workspaceId, platform: slug });
       if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
       const authUrl = res.body.authUrl as string;
       window.open(authUrl, '_blank', 'noopener,noreferrer');
-      setBanniere({ ok: true, texte: 'Fenêtre de connexion ouverte : terminez l’autorisation là-bas, puis cliquez sur « Actualiser les comptes » (section Mes comptes).' });
+      setBanniere({ ok: true, texte: 'Fenêtre de connexion ouverte : terminez l’autorisation là-bas (sélection du compte incluse si le réseau la demande). Cette page détectera l’arrivée du compte ; sinon, cliquez sur « Actualiser les comptes » (section B).' });
+      void surveillerConnexion(slug, avant.length, avantReco);
     } catch {
       setBanniere({ ok: false, texte: 'La connexion a échoué (réseau). Réessayez dans un instant.' });
     } finally { setOccupe(false); }
@@ -311,7 +379,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   };
 
   const preparerEnvoi = () => {
-    const dests = comptes.filter((c) => destinationsChoisies.has(c.id));
+    const dests = comptes.filter((c) => destinationsChoisies.has(c.id) && compteUtilisable(c));
     if (dests.length === 0) { setBanniere({ ok: false, texte: 'Choisissez au moins un compte connecté de destination.' }); return; }
     if (mode !== 'draft' && !texte.trim() && medias.length === 0) { setBanniere({ ok: false, texte: 'Écrivez un texte ou ajoutez un média.' }); return; }
     if (mode === 'scheduled' && !dateProg) { setBanniere({ ok: false, texte: 'Choisissez une date et une heure de programmation.' }); return; }
@@ -328,13 +396,42 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     setConfirmation(`Confirmer : ${mode === 'draft' ? 'enregistrer un brouillon' : 'publier'} ${quand} sur ${resume} ?`);
   };
 
+  const verifierPublication = async () => {
+    if (!workspaceId || occupe) return;
+    const dests = comptes.filter((c) => destinationsChoisies.has(c.id) && compteUtilisable(c))
+      .map((c) => ({
+        platform: c.platform, accountId: c.id,
+        customContent: (textesParCompte[c.id] ?? '').trim() || undefined,
+      }));
+    if (dests.length === 0) { setBanniere({ ok: false, texte: 'Choisissez au moins un compte connecté de destination.' }); return; }
+    setOccupe(true);
+    try {
+      const res = await appelerEdgeConnect('zernio.posts.validate', {
+        workspaceId, content: texte, mediaItems: medias, destinations: dests, mode,
+        scheduledFor: mode === 'scheduled' ? dateProg : undefined,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
+      });
+      if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
+      setValidation({
+        valid: res.body.valid === true,
+        issues: (res.body.issues ?? []) as ValidationIssue[],
+        destinations: (res.body.destinations ?? []) as ValidationDest[],
+      });
+    } catch {
+      setBanniere({ ok: false, texte: 'La vérification a échoué (réseau).' });
+    } finally { setOccupe(false); }
+  };
+
   const confirmerEnvoi = async () => {
     if (!workspaceId || occupe) return;
     setOccupe(true);
     setConfirmation(null);
     try {
-      const dests = comptes.filter((c) => destinationsChoisies.has(c.id))
-        .map((c) => ({ platform: c.platform, accountId: c.id }));
+      const dests = comptes.filter((c) => destinationsChoisies.has(c.id) && compteUtilisable(c))
+        .map((c) => ({
+          platform: c.platform, accountId: c.id,
+          customContent: (textesParCompte[c.id] ?? '').trim() || undefined,
+        }));
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
       const res = await appelerEdgeConnect('zernio.posts.create', {
         workspaceId, confirmed: true, idempotencyKey: cleIdempotence,
@@ -343,8 +440,10 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         timezone: tz, source: 'connect',
       });
       if (!res.ok && res.status !== 200) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
-      setBanniere({ ok: true, texte: res.body.duplicate ? 'Cette publication existe déjà chez Zernio (doublon évité).' : 'Publication envoyée à Zernio. Son statut se mettra à jour automatiquement (webhook).' });
-      setTexte(''); setMedias([]); setMediaUrl(''); setDestinationsChoisies(new Set());
+      const warns = (Array.isArray(res.body.warnings) ? res.body.warnings : [])
+        .map((w) => String((w as { message?: unknown })?.message ?? w)).filter(Boolean);
+      setBanniere({ ok: true, texte: (res.body.duplicate ? 'Cette publication existe déjà chez Zernio (doublon évité).' : 'Publication envoyée à Zernio. Son statut se mettra à jour automatiquement (webhook).') + (warns.length > 0 ? ` Avertissements Zernio : ${warns.join(' ')}` : '') });
+      setTexte(''); setMedias([]); setMediaUrl(''); setDestinationsChoisies(new Set()); setTextesParCompte({}); setValidation(null);
       setCleIdempotence(crypto.randomUUID());
       await chargerComptesEtPosts();
     } catch {
@@ -384,7 +483,18 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     if (!workspaceId || occupe) return;
     setOccupe(true);
     try {
-      const res = await appelerEdgeConnect('zernio.analytics.posts', { workspaceId, limit: 50 });
+      // Filtres transmis à Zernio (une seule portée : compte OU profil+réseau,
+      // fenêtre fromDate/toDate — doc métriques officielle).
+      const args: Record<string, unknown> = { workspaceId, limit: 50 };
+      if (filtreCompte !== 'tous') args.accountId = filtreCompte;
+      else if (filtreReseau !== 'tous') args.platform = filtreReseau;
+      if (filtrePeriode !== 'tout') {
+        const jours = Number(filtrePeriode);
+        const isoJour = (d: Date) => d.toISOString().slice(0, 10);
+        args.fromDate = isoJour(new Date(Date.now() - jours * 86400000));
+        args.toDate = isoJour(new Date());
+      }
+      const res = await appelerEdgeConnect('zernio.analytics.posts', args);
       if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
       setStats((res.body.data ?? {}) as Record<string, unknown>);
     } catch {
@@ -415,6 +525,43 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
       setReponse((r) => ({ ...r, [convId]: '' }));
       setBanniere({ ok: true, texte: 'Réponse envoyée.' });
+    } catch {
+      setBanniere({ ok: false, texte: 'L’envoi de la réponse a échoué (réseau).' });
+    } finally { setOccupe(false); }
+  };
+
+  const comptesCommentaires = comptes.filter((c) => plateformeParSlug(c.platform)?.commentaires && compteUtilisable(c));
+
+  const chargerCommentaires = async () => {
+    if (!workspaceId || occupe || !commentAccountId) return;
+    setOccupe(true);
+    try {
+      const res = await appelerEdgeConnect('zernio.comments.list', {
+        workspaceId, accountId: commentAccountId,
+        postId: commentPostId || undefined,
+      });
+      if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
+      setCommentaires((res.body.comments ?? []) as Array<Record<string, unknown>>);
+      setCommentairesCharges(true);
+    } catch {
+      setBanniere({ ok: false, texte: 'Les commentaires n’ont pas pu être chargés (réseau).' });
+    } finally { setOccupe(false); }
+  };
+
+  const envoyerReponseCommentaire = async (commentId: string, privee: boolean) => {
+    if (!workspaceId || occupe) return;
+    const saisie = privee ? (reponsePrivee[commentId] ?? '') : (reponseCommentaire[commentId] ?? '');
+    const text = saisie.trim();
+    if (!text) return;
+    setOccupe(true);
+    try {
+      const res = await appelerEdgeConnect(privee ? 'zernio.comments.privateReply' : 'zernio.comments.reply', {
+        workspaceId, commentId, text, confirmed: true,
+      });
+      if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
+      if (privee) setReponsePrivee((r) => ({ ...r, [commentId]: '' }));
+      else setReponseCommentaire((r) => ({ ...r, [commentId]: '' }));
+      setBanniere({ ok: true, texte: privee ? 'Réponse privée envoyée à l’auteur du commentaire.' : 'Réponse publiée dans le fil du commentaire.' });
     } catch {
       setBanniere({ ok: false, texte: 'L’envoi de la réponse a échoué (réseau).' });
     } finally { setOccupe(false); }
@@ -564,7 +711,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-sm font-semibold text-white">{p.nom}</h3>
-                    <p className="text-[11px] uppercase tracking-wider text-slate-500">{SOCIAL_CATEGORY_LIBELLES[p.categorie]}</p>
+                    <p className="text-[11px] uppercase tracking-wider text-slate-500">{SOCIAL_CATEGORY_LIBELLES[p.categorie]} · {SOCIAL_FAMILLE_LIBELLES[p.famille]}</p>
                   </div>
                   {lies.length > 0
                     ? <BadgeStatut texte={`${lies.length} connecté(s)`} ton="emerald" />
@@ -582,6 +729,14 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                       <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-200">Média requis</span>
                     )}
                   </div>
+                )}
+                {p.operations.length > 0 && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-[11px] font-medium text-cyan-300">Opérations prises en charge ({p.operations.length})</summary>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] leading-relaxed text-slate-400">
+                      {p.operations.map((op) => <li key={op}>{op}</li>)}
+                    </ul>
+                  </details>
                 )}
                 {p.selection && <p className="mt-2 text-[11px] leading-relaxed text-slate-500">{p.selection}</p>}
                 {p.restriction && (
@@ -749,36 +904,57 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
               </label>
             </div>
           </div>
-          <Champ label="Comptes de destination (multi-réseaux)">
-            {comptes.length === 0 ? (
-              <p className="text-xs text-slate-500">Connectez d’abord au moins un compte (section A · Découvrir).</p>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {comptes.map((c) => {
-                  const coche = destinationsChoisies.has(c.id);
-                  const def = plateformeParSlug(c.platform);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={coche}
-                      onClick={() => setDestinationsChoisies((s) => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
-                      className={cn(
-                        'rounded-full px-3 py-1 text-xs font-medium transition',
-                        coche ? 'bg-cyan-400 text-slate-950' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]',
-                      )}
-                    >
-                      {def?.nom ?? c.platform}{c.username ? ` @${c.username}` : ''}{def?.mediaRequis ? ' · média requis' : ''}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
-              Le même contenu part vers chaque compte choisi ; Zernio adapte le format à chaque réseau
-              (un média est exigé pour Instagram, TikTok, YouTube et Pinterest — vérifié avant l’envoi).
-            </p>
-          </Champ>
+                  <Champ label="Comptes de destination (multi-réseaux)">
+                    {comptes.length === 0 ? (
+                      <p className="text-xs text-slate-500">Connectez d’abord au moins un compte (section A · Découvrir).</p>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap gap-2">
+                          {comptes.map((c) => {
+                            const coche = destinationsChoisies.has(c.id);
+                            const def = plateformeParSlug(c.platform);
+                            const utilisable = compteUtilisable(c);
+                            const raison = c.status === 'disconnected' ? 'déconnecté' : 'reconnexion requise';
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                aria-pressed={coche}
+                                disabled={!utilisable}
+                                onClick={() => setDestinationsChoisies((s) => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
+                                title={utilisable ? undefined : `Compte ${raison} : reconnectez-le en section B`}
+                                className={cn(
+                                  'rounded-full px-3 py-1 text-xs font-medium transition',
+                                  !utilisable ? 'cursor-not-allowed bg-white/[0.03] text-slate-600 line-through' : coche ? 'bg-cyan-400 text-slate-950' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]',
+                                )}
+                              >
+                                {def?.nom ?? c.platform}{c.username ? ` @${c.username}` : ''}{def?.mediaRequis ? ' · média requis' : ''}{!utilisable ? ` · ${raison}` : ''}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {comptes.filter((c) => destinationsChoisies.has(c.id) && compteUtilisable(c)).map((c) => (
+                          <div key={c.id} className="mt-2">
+                            <Champ label={`Texte propre à ${plateformeParSlug(c.platform)?.nom ?? c.platform}${c.username ? ` @${c.username}` : ''} (optionnel)`}>
+                              <textarea
+                                className={cn(inputCls, 'min-h-[52px] resize-y')}
+                                value={textesParCompte[c.id] ?? ''}
+                                maxLength={10000}
+                                onChange={(e) => setTextesParCompte((t) => ({ ...t, [c.id]: e.target.value }))}
+                                placeholder="Vide = le texte commun ci-dessus"
+                              />
+                            </Champ>
+                          </div>
+                        ))}
+                      </>
+                    )}
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                      Le texte commun part vers chaque compte choisi, sauf texte propre indiqué ci-dessus pour un compte
+                      (adaptation par plateforme, `customContent` officiel). Zernio adapte le format à chaque réseau
+                      (un média est exigé pour Instagram, TikTok, YouTube et Pinterest — vérifié avant l’envoi).
+                      Les comptes déconnectés ou en reconnexion requise sont désactivés ici.
+                    </p>
+                  </Champ>
           <div className="flex flex-wrap items-end gap-3">
             <Champ label="Mode d’envoi">
               <div className="flex gap-1.5">
@@ -801,7 +977,33 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
               </Champ>
             )}
           </div>
-          {confirmation ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button type="button" disabled={occupe || comptes.length === 0} onClick={() => void verifierPublication()} className={cn(btnGhost, 'flex items-center gap-2 disabled:opacity-40')}>
+                      {occupe ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />} Vérifier avant envoi (Zernio, sans publier)
+                    </button>
+                    <span className="text-[11px] text-slate-500">Contrôle par destination : problème bloquant, avertissements, caractères comptés, médias joignables.</span>
+                  </div>
+                  {validation && (
+                    <div className={cn('rounded-xl border px-3 py-2.5 text-sm', validation.valid ? 'border-emerald-400/30 bg-emerald-400/[0.07] text-emerald-50' : 'border-rose-400/30 bg-rose-400/[0.07] text-rose-50')}>
+                      <p className="font-medium">{validation.valid ? 'Zernio valide cette publication pour toutes les destinations choisies.' : 'Zernio signale des problèmes avant envoi :'}</p>
+                      {validation.issues.length > 0 && (
+                        <ul className="mt-1.5 space-y-1 text-xs">
+                          {validation.issues.map((iss, i) => (
+                            <li key={i} className={iss.severity === 'warning' ? 'text-amber-200' : 'text-rose-200'}>
+                              {iss.platform ? `${plateformeParSlug(iss.platform)?.nom ?? iss.platform} — ` : ''}{iss.message ?? iss.code ?? 'Avertissement'}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {validation.destinations.length > 0 && (
+                        <p className="mt-1.5 text-xs opacity-80">
+                          {validation.destinations.map((d) => `${plateformeParSlug(d.platform ?? '')?.nom ?? d.platform ?? ''}${typeof d.characters?.count === 'number' ? ` : ${d.characters.count}${typeof d.characters.limit === 'number' ? `/${d.characters.limit}` : ''} caractères` : ''}`).join(' · ')}
+                        </p>
+                      )}
+                      <p className="mt-1 text-[11px] opacity-60">Résultat de la dernière vérification — relancez-la après toute modification du contenu ou des destinations.</p>
+                    </div>
+                  )}
+                  {confirmation ? (
             <div className="rounded-xl border border-cyan-400/30 bg-cyan-400/[0.07] px-3 py-2.5">
               <p className="text-sm text-cyan-50">{confirmation}</p>
               <div className="mt-2 flex gap-2">
@@ -1060,6 +1262,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       <p className="text-sm leading-relaxed text-slate-300">
         Centralisez vos conversations privées (Facebook/Messenger, Instagram…) connectées via Zernio
         et répondez depuis SORAHNEX — chaque envoi est confirmé par vous avant départ.
+        Les fils de commentaires publics de vos réseaux sont gérés juste en dessous.
       </p>
       <div className="mt-3">
         <button type="button" disabled={occupe} onClick={() => void chargerConversations()} className={cn(btnGhost, 'flex items-center gap-2 disabled:opacity-40')}>
@@ -1105,15 +1308,113 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
           })}
         </ul>
       )}
-      <div className="mt-4 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-        <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-400">
-          <TriangleAlert size={14} className="mt-0.5 shrink-0 text-amber-300" />
+      <div className="mt-5 border-t border-white/[0.06] pt-4">
+        <p className="text-sm font-semibold text-white">Commentaires</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          Lisez les commentaires de vos comptes (Facebook, Instagram, TikTok, LinkedIn, YouTube, X, Threads, Bluesky)
+          et répondez publiquement dans le fil, après confirmation. Sur Facebook et Instagram, une réponse
+          <span className="font-medium text-slate-200"> privée </span> à l’auteur est aussi possible : Meta ne l’autorise
+          qu’une fois par commentaire et sous 7 jours — un refus la consomme, elle est donc irréversible.
+        </p>
+        {comptesCommentaires.length === 0 ? (
+          <p className="mt-3 text-xs text-slate-500">Aucun compte connecté ne prend en charge les commentaires pour le moment.</p>
+        ) : (
+          <>
+            <div className="mt-3 flex flex-wrap items-end gap-3">
+              <Champ label="Compte">
+                <select className={inputCls} value={commentAccountId} onChange={(e) => { setCommentAccountId(e.target.value); setCommentPostId(''); setCommentairesCharges(false); }}>
+                  <option value="">Choisir un compte…</option>
+                  {comptesCommentaires.map((c) => (
+                    <option key={c.id} value={c.id}>{plateformeParSlug(c.platform)?.nom ?? c.platform}{c.username ? ` @${c.username}` : ''}</option>
+                  ))}
+                </select>
+              </Champ>
+              <Champ label="Publication (optionnel)">
+                <select className={inputCls} value={commentPostId} onChange={(e) => setCommentPostId(e.target.value)}>
+                  <option value="">Toutes les publications du compte</option>
+                  {posts.filter((p) => p.zernio_post_id && (p.destinations ?? []).some((d) => d.accountId === commentAccountId)).map((p) => (
+                    <option key={p.id} value={p.zernio_post_id as string}>{p.content ? p.content.slice(0, 40) : '(média)'} · {p.created_at.slice(0, 10)}</option>
+                  ))}
+                </select>
+              </Champ>
+              <button type="button" disabled={occupe || !commentAccountId} onClick={() => void chargerCommentaires()} className={cn(btnGhost, 'flex items-center gap-2 disabled:opacity-40')}>
+                {occupe ? <Loader2 size={14} className="animate-spin" /> : <MessageSquare size={14} />} Charger les commentaires
+              </button>
+            </div>
+            {!commentairesCharges ? (
+              <p className="mt-3 text-xs text-slate-500">Sélectionnez un compte puis chargez ses commentaires.</p>
+            ) : commentaires.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-400">Zernio n’a renvoyé aucun commentaire pour ce périmètre.</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {commentaires.map((c, i) => {
+                  const commentId = String(c.id ?? `comment-${i}`);
+                  const reponses = (Array.isArray(c.replies) ? c.replies : []) as Array<Record<string, unknown>>;
+                  const compteRow = comptes.find((x) => x.id === commentAccountId);
+                  const priveePossible = compteRow?.platform === 'facebook' || compteRow?.platform === 'instagram';
+                  return (
+                    <li key={commentId} className="rounded-xl border border-white/[0.06] px-3 py-2">
+                      <p className="text-sm font-medium text-white">{auteurCommentaire(c)}
+                        <span className="ml-2 text-[11px] font-normal text-slate-500">{String(c.createdAt ?? c.created_at ?? '')}</span>
+                      </p>
+                      <p className="mt-0.5 text-sm leading-relaxed text-slate-300">{texteCommentaire(c) || '(sans texte)'}</p>
+                      {reponses.length > 0 && (
+                        <ul className="mt-2 space-y-1 border-l-2 border-white/[0.08] pl-3">
+                          {reponses.map((r, j) => (
+                            <li key={j} className="text-xs text-slate-400">
+                              <span className="font-medium text-slate-200">{auteurCommentaire(r)}</span> : {texteCommentaire(r)}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="mt-2 flex gap-2">
+                        <input
+                          className={inputCls}
+                          placeholder="Répondre publiquement dans le fil…"
+                          value={reponseCommentaire[commentId] ?? ''}
+                          onChange={(e) => setReponseCommentaire((r) => ({ ...r, [commentId]: e.target.value }))}
+                        />
+                        <button
+                          type="button"
+                          disabled={occupe || !(reponseCommentaire[commentId] ?? '').trim()}
+                          onClick={() => { if (window.confirm('Publier cette réponse dans le fil du commentaire ? Elle sera visible publiquement.')) void envoyerReponseCommentaire(commentId, false); }}
+                          className={cn(btnCyan, 'shrink-0 disabled:opacity-40')}
+                        >
+                          Répondre
+                        </button>
+                      </div>
+                      {priveePossible && (
+                        <div className="mt-2 flex gap-2">
+                          <input
+                            className={inputCls}
+                            placeholder="Réponse privée à l’auteur (une seule fois, sous 7 jours)…"
+                            value={reponsePrivee[commentId] ?? ''}
+                            onChange={(e) => setReponsePrivee((r) => ({ ...r, [commentId]: e.target.value }))}
+                          />
+                          <button
+                            type="button"
+                            disabled={occupe || !(reponsePrivee[commentId] ?? '').trim()}
+                            onClick={() => { if (window.confirm('Envoyer une réponse PRIVÉE à l’auteur ? Meta n’autorise qu’une seule réponse privée par commentaire, sous 7 jours — elle est irréversible, même en cas de refus du réseau.')) void envoyerReponseCommentaire(commentId, true); }}
+                            className={cn(btnGhost, 'shrink-0 disabled:opacity-40')}
+                          >
+                            Répondre en privé
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </>
+        )}
+        <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-slate-500">
+          <TriangleAlert size={13} className="mt-0.5 shrink-0 text-amber-300" />
           <span>
-            <span className="font-semibold text-slate-200">Commentaires :</span> Zernio expose des endpoints officiels
-            pour lire et répondre aux commentaires (GET/POST /v2/comments, confirmés le 29 décembre 2026 via le
-            catalogue d’opérations). Leur branchement dans cet écran est prévu après le premier test réel —
-            d’ici là, rien n’est présenté comme disponible alors que ce n’est pas encore câblé. La boîte de
-            réception ci-dessus, elle, est câblée dès l’activation du service.
+            Câblage Phase 4 : lecture et réponses via les endpoints officiels v2 (GET /v2/comments, réponses publiques
+            et privées), accès « Inbox » requis côté plan Zernio. Les commentaires publicitaires TikTok ne sont pas
+            gérés ici (refus propre côté serveur). Les paramètres de la liste sont confirmés par la documentation et
+            le SDK officiels — revalidation au premier test réel après déploiement.
           </span>
         </p>
       </div>

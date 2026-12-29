@@ -194,7 +194,7 @@ Le bouton « Copier le lien » de la vitrine passe au lien **propre** `/boutique
 3. Edge Function `storefront` (public + owner) + bundle + loader + tests (commit)
 4. Client edge (`storefront/api.ts`) + frontend public (Page + composant + checkout + SEO + share) (commit)
 5. Manager (`StorefrontWorkspace` enrichi : identité, catalogue, commandes) (commit)
-6. Tests + QA + PR #97 body + rapport
+6. Tests + QA + rapport (PR #97 fusionnée le 28/12/2026)
 
 Aucun deploy, aucune action société/crédit/payment — rien de ce plan n'ajoute
 une intégration de paiement.

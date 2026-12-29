@@ -104,6 +104,9 @@ export async function verifierSignatureZernio(args: {
 export interface ZernioDestination {
   platform: string;
   accountId: string;
+  /** Texte propre à cette destination (`customContent` officiel, vérifié
+   *  le 29/12/2026) : remplace le contenu commun pour ce compte uniquement. */
+  customContent?: string;
 }
 
 export interface ZernioPostInput {
@@ -138,7 +141,12 @@ export function construireCorpsPost(input: ZernioPostInput): Record<string, unkn
   }
   const body: Record<string, unknown> = {
     content: input.content.slice(0, 10_000),
-    platforms: input.destinations.map((d) => ({ platform: d.platform, accountId: d.accountId })),
+    platforms: input.destinations.map((d) => {
+      const entree: Record<string, unknown> = { platform: d.platform, accountId: d.accountId };
+      const propre = (d.customContent ?? '').trim();
+      if (propre) entree.customContent = propre.slice(0, 10_000);
+      return entree;
+    }),
   };
   if (input.mediaItems && input.mediaItems.length > 0) {
     body.mediaItems = input.mediaItems.slice(0, 10).map((m) => ({ type: m.type, url: m.url }));

@@ -120,7 +120,7 @@ const LIBELLES_STATUT_JOURNAL: Record<string, string> = {
 };
 
 const OPS_RAPIDES: Array<{
-  cle: string; label: string; outil: keyof typeof HANDLERS_BG2;
+  cle: string; label: string; outil: keyof typeof HANDLERS_BG2 | 'analyser_reseaux_sociaux';
   champs: Array<{ cle: string; label: string; type?: string; requis?: boolean }>;
 }> = [
   { cle: 'demande', label: 'Capturer une demande entrante', outil: 'capturer_demande', champs: [
@@ -133,6 +133,7 @@ const OPS_RAPIDES: Array<{
     { cle: 'reference', label: 'Référence (transaction, reçu)', requis: true }, { cle: 'montant', label: 'Montant' }, { cle: 'expediteur', label: 'Expéditeur (qui a payé)' }, { cle: 'destinataire', label: 'Destinataire (qui a reçu)' }] },
   { cle: 'publication', label: 'Préparer une publication sociale', outil: 'preparer_publication_sociale', champs: [
     { cle: 'texte', label: 'Texte de la publication', requis: true }, { cle: 'plateformes', label: 'Réseaux souhaités (ex. Instagram, TikTok)' }, { cle: 'date', label: 'Date souhaitée', type: 'date' }, { cle: 'mediaUrl', label: 'Lien du média (optionnel)' }] },
+  { cle: 'analyse-sociale', label: 'Analyser mes réseaux sociaux (lecture seule)', outil: 'analyser_reseaux_sociaux', champs: [] },
   { cle: 'cloture', label: 'Clôturer la caisse du jour', outil: 'cloturer_caisse', champs: [
     { cle: 'employe', label: 'Employé de caisse', requis: true }, { cle: 'attendu', label: 'Attendu (théorique)' }, { cle: 'declare', label: 'Déclaré (compté)' }] },
 ];
@@ -147,6 +148,29 @@ function OperationsRapides({ workspaceId, apresAction }: { workspaceId: string; 
   const executer = async () => {
     setEnCours(true); setRetour('');
     try {
+      if (op.outil === 'analyser_reseaux_sociaux') {
+        // Lecture seule (Phase 4) : aucun enregistrement créé, aucune
+        // publication envoyée — l'agent résume vos publications sociales
+        // enregistrées (brouillons préparés + publications liées via le
+        // miroir SORAHNEX), jamais de métriques inventées.
+        const liste = await businessGrowApi.listModuleRecords(BG2_CATEGORIES.socialPosts, workspaceId);
+        const lignes = (liste.records ?? []) as Array<{ data?: Record<string, unknown> }>;
+        const statuts = new Map<string, number>();
+        let avecMedia = 0;
+        for (const l of lignes) {
+          const d = (l.data ?? {}) as Record<string, unknown>;
+          const st = String(d.statut ?? d.status ?? 'brouillon');
+          statuts.set(st, (statuts.get(st) ?? 0) + 1);
+          if (d.mediaUrl) avecMedia++;
+        }
+        const detail = [...statuts.entries()].map(([s, n]) => `${s} : ${n}`).join(', ') || 'aucun';
+        setRetour(lignes.length === 0
+          ? 'Aucune publication sociale enregistrée pour le moment. Préparez un brouillon avec « Préparer une publication sociale », puis les publications liées apparaîtront ici et en section D de Connect → Réseaux sociaux.'
+          : `Analyse de vos enregistrements réseaux sociaux : ${lignes.length} publication(s) au total (${detail}), dont ${avecMedia} avec média. Détail par compte et métriques Zernio : Connect → Réseaux sociaux (section D). L’agent ne publie jamais : chaque envoi reste confirmé par vous.`);
+        await journaliser(workspaceId, { statut: 'validee', resume: 'Analyse réseaux sociaux (lecture seule)', source: 'operations-rapides-agent' });
+        apresAction?.();
+        return;
+      }
       const fiche = HANDLERS_BG2[op.outil](valeurs);
       const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
       await journaliser(workspaceId, { statut: 'executee', enregistrementId: cree.recordId, resume: op.label, categorie: fiche.categorie, source: 'operations-rapides-agent' });

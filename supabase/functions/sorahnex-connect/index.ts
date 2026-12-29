@@ -752,13 +752,17 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     const { profileId } = await zernioProfilAssure(claims.sub, ws, '');
     const origin = env('ZERNIO_REDIRECT_URL') || req.headers.get('origin') || '';
     const payload: Record<string, unknown> = { platform, profileId, hostedSelection: true };
-    if (origin.startsWith('https://')) payload.redirectUrl = `${origin.replace(/\/+$/, '')}/app/business/connect`;
+    // Retour OAuth : atterrir directement sur l'espace Réseaux sociaux
+    // (Phase 4) — le panneau y actualise les comptes à l'ouverture.
+    if (origin.startsWith('https://')) payload.redirectUrl = `${origin.replace(/\/+$/, '')}/app/business/connect?tab=social`;
     const r = await zernioFetch('/connections', { method: 'POST', body: payload, idempotencyKey: uuid() });
     exigerOkZernio(r);
-    const authUrl = str(r.body?.authUrl ?? '', 2000);
+    // `authUrl` est le champ documenté ; les équivalents sont lus par
+    // défense (flux par identifiants Bluesky/Telegram) plutôt que d'échouer.
+    const authUrl = str(r.body?.authUrl ?? r.body?.url ?? r.body?.hostedUrl ?? r.body?.selectionUrl ?? '', 2000);
     if (!authUrl) return erreur(502, 'zernio_error', 'Zernio n’a pas renvoyé de lien de connexion.');
     await journaliser(claims.sub, ws, null, 'zernio', 'connect', true, `Lien de connexion ${platform} généré.`);
-    return json(200, { ok: true, authUrl, connectionId: str(r.body?.id ?? '', 80) });
+    return json(200, { ok: true, authUrl, connectionId: str(r.body?.id ?? '', 80), status: str(r.body?.status ?? '', 60) });
   }
 
   if (act === 'zernio.accounts.disconnect') {
@@ -781,7 +785,12 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     const conn = await connexionWorkspace(ws, 'zernio');
     if (!conn) return erreur(404, 'no_profile', 'Profil Zernio introuvable : activez d’abord vos réseaux sociaux.');
     const destinationsRaw = (body.destinations ?? []) as Array<Record<string, unknown>>;
-    const destinations = destinationsRaw.map((d) => ({ platform: str(d.platform, 30), accountId: str(d.accountId, 80) }));
+    const destinations = destinationsRaw.map((d) => ({
+      platform: str(d.platform, 30), accountId: str(d.accountId, 80),
+      // Texte propre à la destination (`customContent` officiel) : adaptation
+      // par plateforme sans republier un second post.
+      customContent: str(d.customContent ?? '', 10_000) || undefined,
+    }));
     for (const d of destinations) {
       if (!(await compteAppartientWorkspace(ws, d.accountId))) {
         return erreur(403, 'account_not_owned', `Le compte ${d.platform} sélectionné n’appartient pas à votre entreprise.`);
@@ -838,7 +847,51 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     }));
     await journaliser(claims.sub, ws, conn.id, 'zernio', 'sync', true,
       duplicate ? 'Publication déjà existante chez Zernio (doublon évité).' : `Publication ${statusLocal === 'draft' ? 'enregistrée en brouillon' : statusLocal === 'scheduled' ? 'programmée' : 'envoyée'} vers ${destinations.length} compte(s).`, 1);
-    return json(200, { ok: true, postId: zernioPostId, localId, status: statusLocal, duplicate });
+    // `warnings` officiels de la réponse (texte proche d'une limite, média
+    // au-delà d'un quota…) : le post est créé, l'interface les affiche.
+    const warnings = Array.isArray(r.body?.warnings) ? r.body.warnings : [];
+    return json(200, { ok: true, postId: zernioPostId, localId, status: statusLocal, duplicate, warnings });
+  }
+
+  if (act === 'zernio.posts.validate') {
+    // Vérification par destination SANS rien créer (POST /v2/posts/validations,
+    // même corps que la création — doc officielle vérifiée le 29/12/2026).
+    // Aucune confirmation requise : rien n'est publié ni enregistré.
+    const connV = await connexionWorkspace(ws, 'zernio');
+    if (!connV) return erreur(404, 'no_profile', 'Profil Zernio introuvable : activez d’abord vos réseaux sociaux.');
+    const destinationsRawV = (body.destinations ?? []) as Array<Record<string, unknown>>;
+    const destinationsV = destinationsRawV.map((d) => ({
+      platform: str(d.platform, 30), accountId: str(d.accountId, 80),
+      customContent: str(d.customContent ?? '', 10_000) || undefined,
+    }));
+    for (const d of destinationsV) {
+      if (!(await compteAppartientWorkspace(ws, d.accountId))) {
+        return erreur(403, 'account_not_owned', `Le compte ${d.platform} sélectionné n’appartient pas à votre entreprise.`);
+      }
+    }
+    const mediaItemsV = ((body.mediaItems ?? []) as Array<Record<string, unknown>>)
+      .map((m) => ({ type: (str(m.type, 10) === 'video' ? 'video' : 'image') as 'image' | 'video', url: str(m.url, 2000) }))
+      .filter((m) => m.url.startsWith('https://'));
+    const modeRawV = str(body.mode ?? 'now', 20);
+    const modeV = modeRawV === 'scheduled' ? 'scheduled' : modeRawV === 'draft' ? 'draft' : 'now';
+    let corpsV: Record<string, unknown>;
+    try {
+      corpsV = construireCorpsPost({
+        content: str(body.content ?? '', 10_000),
+        mediaItems: mediaItemsV.length ? mediaItemsV : undefined,
+        destinations: destinationsV, mode: modeV,
+        scheduledFor: str(body.scheduledFor ?? '', 60) || undefined,
+        timezone: str(body.timezone ?? '', 60) || undefined,
+      });
+    } catch (e) {
+      return erreur(422, 'invalid_post', e instanceof Error ? e.message : 'Publication invalide.');
+    }
+    const r = await zernioFetch('/posts/validations', { method: 'POST', body: corpsV });
+    exigerOkZernio(r);
+    return json(200, {
+      ok: true, valid: r.body?.valid === true,
+      issues: r.body?.issues ?? [], destinations: r.body?.destinations ?? [],
+    });
   }
 
   if (act === 'zernio.posts.list') {
@@ -930,10 +983,30 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
   }
 
   if (act === 'zernio.analytics.posts') {
+    // GET /v2/metrics/posts (doc officielle vérifiée le 29/12/2026) : UNE
+    // seule portée — `accountId` OU `profileId` (+ `platform` possible avec
+    // profileId uniquement). Fenêtre par défaut Zernio : 90 jours.
     const { profileId } = await zernioProfilAssure(claims.sub, ws, '');
-    const limitBrut = Number(body.limit ?? 20);
-    const limit = Number.isFinite(limitBrut) ? Math.min(100, Math.max(1, Math.trunc(limitBrut))) : 20;
-    const r = await zernioFetch(`/metrics/posts?profileId=${encodeURIComponent(profileId)}&limit=${limit}`);
+    const limitBrut = Number(body.limit ?? 50);
+    const limit = Number.isFinite(limitBrut) ? Math.min(100, Math.max(1, Math.trunc(limitBrut))) : 50;
+    const params = new URLSearchParams({ limit: String(limit) });
+    const accountId = str(body.accountId ?? '', 80);
+    if (accountId) {
+      if (!(await compteAppartientWorkspace(ws, accountId))) {
+        return erreur(404, 'account_not_found', 'Ce compte n’appartient pas à votre entreprise.');
+      }
+      params.set('accountId', accountId);
+    } else {
+      params.set('profileId', profileId);
+      const plateformeFiltre = str(body.platform ?? '', 30);
+      if (plateformeFiltre && isZernioPlatformSlug(plateformeFiltre)) params.set('platform', plateformeFiltre);
+    }
+    const dateValide = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const fromDate = str(body.fromDate ?? '', 10);
+    const toDate = str(body.toDate ?? '', 10);
+    if (dateValide(fromDate)) params.set('fromDate', fromDate);
+    if (dateValide(toDate)) params.set('toDate', toDate);
+    const r = await zernioFetch(`/metrics/posts?${params.toString()}`);
     exigerOkZernio(r);
     return json(200, { ok: true, data: r.body?.data ?? r.body ?? {} });
   }
@@ -954,12 +1027,72 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     const conversationId = str(body.conversationId ?? '', 120);
     const message = str(body.message ?? '', 5000);
     if (!conversationId || !message) return erreur(400, 'missing_fields', 'Conversation et message requis.');
+    // Garde d'appartenance (Phase 4) : toutes les entreprises partagent
+    // l'organisation Zernio de la plateforme — la conversation doit figurer
+    // dans la boîte du profil de CE workspace avant tout envoi, sinon 404.
+    const { profileId: profilReply } = await zernioProfilAssure(claims.sub, ws, '');
+    const listeReply = await zernioFetch(`/conversations?profileId=${encodeURIComponent(profilReply)}&status=active&limit=100`);
+    exigerOkZernio(listeReply);
+    const convsReply = (listeReply.body?.data ?? []) as Array<Record<string, unknown>>;
+    if (!convsReply.some((c) => str(c.id ?? '', 200) === conversationId)) {
+      return erreur(404, 'conversation_not_found', 'Conversation introuvable dans votre boîte de réception.');
+    }
     const r = await zernioFetch('/messages', {
       method: 'POST', body: { conversationId, message }, idempotencyKey: uuid(),
     });
     exigerOkZernio(r);
     await journaliser(claims.sub, ws, null, 'zernio', 'sync', true, 'Réponse envoyée dans la boîte de réception.');
     return json(200, { ok: true });
+  }
+
+  // --- Commentaires (Phase 4, doc officielle vérifiée le 29/12/2026) -----
+  // L'id composite v2 est {accountId}:{platformPostId}:{platformCommentId}
+  // (chaque partie URL-encodée) : le premier segment désigne le compte
+  // lecteur. L'appartenance au workspace se vérifie dessus AVANT tout envoi
+  // (un commentaire publicitaire TikTok {adId}:tiktok:… ne correspond à
+  // aucun compte du workspace et est donc refusé ici, proprement).
+  const compteDuCommentaire = (commentId: string): string => {
+    const premier = commentId.split(':')[0] ?? '';
+    try { return decodeURIComponent(premier); } catch { return premier; }
+  };
+
+  if (act === 'zernio.comments.list') {
+    const accountId = str(body.accountId ?? '', 80);
+    if (!accountId) return erreur(400, 'missing_account', 'Compte manquant.');
+    if (!(await compteAppartientWorkspace(ws, accountId))) {
+      return erreur(404, 'account_not_found', 'Ce compte n’appartient pas à votre entreprise.');
+    }
+    const postId = str(body.postId ?? '', 200);
+    const params = new URLSearchParams({ accountId, limit: '50' });
+    if (postId) params.set('postId', postId);
+    const r = await zernioFetch(`/comments?${params.toString()}`);
+    exigerOkZernio(r);
+    return json(200, { ok: true, comments: r.body?.data ?? [] });
+  }
+
+  if (act === 'zernio.comments.reply' || act === 'zernio.comments.privateReply') {
+    // Réponse publique dans le fil, ou réponse privée à l'auteur (Facebook /
+    // Instagram uniquement côté Meta : une seule fois, sous 7 jours, et un
+    // refus 400 consomme la réponse privée — jamais de retry aveugle).
+    if (body.confirmed !== true) {
+      return erreur(403, 'confirmation_required', 'Réponse refusée : confirmation explicite de l’utilisateur requise.');
+    }
+    const commentId = str(body.commentId ?? '', 800);
+    const text = str(body.text ?? body.message ?? '', 5000);
+    if (!commentId || !text) return erreur(400, 'missing_fields', 'Commentaire et texte de réponse requis.');
+    if (!(await compteAppartientWorkspace(ws, compteDuCommentaire(commentId)))) {
+      return erreur(404, 'comment_not_found', 'Commentaire introuvable parmi vos comptes connectés.');
+    }
+    const chemin = act === 'zernio.comments.privateReply' ? 'private-replies' : 'replies';
+    const r = await zernioFetch(`/comments/${encodeURIComponent(commentId)}/${chemin}`, {
+      method: 'POST', body: { text }, idempotencyKey: uuid(),
+    });
+    exigerOkZernio(r);
+    await journaliser(claims.sub, ws, null, 'zernio', 'sync', true,
+      act === 'zernio.comments.privateReply'
+        ? 'Réponse privée envoyée à l’auteur d’un commentaire.'
+        : 'Réponse publiée dans un fil de commentaires.');
+    return json(200, { ok: true, replyId: str(r.body?.id ?? '', 400) });
   }
 
   return erreur(400, 'unknown_action', `Action Zernio « ${act} » inconnue.`);

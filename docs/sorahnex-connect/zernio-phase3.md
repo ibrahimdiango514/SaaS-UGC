@@ -164,3 +164,8 @@ Dans l'ordre, sur un workspace de test jetable (jamais un vrai client) :
 - Harnais de routes Business Grow **73/73** ; captures Connect **16/16**
   (`captures-phase0/05-reseaux-sociaux.png` : navigation A–E + catalogue, état honnête).
 - Sondes réelles lecture seule (§1) : auth ✅ 200 — écritures Zernio : **non exécutées**.
+
+
+---
+
+**Mise à jour Phase 4 (29 décembre 2026).** Commentaires désormais câblés (réponses publiques et privées gardées), validation par destination avant envoi, textes propres par compte (`customContent`), analytics par portée documentée, bug de handoff Studio corrigé. Voir `zernio-phase4.md`.
