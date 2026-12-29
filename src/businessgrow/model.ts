@@ -18,6 +18,8 @@ import { stockLevel, stockOf } from '../business/catalog/model';
 import type { Expense } from '../business/cash/model';
 import type { Prevision } from '../business/cash/prevision';
 import { actionsContreTrouDeCash, type ActionChiffree, type EntreePrevision } from '../business/cash/prevision';
+import type { CanalMessage, ModelePersonnalise, ScenarioMessage } from '../business/growth/messages';
+import { SCENARIOS_MESSAGE, CANAUX_MESSAGE } from '../business/growth/messages';
 import { lignesFacturees, rapportRentabilite, type RapportRentabilite } from '../business/catalog/rentabilite';
 import type { GoodsReceipt, PurchaseOrder, Supplier } from '../business/suppliers/model';
 
@@ -26,7 +28,7 @@ export type FeatureKey =
   | 'repondre' | 'sentinelle' | 'caisse' | 'preuves' | 'tournee'
   | 'rupture' | 'accords' | 'prix-revient' | 'dossier' | 'rendez-vous'
   | 'destockage' | 'production' | 'carnet' | 'parrainage' | 'fournisseurs'
-  | 'crm' | 'briefing' | 'bi' | 'litiges' | 'veille' | 'conformite' | 'documents';
+  | 'crm' | 'briefing' | 'bi' | 'litiges' | 'veille' | 'conformite' | 'documents' | 'messages';
 
 import type { ActionConformite, Cadence, ObligationReglementaire, StatutAction } from '../business/finance/conformite';
 
@@ -49,6 +51,7 @@ export const BG2_CATEGORIES = {
   actionsConformite: 'bg2_compliance_actions',
   documentEvents: 'bg2_document_events',
   documentShares: 'bg2_document_shares',
+  messageTemplates: 'bg2_message_templates',
 } as const;
 
 export function formatMontant(montant: number | null | undefined, devise = ''): string {
@@ -938,6 +941,30 @@ export function consultationReelle(
     consulte: true,
     dernierApercuLe: securises.map((p) => p.dernierApercuLe || p.premierApercuLe).sort().pop() ?? '',
     vues: securises.reduce((s, p) => s + (p.vues ?? 0), 0),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Modèles de messages commerciaux personnalisés                       */
+/* ------------------------------------------------------------------ */
+
+export function modeleMessageFromRecord(r: { id: string; data: Record<string, unknown> }): ModelePersonnalise {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    scenario: oneOf<ScenarioMessage>(d.scenario, SCENARIOS_MESSAGE.map((s) => s.value), 'premier_contact'),
+    canal: oneOf<CanalMessage>(d.canal, CANAUX_MESSAGE.map((c) => c.value), 'whatsapp'),
+    nom: str(d.nom, 120),
+    objet: str(d.objet, 200),
+    texte: str(d.texte, 4000),
+    updatedAt: str(d.updatedAt, 40),
+  };
+}
+
+export function modeleMessageToData(m: Omit<ModelePersonnalise, 'id'>): Record<string, unknown> {
+  return {
+    scenario: m.scenario, canal: m.canal, nom: m.nom, objet: m.objet,
+    texte: m.texte, updatedAt: m.updatedAt,
   };
 }
 

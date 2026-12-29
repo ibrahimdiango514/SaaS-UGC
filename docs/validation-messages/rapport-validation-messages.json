@@ -1,0 +1,109 @@
+{
+  "genereLe": "2026-12-29T16:43:35.592Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 19,
+  "passes": 19,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Modèles de messages ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "bibliothèque : 11 scénarios visibles",
+      "ok": true,
+      "detail": "11/11"
+    },
+    {
+      "nom": "variable client remplie depuis le CRM",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "variables manquantes signalées (document/lien)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "numéro de devis injecté",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "montant du devis injecté (37 000)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "mention « rien n’a été envoyé » toujours visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "lien WhatsApp pré-rempli vers le numéro du client",
+      "ok": true,
+      "detail": "https://wa.me/22366223344?text=Bonjour%20Moussa%20Ke%C3%AFta%2C%20avez-vous%20pu%20consult"
+    },
+    {
+      "nom": "copie vérifiée au presse-papiers (client + devis)",
+      "ok": true,
+      "detail": "Bonjour Moussa Keïta, avez-vous pu consulter notre devis DEV-2026-0001 (37 000 X"
+    },
+    {
+      "nom": "mention explicite : copié, rien envoyé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "aperçu SMS avec compteur de caractères",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "aperçu e-mail avec objet",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "modèle personnalisé actif dans l’aperçu",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "badge « Votre modèle » affiché",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "magasin : modèle personnalisé écrit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "personnalisation persistée après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "suppression confirmée : retour au modèle de base",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "magasin : modèle personnalisé supprimé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ]
+}

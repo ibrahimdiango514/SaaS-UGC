@@ -11,7 +11,7 @@ import { Fragment, useCallback, useMemo, useState, type ComponentType } from 're
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Boxes, CalendarCheck, Car, ClipboardList, FileText, Gauge, HandCoins, Inbox,
-  Landmark, Lock, MapPin, PackageX, Factory, PlugZap, Radar, Scale, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
+  Landmark, Lock, MapPin, MessageSquare, PackageX, Factory, PlugZap, Radar, Scale, ShieldCheck, Sparkles, TrendingUp, Truck, Users, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -29,6 +29,7 @@ import { AgentIA } from './AgentIA';
 import { VeillePage } from './Veille';
 import { ConformitePage } from './Conformite';
 import { DocumentsPage } from './Documents';
+import { MessagesPage } from './Messages';
 import { ConnectPage } from './Connect';
 import { cn } from '../components/ui';
 import { todayIso } from '../business/crm/model';
@@ -43,6 +44,7 @@ interface FeatureMeta {
 const FEATURES: FeatureMeta[] = [
   { cle: 'crm', nom: 'CRM intelligent', phrase: 'Vos clients, leur historique, leurs prochaines actions', icone: Users, categorie: 'Vendre' },
   { cle: 'documents', nom: 'Devis & factures', phrase: 'Créez, partagez et suivez vos documents commerciaux, paiements compris', icone: FileText, categorie: 'Vendre' },
+  { cle: 'messages', nom: 'Modèles de messages', phrase: 'Des messages commerciaux prêts à copier, adaptés à chaque client', icone: MessageSquare, categorie: 'Vendre' },
   { cle: 'repondre', nom: "Répondre d'abord", phrase: 'Capturez la demande entrante, répondez avant le concurrent', icone: Inbox, categorie: 'Vendre' },
   { cle: 'tournee', nom: 'Tournée commerciale', phrase: 'Visites du jour par zone, encaissements sur place', icone: MapPin, categorie: 'Vendre' },
   { cle: 'rendez-vous', nom: 'Rendez-vous tenus', phrase: 'Confirmation WhatsApp, rappels, absents signalés', icone: CalendarCheck, categorie: 'Vendre' },
@@ -72,6 +74,7 @@ function indicateur(cle: FeatureKey, bg: BGCharge): string {
     }
     case 'crm': return `${bg.contacts.length} contacts`;
     case 'documents': return `${bg.quotes.length + bg.invoices.length} documents`;
+    case 'messages': return `${(bg.modelesMessages ?? []).length} modèle(s) perso`;
     case 'tournee': return `${bg.visites.filter((v) => v.jour === todayIso() && v.statut === 'planifiee').length} visites aujourd'hui`;
     case 'rendez-vous': return `${bg.rendezVous.filter((r) => r.date === todayIso() && (r.statut === 'prevu' || r.statut === 'confirme')).length} aujourd'hui`;
     case 'parrainage': return `${bg.parrainages.length} parrainage(s) suivi(s)`;
@@ -114,6 +117,7 @@ const PAGES: Partial<Record<FeatureKey, ComponentType<{ bg: BGCharge; aller: (f:
   repondre: ({ bg }) => <RepondrePage bg={bg} />,
   crm: CrmPage,
   documents: ({ bg }) => <DocumentsPage bg={bg} />,
+  messages: ({ bg }) => <MessagesPage bg={bg} />,
   tournee: ({ bg }) => <TourneePage bg={bg} />,
   'rendez-vous': ({ bg }) => <RendezVousPage bg={bg} />,
   parrainage: ({ bg }) => <ParrainagePage bg={bg} />,

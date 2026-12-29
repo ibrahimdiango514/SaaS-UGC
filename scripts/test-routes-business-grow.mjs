@@ -93,6 +93,7 @@ const DESTINATIONS = [
   ['veille', 'Veille concurrentielle', 'Veille concurrentielle'],
   ['conformite', 'Échéances & conformité', 'Échéances & conformité'],
   ['documents', 'Devis & factures', 'Devis & factures'],
+  ['messages', 'Modèles de messages', 'Modèles de messages'],
   // SORAHNEX Connect (Phase 0) : espace central des connexions externes.
   ['connect', 'SORAHNEX Connect', 'SORAHNEX Connect'],
 ];
