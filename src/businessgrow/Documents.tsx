@@ -36,6 +36,7 @@ import {
   type Payment, type PaymentMethod,
 } from '../business/finance/model';
 import { FINANCE_CATEGORIES } from '../business/records/useRecords';
+import { orderStockMovements } from '../business/catalog/model';
 import {
   BG2_CATEGORIES, LIBELLES_EVENEMENT_DOCUMENT, consultationReelle,
   evenementDocumentToData, evenementsPourDocument, partageToData, partagesPourDocument,
@@ -225,7 +226,25 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
       );
       receivableId = cree.recordId;
     }
-    await majFacture(facture, { status: 'envoyee', receivableId }, 'emis', `Facture ${facture.number} émise (créance liée créée, encaissements suivis depuis l'écran Argent).`);
+    // Sorties de stock liées à la vente (meme fonction que le module Catalogue,
+    // idempotente par facture) : les produits sans stock suffisant ne creent
+    // aucun mouvement — ils sont signales explicitement, jamais forces en negatif.
+    const sorties = orderStockMovements(
+      { id: facture.id, number: facture.number, lines: facture.lines },
+      bg.products, bg.movements,
+    );
+    for (const sortie of sorties.movements) {
+      await bg.storesCommuns.movements.create(sortie.data, sortie.dedupeKey);
+    }
+    const nomsSortis = sorties.movements.map((m) => {
+      const produit = bg.products.find((pr) => pr.id === (m.data.productId as string));
+      return produit ? produit.name : 'produit';
+    });
+    const detailStock = [
+      nomsSortis.length ? ` Sorties de stock enregistrées (${nomsSortis.join(', ')}).` : ' Aucune sortie de stock (produits non suivis).',
+      sorties.shortages.length ? ` Attention stock insuffisant : ${sorties.shortages.join(' ')}` : '',
+    ].join('');
+    await majFacture(facture, { status: 'envoyee', receivableId }, 'emis', `Facture ${facture.number} émise (créance liée créée, encaissements suivis depuis l'écran Argent).${detailStock}`);
   };
 
   const enregistrerPaiement = async (facture: Invoice, montant: number, date: string, methode: PaymentMethod, reference: string) => {
@@ -321,6 +340,17 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
   /* ------------------------------ rendu ------------------------------ */
 
   const totauxSelection = selectionne ? computeTotals(selectionne.lines) : null;
+  const rupturesSelection: string[] = (() => {
+    if (!selection || selection.kind !== 'facture' || !selectionne || (selectionne as Invoice).status === 'brouillon') return [];
+    const facture = selectionne as Invoice;
+    const dejaSortis = new Set(bg.movements.filter((m) => m.orderId === facture.id && m.type === 'sortie').map((m) => m.productId));
+    const noms = new Set<string>();
+    for (const ligne of facture.lines) {
+      const produit = bg.products.find((pr) => pr.id === ligne.productId);
+      if (produit?.trackStock && !dejaSortis.has(produit.id)) noms.add(produit.name);
+    }
+    return [...noms];
+  })();
   const consultation = selection
     ? consultationReelle(partagesEnrichis, selection.kind, selection.id)
     : { consulte: false, dernierApercuLe: '', vues: 0 };
@@ -465,6 +495,12 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
                     </tfoot>
                   </table>
                 </div>
+                {rupturesSelection.length > 0 && (
+                  <p className="rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs text-amber-200">
+                    Stock non sorti pour : {rupturesSelection.join(', ')} — stock insuffisant au moment de l’émission (aucune quantité négative n’est inventée).
+                    Enregistrez une entrée de stock depuis l’écran Stock, puis réémettez si besoin. La créance, elle, est bien créée.
+                  </p>
+                )}
                 {conditionsDe(selection!.kind, selectionne) && <p className="text-xs text-slate-400">Conditions : {conditionsDe(selection!.kind, selectionne)}</p>}
 
                 {selection!.kind === 'facture' && (
@@ -482,7 +518,7 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
                   )}
                   {selection!.kind === 'facture' && (selectionne as Invoice).status === 'brouillon' && (
                     <button type="button" disabled={occuper} className={btnCyan}
-                      onClick={() => void lancer(() => emettreFacture(selectionne as Invoice), 'Facture émise : créance créée, prête à partager et encaisser.')}>
+                      onClick={() => void lancer(() => emettreFacture(selectionne as Invoice), 'Facture émise : créance créée, sorties de stock enregistrées ou signalées dans le détail.')}>
                       <Send size={14} /> Émettre la facture
                     </button>
                   )}
