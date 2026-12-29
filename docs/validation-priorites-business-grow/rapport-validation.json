@@ -1,0 +1,548 @@
+{
+  "genereLe": "2026-12-29T16:04:40.362Z",
+  "base": "http://127.0.0.1:5175",
+  "total": 91,
+  "echecs": 0,
+  "resultats": [
+    {
+      "nom": "navigation /app/business/litiges",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "litige : création confirmée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/litiges",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "litige : modification confirmée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/litiges",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "litige : montant modifié relu après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "litige : brouillon présent sans envoi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal desktop (01-litiges)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile (01-litiges)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "litige : succès de suppression affiché",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/litiges",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "litige : suppression persistée après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "navigation /app/business/prix-revient",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "prix : fuites détectées visibles",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "prix : vente à perte visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "prix : coût enregistré",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/prix-revient",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "prix : coût relu après rechargement (panneau coûts disparu)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal desktop (02-prix-revient)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile (02-prix-revient)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "navigation /app/business/crm",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "crm : pilote du jour visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "crm : action planifiée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "crm : copie du message confirmée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "crm : capture prospect enregistrée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/crm",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "crm : prospect capturé relu après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "crm : planification relue après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal desktop (03-crm-pilote)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile (03-crm-pilote)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "navigation /app/business/briefing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "briefing : priorités de l’agent visibles",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "briefing : au moins un niveau de priorité réel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal desktop (04-briefing-agent)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile (04-briefing-agent)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "navigation /app/business/accords",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "accords : panneau relances en tête",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "accords : créance en retard et montant dû",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "accords : prochaine relance planifiée lue dans les rappels",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "accords : copie relance confirmée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "accords : création accord confirmée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/accords",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "accords : accord créé relu après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal desktop (05-accords-relances)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile (05-accords-relances)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "rechargement /app/business/accords",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "accords : suppression de l’accord persistée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "navigation /app/business/veille",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : offre de référence enregistrée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : concurrent ajouté",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/veille",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : comparatif relu après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : concurrent modifié",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : observation ajoutée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : CSV analysé avant import",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : CSV importé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/veille",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : modification, observation et CSV relus après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal desktop (06-veille)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile (06-veille)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "veille : observation modifiée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/veille",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : suppression observation confirmée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/veille",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : suppressions persistées après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/veille",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "veille : suppression concurrent manuel persistée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "navigation /app/business/conformite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : profil enregistré",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/conformite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : profil relu après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : obligation déclarée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/conformite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : obligation et source relues après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : obligation modifiée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/conformite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : échéance marquée effectuée depuis l’agenda",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : action ajoutée à l’historique",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/conformite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : agenda et historique relus après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : action modifiée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/conformite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal desktop (07-conformite)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "pas de débordement horizontal mobile (07-conformite)",
+      "ok": true,
+      "detail": "débordement=0px"
+    },
+    {
+      "nom": "conformité : suppression action confirmée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rechargement /app/business/conformite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "conformité : obligation supprimée mais historique conservé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "navigation /app/business",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "navigation latérale → litiges",
+      "ok": true,
+      "detail": "url=/app/business/litiges"
+    },
+    {
+      "nom": "navigation latérale → veille",
+      "ok": true,
+      "detail": "url=/app/business/veille"
+    },
+    {
+      "nom": "navigation latérale → conformite",
+      "ok": true,
+      "detail": "url=/app/business/conformite"
+    }
+  ],
+  "erreursConsole": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED",
+    "WebSocket connection to 'wss://xbuuhfwobrafcbgtdgjx.supabase.co/realtime/v1/websocket?apikey=sb_publishable_utbZhw8dg-2M1-g0nXIhfA_n6dZCDZz&vsn=2.0.0' failed: Error in connection establishment: net::ERR_CONNECTION_CLOSED"
+  ],
+  "note": "Captures issues du navigateur réel avec backend local stateful intercepté : aucune écriture Supabase réelle, aucun déploiement."
+}

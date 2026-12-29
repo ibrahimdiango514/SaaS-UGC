@@ -88,6 +88,10 @@ const DESTINATIONS = [
   ['caisse', 'Caisse sous contrôle', 'Caisse sous contrôle'],
   ['preuves', 'Coffre-fort de preuves', 'Coffre-fort de preuves'],
   ['carnet', 'Carnet véhicule', 'Carnet véhicule'],
+  // P1/P3/P4 : destinations ajoutées après la création du harnais.
+  ['litiges', 'Dossiers de litige', 'Dossiers de litige'],
+  ['veille', 'Veille concurrentielle', 'Veille concurrentielle'],
+  ['conformite', 'Échéances & conformité', 'Échéances & conformité'],
   // SORAHNEX Connect (Phase 0) : espace central des connexions externes.
   ['connect', 'SORAHNEX Connect', 'SORAHNEX Connect'],
 ];

@@ -213,7 +213,9 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
             return (
               <li key={due.receivable.id} className="py-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="min-w-0 flex-1">
+                  {/* min-w délibéré : en mobile, les badges passent sous le texte
+                      au lieu d’écraser la colonne de lecture */}
+                  <span className="min-w-[210px] flex-1">
                     <span className="block text-sm font-semibold text-white">
                       {due.contact ? contactDisplayName(due.contact) : '—'} · {due.receivable.reference}
                     </span>
