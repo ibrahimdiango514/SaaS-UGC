@@ -1,0 +1,124 @@
+/**
+ * Zernio — logique pure de l'Edge `sorahnex-connect` (supabase/functions/
+ * sorahnex-connect/logic.ts) : vérification Standard Webhooks, construction
+ * du corps de publication, validation des plateformes, erreurs sanitisées.
+ *
+ * Ces tests ne font AUCUN appel réseau : la signature de test est calculée
+ * localement avec WebCrypto, comme Zernio la calcule en production.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  ZERNIO_PLATFORM_SLUGS, cleEvenementZernio, construireCorpsPost,
+  isZernioPlatformSlug, messageErreurZernio, typeMediaDepuisUrl,
+  verifierSignatureZernio,
+} from '../supabase/functions/sorahnex-connect/logic';
+
+const b64 = (bytes: Uint8Array): string => {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
+};
+
+async function signer(secret: string, id: string, ts: string, body: string): Promise<string> {
+  const keyBytes = secret.startsWith('whsec_')
+    ? Uint8Array.from(atob(secret.slice(6)), (c) => c.charCodeAt(0))
+    : new TextEncoder().encode(secret);
+  const key = await crypto.subtle.importKey('raw', keyBytes as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${id}.${ts}.${body}`));
+  return `v1,${b64(new Uint8Array(sig))}`;
+}
+
+describe('webhooks Zernio (Standard Webhooks)', () => {
+  const secret = `whsec_${b64(new Uint8Array(Array.from({ length: 32 }, (_, i) => i + 7)))}`;
+  const body = JSON.stringify({ id: 'evt_1', type: 'post.published', apiVersion: 2, data: { object: { id: 'p1' } } });
+  const now = 1_700_000_000;
+
+  it('accepte une signature valide et fraîche', async () => {
+    const ts = String(now);
+    const header = await signer(secret, 'evt_1', ts, body);
+    await expect(verifierSignatureZernio({
+      secret, webhookId: 'evt_1', webhookTimestamp: ts, signatureHeader: header, rawBody: body, nowSeconds: now,
+    })).resolves.toBe(true);
+  });
+
+  it('refuse une signature forgée, un corps modifié et un événement expiré', async () => {
+    const ts = String(now);
+    const header = await signer(secret, 'evt_1', ts, body);
+    await expect(verifierSignatureZernio({
+      secret, webhookId: 'evt_1', webhookTimestamp: ts, signatureHeader: header, rawBody: `${body}x`, nowSeconds: now,
+    })).resolves.toBe(false);
+    await expect(verifierSignatureZernio({
+      secret, webhookId: 'evt_1', webhookTimestamp: ts, signatureHeader: 'v1,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', rawBody: body, nowSeconds: now,
+    })).resolves.toBe(false);
+    await expect(verifierSignatureZernio({
+      secret, webhookId: 'evt_1', webhookTimestamp: String(now - 3600), signatureHeader: header, rawBody: body, nowSeconds: now,
+    })).resolves.toBe(false);
+  });
+
+  it('accepte un secret libre (clé = octets UTF-8 du secret)', async () => {
+    const ts = String(now);
+    const header = await signer('secret-maison', 'evt_9', ts, body);
+    await expect(verifierSignatureZernio({
+      secret: 'secret-maison', webhookId: 'evt_9', webhookTimestamp: ts, signatureHeader: header, rawBody: body, nowSeconds: now,
+    })).resolves.toBe(true);
+  });
+});
+
+describe('construction du corps de publication', () => {
+  const dest = [{ platform: 'facebook', accountId: 'acc_facebook_1' }];
+
+  it('publication immédiate', () => {
+    const corps = construireCorpsPost({ content: 'Promo', destinations: dest, mode: 'now' });
+    expect(corps.content).toBe('Promo');
+    expect(corps.publishNow).toBe(true);
+    expect(corps.platforms).toEqual([{ platform: 'facebook', accountId: 'acc_facebook_1' }]);
+  });
+
+  it('programmation avec fuseau, brouillon avec externalId', () => {
+    const prog = construireCorpsPost({ content: 'X', destinations: dest, mode: 'scheduled', scheduledFor: '2027-01-01T09:00', timezone: 'Africa/Bamako' });
+    expect(prog.scheduledFor).toBe('2027-01-01T09:00');
+    expect(prog.timezone).toBe('Africa/Bamako');
+    const brouillon = construireCorpsPost({ content: 'X', destinations: dest, mode: 'draft', externalId: 'uuid-123' });
+    expect(brouillon.isDraft).toBe(true);
+    expect(brouillon.externalId).toBe('uuid-123');
+  });
+
+  it('refuse Instagram/TikTok/YouTube sans média, avec un message clair', () => {
+    expect(() => construireCorpsPost({
+      content: 'X', destinations: [{ platform: 'instagram', accountId: 'a1' }], mode: 'now',
+    })).toThrow(/instagram.*exige une image ou une vidéo/);
+    expect(() => construireCorpsPost({
+      content: 'X', destinations: [{ platform: 'instagram', accountId: 'a1' }],
+      mediaItems: [{ type: 'image', url: 'https://cdn.example/x.jpg' }], mode: 'now',
+    })).not.toThrow();
+  });
+
+  it('refuse une plateforme inconnue ou un compte manquant', () => {
+    expect(() => construireCorpsPost({ content: 'X', destinations: [{ platform: 'myspace', accountId: 'a' }], mode: 'now' })).toThrow(/Plateforme inconnue/);
+    expect(() => construireCorpsPost({ content: 'X', destinations: [{ platform: 'facebook', accountId: '' }], mode: 'now' })).toThrow(/Compte manquant/);
+  });
+
+  it('les 11 slugs officiels couvrent les réseaux attendus', () => {
+    for (const slug of ['facebook', 'instagram', 'tiktok', 'linkedin', 'youtube', 'twitter', 'pinterest', 'threads', 'snapchat', 'reddit', 'bluesky']) {
+      expect(ZERNIO_PLATFORM_SLUGS).toContain(slug);
+      expect(isZernioPlatformSlug(slug)).toBe(true);
+    }
+    expect(isZernioPlatformSlug('x')).toBe(false);
+  });
+});
+
+describe('erreurs et utilitaires', () => {
+  it('messageErreurZernio ne laisse jamais passer une clé ni un gros corps', () => {
+    const msg = messageErreurZernio(402, { error: { code: 'insufficient_balance', message: 'Top up your prepaid X balance' } });
+    expect(msg).toMatch(/402/);
+    expect(msg).not.toContain('sk_');
+    expect(messageErreurZernio(401, null)).toMatch(/401/);
+    expect(messageErreurZernio(500, { error: { message: 'x'.repeat(5000) } }).length).toBeLessThan(400);
+  });
+
+  it('clé de déduplication et type de média', () => {
+    expect(cleEvenementZernio('evt_abc')).toBe('zernio:evt_abc');
+    expect(typeMediaDepuisUrl('https://cdn.example/clip.MP4?x=1')).toBe('video');
+    expect(typeMediaDepuisUrl('https://cdn.example/photo.jpg')).toBe('image');
+  });
+});

@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowUpRight, Check, ChevronDown, Clock3, Coins, Download,
-  ExternalLink, Film, Loader2, Play, RefreshCw, RotateCcw, Scissors, Search,
+  ExternalLink, Film, Loader2, Play, RefreshCw, RotateCcw, Scissors, Search, Send,
   ShieldCheck, SlidersHorizontal, Sparkles, Wand2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -26,6 +26,7 @@ import { useOptionalToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
 import { cn } from '../components/ui';
 import { FileField } from './FileField';
+import { envoyerVersReseauxSociaux } from './socialHandoff';
 import type { CatalogueFile, CatalogueModel, SelectionFile } from './catalogue/types';
 import type { DraftValues, FieldValue } from './catalogue/payload';
 import {
@@ -1655,6 +1656,11 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                                   <a href={signedUrl} target="_blank" rel="noreferrer" className="stx-btn-ghost">
                                     <ExternalLink size={12} /> Ouvrir
                                   </a>
+                                )}
+                                {signedUrl && (
+                                  <button type="button" className="stx-btn-ghost" onClick={() => envoyerVersReseauxSociaux('', signedUrl)}>
+                                    <Send size={12} /> Publier sur les réseaux
+                                  </button>
                                 )}
                               </>
                             )}

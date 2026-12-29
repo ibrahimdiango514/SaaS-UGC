@@ -15,6 +15,16 @@ export const CONNECT_CATEGORIES = {
   runs: 'bg2_connect_runs',
 } as const;
 
+/**
+ * Miroir local des publications sociales (écrit par l'Edge `sorahnex-connect`
+ * via `bg_create_scoped_module_record`, `dedupe_key = 'zernio:<postId>'`).
+ * Business Grow peut ainsi retrouver publications et résultats pour le
+ * pilotage sans dépendre de l'API Zernio à chaque lecture.
+ */
+export const SOCIAL_CATEGORIES = {
+  posts: 'bg2_social_posts',
+} as const;
+
 export type ConnectorConnectionStatus = 'connected' | 'test_ok' | 'error' | 'disconnected';
 
 export const CONNECTION_STATUS_LIBELLES: Record<ConnectorConnectionStatus, string> = {

@@ -38,6 +38,7 @@
     "supabase/functions/_shared/ai-core/anthropic.ts",
     "supabase/functions/reelora-video/index.ts",
     "supabase/functions/sorahnex-connect/index.ts",
+    "supabase/functions/sorahnex-connect/logic.ts",
     "supabase/functions/store-import/index.ts",
     "supabase/functions/store-import/handler.ts",
     "supabase/functions/store-connect/index.ts",

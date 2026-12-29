@@ -12,10 +12,12 @@
  * - les catégories respectent le motif SQL `^bg2_[a-z0-9_]{2,60}$` appliqué
  *   par les RPC `module_records` (sinon l'écriture serait rejetée).
  */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CONNECTORS, connecteurParId } from '../src/connect/registry';
 import {
-  CONNECT_CATEGORIES, connectionFromRecord, connectionToData,
+  CONNECT_CATEGORIES, SOCIAL_CATEGORIES, connectionFromRecord, connectionToData,
   runFromRecord, runToData,
 } from '../src/connect/model';
 
@@ -35,7 +37,9 @@ describe('registre des connecteurs', () => {
       expect(c.accroche.length, c.id).toBeGreaterThan(10);
       expect(c.etapes.length, c.id).toBeGreaterThanOrEqual(2);
       // Phase 2/3/évaluation : catalogue visible, aucun formulaire encore.
-      const activable = c.activation === 'client_probe' || c.activation === 'backend_pending' || c.activation === 'config_only';
+      // Agrégateur (Zernio) : clé plateforme serveur, aucun champ marchand.
+      const activable = (c.activation === 'client_probe' || c.activation === 'backend_pending' || c.activation === 'config_only')
+        && c.authType !== 'aggregator';
       if (activable) {
         expect(c.champs.length, c.id).toBeGreaterThanOrEqual(1);
         expect(c.champs.some((f) => f.required), `${c.id} sans champ requis`).toBe(true);
@@ -58,14 +62,51 @@ describe('registre des connecteurs', () => {
       expect(connecteurParId(id)?.activation, id).toBe('backend_pending');
     }
     expect(connecteurParId('webhooks')?.activation).toBe('config_only');
-    expect(connecteurParId('zernio')?.activation).toBe('phase2');
+    expect(connecteurParId('zernio')?.activation).toBe('backend_pending');
     expect(connecteurParId('amazon')?.activation).toBe('evaluation');
+  });
+});
+
+describe('Zernio (Phase 2)', () => {
+  it('est un agrégateur à clé plateforme : aucun champ marchand, activé côté serveur', () => {
+    const z = connecteurParId('zernio');
+    expect(z?.authType).toBe('aggregator');
+    expect(z?.champs).toEqual([]);
+    expect(z?.etapes.join(' ')).toMatch(/profil/i);
+    expect(z?.capacites.join(' ')).toMatch(/Programmées|programm/i);
+  });
+
+  it('la clé Zernio n’apparaît JAMAIS dans le frontend (src/)', () => {
+    const racine = path.resolve(__dirname, '../src');
+    const fichiers: string[] = [];
+    const walk = (dir: string) => {
+      for (const nom of readdirSync(dir)) {
+        const p = path.join(dir, nom);
+        if (statSync(p).isDirectory()) walk(p);
+        else if (/\.(ts|tsx)$/.test(nom)) fichiers.push(p);
+      }
+    };
+    walk(racine);
+    expect(fichiers.length).toBeGreaterThan(50);
+    for (const f of fichiers) {
+      const contenu = readFileSync(f, 'utf8');
+      // Le frontend ne doit JAMAIS appeler Zernio directement (tout passe
+      // par l'Edge) ni contenir une clé réelle. Le NOM du secret peut en
+      // revanche apparaître dans un texte d'aide à l'utilisateur.
+      expect(contenu, f).not.toContain('api.zernio.com');
+      expect(contenu, f).not.toMatch(/\bsk_[0-9a-f]{32,}\b/);
+      expect(contenu, f).not.toMatch(/Bearer\s*`[^`]*ZERNIO|Authorization[^n]*ZERNIO_API_KEY/);
+    }
+    // Contrôle positif : la clé est bien lue côté serveur uniquement.
+    const edge = readFileSync(path.resolve(__dirname, '../supabase/functions/sorahnex-connect/index.ts'), 'utf8');
+    expect(edge).toContain('ZERNIO_API_KEY');
+    expect(edge).not.toContain('VITE_ZERNIO');
   });
 });
 
 describe('modèle de persistance Phase 0', () => {
   it('les catégories respectent le motif SQL bg2_*', () => {
-    for (const cat of Object.values(CONNECT_CATEGORIES)) {
+    for (const cat of [...Object.values(CONNECT_CATEGORIES), ...Object.values(SOCIAL_CATEGORIES)]) {
       expect(cat).toMatch(/^bg2_[a-z0-9_]{2,60}$/);
     }
   });

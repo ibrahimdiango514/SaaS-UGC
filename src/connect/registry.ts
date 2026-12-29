@@ -269,19 +269,22 @@ export const CONNECTORS: ConnectorDefinition[] = [
   {
     id: 'zernio',
     nom: 'Zernio — Réseaux sociaux',
-    accroche: 'Programmez et publiez sur Instagram, TikTok, Facebook, LinkedIn et plus, depuis SORAHNEX Studio.',
+    accroche: 'Publiez et programmez sur Facebook, Instagram, TikTok, LinkedIn, YouTube et plus, depuis SORAHNEX.',
     categorie: 'Réseaux sociaux',
     tier: 1,
     authType: 'aggregator',
     couleur: '#06B6D4',
+    // Aucun champ marchand : la clé API Zernio est une clé PLATEFORME
+    // (ZERNIO_API_KEY, serveur uniquement). Chaque entreprise reçoit son
+    // propre profil Zernio (externalId = workspace) côté serveur.
     champs: [],
-    capacites: ['Publications programmées', 'Calendrier éditorial', 'Boîte de réception unifiée', 'Statistiques', 'Publicités'],
+    capacites: ['Publications programmées', 'Images et vidéos', 'Boîte de réception unifiée', 'Statistiques', 'Webhooks temps réel'],
     etapes: [
-      'SORAHNEX active votre profil Zernio (les 2 premiers comptes sociaux sont gratuits chez Zernio).',
-      'Vous connectez vos comptes sociaux en OAuth guidé, sans validation Meta à passer.',
-      'Vous programmez vos contenus depuis Studio et Business Grow.',
+      'SORAHNEX crée un profil Zernio dédié à votre entreprise, automatiquement, dès l’activation (aucune clé à gérer de votre côté).',
+      'Connectez vos comptes via les parcours OAuth officiels : Facebook Pages, Instagram, TikTok, LinkedIn, YouTube, X, Pinterest, Threads, Snapchat, Bluesky. Les écrans de sélection (Pages Facebook, organisations LinkedIn…) sont hébergés par Zernio.',
+      'Publiez ou programmez depuis l’onglet Réseaux sociaux, SORAHNEX Studio ou Business Grow — chaque publication est confirmée par vous avant l’envoi.',
     ],
-    activation: 'phase2',
+    activation: 'backend_pending',
   },
   {
     id: 'shopify',

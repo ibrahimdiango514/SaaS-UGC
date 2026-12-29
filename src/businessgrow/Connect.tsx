@@ -31,8 +31,9 @@ import {
 import type { BGCharge } from './data';
 import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Vide, btnCyan, btnGhost, inputCls } from './ui';
 import { cn } from '../components/ui';
+import { SocialPanel } from './SocialZernio';
 
-type Onglet = 'decouvrir' | 'connexions' | 'journal';
+type Onglet = 'decouvrir' | 'connexions' | 'journal' | 'social';
 
 const TON_STATUT: Record<ConnectorConnectionStatus, 'emerald' | 'cyan' | 'amber' | 'rose'> = {
   connected: 'emerald',
@@ -46,7 +47,10 @@ interface ResultatTest {
   message: string;
 }
 
-async function appelerEdgeConnect(action: string, payload: Record<string, unknown>): Promise<{ ok: boolean; status: number; body: Record<string, unknown> }> {
+export interface ResultatEdge { ok: boolean; status: number; body: Record<string, unknown> }
+
+/** Appel authentifié à l'Edge `sorahnex-connect` (réutilisé par le panneau Zernio). */
+export async function appelerEdgeConnect(action: string, payload: Record<string, unknown>): Promise<ResultatEdge> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token ?? '';
   const res = await fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/sorahnex-connect`, {
@@ -93,7 +97,9 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
   const workspaceId = bg.workspaceId;
   const connexionsStore = useRecords(CONNECT_CATEGORIES.connections, workspaceId);
   const runsStore = useRecords(CONNECT_CATEGORIES.runs, workspaceId);
-  const [onglet, setOnglet] = useState<Onglet>('decouvrir');
+  const [onglet, setOnglet] = useState<Onglet>(() => (
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'social' ? 'social' : 'decouvrir'
+  ));
   const [selectionne, setSelectionne] = useState<ConnectorDefinition | null>(null);
 
   const connexions = useMemo(
@@ -123,6 +129,7 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
     { cle: 'decouvrir', label: 'Découvrir' },
     { cle: 'connexions', label: `Mes connexions${connexions.length ? ` (${connexions.length})` : ''}` },
     { cle: 'journal', label: 'Journal' },
+    { cle: 'social', label: 'Réseaux sociaux' },
   ];
 
   return (
@@ -288,6 +295,8 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
           )}
         </Panneau>
       )}
+
+      {onglet === 'social' && <SocialPanel bg={bg} />}
     </div>
   );
 }
@@ -434,10 +443,16 @@ function AssistantConnexion({
           </Champ>
         ))}
 
-        {def.activation === 'backend_pending' && (
+        {def.activation === 'backend_pending' && def.id !== 'zernio' && (
           <p className="flex items-start gap-2 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-3 py-2 text-xs leading-relaxed text-cyan-100">
             <KeyRound size={14} className="mt-0.5 shrink-0" />
             Vos identifiants seront chiffrés dans le coffre de votre entreprise (serveur uniquement) au moment de l'enregistrement.
+          </p>
+        )}
+        {def.id === 'zernio' && (
+          <p className="flex items-start gap-2 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-3 py-2 text-xs leading-relaxed text-cyan-100">
+            <ShieldCheck size={14} className="mt-0.5 shrink-0" />
+            Aucune clé à saisir : SORAHNEX utilise sa clé API Zernio plateforme (serveur uniquement) et crée un profil dédié à votre entreprise. Vos comptes sociaux se connecteront ensuite dans l’onglet « Réseaux sociaux », via les écrans officiels Zernio.
           </p>
         )}
         {def.activation === 'client_probe' && (

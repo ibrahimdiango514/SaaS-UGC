@@ -72,6 +72,12 @@ const HANDLERS_BG2: Record<string, (a: Record<string, unknown>) => FicheBg2> = {
     vehicule: argStr(a, 'vehicule'), conducteur: argStr(a, 'conducteur'), date: argStr(a, 'date') || todayIso(),
     kmDepart: argNum(a, 'kmDepart'), kmArrivee: argNum(a, 'kmArrivee'), carburantLitres: argNum(a, 'carburantLitres', 'litres', 'carburant'),
     carburantCout: argNum(a, 'carburantCout', 'cout'), motif: argStr(a, 'motif'), note: '' } }),
+  // Préparation uniquement : l'agent ne publie JAMAIS. Le brouillon est
+  // relisé et confirmé par l'utilisateur dans Connect → Réseaux sociaux.
+  preparer_publication_sociale: (a) => ({ categorie: BG2_CATEGORIES.socialPosts, message: 'Publication préparée en brouillon : confirmez l’envoi dans SORAHNEX Connect → Réseaux sociaux.', data: {
+    texte: argStr(a, 'texte', 'contenu', 'message'), plateformes: argStr(a, 'plateformes', 'reseaux'),
+    dateSouhaitee: argStr(a, 'date', 'dateSouhaitee'), mediaUrl: argStr(a, 'mediaUrl', 'media', 'lien'),
+    statut: 'brouillon', status: 'brouillon', source: 'agent', creeLe: new Date().toISOString() } }),
   noter_parrainage: (a) => ({ categorie: BG2_CATEGORIES.parrainages, message: 'Parrainage enregistré.', data: {
     prescripteurId: argStr(a, 'prescripteurId'), prescripteurNom: argStr(a, 'prescripteur', 'prescripteurNom'),
     filleulId: argStr(a, 'filleulId'), filleulNom: argStr(a, 'filleul', 'filleulNom'), statut: 'nouveau',
@@ -125,6 +131,8 @@ const OPS_RAPIDES: Array<{
     { cle: 'produit', label: 'Produit fabriqué', requis: true }, { cle: 'fabriquee', label: 'Quantité fabriquée' }, { cle: 'pertes', label: 'Pertes / invendus' }, { cle: 'motifPertes', label: 'Motif des pertes' }] },
   { cle: 'preuve', label: 'Archiver une preuve', outil: 'archiver_preuve', champs: [
     { cle: 'reference', label: 'Référence (transaction, reçu)', requis: true }, { cle: 'montant', label: 'Montant' }, { cle: 'expediteur', label: 'Expéditeur (qui a payé)' }, { cle: 'destinataire', label: 'Destinataire (qui a reçu)' }] },
+  { cle: 'publication', label: 'Préparer une publication sociale', outil: 'preparer_publication_sociale', champs: [
+    { cle: 'texte', label: 'Texte de la publication', requis: true }, { cle: 'plateformes', label: 'Réseaux souhaités (ex. Instagram, TikTok)' }, { cle: 'date', label: 'Date souhaitée', type: 'date' }, { cle: 'mediaUrl', label: 'Lien du média (optionnel)' }] },
   { cle: 'cloture', label: 'Clôturer la caisse du jour', outil: 'cloturer_caisse', champs: [
     { cle: 'employe', label: 'Employé de caisse', requis: true }, { cle: 'attendu', label: 'Attendu (théorique)' }, { cle: 'declare', label: 'Déclaré (compté)' }] },
 ];

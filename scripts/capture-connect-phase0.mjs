@@ -66,7 +66,7 @@ const note = (ok, cas, detail = '') => { resultats.push({ ok, cas }); console.lo
 await page.goto(`${BASE}/app/business/connect`, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForTimeout(3500);
 const texte = await page.locator('[data-testid="business-grow-2"] main').innerText().catch(() => '');
-for (const attendu of ['SORAHNEX Connect', 'Découvrir', 'Mes connexions', 'Journal', 'WooCommerce', 'PrestaShop', 'Telegram', 'Paystack', 'Flutterwave', 'Zernio']) {
+for (const attendu of ['SORAHNEX Connect', 'Découvrir', 'Mes connexions', 'Journal', 'Réseaux sociaux', 'WooCommerce', 'PrestaShop', 'Telegram', 'Paystack', 'Flutterwave', 'Zernio']) {
   note(texte.includes(attendu), `catalogue : « ${attendu} »`);
 }
 await page.screenshot({ path: `${OUT}/01-decouvrir.png` });
@@ -86,6 +86,15 @@ await page.waitForTimeout(900);
 const texteConnexions = await page.locator('[data-testid="business-grow-2"] main').innerText().catch(() => '');
 note(/Aucune connexion pour le moment/.test(texteConnexions), 'Mes connexions : état vide');
 await page.screenshot({ path: `${OUT}/03-mes-connexions.png` });
+
+// Onglet Réseaux sociaux (Zernio) : sous mock, le service répond 404 →
+// le panneau doit afficher honnêtement « pas encore en ligne » (rien simulé).
+await page.getByRole('tab', { name: 'Réseaux sociaux' }).click();
+await page.waitForTimeout(2500);
+const texteSocial = await page.locator('[data-testid="business-grow-2"] main').innerText().catch(() => '');
+note(texteSocial.includes('Zernio'), 'social : mention Zernio');
+note(/pas encore en ligne|déploiement final|pas encore configurée/i.test(texteSocial), 'social : état honnête (rien simulé)');
+await page.screenshot({ path: `${OUT}/05-reseaux-sociaux.png` });
 
 // Mobile.
 await page.setViewportSize({ width: 390, height: 844 });

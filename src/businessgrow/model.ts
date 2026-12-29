@@ -38,6 +38,7 @@ export const BG2_CATEGORIES = {
   carnet: 'bg2_vehicle_logs',
   parrainages: 'bg2_referrals',
   accords: 'bg2_payment_schedules',
+  socialPosts: 'bg2_social_posts',
 } as const;
 
 export function formatMontant(montant: number | null | undefined, devise = ''): string {
