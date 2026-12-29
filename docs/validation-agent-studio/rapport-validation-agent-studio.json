@@ -1,0 +1,138 @@
+{
+  "genereLe": "2026-12-29T23:30:35.998Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 20,
+  "passes": 20,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Agent IA ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "entrée « Créer une vidéo Studio » visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "modèle activé proposé, modèle désactivé absent",
+      "ok": true,
+      "detail": "Modèle Vidéo Test — t2v"
+    },
+    {
+      "nom": "brief : produit le plus vendu détecté depuis les factures",
+      "ok": true,
+      "detail": "Riz parfumé 25 kg"
+    },
+    {
+      "nom": "script en 4 temps pré-rempli et modifiable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "choix durée transmis au devis (10)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "devis indisponible : coût non confirmé affiché",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "confirmation bloquée sans devis exact",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "coût réel présenté : 120 crédits",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "solde réel présenté : 500 crédits",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "reste après génération calculé (380)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "payload devis : modèle + durée 10 + script",
+      "ok": true,
+      "detail": "{\"model_id\":\"modele-video-test\",\"params\":{\"duration\":10,\"aspect_ratio\":\"9:16\"}}"
+    },
+    {
+      "nom": "bouton de confirmation activé après vérification",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "demande transmise à Studio (0 crédit pour la demande)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "brief transmis : modèle, paramètres et devis enregistrés",
+      "ok": true,
+      "detail": "{\"modeleId\":\"modele-video-test\",\"parametres\":{\"duration\":10,\"aspect_ratio\":\"9:16\"},\"devis\":{\"creditsCost\":120,\"quoteId\":\"devis-studio-1\",\"demandeLe\":\"2026-12-29T23:30:24.985Z\",\"soldeAffiche\":500}}"
+    },
+    {
+      "nom": "statut réel « Vidéo terminée dans Studio »",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "lecteur vidéo intégré au chat",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "source vidéo réelle de la demande",
+      "ok": true,
+      "detail": "https://studio.exemple.test/videos/riz.mp4"
+    },
+    {
+      "nom": "téléchargement de la vidéo proposé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_NAME_NOT_RESOLVED"
+  ],
+  "dernierDevis": {
+    "model_id": "modele-video-test",
+    "service_key": "video-court",
+    "params": {
+      "duration": 10,
+      "aspect_ratio": "9:16"
+    }
+  },
+  "briefTransmis": {
+    "modeleId": "modele-video-test",
+    "serviceKey": "video-court",
+    "parametres": {
+      "duration": 10,
+      "aspect_ratio": "9:16"
+    },
+    "devis": {
+      "creditsCost": 120,
+      "quoteId": "devis-studio-1",
+      "demandeLe": "2026-12-29T23:30:24.985Z",
+      "soldeAffiche": 500
+    }
+  }
+}

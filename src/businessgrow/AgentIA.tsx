@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowUp, Check, FileText, Film, ImagePlus, Loader2, MessageSquarePlus, Mic, Paperclip, RefreshCw, Sparkles, Square, Trash2, X } from 'lucide-react';
 import { businessGrowApi, type BusinessConversation, type BusinessMessage, type BusinessToolExecution } from '../business/api';
 import { extraireTexteDocument, type DocumentJoint } from './documentsJointes';
+import { AssistantVideoStudio } from './AssistantVideo';
 import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
 import { lireJournal } from '../business/agent/journalApi';
 import type { EntreeJournal } from '../business/agent/socle/journal';
@@ -350,7 +351,7 @@ function SuiviStudio({ workspaceId, apresAction }: { workspaceId: string | null;
   if (!chargement && !demandes.length && !erreur) {
     return (
       <p className="pb-2 text-center text-[11px] text-slate-600">
-        Aucune demande vidéo Studio pour le moment — demandez-moi : « Prépare une vidéo Studio pour mon produit le plus vendu ».
+        Aucune demande vidéo Studio pour le moment — ouvrez « Créer une vidéo Studio » ci-dessus (brief, coût réel en crédits, confirmation explicite), ou demandez-moi : « Prépare une vidéo Studio pour mon produit le plus vendu ».
       </p>
     );
   }
@@ -385,7 +386,7 @@ function SuiviStudio({ workspaceId, apresAction }: { workspaceId: string | null;
                 </span>
               </div>
               <p className="mt-0.5 text-[11px] text-slate-500">
-                Demande du {dateFr(d.created_at)} · source {d.source}
+                Demande du {dateFr(d.created_at)} · source {d.source}{typeof brief.modeleNom === 'string' && brief.modeleNom ? ` · ${brief.modeleNom}` : ''}
                 {d.status === 'completed' ? ` · ${d.linked_file_ids?.length ?? 0} fichier(s) produit(s)` : ''}
               </p>
               {d.status === 'completed' && (
@@ -397,10 +398,21 @@ function SuiviStudio({ workspaceId, apresAction }: { workspaceId: string | null;
                     onClick={() => navigate('/app/business/messages', { state: { produit: typeof brief.product === 'string' ? brief.product : '' } })}>
                     Utiliser dans un message
                   </button>
-                  {media.url && (
-                    <a href={media.url} target="_blank" rel="noreferrer" className={btnGhost}>Voir le fichier vidéo</a>
-                  )}
                 </div>
+              )}
+              {d.status === 'completed' && media.url && (
+                <div className="mt-2.5 space-y-2">
+                  <video controls preload="metadata" src={media.url} className="max-h-64 w-full rounded-xl bg-black" />
+                  <div className="flex flex-wrap gap-1.5">
+                    <a href={media.url} download className={btnGhost}>Télécharger la vidéo</a>
+                    <a href={media.url} target="_blank" rel="noreferrer" className={btnGhost}>Ouvrir le fichier vidéo</a>
+                  </div>
+                </div>
+              )}
+              {d.status === 'completed' && !media.url && (
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Vidéo produite dans Studio{media.nom ? ` (${media.nom})` : ''} : l’aperçu direct n’est pas disponible ici — retrouvez-la dans Studio.
+                </p>
               )}
               {d.status !== 'completed' && d.status !== 'cancelled' && (
                 <p className="mt-1 text-[11px] text-slate-500">La génération et son devis en crédits se confirment dans Studio — rien n’est débité depuis Grow.</p>
@@ -1068,6 +1080,19 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
         <div className="shrink-0 px-4 pb-4 sm:px-8">
           <div className="mx-auto max-w-3xl">
             <OperationsRapides workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
+            <AssistantVideoStudio
+              invoices={bg && !bg.loading ? bg.invoices : []}
+              produits={bg && !bg.loading ? bg.products : []}
+              apresAction={() => void chargerJournal()}
+              journaliserAction={(resume, enregistrementId) => {
+                if (!workspaceId) return;
+                void journaliser(workspaceId, {
+                  resume, source: 'assistant-video-studio',
+                  statut: enregistrementId ? 'executee' : 'proposee',
+                  ...(enregistrementId ? { enregistrementId } : {}),
+                });
+              }}
+            />
             <SuiviStudio workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
             {executions.length > 0 && (
               <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
