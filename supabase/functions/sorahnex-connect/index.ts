@@ -1161,7 +1161,7 @@ Deno.serve(async (req: Request) => {
 
     if (act === 'connector.test') {
       const r = await sonde(provider, fields);
-      return json(200, { ok: r.ok, ...(r.ok ? { externalLabel: r.externalLabel } : { error: { code: 'probe_failed', message: r.message } }) });
+      return json(200, { ok: r.ok, message: r.message, ...(r.ok ? { externalLabel: r.externalLabel } : { error: { code: 'probe_failed', message: r.message } }) });
     }
 
     if (act.startsWith('zernio.')) {
@@ -1199,7 +1199,11 @@ Deno.serve(async (req: Request) => {
     }
 
     if (act === 'connector.disconnect') {
-      const conn = await lireConnection(connectionId);
+      // Identifiant explicite, ou résolution par (workspace, provider) : le
+      // miroir local de l'interface ne conserve pas l'id serveur, la
+      // révocation doit rester possible depuis « Mes connexions ».
+      let conn = connectionId ? await lireConnection(connectionId) : null;
+      if (!conn && !connectionId && provider) conn = await connexionWorkspace(workspaceId, provider);
       if (!conn || conn.workspace_id !== workspaceId) return erreur(404, 'connection_not_found', 'Connexion introuvable dans cet espace.');
       if (conn.provider === 'zernio') {
         // Déconnexion des comptes chez Zernio d'abord (best-effort, journalisé),

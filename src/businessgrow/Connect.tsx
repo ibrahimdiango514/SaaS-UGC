@@ -38,6 +38,7 @@ type Onglet = 'decouvrir' | 'connexions' | 'journal' | 'social';
 const TON_STATUT: Record<ConnectorConnectionStatus, 'emerald' | 'cyan' | 'amber' | 'rose'> = {
   connected: 'emerald',
   test_ok: 'cyan',
+  configured: 'cyan',
   error: 'rose',
   disconnected: 'amber',
 };
@@ -106,7 +107,19 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
     () => connexionsStore.records.map((r) => ({ id: r.id, data: connectionFromRecord(r.data) })),
     [connexionsStore.records],
   );
-  const fournisseurConnecte = useMemo(() => new Set(connexions.map((c) => c.data.provider)), [connexions]);
+  // Statut réel par fournisseur (le plus avancé gagne) : jamais un badge
+  // « Connectée » codé en dur pour une simple configuration ou un test.
+  const statutParFournisseur = useMemo(() => {
+    const rang: Record<ConnectorConnectionStatus, number> = {
+      connected: 4, test_ok: 3, configured: 2, error: 1, disconnected: 0,
+    };
+    const carte = new Map<string, ConnectorConnectionStatus>();
+    for (const c of connexions) {
+      const actuel = carte.get(c.data.provider);
+      if (!actuel || rang[c.data.status] > rang[actuel]) carte.set(c.data.provider, c.data.status);
+    }
+    return carte;
+  }, [connexions]);
   const journal = useMemo(
     () => runsStore.records.map((r) => ({ id: r.id, data: runFromRecord(r.data) })).sort((a, b) => b.data.at.localeCompare(a.data.at)),
     [runsStore.records],
@@ -116,11 +129,38 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
     try { await runsStore.create(runToData(run)); } catch { /* le journal ne doit jamais bloquer l'action */ }
   };
 
-  const deconnecter = async (id: string, provider: string, label: string) => {
+  const deconnecter = async (id: string, provider: string, label: string, statut: ConnectorConnectionStatus) => {
+    // Statut 'connected' = connexion réellement établie côté serveur (coffre
+    // Vault / profil Zernio) : on demande d'abord sa révocation à l'Edge
+    // (best-effort : le service peut ne pas être déployé), puis on retire le
+    // miroir local. Le journal dit exactement ce qui a été fait — jamais une
+    // révocation prétendue non obtenue.
+    let detail = 'Connexion retirée de votre espace SORAHNEX. Pensez à révoquer l\'accès côté fournisseur si nécessaire.';
+    let ok = true;
+    if (statut === 'connected' && workspaceId) {
+      try {
+        const res = await appelerEdgeConnect('connector.disconnect', { provider, workspaceId });
+        if (res.ok && (res.body as { ok?: boolean }).ok) {
+          detail = 'Connexion révoquée côté serveur (secrets purgés / accès coupés) et retirée de votre espace.';
+        } else if (res.status === 404) {
+          detail = 'Connexion retirée de votre espace. Le service Connect n’est pas encore en ligne sur ce serveur : aucune révocation serveur n’était applicable — pensez à révoquer l’accès côté fournisseur si nécessaire.';
+        } else {
+          ok = false;
+          detail = `Retirée de votre espace, mais la révocation côté serveur a échoué (HTTP ${res.status}) : révoquez l'accès chez le fournisseur ou réessayez la déconnexion depuis « Découvrir ».`;
+        }
+      } catch {
+        ok = false;
+        detail = 'Retirée de votre espace, mais la révocation côté serveur n’a pas pu aboutir (réseau) : pensez à révoquer l’accès côté fournisseur.';
+      }
+    } else if (statut === 'test_ok') {
+      detail = 'Connexion retirée de votre espace. Aucun accès serveur n’était associé (test seul, jeton jamais conservé).';
+    } else if (statut === 'configured') {
+      detail = 'Configuration retirée de votre espace. Les envois n’avaient jamais démarré (service au déploiement final).';
+    }
     await connexionsStore.remove(id);
     await journaliser({
-      provider, connectionLabel: label, action: 'disconnect', ok: true,
-      detail: 'Connexion retirée de SORAHNEX. Pensez à révoquer l\'accès côté fournisseur si nécessaire.',
+      provider, connectionLabel: label, action: 'disconnect', ok,
+      detail,
       at: new Date().toISOString(),
     });
   };
@@ -174,12 +214,17 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
                 await journaliser(run);
                 setSelectionne(null);
                 setOnglet('connexions');
+                // L'assistant écrit via sa propre instance de useRecords :
+                // sans relecture explicite, cette page garderait la liste
+                // d'avant l'enregistrement jusqu'au rechargement.
+                await connexionsStore.reload();
               }}
             />
           )}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {CONNECTORS.map((def) => {
-              const deja = fournisseurConnecte.has(def.id);
+              const deja = statutParFournisseur.has(def.id);
+              const statutFournisseur = statutParFournisseur.get(def.id);
               const ouvrant = def.activation === 'client_probe' || def.activation === 'backend_pending' || def.activation === 'config_only';
               return (
                 <article
@@ -194,7 +239,12 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
                         <p className="text-[11px] uppercase tracking-wider text-slate-500">{def.categorie}</p>
                       </div>
                     </div>
-                    {deja && <BadgeStatut texte="Connectée" ton="emerald" />}
+                    {statutFournisseur && (
+                      <BadgeStatut
+                        texte={CONNECTION_STATUS_LIBELLES[statutFournisseur]}
+                        ton={TON_STATUT[statutFournisseur]}
+                      />
+                    )}
                   </div>
                   <p className="mt-3 text-sm text-slate-400">{def.accroche}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
@@ -257,8 +307,10 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
                     <BadgeStatut texte={CONNECTION_STATUS_LIBELLES[c.data.status]} ton={TON_STATUT[c.data.status]} />
                     <BoutonSupprimer
                       libelle="Déconnecter"
-                      confirmation="Déconnecter ce service ? La connexion et ses accès seront révoqués côté SORAHNEX."
-                      onSupprimer={() => deconnecter(c.id, c.data.provider, c.data.label)}
+                      confirmation={c.data.status === 'connected'
+                        ? 'Déconnecter ce service ? L’accès sera révoqué côté serveur SORAHNEX (secrets purgés), puis la connexion sera retirée de votre espace.'
+                        : 'Déconnecter ce service ? Il sera retiré de votre espace SORAHNEX.'}
+                      onSupprimer={() => deconnecter(c.id, c.data.provider, c.data.label, c.data.status)}
                     />
                   </li>
                 );
@@ -332,8 +384,11 @@ function AssistantConnexion({
       } else {
         const res = await appelerEdgeConnect('connector.test', { provider: def.id, fields: valeurs });
         if (res.ok && (res.body as { ok?: boolean }).ok) {
-          const label = (res.body as { externalLabel?: string }).externalLabel;
-          setTester({ ok: true, message: label ? `Connexion vérifiée : ${label}.` : 'Connexion vérifiée par le service.' });
+          const corps = res.body as { message?: string; externalLabel?: string };
+          setTester({
+            ok: true,
+            message: corps.message ?? (corps.externalLabel ? `Connexion vérifiée : ${corps.externalLabel}.` : 'Connexion vérifiée par le service.'),
+          });
         } else if (res.status === 404) {
           setTester({ ok: false, message: 'Le service SORAHNEX Connect sera activé au déploiement final : il n\'est pas encore en ligne sur ce serveur. Aucun identifiant n\'a été stocké.' });
         } else {
@@ -360,7 +415,7 @@ function AssistantConnexion({
         try { hote = new URL(valeur('url')).hostname; } catch { /* URL invalide : refusée plus bas */ }
         if (!hote) { setErreur('URL de webhook invalide.'); return; }
         const id = await connexionsStore.create(connectionToData({
-          provider: def.id, label: libelle.trim() || def.nom, status: 'connected',
+          provider: def.id, label: libelle.trim() || def.nom, status: 'configured',
           metadata: { hote, evenements: valeur('evenements').trim() },
         }, now));
         await onTermine({ provider: def.id, connectionLabel: libelle.trim() || def.nom, action: 'config', ok: true, detail: `Webhook configuré vers ${hote}. Les envois signés démarrent au déploiement final.`, at: now });
@@ -381,10 +436,11 @@ function AssistantConnexion({
       }
       // backend_pending : l'enregistrement réel passe par l'Edge (coffre Vault).
       const res = await appelerEdgeConnect('connector.save', { provider: def.id, label: libelle.trim() || def.nom, fields: valeurs });
-      if (!res.ok) {
+      if (!res.ok || (res.body as { ok?: boolean }).ok !== true) {
+        const motif = (res.body as { error?: { message?: string } }).error?.message;
         setErreur(res.status === 404
           ? 'Le service SORAHNEX Connect sera activé au déploiement final. Rien n\'a été enregistré.'
-          : 'L\'enregistrement a échoué. Aucune donnée sensible n\'a été conservée côté SORAHNEX.');
+          : motif ?? 'L\'enregistrement a échoué. Aucune donnée sensible n\'a été conservée côté SORAHNEX.');
         return;
       }
       const labelExterne = (res.body as { externalLabel?: string }).externalLabel;

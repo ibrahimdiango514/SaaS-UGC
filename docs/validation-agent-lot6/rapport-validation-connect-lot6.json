@@ -1,0 +1,136 @@
+{
+  "genereLe": "2026-12-29T23:50:43.732Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 23,
+  "passes": 23,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran SORAHNEX Connect ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "catalogue Découvrir visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "service absent dit honnêtement (404 mocké)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "aucun compte « connecté » fictif",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "panneau prêt quand le service répond",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "aucun compte tant que la liste serveur est vide",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "webhook enregistré avec le statut « Configurée »",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "badge de la carte webhook = statut réel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "test refusé affiché tel quel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "enregistrement bloqué sans test réussi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "message réel de la sonde affiché",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "connexion établie : identité fournisseur affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "statut « Connectée » seulement après établissement réel",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "révocation serveur demandée (connector.disconnect)",
+      "ok": true,
+      "detail": "{\"action\":\"connector.disconnect\",\"provider\":\"woocommerce\",\"workspaceId\":\"ws-demo\"}"
+    },
+    {
+      "nom": "connexion retirée de l’espace après révocation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "bot vérifié par la sonde getMe (mockée)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "telegram enregistré en « Testée » avec son identité",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "journal : configuration webhook tracée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "journal : révocation serveur tracée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "journal : test telegram tracé, jeton non conservé",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "connexions relues après rechargement (persistance)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "telegram toujours « Testée » après rechargement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "derniereDeconnexionConnect": {
+    "action": "connector.disconnect",
+    "provider": "woocommerce",
+    "workspaceId": "ws-demo"
+  }
+}

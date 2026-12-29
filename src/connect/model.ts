@@ -25,11 +25,14 @@ export const SOCIAL_CATEGORIES = {
   posts: 'bg2_social_posts',
 } as const;
 
-export type ConnectorConnectionStatus = 'connected' | 'test_ok' | 'error' | 'disconnected';
+export type ConnectorConnectionStatus = 'connected' | 'test_ok' | 'error' | 'disconnected' | 'configured';
 
 export const CONNECTION_STATUS_LIBELLES: Record<ConnectorConnectionStatus, string> = {
   connected: 'Connectée',
   test_ok: 'Testée',
+  // Configuration enregistrée localement mais service non actif (ex. webhook
+  // sortant config_only) : jamais « Connectée » tant que rien n'est établi.
+  configured: 'Configurée',
   error: 'En erreur',
   disconnected: 'Déconnectée',
 };
@@ -74,7 +77,7 @@ function str(v: unknown, max = 300): string {
 }
 
 function statutValide(v: unknown): ConnectorConnectionStatus {
-  return v === 'connected' || v === 'error' || v === 'disconnected' ? v : 'test_ok';
+  return v === 'connected' || v === 'error' || v === 'disconnected' || v === 'configured' ? v : 'test_ok';
 }
 
 export function connectionFromRecord(data: Record<string, unknown>): ConnectorConnectionData {
