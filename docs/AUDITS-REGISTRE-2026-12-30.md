@@ -138,7 +138,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
   couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
 
-## video-generation — registre (en cours : 59/126 OK)
+## video-generation — registre (en cours : 71/126 OK)
 
 ### VG1 — pg_net 150346–150357, aucune correction
 - Directs OK (matrices relues, 0 KO) : pixverse-v5.5-t2v (12 lignes), seedance-2-mini-omni-reference (24),
@@ -179,9 +179,19 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 11/11, min 50,18 % (8,035 USD → 100 crédits débités au max =
   10 000 FCFA). Ré-audits : 11/11 OK, 0 ligne KO.
 
+### VG5 — pg_net 150474–150485, ré-audit 150491–150499, migration `20261229229000` / DB `20261230225051`
+- Directs OK : minimax-hailuo-02-pro-t2v, minimax-hailuo-2.3-pro-t2v, motion-graphics.
+- Corrigés : ltx-2.5-text-to-video 0,65→8,58 (5–20 s, 720p–4k) ; magi-2-text-to-video 0,12→2,4 (4–30 s) ;
+  minimax-h3-max-spicy-text-to-video 0,287→1,38 ; minimax-h3-max-text-to-video 0,25→3,12 ;
+  minimax-h3-max-turbo-spicy-text-to-video 0,144→0,69 ; minimax-h3-text-to-video 0,5→2,1 ;
+  minimax-hailuo-02-standard-t2v 0,3→0,5 ; minimax-hailuo-2.3-standard-t2v 0,84→1,4 ;
+  openai-sora 0,3→1,8 (480p/720p/1080p).
+  Contrôle marge au max : 9/9, min 50,28 % (8,58 USD → 107 crédits débités au max =
+  10 700 FCFA). Ré-audits : 9/9 OK, 0 ligne KO.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 67 restants (curseur après ltx-2.5-pro-text-to-video ; tranche suivante déjà lue : ltx-2.5-text-to-video … seedance-2-t2v).
+- `video-generation` : 55 restants (curseur après openai-sora ; tranche suivante déjà lue : openai-sora-2-pro-storyboard … seedance-2.5-intl-text-to-video).
 - `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
