@@ -244,7 +244,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - **Catégorie close : 126/126 OK** (11 sondes initiales † + 115 modèles VG1–VG10, salves
   disjointes). Traces globales après VG10 : **253/253 conformes et couvertes au max**.
 
-## video-from-image — registre (en cours : 58/217 OK + 1 échec réel)
+## video-from-image — registre (en cours : 82/217 OK + 1 échec réel)
 
 ### VFI1 — pg_net 150684–150695, ré-audit 150702–150704, migration `20261229235000` / DB `20261230232339`
 - Directs OK (9) : pixverse-v5.5-i2v, pixverse-v4.5-i2v, pixverse-v5-i2v,
@@ -287,9 +287,28 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - Échec réel : kling-o1-reference-to-video (`PROVIDER_HTTP_400` 8/8, retry seul idem ;
   aucun coût mesuré — voir Échecs réels).
 
+### VFI5 — pg_net 150827–150838, ré-audit 150845–150856, migration `20261229239000` / DB `20261230234841`
+- Corrigés (12/12 au-dessus du plafond) : kling-o1-standard-image-to-video 0,5→1 ;
+  kling-o1-standard-reference-to-video 0,5→1 ; kling-v2.1-master-i2v 1,2→2,4 ;
+  kling-v2.1-pro-i2v 0,4→0,8 ; kling-v2.1-standard-i2v 0,225→0,45 ; kling-v2.5-turbo-pro-i2v 0,45→0,9 ;
+  kling-v2.5-turbo-std-i2v 0,28→0,56 ; kling-v2.6-pro-i2v 0,9→1,8 ;
+  kling-v3-turbo-pro-image-to-video 0,42→2,1 ; kling-v3-turbo-standard-image-to-video 0,336→1,68 ;
+  kling-v3.0-4k-image-to-video 1,2→6 ; kling-v3.0-omni-4k-image-to-video 1,607→8,035.
+  Contrôle marge au max : 12/12, min 50,18 %. Ré-audits : 12/12 OK.
+
+### VFI6 — pg_net 150864–150875, ré-audit 150882–150891, migration `20261229240000` / DB `20261230235409`
+- Directs OK : leonardoai-motion-2.0, ltx-2.5-pro-image-to-video.
+- Corrigés : kling-v3.0-omni-pro-image-to-video 0,336→1,68 ;
+  kling-v3.0-omni-standard-image-to-video 0,252→1,26 ; kling-v3.0-pro-image-to-video 0,48→2,4 ;
+  kling-v3.0-standard-image-to-video 0,36→1,8 ; ltx-2-19b-image-to-video 0,078→0,624 ;
+  ltx-2-fast-image-to-video 0,31→1 ; ltx-2-pro-image-to-video 0,46→0,78 ;
+  ltx-2.3-image-to-video 0,65→5,2 ; ltx-2.5-fast-image-to-video 0,54→3,8 ;
+  ltx-2.5-image-to-video 0,65→8,58. Contrôle marge au max : 10/10, min 50,28 %.
+  Ré-audits : 10/10 OK.
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 158 restants à auditer (dont 1 gratuit en échec documenté ; curseur après kling-o1-reference-to-video ; tranche suivante déjà lue : kling-o1-standard-image-to-video … ltx-2.5-pro-image-to-video).
+- `video-from-image` : 134 restants à auditer (dont 1 gratuit en échec documenté ; curseur après ltx-2.5-pro-image-to-video ; tranche suivante déjà lue : magi-2-image-to-video … pixverse-v7-image-to-video).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
