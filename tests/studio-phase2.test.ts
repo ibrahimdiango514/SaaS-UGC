@@ -103,13 +103,16 @@ describe('Runtime : refus serveur du gratuit et contrôles de solde', () => {
     expect(ISSUE).not.toMatch(/billing\s*=\s*'free'\s+then\s+0/);
   });
 
-  it('le runtime Edge refuse aussi toute branche gratuite', () => {
+  it('le chemin commercial refuse le gratuit, l audit interne accepte le free déclaré mesuré nul', () => {
     const handler = read('supabase/functions/studio-runtime/handler.ts');
     const core = read('supabase/functions/studio-runtime/core.ts');
-    expect(handler).not.toContain("billing==='free'");
-    expect(handler).not.toContain('free?cost!==0');
+    // Devis Edge : aucun gratuit (la base refuse aussi : issue_quote + start).
     expect(handler).toContain("model.runtime_config.billing!=='metered'||extractProviderCurrency");
-    expect(handler).toContain("model.runtime_config.billing!=='metered'||cost<=0");
+    expect(handler).toContain("cost===null||cost<=0||cost>Number(model.runtime_config.max_cost_usd)");
+    expect(handler).not.toContain("billing==='free'?cost===0");
+    expect(handler).toContain("if(config.billing==='metered'&&Number.isFinite(value)&&value>0");
+    // Audit interne (estimate-cost seul) : `free` seulement si mesuré exactement 0.
+    expect(handler).toContain("(model.runtime_config.billing==='free'&&cost===0)||(model.runtime_config.billing==='metered'&&cost>0)");
     expect(core).not.toContain("const free=c.billing==='free'");
     expect(core).toContain("c.billing==='metered' && Number(c.max_cost_usd)>0");
   });

@@ -500,8 +500,9 @@ export function createHandler(deps:Dependencies) {
       const cost=extractProviderCostUsd(raw); const currency=extractProviderCurrency(raw,'');
       if(currency!=='USD')return {ok:false,error:'CURRENCY_INVALID',currency,cost_usd:cost};
       if(cost===null)return {ok:false,error:'COST_INVALID',currency,cost_usd:null};
-      // Aucune génération gratuite : seul un modèle payant `metered` avec un coût > 0 est accepté.
-      if(model.runtime_config.billing!=='metered'||cost<=0)return {ok:false,error:'COST_INVALID',currency,cost_usd:cost};
+      // `metered` exige un coût mesuré > 0 ; `free` (coût fournisseur nul déclaré
+      // et prouvé en base) exige un coût mesuré exactement nul. Tout écart est refusé.
+      if(!((model.runtime_config.billing==='free'&&cost===0)||(model.runtime_config.billing==='metered'&&cost>0)))return {ok:false,error:'COST_INVALID',currency,cost_usd:cost};
       const cap=Number(model.runtime_config.max_cost_usd);
       if(Number.isFinite(cap)&&cost>cap)return {ok:false,error:'COST_ABOVE_CAP',currency,cost_usd:cost,cap};
       const credits=creditsForCost(cost,settings);
