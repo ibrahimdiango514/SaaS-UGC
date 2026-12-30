@@ -138,7 +138,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
   couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
 
-## video-generation — registre (en cours : 95/126 OK)
+## video-generation — registre (en cours : 107/126 OK)
 
 ### VG1 — pg_net 150346–150357, aucune correction
 - Directs OK (matrices relues, 0 KO) : pixverse-v5.5-t2v (12 lignes), seedance-2-mini-omni-reference (24),
@@ -214,9 +214,20 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 12/12, min 50,03 % avant frais (56,1 USD → 696 crédits débités au
   max = 69 600 FCFA). Ré-audits : 12/12 OK, 0 ligne KO.
 
+### VG8 — pg_net 150589–150600, ré-audit 150608–150619, migration `20261229232000` / DB `20261230230719`
+- Corrigés (12/12 au-dessus du plafond) : seedance-2.5-intl-text-to-video-1080p 3,74→28,05 ;
+  seedance-2.5-intl-text-to-video-480p 0,748→5,61 ; seedance-2.5-intl-text-to-video-4k 7,48→56,1 ;
+  seedance-2.5-spicy-text-to-video 0,748→29,92 (4–16 s, 480p–4k) ;
+  seedance-2.5-spicy-text-to-video-1080p 3,74→28,05 ; seedance-2.5-spicy-text-to-video-480p 0,748→5,61 ;
+  seedance-2.5-spicy-text-to-video-4k 7,48→56,1 ; seedance-2.5-text-to-video-1080p 3,4→25,5 ;
+  seedance-2.5-text-to-video-480p 0,68→5,1 ; seedance-2.5-text-to-video-4k 6,8→51 ;
+  seedance-lite-t2v 0,1→1 ; seedance-pro-t2v 0,18→1,24.
+  Contrôle marge au max : 12/12, min 50,03 % avant frais (56,1 USD → 696 crédits débités au
+  max = 69 600 FCFA). Ré-audits : 12/12 OK, 0 ligne KO.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 31 restants (curseur après seedance-2.5-intl-text-to-video ; tranche suivante déjà lue : seedance-2.5-intl-text-to-video-1080p … wan2.1-text-to-video).
+- `video-generation` : 19 restants (curseur après seedance-pro-t2v ; reliquat déjà lu : seedance-v1.5-pro-t2v-fast … wan3.0-prime-text-to-video).
 - `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
