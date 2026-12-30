@@ -24,17 +24,33 @@ export interface ChampSchema {
   obligatoire?: boolean;
   /** Longueur maximale pour un texte, ou valeur maximale pour un nombre. */
   max?: number;
+  /** Valeur minimale pour un nombre (défaut 0). */
+  min?: number;
+  /** Autoriser une valeur négative (ajustement de stock signé). */
+  signe?: boolean;
   /** Valeurs autorisées, quand le champ est fermé. */
   valeurs?: readonly string[];
+  /**
+   * Sous-schémas d'une liste d'objets (lignes d'un devis/facture). Les clés
+   * hors de cette liste sont refusées, comme au niveau supérieur.
+   */
+  sousChamps?: readonly ChampSchema[];
 }
 
 export type NomOutil =
   | 'creer_facture'
   | 'modifier_facture'
   | 'creer_devis'
+  | 'modifier_devis'
   | 'planifier_relance'
   | 'creer_tache'
+  | 'modifier_tache'
   | 'ajouter_contact'
+  | 'modifier_contact'
+  | 'enregistrer_interaction'
+  | 'planifier_rendez_vous'
+  | 'creer_opportunite'
+  | 'enregistrer_mouvement_stock'
   | 'ouvrir_litige'
   | 'enregistrer_paiement'
   | 'preparer_message';
@@ -61,9 +77,23 @@ const CATEGORIES = {
   relances: 'bg_module_receivable_reminders',
   taches: 'bg_module_crm_tasks',
   contacts: 'bg_module_crm_contacts',
+  interactions: 'bg_module_crm_activities',
+  opportunites: 'bg_module_crm_opportunities',
+  rendezVous: 'bg2_appointments',
+  mouvementsStock: 'bg_module_stock_movements',
   litiges: 'bg_module_receivable_disputes',
   paiements: 'bg_module_receivable_payments',
 } as const;
+
+/** Sous-schama des lignes d'un document de vente (devis/facture). */
+const SOUS_CHAMPS_LIGNE: readonly ChampSchema[] = [
+  { nom: 'productId', type: 'identifiant', max: 64 },
+  { nom: 'description', type: 'texte', max: 300 },
+  { nom: 'quantity', type: 'nombre', min: 0.01, max: 1_000_000 },
+  { nom: 'unitPrice', type: 'nombre', min: 0, max: 1_000_000_000 },
+  { nom: 'discountPct', type: 'nombre', min: 0, max: 100 },
+  { nom: 'taxPct', type: 'nombre', min: 0, max: 100 },
+];
 
 export const OUTILS: readonly Outil[] = [
   {
@@ -75,10 +105,10 @@ export const OUTILS: readonly Outil[] = [
     annulable: true,
     champs: [
       { nom: 'contactId', type: 'identifiant', obligatoire: true, max: 64 },
-      { nom: 'reference', type: 'texte', max: 60 },
-      { nom: 'montant', type: 'nombre', obligatoire: true, max: 1_000_000_000 },
+      { nom: 'lignes', type: 'liste', obligatoire: true, sousChamps: SOUS_CHAMPS_LIGNE },
       { nom: 'devise', type: 'texte', max: 8 },
       { nom: 'echeance', type: 'date' },
+      { nom: 'notes', type: 'texte', max: 2000 },
     ],
   },
   {
@@ -103,10 +133,25 @@ export const OUTILS: readonly Outil[] = [
     annulable: true,
     champs: [
       { nom: 'contactId', type: 'identifiant', obligatoire: true, max: 64 },
-      { nom: 'reference', type: 'texte', max: 60 },
-      { nom: 'montant', type: 'nombre', obligatoire: true, max: 1_000_000_000 },
+      { nom: 'lignes', type: 'liste', obligatoire: true, sousChamps: SOUS_CHAMPS_LIGNE },
       { nom: 'devise', type: 'texte', max: 8 },
       { nom: 'validite', type: 'date' },
+      { nom: 'notes', type: 'texte', max: 2000 },
+    ],
+  },
+  {
+    nom: 'modifier_devis',
+    label: 'Modifier un devis',
+    description: 'Met à jour un devis existant (statut brouillon/envoyé, validité, notes). Jamais un devis converti ou expiré.',
+    sensibilite: 'argent',
+    categorie: CATEGORIES.devis,
+    // Annulation interdite : « annuler » supprimerait le devis lui-même.
+    annulable: false,
+    champs: [
+      { nom: 'devisId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'statut', type: 'texte', valeurs: ['brouillon', 'envoye'] },
+      { nom: 'validite', type: 'date' },
+      { nom: 'notes', type: 'texte', max: 2000 },
     ],
   },
   {
@@ -136,6 +181,21 @@ export const OUTILS: readonly Outil[] = [
     ],
   },
   {
+    nom: 'modifier_tache',
+    label: 'Modifier une tâche',
+    description: 'Met à jour une tâche existante : statut (à faire/terminée/annulée), priorité, échéance, résultat.',
+    sensibilite: 'interne',
+    categorie: CATEGORIES.taches,
+    annulable: false,
+    champs: [
+      { nom: 'tacheId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'statut', type: 'texte', valeurs: ['a_faire', 'termine', 'annule'] },
+      { nom: 'priorite', type: 'texte', valeurs: ['faible', 'normale', 'elevee', 'urgente'] },
+      { nom: 'echeance', type: 'date' },
+      { nom: 'resultat', type: 'texte', max: 1000 },
+    ],
+  },
+  {
     nom: 'ajouter_contact',
     label: 'Ajouter un contact',
     description: 'Prépare la création d’une fiche contact.',
@@ -147,6 +207,88 @@ export const OUTILS: readonly Outil[] = [
       { nom: 'entreprise', type: 'texte', max: 160 },
       { nom: 'email', type: 'texte', max: 200 },
       { nom: 'telephone', type: 'texte', max: 40 },
+    ],
+  },
+  {
+    nom: 'modifier_contact',
+    label: 'Modifier un contact',
+    description: 'Met à jour une fiche contact existante (coordonnées, type, statut, prochaine action).',
+    sensibilite: 'client',
+    categorie: CATEGORIES.contacts,
+    annulable: false,
+    champs: [
+      { nom: 'contactId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'nom', type: 'texte', max: 120 },
+      { nom: 'entreprise', type: 'texte', max: 160 },
+      { nom: 'email', type: 'texte', max: 200 },
+      { nom: 'telephone', type: 'texte', max: 40 },
+      { nom: 'type', type: 'texte', valeurs: ['prospect', 'client', 'partenaire', 'fournisseur', 'autre'] },
+      { nom: 'statut', type: 'texte', valeurs: ['actif', 'inactif', 'archive'] },
+      { nom: 'notes', type: 'texte', max: 2000 },
+      { nom: 'prochaineAction', type: 'texte', max: 240 },
+      { nom: 'dateProchaineAction', type: 'date' },
+    ],
+  },
+  {
+    nom: 'enregistrer_interaction',
+    label: 'Enregistrer une interaction',
+    description: 'Consigne un échange réel avec un contact (appel, e-mail, réunion, visite, note…) dans l’historique CRM.',
+    sensibilite: 'client',
+    categorie: CATEGORIES.interactions,
+    annulable: true,
+    champs: [
+      { nom: 'contactId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'type', type: 'texte', valeurs: ['appel', 'email', 'reunion', 'note', 'message', 'visite', 'autre'] },
+      { nom: 'resume', type: 'texte', obligatoire: true, max: 1000 },
+      { nom: 'date', type: 'date' },
+    ],
+  },
+  {
+    nom: 'planifier_rendez_vous',
+    label: 'Planifier un rendez-vous',
+    description: 'Crée un rendez-vous avec un contact (date, heure et motif).',
+    sensibilite: 'client',
+    categorie: CATEGORIES.rendezVous,
+    annulable: true,
+    champs: [
+      { nom: 'contactId', type: 'identifiant', max: 64 },
+      { nom: 'nom', type: 'texte', max: 120 },
+      { nom: 'date', type: 'date', obligatoire: true },
+      { nom: 'heure', type: 'texte', max: 5 },
+      { nom: 'motif', type: 'texte', max: 240 },
+    ],
+  },
+  {
+    nom: 'creer_opportunite',
+    label: 'Créer une opportunité',
+    description: 'Ouvre une opportunité commerciale rattachée à un contact, avec montant et clôture prévue.',
+    sensibilite: 'client',
+    categorie: CATEGORIES.opportunites,
+    annulable: true,
+    champs: [
+      { nom: 'titre', type: 'texte', obligatoire: true, max: 200 },
+      { nom: 'contactId', type: 'identifiant', max: 64 },
+      { nom: 'montant', type: 'nombre', max: 1_000_000_000 },
+      { nom: 'devise', type: 'texte', max: 8 },
+      { nom: 'dateCloturePrevue', type: 'date' },
+      { nom: 'produit', type: 'texte', max: 200 },
+      { nom: 'notes', type: 'texte', max: 1000 },
+    ],
+  },
+  {
+    nom: 'enregistrer_mouvement_stock',
+    label: 'Enregistrer un mouvement de stock',
+    description: 'Consigne une entrée, une sortie ou un ajustement de stock sur un produit suivi. Une sortie supérieure au stock disponible est refusée.',
+    sensibilite: 'interne',
+    categorie: CATEGORIES.mouvementsStock,
+    annulable: true,
+    champs: [
+      { nom: 'produitId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'type', type: 'texte', obligatoire: true, valeurs: ['entree', 'sortie', 'ajustement'] },
+      { nom: 'quantite', type: 'nombre', obligatoire: true, signe: true, max: 1_000_000 },
+      { nom: 'motif', type: 'texte', max: 300 },
+      { nom: 'reference', type: 'texte', max: 120 },
+      { nom: 'date', type: 'date' },
     ],
   },
   {
@@ -175,6 +317,8 @@ export const OUTILS: readonly Outil[] = [
       { nom: 'montant', type: 'nombre', obligatoire: true, max: 1_000_000_000 },
       { nom: 'date', type: 'date', obligatoire: true },
       { nom: 'moyen', type: 'texte', max: 30, valeurs: ['especes', 'mobile_money', 'virement', 'carte', 'cheque', 'autre'] },
+      { nom: 'reference', type: 'texte', max: 120 },
+      { nom: 'note', type: 'texte', max: 500 },
     ],
   },
   {
@@ -209,6 +353,68 @@ export interface ResultatValidation {
 }
 
 const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Valide une liste d'objets (lignes de document) : taille bornée, clés
+ * limitées au sous-schama déclaré, valeurs primitives nettoyées. Retourne
+ * `null` (avec erreurs) si la forme est invalide.
+ */
+function validerListe(
+  champ: ChampSchema,
+  valeur: unknown,
+  erreurs: ResultatValidation['erreurs'],
+): Record<string, unknown>[] | null {
+  if (!Array.isArray(valeur) || valeur.length === 0 || valeur.length > 20) {
+    erreurs.push({ champ: champ.nom, raison: 'Liste attendue : de 1 à 20 éléments.' });
+    return null;
+  }
+  const sousChamps = champ.sousChamps ?? [];
+  const declares = new Set(sousChamps.map((sous) => sous.nom));
+  const resultat: Record<string, unknown>[] = [];
+  valeur.forEach((entree, index) => {
+    if (!entree || typeof entree !== 'object' || Array.isArray(entree)) {
+      erreurs.push({ champ: `${champ.nom}[${index}]`, raison: 'Élément attendu : un objet.' });
+      return;
+    }
+    const brut = entree as Record<string, unknown>;
+    const propre: Record<string, unknown> = {};
+    for (const cle of Object.keys(brut)) {
+      if (!declares.has(cle)) {
+        erreurs.push({ champ: `${champ.nom}[${index}].${cle}`, raison: 'Champ non prévu par le schéma.' });
+      }
+    }
+    for (const sous of sousChamps) {
+      const v = brut[sous.nom];
+      if (v === undefined || v === null || v === '') continue;
+      if (sous.type === 'nombre') {
+        if (typeof v !== 'number' || !Number.isFinite(v)) {
+          erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: 'Un nombre fini est attendu.' });
+          continue;
+        }
+        if (v < (sous.min ?? 0)) {
+          erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: `Valeur inférieure au minimum autorisé (${sous.min ?? 0}).` });
+          continue;
+        }
+        if (sous.max !== undefined && v > sous.max) {
+          erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: `Valeur supérieure au maximum autorisé (${sous.max}).` });
+          continue;
+        }
+        propre[sous.nom] = v;
+      } else if (typeof v === 'string') {
+        const texte = v.trim();
+        if (sous.max !== undefined && texte.length > sous.max) {
+          erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: `Texte trop long (maximum ${sous.max} caractères).` });
+          continue;
+        }
+        if (texte) propre[sous.nom] = texte;
+      } else {
+        erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: 'Un texte est attendu.' });
+      }
+    }
+    resultat.push(propre);
+  });
+  return erreurs.length ? null : resultat;
+}
 
 /**
  * Vérifie qu'une date ISO existe réellement.
@@ -262,7 +468,12 @@ export function validerArguments(nom: NomOutil, args: unknown): ResultatValidati
         erreurs.push({ champ: champ.nom, raison: 'Un nombre fini est attendu.' });
         continue;
       }
-      if (valeur < 0) {
+      const borneMin = champ.min ?? 0;
+      if (valeur < borneMin && !(champ.signe && valeur < 0)) {
+        erreurs.push({ champ: champ.nom, raison: `Valeur inférieure au minimum autorisé (${borneMin}).` });
+        continue;
+      }
+      if (valeur < 0 && !champ.signe) {
         erreurs.push({ champ: champ.nom, raison: 'Une valeur négative n’est pas acceptée.' });
         continue;
       }
@@ -271,6 +482,12 @@ export function validerArguments(nom: NomOutil, args: unknown): ResultatValidati
         continue;
       }
       donnees[champ.nom] = valeur;
+      continue;
+    }
+
+    if (champ.type === 'liste') {
+      const nettoye = validerListe(champ, valeur, erreurs);
+      if (nettoye !== null) donnees[champ.nom] = nettoye;
       continue;
     }
 

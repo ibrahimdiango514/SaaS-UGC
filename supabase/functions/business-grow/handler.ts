@@ -10,6 +10,7 @@ import {
   contexteDocuments,
   OUTILS_MODELE,
   parseDocumentInputs,
+  rechercherWebDuckDuckGo,
   type AgentMemoryItem,
   type BusinessRoleKey,
   type ExtractedToolProposal,
@@ -96,14 +97,19 @@ const WORKSPACE_ACTIONS = new Set<string>([
  * liste, la suite échoue. C'est la seule façon d'éviter deux vérités.
  */
 export const NOMS_OUTILS_AGENT: readonly string[] = [
-  'creer_facture', 'modifier_facture', 'creer_devis', 'planifier_relance', 'creer_tache',
-  'ajouter_contact', 'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
+  'creer_facture', 'modifier_facture', 'creer_devis', 'modifier_devis', 'planifier_relance',
+  'creer_tache', 'modifier_tache',
+  'ajouter_contact', 'modifier_contact', 'enregistrer_interaction', 'planifier_rendez_vous',
+  'creer_opportunite', 'enregistrer_mouvement_stock',
+  'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
 ];
 
 /** Outils dont la sensibilité est protégée (argent, client, envoi). */
 export const OUTILS_A_SENSIBILITE_PROTEGEE: readonly string[] = [
-  'creer_facture', 'modifier_facture', 'creer_devis', 'planifier_relance',
-  'ajouter_contact', 'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
+  'creer_facture', 'modifier_facture', 'creer_devis', 'modifier_devis', 'planifier_relance',
+  'ajouter_contact', 'modifier_contact', 'enregistrer_interaction', 'planifier_rendez_vous',
+  'creer_opportunite',
+  'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
 ];
 
 export const STATUTS_JOURNAL: readonly string[] = ['proposee', 'validee', 'refusee', 'executee', 'echouee', 'annulee'];
@@ -361,7 +367,7 @@ const maxAudioBase64Chars = 8_000_000;
 const mimeTypesAudioAutorises = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/vorbis', 'audio/x-m4a'];
 const maxHistoryMessages = 40;
 const maxHistoryCharacters = 60_000;
-const systemMessage = 'Vous êtes le copilote Grow de SORAHNEX. Répondez en français, sauf demande contraire. Distinguez les faits connus des hypothèses et n’inventez pas les données métier absentes. Vous n’avez pas d’accès à Internet en temps réel : ne prétendez jamais avoir consulté le web.';
+const systemMessage = 'Vous êtes le copilote Grow de SORAHNEX. Répondez en français, sauf demande contraire. Distinguez les faits connus des hypothèses et n’inventez pas les données métier absentes. Vous disposez de l’outil rechercher_web pour vérifier une information externe : appelez-le avant d’affirmer un fait du web, citez vos sources avec leurs liens exacts, et ne prétendez jamais avoir consulté une page que l’outil ne vous a pas montrée.';
 
 function isOriginAllowed(origin: string | null, allowedOrigins: string[]): boolean {
   if (!origin) return false;
@@ -1559,6 +1565,9 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
                       return champs.includes(cible);
                     });
                   },
+                  // Lot 7 : recherche web réelle (DuckDuckGo, sans clé) —
+                  // le modèle reçoit titre/lien/extrait et doit citer ses sources.
+                  rechercherWeb: (requete, limite) => rechercherWebDuckDuckGo(requete, limite),
                   maxTours: 3,
                   // Lot 5 : chaque lecture devient une étape durable du
                   // journal de tâches (exécutions), relue ensuite dans

@@ -14,7 +14,8 @@ import { ArrowUp, Check, FileText, Film, ImagePlus, Loader2, MessageSquarePlus, 
 import { businessGrowApi, type BusinessConversation, type BusinessMessage, type BusinessToolExecution } from '../business/api';
 import { extraireTexteDocument, type DocumentJoint } from './documentsJointes';
 import { AssistantVideoStudio } from './AssistantVideo';
-import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
+import { OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
+import { executerPropositionOutil } from '../business/agent/execution';
 import { lireJournal } from '../business/agent/journalApi';
 import type { EntreeJournal } from '../business/agent/socle/journal';
 import type { NomOutil } from '../business/agent/socle/outils';
@@ -425,11 +426,18 @@ function SuiviStudio({ workspaceId, apresAction }: { workspaceId: string | null;
   );
 }
 
-/** Rendu structuré sûr (aucun HTML injecté) : titres `##`, puces `-`, **gras**. */
+/** Rendu structuré sûr (aucun HTML injecté) : titres `##`, puces `-`, **gras**, liens cliquables (sources web citées par l'agent). */
 function RenduTexte({ texte }: { texte: string }) {
   const lignes = texte.split('\n');
+  const liens = (morceau: string, cle: string) => morceau.split(/(https?:\/\/[^\s)]+)/g).map((part, i) => (
+    /^https?:\/\//.test(part)
+      ? <a key={`${cle}-${i}`} href={part} target="_blank" rel="noreferrer noopener" className="text-cyan-300 underline decoration-cyan-300/40 hover:text-cyan-200">{part}</a>
+      : <span key={`${cle}-${i}`}>{part}</span>
+  ));
   const gras = (ligne: string, cle: string) => ligne.split('**').map((morceau, i) => (
-    i % 2 === 1 ? <strong key={`${cle}-${i}`} className="font-semibold text-white">{morceau}</strong> : <span key={`${cle}-${i}`}>{morceau}</span>
+    i % 2 === 1
+      ? <strong key={`${cle}-${i}`} className="font-semibold text-white">{liens(morceau, `${cle}g${i}`)}</strong>
+      : <span key={`${cle}-${i}`}>{liens(morceau, `${cle}s${i}`)}</span>
   ));
   return (
     <div className="space-y-1.5">
@@ -892,14 +900,13 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
           ? { ...x, statut: 'acceptee', message: 'Rapport de situation enregistré dans l\'historique de l\'agent.' }
           : x)));
       } else if ((OUTILS_FICHE as readonly string[]).includes(p.outil)) {
-        const fiche = construireFiche(p.outil as NomOutil, p.arguments, todayIso());
-        if (fiche) {
-          const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
-          enregistrementId = cree.recordId; categorieJournal = fiche.categorie;
-          setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: fiche.message } : x)));
-        } else {
-          setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Confirmé — aucune fiche automatique pour cet outil.' } : x)));
-        }
+        // Exécution réelle et vérifiée (Lot 7) : les garde-fous métier sont
+        // appliqués au moment de l'écriture ; un refus lève une erreur et
+        // n'écrit rien. Le statut « executee » n'est posé qu'avec la preuve
+        // (enregistrement réellement écrit ou modifié).
+        const resultat = await executerPropositionOutil(p.outil as NomOutil, p.arguments, workspaceId, { today: todayIso() });
+        enregistrementId = resultat.recordId; categorieJournal = resultat.categorie;
+        setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: resultat.message } : x)));
       } else if ((OUTILS_ACCEPTATION_SEULE as readonly string[]).includes(p.outil)) {
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Accepté — réalisez cette action dans l\'écran dédié (facture, message, paiement).' } : x)));
       } else {

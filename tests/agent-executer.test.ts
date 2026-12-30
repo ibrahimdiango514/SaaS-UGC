@@ -32,27 +32,46 @@ describe('Exécution des propositions — construireFiche', () => {
     expect(fiche).toMatchObject({ categorie: 'bg_module_receivable_disputes', data: { receivableId: 'r1', reason: 'Montant contesté', openedAt: today, status: 'ouvert' } });
   });
 
-  it('ne prépare AUCUNE fiche pour enregistrer_paiement — un paiement validé relève de l’écran Finance', () => {
-    // L’agent ne PEUT PAS écrire « paiement validé » sans validation métier :
-    // l’action réelle (montant reçu, date, méthode) se fait dans Finance, après
-    // `validatePayment`. Même un paiement « clair » ne passe jamais ici.
+  it('ne prépare AUCUNE fiche PURE pour enregistrer_paiement — la validation de solde se fait à l’exécution', () => {
+    // Lot 7 : le paiement est désormais persisté par execution.ts, APRÈS
+    // `validatePayment` sur la créance réelle (solde, date, doublon). La fiche
+    // pure ne peut pas le préparer sans la donnée courante.
     expect(construireFiche('enregistrer_paiement', { creanceId: 'r1', montant: 1_200, date: '2026-12-10', moyen: 'mobile_money' }, today)).toBeNull();
     expect(construireFiche('enregistrer_paiement', { creanceId: 'r1', montant: 1_200, date: '2026-12-10', moyen: 'especes' }, today)).toBeNull();
   });
 
-  it('refuse la création pour les outils sans fiche', () => {
+  it('prépare de vraies fiches facture/devis (Lot 7) et refuse les outils sans fiche pure', () => {
+    // Documents : lignes réelles normalisées par le modèle de ventes.
+    const facture = construireFiche('creer_facture', {
+      contactId: 'k1',
+      lignes: [{ description: 'Riz 25kg', quantity: 2, unitPrice: 15000 }],
+    }, today, { numero: 'FAC-2026-0042' });
+    expect(facture).toMatchObject({
+      categorie: 'bg_module_sales_invoices',
+      data: { number: 'FAC-2026-0042', contactId: 'k1', status: 'brouillon' },
+    });
+    expect(facture?.data.lines).toEqual([
+      expect.objectContaining({ description: 'Riz 25kg', quantity: 2, unitPrice: 15000 }),
+    ]);
+    // Ancienne proposition du journal (montant plat) : une ligne unique, sans rien inventer de plus.
+    const legacy = construireFiche('creer_devis', { contactId: 'k1', montant: 1000 }, today);
+    expect(legacy?.data.lines).toEqual([expect.objectContaining({ quantity: 1, unitPrice: 1000 })]);
+    // Toujours sans fiche pure : message préparé (jamais envoyé) et mises à jour (execution.ts).
     expect(construireFiche('preparer_message', { objet: 'Bonjour', corps: 'Message' }, today)).toBeNull();
-    expect(construireFiche('creer_facture', { contactId: 'k1', montant: 1000 }, today)).toBeNull();
     expect(construireFiche('modifier_facture', { factureId: 'i1', montant: 1000 }, today)).toBeNull();
-    expect(construireFiche('creer_devis', { contactId: 'k1', montant: 1000 }, today)).toBeNull();
+    expect(construireFiche('modifier_contact', { contactId: 'k1', telephone: '0600' }, today)).toBeNull();
   });
 
   it('chaque outil fiche figure dans le registre et les outils à créance y sont recensés', () => {
     expect(OUTILS_AVEC_CREANCE).toContain('planifier_relance');
     expect(OUTILS_AVEC_CREANCE).toContain('ouvrir_litige');
-    expect(OUTILS_AVEC_CREANCE).not.toContain('enregistrer_paiement');
+    expect(OUTILS_AVEC_CREANCE).toContain('enregistrer_paiement');
     expect(OUTILS_FICHE).toContain('creer_tache');
-    expect(OUTILS_FICHE).not.toContain('enregistrer_paiement');
-    expect(OUTILS_FICHE).toHaveLength(4);
+    // Lot 7 : tous les outils d'écriture persistent une fiche réelle après
+    // validation — seule la préparation de message reste sans écriture.
+    expect(OUTILS_FICHE).toContain('enregistrer_paiement');
+    expect(OUTILS_FICHE).toContain('creer_facture');
+    expect(OUTILS_FICHE).not.toContain('preparer_message');
+    expect(OUTILS_FICHE).toHaveLength(14);
   });
 });

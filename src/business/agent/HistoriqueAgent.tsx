@@ -27,7 +27,9 @@ import {
   journalRecent, marquerAnnulee, peutAnnuler, type EntreeJournal, type StatutEntree,
 } from './socle/journal';
 import { changerStatutEntree, lireJournal, retirerEnregistrement, type ModeJournal } from './journalApi';
-import { construireFiche, OUTILS_AVEC_CREANCE } from './executer';
+import { OUTILS_AVEC_CREANCE, OUTILS_FICHE } from './executer';
+import { executerPropositionOutil } from './execution';
+import { outil as definitionOutil } from './socle/outils';
 
 const TON_STATUT: Record<StatutEntree, 'success' | 'warning' | 'danger' | 'neutral'> = {
   proposee: 'warning', validee: 'success', refusee: 'neutral',
@@ -93,7 +95,7 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
     setEnCours(entree.id);
     try {
       const donnees = entree.apres ?? {};
-      const fiche = construireFiche(entree.outil, donnees, new Date().toISOString().slice(0, 10));
+      const fichePresente = (OUTILS_FICHE as readonly string[]).includes(entree.outil);
       // Outil lié à une créance : la créance DOIT exister. Lecture paresseuse,
       // à la validation seulement — jamais au montage.
       if (OUTILS_AVEC_CREANCE.includes(entree.outil)) {
@@ -109,13 +111,16 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
           return;
         }
       }
-      if (fiche) {
+      if (fichePresente) {
         let recordId: string;
+        let fiche: { categorie: string; message: string };
         try {
-          const result = await businessGrowApi.createModuleRecord(
-            fiche.categorie, fiche.data, `agent:journal:${entree.id}`, workspaceId,
+          const resultatExecution = await executerPropositionOutil(
+            entree.outil, donnees, workspaceId,
+            { today: new Date().toISOString().slice(0, 10), dedupeKey: `agent:journal:${entree.id}` },
           );
-          recordId = result.recordId;
+          recordId = resultatExecution.recordId;
+          fiche = { categorie: resultatExecution.categorie, message: resultatExecution.message };
         } catch (createCause) {
           // La fiche n'a RIEN été créée : l'entrée reste « proposée », honnêtement.
           toast?.error(asAppError(createCause).message);
@@ -127,7 +132,7 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
         // seul statut et résultat sont persistés (l'annulation sera absente
         // tant que le serveur ne expose pas les champs — honnêtement affiché).
         try {
-          const enriched = { ...entree, statut: 'executee' as const, annulable: true, enregistrementId: recordId, categorie: fiche.categorie };
+          const enriched = { ...entree, statut: 'executee' as const, annulable: definitionOutil(entree.outil).annulable, enregistrementId: recordId, categorie: fiche.categorie };
           const journalMode = await changerStatutEntree(workspaceId, enriched, 'executee', resultat);
           setMode(journalMode);
           setEntrees((precedent) => precedent.map((ligne) => (ligne.id === entree.id ? (
@@ -269,7 +274,9 @@ export function HistoriqueAgent({ workspaceId }: { workspaceId: string | null })
                     loading={enCours === entree.id}
                     onClick={() => void valider(entree)}
                   >
-                    {construireFiche(entree.outil, entree.apres ?? {}, new Date().toISOString().slice(0, 10)) ? 'Valider et créer' : 'Accepter'}
+                    {(OUTILS_FICHE as readonly string[]).includes(entree.outil)
+                      ? (entree.outil.startsWith('modifier_') ? 'Valider et mettre à jour' : 'Valider et créer')
+                      : 'Accepter'}
                   </Button>
                   <Button size="sm" variant="ghost" icon={<XCircle size={12} />} onClick={() => void refuser(entree)}>
                     Refuser
