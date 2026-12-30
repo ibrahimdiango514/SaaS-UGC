@@ -138,7 +138,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
   couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
 
-## video-generation — registre (en cours : 35/126 OK)
+## video-generation — registre (en cours : 59/126 OK)
 
 ### VG1 — pg_net 150346–150357, aucune correction
 - Directs OK (matrices relues, 0 KO) : pixverse-v5.5-t2v (12 lignes), seedance-2-mini-omni-reference (24),
@@ -155,7 +155,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   grok-imagine-video-1-5-lite-text-to-video 0,02→0,938 ; grok-imagine-video-1-5-text-to-video 0,08→3,75 ;
   happy-horse-1-text-to-video 0,54→5,4. Contrôle marge au max : 10/10, min 50,03 %. Ré-audits : 10/10 OK.
 
-### VG3 — pg_net 150400–150411 (+ retry espacé 150416), ré-audit 150421–150430, migration `20261229227000` / DB (version à relire)
+### VG3 — pg_net 150400–150411 (+ retry espacé 150416), ré-audit 150421–150430, migration `20261229227000` / DB `20261230223940`
 - Incident temporaire distinct : `kling-v2.6-pro-t2v` a d’abord reçu un HTTP 520 Cloudflare
   (id 150409) ; le retry unique espacé (id 150416) a produit une matrice valide. Aucun
   coût fictif n’a été posé avant ce résultat mesuré.
@@ -169,9 +169,19 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 10/10, min 50,18 % (16,47 USD → 205 crédits débités au max =
   20 500 FCFA). Ré-audits : 10/10 OK, 0 ligne KO.
 
+### VG4 — pg_net 150438–150449, ré-audit 150457–150467, migration `20261229228000` / DB `20261230224513`
+- Direct OK : ltx-2.5-pro-text-to-video (6 lignes).
+- Corrigés : kling-v3.0-4k-text-to-video 1,2→6 ; kling-v3.0-omni-4k-text-to-video 1,607→8,035 ;
+  kling-v3.0-omni-pro-text-to-video 0,336→1,68 ; kling-v3.0-omni-standard-text-to-video 0,252→1,26 ;
+  kling-v3.0-pro-text-to-video 0,48→2,4 ; kling-v3.0-standard-text-to-video 0,36→1,8 (tous 3–15 s) ;
+  ltx-2-19b-text-to-video 0,078→0,624 (5–20 s, 480p–1080p) ; ltx-2-fast-text-to-video 0,31→1 ;
+  ltx-2-pro-text-to-video 0,46→0,78 ; ltx-2.3-text-to-video 0,65→5,2 ; ltx-2.5-fast-text-to-video 0,54→3,8.
+  Contrôle marge au max : 11/11, min 50,18 % (8,035 USD → 100 crédits débités au max =
+  10 000 FCFA). Ré-audits : 11/11 OK, 0 ligne KO.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 79 restants (curseur après kling-v3-turbo-standard-text-to-video ; tranche suivante déjà lue : kling-v3.0-4k-text-to-video … openai-sora).
+- `video-generation` : 67 restants (curseur après ltx-2.5-pro-text-to-video ; tranche suivante déjà lue : ltx-2.5-text-to-video … seedance-2-t2v).
 - `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
