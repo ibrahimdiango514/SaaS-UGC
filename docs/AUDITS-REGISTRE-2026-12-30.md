@@ -138,7 +138,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
   couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
 
-## video-generation — registre (en cours : 107/126 OK)
+## video-generation — registre (en cours : 119/126 OK)
 
 ### VG1 — pg_net 150346–150357, aucune correction
 - Directs OK (matrices relues, 0 KO) : pixverse-v5.5-t2v (12 lignes), seedance-2-mini-omni-reference (24),
@@ -225,9 +225,18 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 12/12, min 50,03 % avant frais (56,1 USD → 696 crédits débités au
   max = 69 600 FCFA). Ré-audits : 12/12 OK, 0 ligne KO.
 
+### VG9 — pg_net 150627–150638, ré-audit 150645–150653, migration `20261229233000` / DB `20261230231258`
+- Directs OK : veo3-fast-text-to-video, veo3-text-to-video, veo3.1-extend-video.
+- Corrigés : seedance-v1.5-pro-t2v-fast 0,208→0,936 ; veo3.1-4k-video 0,78 ;
+  veo3.1-fast-text-to-video 0,6→1,8 ; veo3.1-lite-text-to-video 0,3→1,5 ;
+  veo3.1-text-to-video 2,5→3,7 ; vidu-q2-pro-text-to-video 0,125→0,8 ;
+  vidu-q2-turbo-text-to-video 0,06→0,4 ; vidu-v2.0-t2v 0,6 ; wan2.1-text-to-video 0,3→0,9.
+  Contrôle marge au max : 9/9, min 50,13 % avant frais (3,7 USD → 46 crédits débités au max =
+  4 600 FCFA). Ré-audits : 9/9 OK, 0 ligne KO.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 19 restants (curseur après seedance-pro-t2v ; reliquat déjà lu : seedance-v1.5-pro-t2v-fast … wan3.0-prime-text-to-video).
+- `video-generation` : 7 restants (wan2.2-5b-fast-t2v … wan3.0-prime-text-to-video).
 - `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
