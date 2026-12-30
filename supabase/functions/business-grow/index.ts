@@ -742,6 +742,74 @@ const allowedOrigins = [
   .filter(Boolean)
   .filter((origin, index, all) => all.indexOf(origin) === index);
 
+/**
+ * Appel Edge→Edge vers le moteur Studio (Lot 8) avec le jeton de
+ * l'utilisateur appelant : le Studio applique ses contrôles (catalogue
+ * commercial, plan, operational) et répond les données réelles. Lectures
+ * uniquement ici — aucun crédit débité par ces deux actions.
+ */
+async function appelerStudioRuntime(authorization: string, corps: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (!supabaseUrl || !authorization) {
+    throw new Error('StudioRuntime indisponible : configuration ou session absente.');
+  }
+  const reponse = await fetch(`${supabaseUrl}/functions/v1/studio-runtime`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(anonKey ? { apikey: anonKey } : {}),
+      Authorization: authorization,
+    },
+    body: JSON.stringify(corps),
+  });
+  const texte = await reponse.text();
+  let json: Record<string, unknown> = {};
+  try { json = JSON.parse(texte) as Record<string, unknown>; } catch { /* corps non-JSON : traité ci-dessous */ }
+  if (!reponse.ok) {
+    const code = typeof (json as { error?: { code?: string } }).error?.code === 'string'
+      ? (json as { error?: { code?: string } }).error!.code
+      : `HTTP_${reponse.status}`;
+    const message = typeof (json as { error?: { message?: string } }).error?.message === 'string'
+      ? (json as { error?: { message?: string } }).error!.message
+      : texte.slice(0, 200);
+    throw new Error(`StudioRuntime ${code} : ${message}`);
+  }
+  return json;
+}
+
+async function decouvrirStudio(authorization: string, requete: { categorie?: string; recherche?: string; limite?: number }): Promise<unknown> {
+  const page = await appelerStudioRuntime(authorization, {
+    action: 'models',
+    query: requete.recherche ?? '',
+    category: requete.categorie ?? '',
+  });
+  const items = Array.isArray(page.items) ? page.items as Array<Record<string, unknown>> : [];
+  const limite = Math.max(1, Math.min(50, requete.limite ?? 20));
+  return {
+    total: typeof page.total === 'number' ? page.total : items.length,
+    solde_credits: typeof page.credits === 'number' ? page.credits : null,
+    plan: typeof page.plan === 'string' ? page.plan : null,
+    modeles: items.slice(0, limite).map((m) => ({
+      model_id: m.model_id ?? null,
+      display_name: m.display_name ?? null,
+      category: m.category ?? null,
+      operational: m.operational === true,
+      blockers: Array.isArray(m.blockers) ? m.blockers : [],
+      credits_reference: typeof m.credits === 'number' ? m.credits : null,
+      plan_allowed: m.plan_allowed ?? null,
+      generation_tested: m.generation_tested ?? null,
+      description: typeof m.description === 'string' ? m.description.slice(0, 300) : null,
+    })),
+  };
+}
+
+async function devisStudio(authorization: string, requete: { modeleId: string; parametres: Record<string, unknown> }): Promise<unknown> {
+  return appelerStudioRuntime(authorization, {
+    action: 'quote',
+    model_id: requete.modeleId,
+    params: requete.parametres,
+  });
+}
+
 Deno.serve(createBusinessGrowHandler({
   store,
   getUserId: authUserId,
@@ -756,4 +824,8 @@ Deno.serve(createBusinessGrowHandler({
   // Import & Connect : la même règle que `store-import`, une seule source en
   // base (`saas_business.bg_import_access`). Aucun second système d'abonnement.
   checkImportConnectAccess: (userId: string) => store.checkImportConnectAccess(userId),
+  // Lot 8 : l'agent découvre le catalogue Studio réel et demande des devis
+  // réels (lecture, zéro débit) via le moteur Studio, jeton utilisateur joint.
+  decouvrirStudio,
+  devisStudio,
 }));

@@ -27,6 +27,7 @@ import {
   type PaymentMethod,
 } from '../finance/model';
 import { CRM_CATEGORIES, FINANCE_CATEGORIES } from '../records/useRecords';
+import { CATEGORIES_ECRIVABLES } from './socle/outils';
 import {
   quoteFromRecord, quoteToData, nextNumber, SALES_CATEGORIES,
 } from '../sales/model';
@@ -261,6 +262,25 @@ export async function executerPropositionOutil(
       }
     }
     return creer(fiche);
+  }
+
+  if (outil === 'modifier_enregistrement_module') {
+    const categorie = str(donnees.categorie, 80);
+    if (!CATEGORIES_ECRIVABLES.includes(categorie)) {
+      throw new Error('Module non inscriptible par l’agent : ' + categorie);
+    }
+    const enregistrementId = str(donnees.enregistrementId, 64);
+    const lot = await api.listModuleRecords(categorie, workspaceId);
+    const courant = lot.records.find((r) => r.id === enregistrementId);
+    if (!courant) throw new Error('Enregistrement introuvable dans ce module.');
+    const partiel = (donnees.donnees ?? {}) as Record<string, unknown>;
+    const fusion = { ...(courant.data ?? {}), ...partiel };
+    await api.updateModuleRecord(categorie, enregistrementId, fusion, workspaceId);
+    return { recordId: enregistrementId, categorie, message: 'Enregistrement mis à jour dans le module.', operation: 'modification' };
+  }
+
+  if (outil === 'creer_enregistrement_module' && !CATEGORIES_ECRIVABLES.includes(str(donnees.categorie, 80))) {
+    throw new Error('Module non inscriptible par l’agent : ' + str(donnees.categorie, 80));
   }
 
   const fiche = construireFiche(outil, donnees, today);

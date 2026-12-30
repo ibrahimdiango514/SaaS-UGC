@@ -36,6 +36,13 @@ const SQL_LOT7 = readFileSync(
 );
 const CODE_LOT7 = sansCommentaires(SQL_LOT7);
 
+// Republication Lot 8 : outils génériques de modules (18 outils au total).
+const SQL_LOT8 = readFileSync(
+  'supabase/migrations/20261229150000_business_grow_agent_outils_lot8.sql',
+  'utf8',
+);
+const CODE_LOT8 = sansCommentaires(SQL_LOT8);
+
 function corpsFonction(nom: string, code: string = CODE): string {
   const debut = code.search(new RegExp(`CREATE OR REPLACE FUNCTION saas_business\\.${nom}\\(`, 'i'));
   expect(debut, `fonction ${nom} absente`).toBeGreaterThan(-1);
@@ -74,12 +81,16 @@ describe('Proposition d’action métier — jamais auto-exécutée', () => {
   const creation = corpsFonction('bg_create_tool_execution');
   const resolution = corpsFonction('bg_agent_resolve_tool');
 
-  it('n’accepte que les outils du socle — liste étendue par la migration Lot 7', () => {
-    const creationLot7 = corpsFonction('bg_create_tool_execution', CODE_LOT7);
+  it('n’accepte que les outils du socle — liste étendue par les migrations Lot 7 puis Lot 8', () => {
+    const creationLot8 = corpsFonction('bg_create_tool_execution', CODE_LOT8);
     for (const outil of NOMS_OUTILS_METIER) {
-      expect(creationLot7, outil).toContain(`'${outil}'`);
+      expect(creationLot8, outil).toContain(`'${outil}'`);
     }
-    expect(creationLot7).toMatch(/invalid business action tool/);
+    expect(creationLot8).toMatch(/invalid business action tool/);
+    // Le Lot 7 reste en place comme étape intermédiaire (16 outils).
+    const creationLot7 = corpsFonction('bg_create_tool_execution', CODE_LOT7);
+    expect(creationLot7).toContain("'creer_facture'");
+    expect(creationLot7).not.toContain("'creer_enregistrement_module'");
     // La migration historique reste figée (9 outils) : la republication
     // additive est le seul endroit où la liste s'étend.
     expect(creation).not.toContain("'enregistrer_interaction'");
@@ -119,9 +130,16 @@ describe('Parité des outils métier entre Edge et socle', () => {
     expect([...NOMS_OUTILS_METIER].sort()).toEqual(OUTILS.map((outil) => outil.nom).sort());
   });
 
-  it('vise les mêmes catégories que le socle', () => {
+  it('vise les mêmes catégories que le socle (hors outils génériques dynamiques)', () => {
     for (const outil of OUTILS) {
-      expect(CATEGORIE_PAR_OUTIL[outil.nom], outil.nom).toBe(outil.categorie);
+      if (outil.categorieDynamique) {
+        // Catégorie choisie à l'appel dans la liste blanche : aucune entrée
+        // fixe côté Edge (sinon '' polluerait les catégories lisibles).
+        expect(CATEGORIE_PAR_OUTIL[outil.nom], outil.nom).toBeUndefined();
+        expect(outil.categorie, outil.nom).toBe('');
+      } else {
+        expect(CATEGORIE_PAR_OUTIL[outil.nom], outil.nom).toBe(outil.categorie);
+      }
     }
   });
 });

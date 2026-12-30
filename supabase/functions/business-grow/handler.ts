@@ -358,6 +358,15 @@ export interface BusinessGrowDependencies {
    * `messages.transcribe` répond 503 explicite ; aucun texte inventé.
    */
   transcribeAudio?: (input: { audioBase64: string; mimeType: string; language?: string }) => Promise<{ text: string; provider: string; model: string }>;
+  /**
+   * Découverte du catalogue Studio et devis réel (Lot 8), exécutées avec le
+   * jeton de l'utilisateur appelant vers le moteur `studio-runtime`. Le
+   * Studio reste seul responsable des tarifs, contrôles et débits : ces
+   * appels sont en lecture (aucun crédit consommé). Absents ⇒ l'agent
+   * répond une indisponibilité explicite, jamais un catalogue inventé.
+   */
+  decouvrirStudio?: (authorization: string, requete: { categorie?: string; recherche?: string; limite?: number }) => Promise<unknown>;
+  devisStudio?: (authorization: string, requete: { modeleId: string; parametres: Record<string, unknown> }) => Promise<unknown>;
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json; charset=utf-8' };
@@ -1568,6 +1577,15 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
                   // Lot 7 : recherche web réelle (DuckDuckGo, sans clé) —
                   // le modèle reçoit titre/lien/extrait et doit citer ses sources.
                   rechercherWeb: (requete, limite) => rechercherWebDuckDuckGo(requete, limite),
+                  // Lot 8 : découverte Studio dynamique + devis réel, avec le
+                  // jeton de l'utilisateur (le Studio applique ses propres
+                  // contrôles catalogue, plan et crédits).
+                  ...(dependencies.decouvrirStudio
+                    ? { decouvrirStudio: (requete: { categorie?: string; recherche?: string; limite?: number }) => dependencies.decouvrirStudio!(authorization, requete) }
+                    : {}),
+                  ...(dependencies.devisStudio
+                    ? { devisStudio: (requete: { modeleId: string; parametres: Record<string, unknown> }) => dependencies.devisStudio!(authorization, requete) }
+                    : {}),
                   maxTours: 3,
                   // Lot 5 : chaque lecture devient une étape durable du
                   // journal de tâches (exécutions), relue ensuite dans

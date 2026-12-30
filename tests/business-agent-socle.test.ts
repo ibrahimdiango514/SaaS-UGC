@@ -70,15 +70,24 @@ describe('Registre d’outils — schémas fermés', () => {
       'bg2_appointments', 'bg_module_stock_movements',
     ]);
     for (const definition of OUTILS) {
+      if (definition.categorieDynamique) {
+        // Outils génériques (Lot 8) : catégorie choisie dans la liste
+        // blanche fermée du champ `categorie`, jamais une catégorie libre.
+        const champCat = definition.champs.find((c) => c.nom === 'categorie');
+        expect(champCat?.valeurs?.length, definition.nom).toBeGreaterThan(10);
+        continue;
+      }
       expect(connues.has(definition.categorie)).toBe(true);
     }
   });
 
-  it('couvre les seize outils attendus (Lot 7 : écritures complètes)', () => {
+  it('couvre les dix-huit outils attendus (Lot 8 : + outils génériques de modules)', () => {
     expect(OUTILS.map((o) => o.nom).sort()).toEqual([
-      'ajouter_contact', 'creer_devis', 'creer_facture', 'creer_opportunite', 'creer_tache',
+      'ajouter_contact', 'creer_devis', 'creer_enregistrement_module', 'creer_facture',
+      'creer_opportunite', 'creer_tache',
       'enregistrer_interaction', 'enregistrer_mouvement_stock', 'enregistrer_paiement',
-      'modifier_contact', 'modifier_devis', 'modifier_facture', 'modifier_tache',
+      'modifier_contact', 'modifier_devis', 'modifier_enregistrement_module',
+      'modifier_facture', 'modifier_tache',
       'ouvrir_litige', 'planifier_relance', 'planifier_rendez_vous', 'preparer_message',
     ]);
   });

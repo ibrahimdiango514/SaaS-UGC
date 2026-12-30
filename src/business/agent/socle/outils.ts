@@ -16,7 +16,7 @@
 
 import { deciderAutonomie, type DecisionAutonomie, type SensibiliteAction, type ReglageAutonomie } from './niveaux';
 
-export type TypeChamp = 'texte' | 'nombre' | 'date' | 'identifiant' | 'liste';
+export type TypeChamp = 'texte' | 'nombre' | 'date' | 'identifiant' | 'liste' | 'objet';
 
 export interface ChampSchema {
   nom: string;
@@ -53,6 +53,8 @@ export type NomOutil =
   | 'enregistrer_mouvement_stock'
   | 'ouvrir_litige'
   | 'enregistrer_paiement'
+  | 'creer_enregistrement_module'
+  | 'modifier_enregistrement_module'
   | 'preparer_message';
 
 export interface Outil {
@@ -60,8 +62,15 @@ export interface Outil {
   label: string;
   description: string;
   sensibilite: SensibiliteAction;
-  /** Catégorie `bg_module_*` réellement utilisée par les écrans métier. */
+  /**
+   * Catégorie `bg_module_*` réellement utilisée par les écrans métier.
+   * Vide pour les outils génériques : la catégorie est alors choisie dans
+   * `champs[categorie].valeurs` (liste blanche fermée, parité vérifiée
+   * avec l'Edge — voir CATEGORIES_ECRIVABLES).
+   */
   categorie: string;
+  /** La catégorie est fournie par l'appelant dans les limites de la liste blanche. */
+  categorieDynamique?: boolean;
   champs: readonly ChampSchema[];
   /** L'outil peut-il être annulé après exécution ? */
   annulable: boolean;
@@ -95,7 +104,56 @@ const SOUS_CHAMPS_LIGNE: readonly ChampSchema[] = [
   { nom: 'taxPct', type: 'nombre', min: 0, max: 100 },
 ];
 
-export const OUTILS: readonly Outil[] = [
+/** Outils génériques (Lot 8) : accès dynamique à tout module inscriptible. */
+export const CATEGORIES_ECRIVABLES: readonly string[] = [
+  'bg_module_sales_invoices', 'bg_module_sales_quotes',
+  'bg_module_receivable_reminders', 'bg_module_crm_tasks', 'bg_module_crm_contacts',
+  'bg_module_crm_activities', 'bg_module_crm_opportunities', 'bg_module_crm_segments',
+  'bg_module_catalog_products', 'bg_module_catalog_movements', 'bg_module_stock_movements',
+  'bg_module_suppliers', 'bg_module_purchase_orders', 'bg_module_goods_receipts',
+  'bg_module_sales_orders', 'bg_module_receivables', 'bg_module_receivable_payments',
+  'bg_module_cash_expenses', 'bg_module_payment_promises', 'bg_module_marketing_campaigns',
+  'bg_module_automation_runs', 'bg_module_storefront_requests', 'bg_module_receivable_disputes',
+  'bg2_tour_visits', 'bg2_appointments', 'bg2_referrals', 'bg2_incoming_requests',
+  'bg2_production_days', 'bg2_cash_closings', 'bg2_proofs', 'bg2_vehicle_logs',
+  'bg2_payment_schedules', 'bg2_social_posts', 'bg2_message_templates',
+  'bg2_document_events', 'bg2_competitors', 'bg2_competitor_signals',
+  'bg2_competitor_reference', 'bg2_compliance_profile', 'bg2_compliance_obligations',
+  'bg2_compliance_actions',
+];
+
+const OUTILS_GENERIQUES: readonly Outil[] = [
+  {
+    nom: 'creer_enregistrement_module',
+    label: 'Créer un enregistrement dans un module',
+    description: 'Crée une fiche dans le module choisi (CRM, ventes, stock, tournée, conformité…), dans les champs du modèle de cet écran. La catégorie doit appartenir à la liste blanche des modules inscriptibles.',
+    sensibilite: 'client',
+    categorie: '',
+    categorieDynamique: true,
+    annulable: true,
+    champs: [
+      { nom: 'categorie', type: 'texte', obligatoire: true, valeurs: CATEGORIES_ECRIVABLES },
+      { nom: 'donnees', type: 'objet', obligatoire: true },
+    ],
+  },
+  {
+    nom: 'modifier_enregistrement_module',
+    label: 'Modifier un enregistrement dans un module',
+    description: 'Met à jour une fiche existante d’un module : les champs fournis sont fusionnés avec la fiche courante, les autres sont conservés.',
+    sensibilite: 'client',
+    categorie: '',
+    categorieDynamique: true,
+    annulable: false,
+    champs: [
+      { nom: 'categorie', type: 'texte', obligatoire: true, valeurs: CATEGORIES_ECRIVABLES },
+      { nom: 'enregistrementId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'donnees', type: 'objet', obligatoire: true },
+    ],
+  },
+];
+
+
+const OUTILS_SPECIFIQUES: readonly Outil[] = [
   {
     nom: 'creer_facture',
     label: 'Créer une facture',
@@ -336,6 +394,9 @@ export const OUTILS: readonly Outil[] = [
   },
 ];
 
+/** Registre complet : outils spécifiques métier + outils génériques de modules. */
+export const OUTILS: readonly Outil[] = [...OUTILS_SPECIFIQUES, ...OUTILS_GENERIQUES];
+
 const PAR_NOM = new Map(OUTILS.map((outil) => [outil.nom, outil]));
 
 export function outil(nom: NomOutil): Outil {
@@ -416,6 +477,62 @@ function validerListe(
   return erreurs.length ? null : resultat;
 }
 
+const CLES_INTERDITES = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Valide un objet de données libres borné (outils génériques de modules) :
+ * profondeur, taille et clés dangereuses contrôlées ; les valeurs sont
+ * recopiées nettoyées. L'exécution revérifie en plus la catégorie et charge
+ * la fiche courante avant toute fusion.
+ */
+function validerObjet(
+  champ: ChampSchema,
+  valeur: unknown,
+  erreurs: ResultatValidation['erreurs'],
+): Record<string, unknown> | null {
+  if (!valeur || typeof valeur !== 'object' || Array.isArray(valeur)) {
+    erreurs.push({ champ: champ.nom, raison: 'Un objet de données est attendu.' });
+    return null;
+  }
+  let budget = 8000;
+  const nettoyer = (v: unknown, profondeur: number, chemin: string): unknown => {
+    if (profondeur > 4) throw new Error('trop profond');
+    if (typeof v === 'string') {
+      budget -= v.length;
+      if (budget < 0) throw new Error('trop gros');
+      return v.trim().slice(0, 2000);
+    }
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) throw new Error('nombre invalide');
+      budget -= 24;
+      return v;
+    }
+    if (typeof v === 'boolean' || v === null) return v;
+    if (Array.isArray(v)) {
+      if (v.length > 60) throw new Error('liste trop longue');
+      return v.map((entree, i) => nettoyer(entree, profondeur + 1, `${chemin}[${i}]`));
+    }
+    if (typeof v === 'object') {
+      const entree = v as Record<string, unknown>;
+      const cles = Object.keys(entree);
+      if (cles.length > 40) throw new Error('trop de champs');
+      for (const cle of cles) {
+        if (CLES_INTERDITES.has(cle)) throw new Error(`clé interdite : ${cle}`);
+      }
+      const sortie: Record<string, unknown> = {};
+      for (const cle of cles) sortie[cle] = nettoyer(entree[cle], profondeur + 1, `${chemin}.${cle}`);
+      return sortie;
+    }
+    throw new Error('valeur non admise');
+  };
+  try {
+    return nettoyer(valeur, 0, champ.nom) as Record<string, unknown>;
+  } catch (cause) {
+    erreurs.push({ champ: champ.nom, raison: `Données invalides (${cause instanceof Error ? cause.message : 'erreur'}).` });
+    return null;
+  }
+}
+
 /**
  * Vérifie qu'une date ISO existe réellement.
  *
@@ -482,6 +599,12 @@ export function validerArguments(nom: NomOutil, args: unknown): ResultatValidati
         continue;
       }
       donnees[champ.nom] = valeur;
+      continue;
+    }
+
+    if (champ.type === 'objet') {
+      const nettoye = validerObjet(champ, valeur, erreurs);
+      if (nettoye !== null) donnees[champ.nom] = nettoye;
       continue;
     }
 

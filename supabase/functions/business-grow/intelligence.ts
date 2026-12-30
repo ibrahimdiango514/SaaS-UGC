@@ -143,6 +143,7 @@ export const NOMS_OUTILS_METIER: readonly string[] = [
   'ajouter_contact', 'modifier_contact', 'enregistrer_interaction', 'planifier_rendez_vous',
   'creer_opportunite', 'enregistrer_mouvement_stock',
   'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
+  'creer_enregistrement_module', 'modifier_enregistrement_module',
 ];
 
 /** Catégories réelles visées par chaque outil métier. */
@@ -164,6 +165,57 @@ export const CATEGORIE_PAR_OUTIL: Record<string, string> = {
   enregistrer_paiement: 'bg_module_receivable_payments',
   preparer_message: 'bg_module_receivable_reminders',
 };
+
+/** Outils génériques (Lot 8) : catégorie choisie dans cette liste blanche. */
+export const OUTILS_GENERIQUES_MODULES: readonly string[] = [
+  'creer_enregistrement_module', 'modifier_enregistrement_module',
+];
+
+export const CATEGORIES_ECRIVABLES_EDGE: readonly string[] = [
+  'bg_module_sales_invoices', 'bg_module_sales_quotes',
+  'bg_module_receivable_reminders', 'bg_module_crm_tasks', 'bg_module_crm_contacts',
+  'bg_module_crm_activities', 'bg_module_crm_opportunities', 'bg_module_crm_segments',
+  'bg_module_catalog_products', 'bg_module_catalog_movements', 'bg_module_stock_movements',
+  'bg_module_suppliers', 'bg_module_purchase_orders', 'bg_module_goods_receipts',
+  'bg_module_sales_orders', 'bg_module_receivables', 'bg_module_receivable_payments',
+  'bg_module_cash_expenses', 'bg_module_payment_promises', 'bg_module_marketing_campaigns',
+  'bg_module_automation_runs', 'bg_module_storefront_requests', 'bg_module_receivable_disputes',
+  'bg2_tour_visits', 'bg2_appointments', 'bg2_referrals', 'bg2_incoming_requests',
+  'bg2_production_days', 'bg2_cash_closings', 'bg2_proofs', 'bg2_vehicle_logs',
+  'bg2_payment_schedules', 'bg2_social_posts', 'bg2_message_templates',
+  'bg2_document_events', 'bg2_competitors', 'bg2_competitor_signals',
+  'bg2_competitor_reference', 'bg2_compliance_profile', 'bg2_compliance_obligations',
+  'bg2_compliance_actions',
+];
+const CATEGORIES_ECRIVABLES_SET = new Set(CATEGORIES_ECRIVABLES_EDGE);
+
+/** Borne un objet de données de module : profondeur, taille, clés dangereuses. */
+function bornerDonneesModule(valeur: unknown): Record<string, unknown> {
+  const INTERDITES = new Set(['__proto__', 'constructor', 'prototype']);
+  let budget = 8000;
+  const nettoyer = (v: unknown, profondeur: number): unknown => {
+    if (profondeur > 4) return '[tronqué]';
+    if (typeof v === 'string') { budget -= v.length; return budget < 0 ? v.slice(0, 2000) : v.trim().slice(0, 2000); }
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (typeof v === 'boolean' || v === null) return v;
+    if (Array.isArray(v)) return v.slice(0, 60).map((e) => nettoyer(e, profondeur + 1));
+    if (v && typeof v === 'object') {
+      const entree = v as Record<string, unknown>;
+      const sortie: Record<string, unknown> = {};
+      for (const cle of Object.keys(entree).slice(0, 40)) {
+        if (INTERDITES.has(cle)) continue;
+        sortie[cle] = nettoyer(entree[cle], profondeur + 1);
+      }
+      return sortie;
+    }
+    return undefined;
+  };
+  if (!valeur || typeof valeur !== 'object' || Array.isArray(valeur)) return {};
+  const nettoye = nettoyer(valeur, 0);
+  return nettoye && typeof nettoye === 'object' && !Array.isArray(nettoye)
+    ? nettoye as Record<string, unknown>
+    : {};
+}
 
 const VALID_TOOLS = new Set<string>(Object.keys(TOOL_RISK_MAP));
 
@@ -257,7 +309,7 @@ export function buildBusinessSystemInstruction(input: {
     'Si et seulement si une action structurée concrète doit être soumise à l’approbation de l’utilisateur (mémoriser un fait clé, créer un plan d’action, préparer un brief de campagne, préparer un brief vidéo vers Studio UGC, ou préparer une ACTION MÉTIER), tu peux ajouter à la toute fin de ta réponse un bloc caché compact (< 400 caractères) exact, toujours fermé par --> : <!--REELORA_TOOL_PROPOSALS:[{"toolName":"propose_memory_save|propose_action_plan|propose_campaign_brief|handoff_ugc_brief|propose_business_action","summary":"...","arguments":{...}}]-->. Pour handoff_ugc_brief, utilise les clés product, angle, hook, targetAudience. N’exécute jamais d’action sans validation humaine.',
   );
   sections.push(
-    'Si des outils de lecture sont déclarés dans la demande (lire_enregistrements, rechercher_contact), appelle-les pour vérifier les données réelles de l’entreprise avant de conclure — n’annonce jamais un chiffre non lu dans un résultat d’outil ou dans le diagnostic ci-dessus.',
+    'Si des outils de lecture sont déclarés dans la demande (lire_enregistrements, rechercher_contact, decouvrir_studio, devis_studio), appelle-les pour vérifier les données réelles avant de conclure — n’annonce jamais un chiffre non lu dans un résultat d’outil ou dans le diagnostic ci-dessus.',
   );
   sections.push(
     [
@@ -267,6 +319,8 @@ export function buildBusinessSystemInstruction(input: {
       'Choisis uniquement ce que l’utilisateur a demandé ou ce que les données montrent explicitement.',
       'Ne calcule jamais un montant absent des données : si une valeur manque, ne la propose pas.',
       'Cette proposition ne sera PAS exécutée automatiquement : elle apparaîtra dans l’historique de l’agent, où l’utilisateur peut l’annuler.',
+      'Outils génériques de modules : creer_enregistrement_module (donnees={categorie, donnees:{champs du module}}) et modifier_enregistrement_module (donnees={categorie, enregistrementId, donnees:{champs à changer}}) couvrent TOUS les modules inscriptibles (CRM, ventes, stock, tournée, rendez-vous, production, caisse, conformité…) quand aucun outil spécifique ne correspond. Lis d’abord la catégorie avec lire_enregistrements pour connaître ses champs réels avant de créer ou modifier.',
+      'Studio (création vidéo/image/audio) : appelle decouvrir_studio pour connaître les modèles réellement opérationnels et leurs capacités, puis devis_studio pour le coût exact en crédits. Ne propose jamais un modèle non opérationnel. La génération consomme des crédits : elle ne se lance qu’après confirmation explicite de l’utilisateur (brief Studio via handoff_ugc_brief, puis exécution dans le Studio). Pour une image→vidéo, demande l’image de référence si elle n’est pas jointe et choisis un modèle compatible d’après la découverte.',
     ].join(' '),
   );
 
@@ -306,6 +360,27 @@ export function normalizeToolProposalArguments(
     const donnees = donneesSource && typeof donneesSource === 'object' && !Array.isArray(donneesSource)
       ? donneesSource as Record<string, unknown>
       : {};
+    if (OUTILS_GENERIQUES_MODULES.includes(outil)) {
+      const categorieBrute = typeof donnees.categorie === 'string' ? donnees.categorie.trim() : '';
+      const categorie = CATEGORIES_ECRIVABLES_SET.has(categorieBrute) ? categorieBrute : '';
+      const interne = donnees.donnees && typeof donnees.donnees === 'object' && !Array.isArray(donnees.donnees)
+        ? donnees.donnees as Record<string, unknown>
+        : donnees;
+      const { categorie: _ignoreCat, donnees: _ignoreDonnees, ...reste } = interne as Record<string, unknown>;
+      const plat = bornerDonneesModule(reste);
+      const enregistrementId = typeof donnees.enregistrementId === 'string'
+        ? donnees.enregistrementId.trim().slice(0, 64)
+        : '';
+      return {
+        outil,
+        resume,
+        donnees: outil === 'modifier_enregistrement_module'
+          ? { ...(enregistrementId ? { enregistrementId } : {}), ...plat }
+          : plat,
+        categorie,
+        execute: false,
+      };
+    }
     return {
       outil,
       resume,
@@ -439,6 +514,8 @@ export const OUTILS_LECTURE_MODELE: ReadonlySet<string> = new Set([
   'lire_enregistrements',
   'rechercher_contact',
   'rechercher_web',
+  'decouvrir_studio',
+  'devis_studio',
 ]);
 
 const schemaObjet = (properties: Record<string, unknown>, required: string[] = []): Record<string, unknown> => ({
@@ -487,6 +564,23 @@ export const OUTILS_MODELE: readonly AiToolDefinition[] = [
       resume: { type: 'string', maxLength: 400, description: 'Une phrase décrivant ce qui sera fait.' },
       donnees: { type: 'object', description: 'Données de l’action, uniquement celles fournies ou lues par les outils.' },
     }, ['outil', 'resume', 'donnees']),
+  },
+  {
+    name: 'decouvrir_studio',
+    description: 'Découvre les modèles Studio réellement publiés et leurs disponibilités (opérationnels ou non, raisons de blocage, crédits de référence, catégories). À appeler AVANT de parler d’une génération : ne propose jamais un modèle signalé non opérationnel comme utilisable. Lecture seule, aucun crédit consommé.',
+    parameters: schemaObjet({
+      categorie: { type: 'string', description: 'Catégorie Studio recherchée (vidéo, image, audio…), vide = toutes.' },
+      recherche: { type: 'string', description: 'Mots-clés dans le nom du modèle, vide = tous.' },
+      limite: { type: 'integer', minimum: 1, maximum: 50 },
+    }),
+  },
+  {
+    name: 'devis_studio',
+    description: 'Demande un devis Studio réel (crédits exacts, expiration, solde) pour un modèle opérationnel et des paramètres donnés. Le devis ne débite rien ; la génération n’aura lieu qu’après confirmation explicite de l’utilisateur dans le Studio. Si le modèle est refusé, rapporte la raison exacte, n’invente aucun prix.',
+    parameters: schemaObjet({
+      modele_id: { type: 'string', description: 'Identifiant du modèle Studio (model_id retourné par decouvrir_studio).' },
+      parametres: { type: 'object', description: 'Paramètres de génération (prompt, durée, résolution…) selon le schéma du modèle.' },
+    }, ['modele_id']),
   },
   {
     name: 'propose_memory_save',
@@ -578,6 +672,14 @@ export interface DependancesBoucleOutils {
    * répond une erreur explicite au modèle, jamais un contenu inventé.
    */
   rechercherWeb?: (requete: string, limite: number) => Promise<unknown[]>;
+  /**
+   * Découverte dynamique du catalogue Studio (Lot 8), fournie par l'appelant
+   * (il détient le jeton de l'utilisateur et appelle le moteur Studio).
+   * Absente ⇒ erreur explicite au modèle, jamais de catalogue inventé.
+   */
+  decouvrirStudio?: (requete: { categorie?: string; recherche?: string; limite?: number }) => Promise<unknown>;
+  /** Devis Studio réel (aucun débit). Absent ⇒ erreur explicite. */
+  devisStudio?: (requete: { modeleId: string; parametres: Record<string, unknown> }) => Promise<unknown>;
   /** Tours de lecture maximum (défaut 3, borné 1..5). */
   maxTours?: number;
   /**
@@ -659,6 +761,38 @@ export async function executerLectureOutil(
       nombre: resultats.length,
       resultats: resultats.slice(0, limite),
       consigne: 'Cite les sources utiles avec leurs liens exacts (titre + URL). Ne présente que des informations présentes dans ces résultats.',
+    });
+  }
+  if (appel.name === 'decouvrir_studio') {
+    if (!dependances.decouvrirStudio) {
+      return bornerResultatOutil({ erreur: 'Découverte Studio non configurée sur ce service : dis à l’utilisateur que tu ne peux pas consulter le catalogue Studio maintenant, sans rien inventer.' });
+    }
+    const categorie = cleanOptString(appel.arguments.categorie, 60) ?? '';
+    const recherche = cleanOptString(appel.arguments.recherche, 120) ?? '';
+    const limiteBrute = typeof appel.arguments.limite === 'number' ? appel.arguments.limite : 20;
+    const limite = Math.max(1, Math.min(50, Math.floor(limiteBrute) || 20));
+    const resultat = await dependances.decouvrirStudio({ categorie, recherche, limite });
+    return bornerResultatOutil({
+      source: 'catalogue Studio réel (moteur studio-runtime)',
+      consigne: 'Ne propose comme utilisables que les modèles avec operational=true. Pour les autres, explique le blocage (blockers). Le coût exact d’une génération vient de devis_studio, jamais d’une estimation.',
+      resultat,
+    });
+  }
+  if (appel.name === 'devis_studio') {
+    const modeleId = cleanOptString(appel.arguments.modele_id, 200) ?? '';
+    if (!modeleId) {
+      return bornerResultatOutil({ erreur: 'modele_id manquant : appelle d’abord decouvrir_studio et choisis un modèle opérationnel.' });
+    }
+    if (!dependances.devisStudio) {
+      return bornerResultatOutil({ erreur: 'Devis Studio non configuré sur ce service : aucun prix ne peut être annoncé maintenant.' });
+    }
+    const parametresBruts = appel.arguments.parametres ?? appel.arguments.params ?? {};
+    const parametres = bornerDonneesModule(typeof parametresBruts === 'object' && parametresBruts !== null && !Array.isArray(parametresBruts) ? parametresBruts : {});
+    const resultat = await dependances.devisStudio({ modeleId, parametres });
+    return bornerResultatOutil({
+      source: 'devis Studio réel (aucun crédit débité)',
+      consigne: 'Annonce ce coût exact et demande une confirmation explicite avant toute génération. La génération elle-même se lance dans le Studio après confirmation.',
+      resultat,
     });
   }
   if (appel.name === 'rechercher_contact') {

@@ -31,6 +31,7 @@ export const OUTILS_FICHE: readonly NomOutil[] = [
   'ajouter_contact', 'modifier_contact', 'enregistrer_interaction',
   'planifier_rendez_vous', 'creer_opportunite', 'enregistrer_mouvement_stock',
   'ouvrir_litige', 'enregistrer_paiement',
+  'creer_enregistrement_module', 'modifier_enregistrement_module',
 ];
 
 /** Outils acceptés sans écriture de fiche (message préparé, jamais envoyé). */
@@ -286,5 +287,15 @@ export function construireFiche(
   }
   // modifier_*, enregistrer_paiement : exécution par execution.ts (donnée
   // courante requise). preparer_message : aucune fiche, jamais d'envoi.
+  if (outil === 'creer_enregistrement_module') {
+    const categorie = str(donnees.categorie, 80);
+    const donneesModule = (donnees.donnees ?? {}) as Record<string, unknown>;
+    if (!categorie || typeof donneesModule !== 'object' || Array.isArray(donneesModule)) return null;
+    return {
+      categorie,
+      data: donneesModule,
+      message: 'Enregistrement créé dans le module choisi.',
+    };
+  }
   return null;
 }

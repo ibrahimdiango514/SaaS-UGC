@@ -62,7 +62,7 @@ describe('Exécution des propositions — construireFiche', () => {
     expect(construireFiche('modifier_contact', { contactId: 'k1', telephone: '0600' }, today)).toBeNull();
   });
 
-  it('chaque outil fiche figure dans le registre et les outils à créance y sont recensés', () => {
+  it('chaque outil fiche figure dans le registre et les outils à créance y sont recensés (Lot 8 : +2 génériques)', () => {
     expect(OUTILS_AVEC_CREANCE).toContain('planifier_relance');
     expect(OUTILS_AVEC_CREANCE).toContain('ouvrir_litige');
     expect(OUTILS_AVEC_CREANCE).toContain('enregistrer_paiement');
@@ -72,6 +72,6 @@ describe('Exécution des propositions — construireFiche', () => {
     expect(OUTILS_FICHE).toContain('enregistrer_paiement');
     expect(OUTILS_FICHE).toContain('creer_facture');
     expect(OUTILS_FICHE).not.toContain('preparer_message');
-    expect(OUTILS_FICHE).toHaveLength(14);
+    expect(OUTILS_FICHE).toHaveLength(16);
   });
 });
