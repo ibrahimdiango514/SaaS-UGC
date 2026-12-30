@@ -138,7 +138,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
   couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
 
-## video-generation — registre (en cours : 83/126 OK)
+## video-generation — registre (en cours : 95/126 OK)
 
 ### VG1 — pg_net 150346–150357, aucune correction
 - Directs OK (matrices relues, 0 KO) : pixverse-v5.5-t2v (12 lignes), seedance-2-mini-omni-reference (24),
@@ -200,9 +200,23 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 11/11, min théorique 50,00 % avant frais (20,25 USD → 252 crédits
   débités au max = 25 200 FCFA). Ré-audits : 11/11 OK, 0 ligne KO.
 
+### VG7 — pg_net 150552–150563, ré-audit 150571–150582, migration `20261229231000` / DB `20261230230139`
+- Envoi initial invalide distinct : ids 150540–150551 en `Couldn't resolve host name`
+  (hôte mal orthographié) ; aucun appel fournisseur. La salve valide ci-dessus est la seule
+  source de mesure.
+- Corrigés (12/12 au-dessus du plafond) : seedance-2-t2v-480p 0,48→1,8 ;
+  seedance-2-text-to-video 1→3,75 ; seedance-2-text-to-video-fast 0,6→2,25 ;
+  seedance-2-vip-extend-1080p 2,7→10,125 ; seedance-2-vip-text-to-video 1,2→20,25 ;
+  seedance-2-vip-text-to-video-1080p 2,7→10,125 ; seedance-2-vip-text-to-video-4k 5,4→20,25 ;
+  seedance-2-vip-text-to-video-fast-1080p 1,89→7,087 ;
+  seedance-2.5-flash-intl-text-to-video 0,502→7,524 ; seedance-2.5-flash-spicy-text-to-video 0,502→7,524 ;
+  seedance-2.5-flash-text-to-video 0,456→6,84 ; seedance-2.5-intl-text-to-video 0,748→56,1.
+  Contrôle marge au max : 12/12, min 50,03 % avant frais (56,1 USD → 696 crédits débités au
+  max = 69 600 FCFA). Ré-audits : 12/12 OK, 0 ligne KO.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 43 restants (curseur après seedance-2-t2v ; tranche suivante déjà lue : seedance-2-t2v-480p … seedance-pro-t2v).
+- `video-generation` : 31 restants (curseur après seedance-2.5-intl-text-to-video ; tranche suivante déjà lue : seedance-2.5-intl-text-to-video-1080p … wan2.1-text-to-video).
 - `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
