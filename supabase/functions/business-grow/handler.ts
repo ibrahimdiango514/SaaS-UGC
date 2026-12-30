@@ -102,13 +102,14 @@ export const NOMS_OUTILS_AGENT: readonly string[] = [
   'ajouter_contact', 'modifier_contact', 'enregistrer_interaction', 'planifier_rendez_vous',
   'creer_opportunite', 'enregistrer_mouvement_stock',
   'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
+  'creer_enregistrement_module', 'modifier_enregistrement_module',
 ];
 
 /** Outils dont la sensibilité est protégée (argent, client, envoi). */
 export const OUTILS_A_SENSIBILITE_PROTEGEE: readonly string[] = [
   'creer_facture', 'modifier_facture', 'creer_devis', 'modifier_devis', 'planifier_relance',
   'ajouter_contact', 'modifier_contact', 'enregistrer_interaction', 'planifier_rendez_vous',
-  'creer_opportunite',
+  'creer_opportunite', 'creer_enregistrement_module', 'modifier_enregistrement_module',
   'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
 ];
 
