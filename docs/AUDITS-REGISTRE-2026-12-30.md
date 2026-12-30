@@ -138,7 +138,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
   couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
 
-## video-generation — registre (en cours : 119/126 OK)
+## video-generation — registre (complète : 126/126 OK)
 
 ### VG1 — pg_net 150346–150357, aucune correction
 - Directs OK (matrices relues, 0 KO) : pixverse-v5.5-t2v (12 lignes), seedance-2-mini-omni-reference (24),
@@ -234,10 +234,18 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 9/9, min 50,13 % avant frais (3,7 USD → 46 crédits débités au max =
   4 600 FCFA). Ré-audits : 9/9 OK, 0 ligne KO.
 
+### VG10 — pg_net 150659–150665, ré-audit 150670–150676, migration `20261229234000` / DB `20261230231741`
+- Corrigés (7/7 au-dessus du plafond) : wan2.2-5b-fast-t2v 0,02→0,04 ; wan2.2-text-to-video 0,3→0,9 ;
+  wan2.5-text-to-video 0,35→1,9 ; wan2.5-text-to-video-fast 0,44→1,32 ; wan2.6-text-to-video 0,65→2,91 ;
+  wan2.7-text-to-video 0,26→3 (2–15 s) ; wan3.0-prime-text-to-video 0,136→8,4 (2–30 s).
+  Contrôle marge au max : 7/7, min 50,40 % avant frais (8,4 USD → 105 crédits débités au max =
+  10 500 FCFA). Ré-audits : 7/7 OK, 0 ligne KO.
+- **Catégorie close : 126/126 OK** (11 sondes initiales † + 115 modèles VG1–VG10, salves
+  disjointes). Traces globales après VG10 : **253/253 conformes et couvertes au max**.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 7 restants (wan2.2-5b-fast-t2v … wan3.0-prime-text-to-video).
-- `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
+- `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec ; tranche suivante déjà lue : pixverse-v5.5-i2v … happy-horse-1-image-to-video-1080p).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
