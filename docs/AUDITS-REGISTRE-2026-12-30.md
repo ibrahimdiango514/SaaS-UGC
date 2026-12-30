@@ -243,9 +243,30 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - **Catégorie close : 126/126 OK** (11 sondes initiales † + 115 modèles VG1–VG10, salves
   disjointes). Traces globales après VG10 : **253/253 conformes et couvertes au max**.
 
+## video-from-image — registre (en cours : 35/217 OK)
+
+### VFI1 — pg_net 150684–150695, ré-audit 150702–150704, migration `20261229235000` / DB `20261230232339`
+- Directs OK (9) : pixverse-v5.5-i2v, pixverse-v4.5-i2v, pixverse-v5-i2v,
+  vidu-q3-turbo-first-last-frames, minimax-h3-open-reference-to-video,
+  vidu-q3-pro-first-last-frames, seedance-v1.5-pro-i2v, kling-4.0-reference-to-video,
+  seedance-2.5-flash-reference-to-video.
+- Corrigés : ai-video-effects 0,3→0,9 ; flux-3-image-to-video 1,25→8,4 ;
+  flux-3-start-end-to-video 1,25→8,4. Contrôle marge au max : 3/3, min 50,40 %.
+  Ré-audits : 3/3 OK.
+
+### VFI2 — pg_net 150710–150721, ré-audit 150728–150739, migration `20261229236000` / DB `20261230232819`
+- Corrigés (12/12 au-dessus du plafond) : gemini-omni-flash-1-1-image-to-video 0,4→3 ;
+  gemini-omni-flash-1-1-reference-to-video 0,14→4,8 ; gemini-omni-flash-1-2-image-to-video 0,069→3,15 ;
+  gemini-omni-flash-1-2-reference-to-video 0,069→3,15 ; gemini-omni-image-to-video 0,16→3,9 ;
+  grok-imagine-image-to-video 0,15→1,5 ; grok-imagine-video-1-5-image-to-video 0,08→3,75 ;
+  grok-imagine-video-1-5-lite-image-to-video 0,02→0,938 ; grok-imagine-video-1-5-preview 0,08→2,1 ;
+  grok-imagine-video-1-5-reference-to-video 0,08→2,1 ; happy-horse-1-image-to-video 0,54→5,4 ;
+  happy-horse-1-image-to-video-1080p 1,08→5,4. Contrôle marge au max : 12/12, min 50,03 %.
+  Ré-audits : 12/12 OK.
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec ; tranche suivante déjà lue : pixverse-v5.5-i2v … happy-horse-1-image-to-video-1080p).
+- `video-from-image` : 182 restants à auditer (dont 1 gratuit en échec documenté ; curseur après happy-horse-1-image-to-video-1080p ; tranche suivante déjà lue : happy-horse-1-image-to-video-720p … kling-o1-reference-to-video).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
