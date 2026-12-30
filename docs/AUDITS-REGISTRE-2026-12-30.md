@@ -155,9 +155,23 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   grok-imagine-video-1-5-lite-text-to-video 0,02→0,938 ; grok-imagine-video-1-5-text-to-video 0,08→3,75 ;
   happy-horse-1-text-to-video 0,54→5,4. Contrôle marge au max : 10/10, min 50,03 %. Ré-audits : 10/10 OK.
 
+### VG3 — pg_net 150400–150411 (+ retry espacé 150416), ré-audit 150421–150430, migration `20261229227000` / DB (version à relire)
+- Incident temporaire distinct : `kling-v2.6-pro-t2v` a d’abord reçu un HTTP 520 Cloudflare
+  (id 150409) ; le retry unique espacé (id 150416) a produit une matrice valide. Aucun
+  coût fictif n’a été posé avant ce résultat mesuré.
+- Directs OK : hunyuan-fast-text-to-video, hunyuan-text-to-video.
+- Corrigés : happywan-text-to-video 0,1→9 (2–45 s, 480p–1080p, 132 lignes) ;
+  kling-4.0-flash-text-to-video 0,282→1,88 ; kling-4.0-text-to-video 0,471→16,47 ;
+  kling-4.5-text-to-video 0,198→11,07 ; kling-o1-text-to-video 0,72→1,44 ;
+  kling-v2.1-master-t2v 1,2→2,4 ; kling-v2.5-turbo-pro-t2v 0,45→0,9 ;
+  kling-v2.6-pro-t2v 0,9→1,8 ; kling-v3-turbo-pro-text-to-video 0,42→2,1 ;
+  kling-v3-turbo-standard-text-to-video 0,336→1,68.
+  Contrôle marge au max : 10/10, min 50,18 % (16,47 USD → 205 crédits débités au max =
+  20 500 FCFA). Ré-audits : 10/10 OK, 0 ligne KO.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 91 restants (curseur après happy-horse-1-text-to-video-720p ; tranche suivante déjà lue : happywan-text-to-video … ltx-2.5-pro-text-to-video).
+- `video-generation` : 79 restants (curseur après kling-v3-turbo-standard-text-to-video ; tranche suivante déjà lue : kling-v3.0-4k-text-to-video … openai-sora).
 - `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
