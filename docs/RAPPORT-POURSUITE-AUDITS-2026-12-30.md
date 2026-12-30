@@ -25,8 +25,12 @@ Historique réel en base (`supabase_migrations.schema_migrations`, fenêtre
 | 10 | 20261230044420 | studio_cap_corrections_salve_o5 | `20261229204000_…` | 12 plafonds other n°5 | Traces conformes (§2) |
 | 11 | 20261230045502 | studio_cap_corrections_salve_o6 | `20261229205000_…` | 10 plafonds other n°6 (appliquée tronquée : 7/10 + 1 trace erronée) | Voir §2 |
 | 12 | 20261230045516 | studio_cap_corrections_salve_o6_fix | `20261229205100_…` | Fin O6 + trace rétablie | Effets combinés = fichier O6, 10/10 conformes |
-| 13 | (ce tour) | studio_cap_corrections_salve_audio1 | `20261229206000_…` | 3 plafonds Suno (variante max_mode) | Ré-audits 0 ligne KO |
-| 14 | (ce tour) | studio_cap_corrections_salve_text1 | `20261229207000_…` | Plafond company-enrich | Ré-audit vert |
+| 13 | 20261230060936 | studio_cap_corrections_salve_audio1 | `20261229206000_…` | 3 plafonds Suno (variante max_mode) | Ré-audits 0 ligne KO |
+| 14 | 20261230061256 | studio_cap_corrections_salve_text1 | `20261229207000_…` | Plafond company-enrich | Ré-audit vert |
+| 15 | 20261230061809 | studio_cap_corrections_salve_text2 | `20261229208000_…` | 4 plafonds text-assistant | Ré-audits 0 ligne KO |
+| 16 | 20261230062128 | studio_cap_corrections_salve_text3 | `20261229209000_…` | 9 plafonds SEO (dont matrice 218 lignes) | Ré-audits 0 ligne KO |
+| 17 | 20261230062607 | studio_cap_corrections_salve_text4 | `20261229210000_…` | 11 plafonds SEO | Ré-audits 0 ligne KO |
+| 18 | 20261230063008 | studio_cap_corrections_salve_text5 | `20261229211000_…` | 6 plafonds SEO/social | Ré-audits 0 ligne KO |
 
 **Divergences constatées entre base et dépôt — toutes explicites :**
 1. Horodatages : les fichiers portent l'heure de création (préfixe `20261229…`),
@@ -34,17 +38,16 @@ Historique réel en base (`supabase_migrations.schema_migrations`, fenêtre
 2. O6 : un fichier complet (10 modèles) appliqué en deux migrations (7 + correctif) —
    documenté dans le fichier `_fix` et le rapport consolidé (incident phase 2).
 3. **Aucune divergence de contenu** : correspondance fichiers ↔ migrations 1:1 pour
-   les 13 migrations Studio de la phase ; aucun fichier local non appliqué, aucune
+   les 17 migrations Studio de la phase ; aucun fichier local non appliqué, aucune
    migration appliquée sans fichier.
 
 ## 2. Comparaison attendues / enregistrées (corrections de plafonds)
 
 Contrôle automatisé sur l'ensemble des configurations portant la trace
-`estimate_cost_2026-12-30` : **63 modèles** (59 avant ce tour + 3 Suno + 1
-company-enrich), vérification `plafond == max mesuré tracé` ET
-`crédits == studio_credits_for_margin(min mesuré tracé)` :
+`estimate_cost_2026-12-30` : **93 modèles**, vérification
+`plafond == max mesuré tracé` ET `crédits == studio_credits_for_margin(min mesuré tracé)` :
 
-- **63/63 conformes, 0 écart.** Aucune recalibration ultérieure (refresh de fiches)
+- **93/93 conformes, 0 écart.** Aucune recalibration ultérieure (refresh de fiches)
   n'a divergé une valeur corrigée.
 - Pour chaque plafond corrigé de ce tour, min/max mesurés, conversion en crédits
   (formule unique en base) et ré-audit vert ont été vérifiés avant clôture de salve
@@ -52,7 +55,7 @@ company-enrich), vérification `plafond == max mesuré tracé` ET
   tant qu'ils ne sont pas vérifiés (`PAID_VALIDATION_PENDING`) — la correction de
   plafond ne rend aucun modèle « opérationnel ».
 
-## 3. Audits de ce tour — 44 modèles supplémentaires au vert
+## 3. Audits de ce tour — 86 modèles supplémentaires au vert
 
 | Salve | Ids pg_net | Résultat |
 |---|---|---|
@@ -62,8 +65,12 @@ company-enrich), vérification `plafond == max mesuré tracé` ET
 | audio tranche 2 (6) | 147724–147729 | 6/6 OK (2 variantes KO : suno-add-vocals, suno-generate-mashup) |
 | Correction Suno ×3 + ré-audit | 147732–147734 | Plafonds 0,09→0,18 USD ; ré-audits 0 variante KO |
 | text-assistant tranche 1 (12) | 147738–147749 (+147754) | 11 directs OK ; company-enrich corrigé (0,03→0,10 USD) puis ré-audit vert |
+| text-assistant tranche 2 (12) | 147764–147775 (+147781–147784) | 8 directs + 1 verdict OK avec variante KO ; 4 plafonds corrigés puis ré-audits 0 variante KO |
+| text-assistant tranche 3 (12) | 147787–147798 (+147804–147808, +147811–147814) | 3 directs OK ; 9 plafonds SEO corrigés puis ré-audits 0 variante KO |
+| text-assistant tranche 4 (12) | 147819–147830 (+147836–147841, +147844–147848) | 1 direct OK ; 11 plafonds SEO corrigés puis ré-audits 0 variante KO |
+| text-assistant tranche 5 (6) | 147851–147856 (+147862–147867) | 6 plafonds SEO/social corrigés puis ré-audits 0 variante KO |
 
-**Couverture globale : 239 modèles uniques `ok=true` au dernier audit** sur 943
+**Couverture globale : 281 modèles uniques `ok=true` au dernier audit** sur 943
 prêts. Les 3 gratuits restent les seuls échecs au dernier audit (verdict effectif
 au redéploiement groupé, inchangé).
 
@@ -78,17 +85,17 @@ au redéploiement groupé, inchangé).
 | llm | 98 | 93 | 10 | 83 | 0 |
 | image-generation | 89 | 86 | 10 | 76 | 0 |
 | other | 88 | 72 | **72** | **0** | 0 |
-| text-assistant | 78 | 64 | 22 | 42 | 0 |
+| text-assistant | 78 | 64 | **64** | **0** | 0 |
 | audio | 31 | 28 | **28** | **0** | 0 |
 | lipsync-avatar | 17 | 17 | **17** | **0** | 0 |
 | lora | 17 | 15 | **15** | **0** | 0 |
 | training | 13 | 12 | **12** | **0** | 0 |
 | image-to-3d | 7 | 7 | **7** | **0** | 0 |
 | text-to-3d | 3 | 3 | **3** | **0** | 0 |
-| **Total** | **999** | **943** | **239** | **701** | **3** |
+| **Total** | **999** | **943** | **281** | **659** | **3** |
 
-**7 catégories complètes à 100 % des prêts** (other, audio, lipsync-avatar, lora,
-training, image-to-3d, text-to-3d).
+**8 catégories complètes à 100 % des prêts** (other, text-assistant, audio,
+lipsync-avatar, lora, training, image-to-3d, text-to-3d).
 
 ## 5. Modèles gratuits, Business Grow, tests
 
@@ -103,7 +110,7 @@ training, image-to-3d, text-to-3d).
 ## 6. Risques techniques encore présents
 
 1. **Classe de défaut « plafonds = minima » non résorbée hors périmètre audité** :
-   701 prêts `metered` non audités portent vraisemblablement des configurations
+   659 prêts `metered` non audités portent vraisemblablement des configurations
    déclarées au-delà de leur plafond (refus au devis, sans danger financier, mais
    couverture commerciale incomplète). Risque maîtrisé par la poursuite des salves.
 2. **Coûts extrêmes mesurés sur matrices longues** (seedance/vidu jusqu'à
@@ -111,8 +118,9 @@ training, image-to-3d, text-to-3d).
    configurations au futur devis dynamique (facturé au réel, en crédits). Au
    lancement, vigilance pricing sur ces extrêmes — ce sont des mesures
    fournisseur, pas des estimations.
-3. **Limite `429` fournisseur** sur rafales d'`estimate-cost` (matrices denses) :
-   salves espacées indispensables ; débit soutenable observé ≈ 1 salve / 2–3 min.
+3. **Limite `429` fournisseur** sur rafales d'`estimate-cost` (matrices denses) : par
+   exemple la matrice de 218 lignes de `seo-ai-response`, auditée en sous-groupes
+   espacés. Salves espacées indispensables ; débit soutenable observé ≈ 1 salve / 2–3 min.
 4. **Verdict des 3 gratuits** effectif seulement au redéploiement groupé du handler
    corrigé (local, non déployé).
 5. **Échecs d'épinglage (2)** résorbés à la fusion merge-commit (preuve §4 du
@@ -120,13 +128,13 @@ training, image-to-3d, text-to-3d).
    fast-forward garanti au push autorisé).
 6. **Recopie manuelle du SQL de correction** : un incident (O6) a montré le risque ;
    mitigation en place — vérification post-application systématique (ce tour :
-   63/63 traces conformes, 0 écart).
+   93/93 traces conformes, 0 écart).
 
 ## Reste à faire
 
-- Salves suivantes : text-assistant (42 restants), puis llm (83), image-generation
-  (76), video-editing (90), video-generation (115), video-from-image (206) —
-  soit 701 prêts, même patron (mesure → correction → vérification → ré-audit).
+- Salves suivantes : llm (83), image-generation (76), video-editing (90),
+  video-generation (115), video-from-image (206) — soit 659 prêts, même patron
+  (mesure → correction → vérification → ré-audit).
 - Déploiement groupé (autorisation conjointe) : push, redéploiements Edge, ré-audit
   des 3 gratuits, fusion merge-commit PR #101, déploiement Netlify.
 - Validations réelles payantes : étape séparée, sur décision explicite.
