@@ -28,6 +28,7 @@ d'origine. Aucun appel `start`, aucune génération : `audit_quotes`
 | Clé unique | Modèle | Salve / source | Motif précis | Statut |
 |---|---|---|---|---|
 | `video-editing/seed-audio-1.5-video-translation/VE4` | seed-audio-1.5-video-translation | VE4, pg_net 150162–150173, retry 150181 | `PROVIDER_HTTP_400` sur l'estimation de base, persistant après retry espacé ; aucun coût mesuré | ÉCHEC_RÉEL (non auditable en l'état) |
+| `video-from-image/kling-o1-reference-to-video/VFI4` | kling-o1-reference-to-video | VFI4, pg_net 150784–150795, retry seul 150819 | `PROVIDER_HTTP_400` sur les 8 lignes de matrice, persistant après retry espacé ; aucun coût mesuré | ÉCHEC_RÉEL (non auditable en l'état) |
 | `video-editing/add-video-watermark/init` | add-video-watermark | sondes initiales | Modèle gratuit : coût mesuré 0 USD, verdict effectif seulement au redéploiement groupé du handler corrigé (local) ; hors circuit commercial | ÉCHEC_RÉEL (gratuit) |
 | `image-editing/add-image-watermark/init` | add-image-watermark | sondes initiales | Idem gratuit 0 USD | ÉCHEC_RÉEL (gratuit) |
 | `video-from-image/gemini-omni-character/init` | gemini-omni-character | sondes initiales | Idem gratuit 0 USD | ÉCHEC_RÉEL (gratuit) |
@@ -243,7 +244,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - **Catégorie close : 126/126 OK** (11 sondes initiales † + 115 modèles VG1–VG10, salves
   disjointes). Traces globales après VG10 : **253/253 conformes et couvertes au max**.
 
-## video-from-image — registre (en cours : 35/217 OK)
+## video-from-image — registre (en cours : 58/217 OK + 1 échec réel)
 
 ### VFI1 — pg_net 150684–150695, ré-audit 150702–150704, migration `20261229235000` / DB `20261230232339`
 - Directs OK (9) : pixverse-v5.5-i2v, pixverse-v4.5-i2v, pixverse-v5-i2v,
@@ -264,9 +265,31 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   happy-horse-1-image-to-video-1080p 1,08→5,4. Contrôle marge au max : 12/12, min 50,03 %.
   Ré-audits : 12/12 OK.
 
+### VFI3 — pg_net 150748–150759, ré-audit 150766–150777, migration `20261229237000` / DB `20261230233400`
+- Corrigés (12/12 au-dessus du plafond) : happy-horse-1-image-to-video-720p 0,54→2,7 ;
+  happy-horse-1-reference-to-video 0,63→6,3 ; happy-horse-1-reference-to-video-1080p 1,26→6,3 ;
+  happy-horse-1-reference-to-video-720p 0,63→3,15 ; happy-horse-1.1-image-to-video 0,42→2,7 ;
+  happy-horse-1.1-image-to-video-1080p 0,54→2,7 ; happy-horse-1.1-image-to-video-720p 0,42→2,1 ;
+  happy-horse-1.1-reference-to-video 0,42→2,7 ; happy-horse-1.1-reference-to-video-1080p 0,54→2,7 ;
+  happy-horse-1.1-reference-to-video-720p 0,42→2,1 ; happywan-image-to-video 0,1→9 ;
+  happywan-prime-image-to-video 0,15→24,75. Contrôle marge au max : 12/12, min 50,02 %.
+  Ré-audits : 12/12 OK.
+
+### VFI4 — pg_net 150784–150795, ré-audit corrigés 150802–150811, migration `20261229238000` / DB `20261230233929`
+- Direct OK : hunyuan-image-to-video.
+- Corrigés : happywan-prime-spicy-image-to-video 0,1725→28,4625 ;
+  happywan-prime-spicy-reference-to-video 0,1725→28,4625 ; happywan-reference-to-video 0,1→9 ;
+  happywan-spicy-image-to-video 0,115→10,35 ; happywan-spicy-reference-to-video 0,115→10,35 ;
+  kling-4.0-flash-keyframe-to-video 0,282→1,88 ; kling-4.0-flash-reference-to-video 0,282→1,88 ;
+  kling-4.0-keyframe-to-video 0,471→16,47 ; kling-4.5-image-to-video 0,198→11,07 ;
+  kling-o1-image-to-video 0,72→1,44. Contrôle marge au max : 10/10, min 50,01 %.
+  Ré-audits : 10/10 OK.
+- Échec réel : kling-o1-reference-to-video (`PROVIDER_HTTP_400` 8/8, retry seul idem ;
+  aucun coût mesuré — voir Échecs réels).
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 182 restants à auditer (dont 1 gratuit en échec documenté ; curseur après happy-horse-1-image-to-video-1080p ; tranche suivante déjà lue : happy-horse-1-image-to-video-720p … kling-o1-reference-to-video).
+- `video-from-image` : 158 restants à auditer (dont 1 gratuit en échec documenté ; curseur après kling-o1-reference-to-video ; tranche suivante déjà lue : kling-o1-standard-image-to-video … ltx-2.5-pro-image-to-video).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
