@@ -178,9 +178,13 @@ export function renderGithubLoader({
 }
 
 function messageIndisponible(fonction, code) {
-  return fonction === 'store-import'
-    ? "Le service d'import n'a pas pu démarrer son code (artifact_load_failed). Réessayez dans un instant."
-    : "Le service Business Grow n'a pas pu charger son code.";
+  if (fonction === 'store-import') {
+    return "Le service d'import n'a pas pu démarrer son code (artifact_load_failed). Réessayez dans un instant.";
+  }
+  if (fonction === 'business-grow') {
+    return "Le service Business Grow n'a pas pu charger son code.";
+  }
+  return `Le service ${fonction} n'a pas pu charger son code.`;
 }
 
 /** Marqueurs qu'un chargeur de production ne doit jamais contenir. */

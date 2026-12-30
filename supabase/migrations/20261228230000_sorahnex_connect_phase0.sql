@@ -2,10 +2,13 @@
 -- SORAHNEX Connect — Phase 0 : socle central des connexions externes
 -- =====================================================================
 --
--- STATUT : **PRÉPARÉE, NON APPLIQUÉE.** Aucune table n'existe tant que
--- l'utilisateur n'a pas explicitement autorisé l'application de cette
--- migration (règle du projet : présentation du schéma et de ses
--- implications AVANT toute demande d'autorisation). Le code applicatif
+-- STATUT : **APPLIQUÉE le 2026-12-29** sur autorisation explicite de
+-- l'utilisateur (application via le connecteur Supabase, SQL reformaté en
+-- une ligne par fonction sans changement sémantique ; correctifs rattrapés
+-- le même jour : grants `service_role` sur les RPC registre/journal —
+-- migration `sorahnex_connect_phase0_grants_fix` — et purge Vault sans
+-- `vault.delete_secret`, absent de cette version de Vault, voir §3).
+-- Le code applicatif
 -- de la Phase 0 fonctionne sans elle (métadonnées persistées dans
 -- module_records, catégories bg2_connect_*) ; cette migration ajoute le
 -- registre serveur, le journal et le coffre Vault par entreprise que
@@ -289,18 +292,17 @@ CREATE OR REPLACE FUNCTION saas_business.bgc_vault_purge(
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, saas_business, vault
 AS $$
-DECLARE v_count integer := 0; v_row record;
+DECLARE v_count integer := 0;
 BEGIN
   IF p_connection_id IS NULL THEN RAISE EXCEPTION 'connection required'; END IF;
   IF NOT EXISTS (SELECT 1 FROM saas_business.bgc_connections WHERE id = p_connection_id) THEN
     RAISE EXCEPTION 'connection not found' USING ERRCODE = 'P0002';
   END IF;
-  FOR v_row IN
-    SELECT id FROM vault.secrets WHERE name LIKE 'bgc_' || p_connection_id::text || '_%'
-  LOOP
-    PERFORM vault.delete_secret(v_row.id);
-    v_count := v_count + 1;
-  END LOOP;
+  -- Cette version de Supabase Vault n'expose pas vault.delete_secret :
+  -- suppression directe des lignes (fonction SECURITY DEFINER).
+  -- Corrigé en base puis ici le 2026-12-29 (activation, test réel).
+  DELETE FROM vault.secrets WHERE name LIKE 'bgc_' || p_connection_id::text || '_%';
+  GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
 END $$;
 

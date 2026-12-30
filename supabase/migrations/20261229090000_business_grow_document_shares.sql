@@ -13,10 +13,13 @@
 -- retourné qu'à la création. Révocation = suppression de la ligne (le lien
 -- cesse immédiatement de fonctionner).
 --
--- Application : UNIQUEMENT sur autorisation explicite (processus habituel de
--- déploiement des migrations). Idempotente. Tant qu'elle n'est pas appliquée,
--- le frontend bascule explicitement sur l'ancien lien stateless et n'affiche
--- jamais de statut « consulté » fabriqué.
+-- Application : **APPLIQUÉE le 2026-12-29** sur autorisation explicite de
+-- l'utilisateur (connecteur Supabase). Idempotente. Correctif du même jour :
+-- `bg_document_share_list` — l'ORDER BY sur la requête agrégée était rejeté
+-- par PostgreSQL (42803) à l'exécution ; tri déplacé dans une sous-requête
+-- ordonnée (fonction remplacée en base puis corrigée ici). Avant cette
+-- application, le frontend basculait sur l'ancien lien stateless sans
+-- jamais afficher de statut « consulté » fabriqué.
 
 begin;
 
@@ -117,12 +120,18 @@ begin
   if p_workspace_id is null then raise exception 'invalid_workspace'; end if;
   perform saas_business.bg_lock_workspace_access(v_uid, p_workspace_id, false);
 
-  select coalesce(jsonb_agg(to_jsonb(s) - 'snapshot' - 'token_hash' order by s.created_at desc), '[]'::jsonb)
+  -- Tri dans une sous-requête ordonnée AVANT l'agrégat : l'ancienne forme
+  -- (ORDER BY s.created_at sur la requête agrégée) est rejetée par PostgreSQL
+  -- (42803) à l'exécution. Corrigé en base puis ici le 2026-12-29 (activation).
+  select coalesce(jsonb_agg(elem), '[]'::jsonb)
     into v_rows
-  from saas_business.bg_document_shares s
-  where s.workspace_id = p_workspace_id
-  order by s.created_at desc
-  limit 500;
+  from (
+    select (to_jsonb(s) - 'snapshot' - 'token_hash') as elem
+    from saas_business.bg_document_shares s
+    where s.workspace_id = p_workspace_id
+    order by s.created_at desc
+    limit 500
+  ) sub;
 
   return jsonb_build_object('shares', v_rows);
 end $$;
