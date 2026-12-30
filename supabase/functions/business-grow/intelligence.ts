@@ -774,7 +774,7 @@ export async function executerLectureOutil(
     const resultat = await dependances.decouvrirStudio({ categorie, recherche, limite });
     return bornerResultatOutil({
       source: 'catalogue Studio réel (moteur studio-runtime)',
-      consigne: 'Ne propose comme utilisables que les modèles avec operational=true. Pour les autres, explique le blocage (blockers). Le coût exact d’une génération vient de devis_studio, jamais d’une estimation.',
+      consigne: 'Ne propose comme utilisables que les modèles avec operational=true. Pour les autres, explique le blocage (blockers). Si le seul blocage est PAID_VALIDATION_PENDING, le modèle est techniquement prêt (intégré, tarifé, configuré) mais sa validation par une génération réelle n’a pas encore eu lieu : dis-le honnêtement (« prêt techniquement, en attente de validation réelle »), sans jamais le présenter comme utilisable et sans annoncer de prix pour lui. Le coût exact d’une génération vient de devis_studio, jamais d’une estimation.',
       resultat,
     });
   }
