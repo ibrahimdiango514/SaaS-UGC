@@ -12,7 +12,7 @@
 import postgres from "npm:postgres@3.4.5";
 
 const REPO = "ibrahimdiango514/SaaS-UGC";
-const COMMIT = "8a0ceded99edec933c10e3e1a0c38a80865e5433";
+const COMMIT = "bae09d513287d0dc60246250775dfb033a4aa497";
 const PATH = "supabase/functions/sorahnex-connect.edge.js";
 const ARTIFACT_SHA256 = "353caf33b321060a0d99fe8a7be965c3173026aaf98a94e6e4adee620e41ef3c";
 const ARTIFACT_CHARS = 36817;

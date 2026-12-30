@@ -12,7 +12,7 @@
 import postgres from "npm:postgres@3.4.5";
 
 const REPO = "ibrahimdiango514/SaaS-UGC";
-const COMMIT = "8a0ceded99edec933c10e3e1a0c38a80865e5433";
+const COMMIT = "bae09d513287d0dc60246250775dfb033a4aa497";
 const PATH = "supabase/functions/vyora-ai.edge.js";
 const ARTIFACT_SHA256 = "782e49b89774fe98cff7ed66b48d39d5cde5a117817b872a8c72ca890866aea0";
 const ARTIFACT_CHARS = 35990;
