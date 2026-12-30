@@ -32,6 +32,17 @@ Historique réel en base (`supabase_migrations.schema_migrations`, fenêtre
 | 17 | 20261230062607 | studio_cap_corrections_salve_text4 | `20261229210000_…` | 11 plafonds SEO | Ré-audits 0 ligne KO |
 | 18 | 20261230063008 | studio_cap_corrections_salve_text5 | `20261229211000_…` | 6 plafonds SEO/social | Ré-audits 0 ligne KO |
 | 19 | 20261230064943 | studio_cap_corrections_salve_image1 | `20261229212000_…` | Plafond flux-2-klein-4b-turbo | Ré-audit vert |
+| 20 | 20261230065705 | studio_cap_corrections_salve_image2 | `20261229213000_…` | 8 plafonds image-generation | Ré-audits 0 ligne KO |
+| 21 | 20261230070039 | studio_cap_corrections_salve_image3 | `20261229214000_…` | 6 plafonds image-generation | Ré-audits 0 ligne KO |
+| 22 | 20261230070558 | studio_cap_corrections_salve_image5 | `20261229215000_…` | Plafond qwen-image | Ré-audit vert |
+| 23 | 20261230070901 | studio_cap_corrections_salve_image6 | `20261229216000_…` | Plafond tiktok-carousel | Ré-audit vert |
+| 24 | 20261230071116 | studio_cap_corrections_salve_image7 | `20261229217000_…` | Plafond z-image-p | Ré-audit vert |
+| 25 | 20261230071510 | studio_cap_corrections_salve_videoedit1 | `20261229218000_…` | 7 plafonds video-editing (matrices) | Ré-audits 0 ligne KO |
+| 26 | 20261230071942 | studio_cap_corrections_salve_videoedit2 | `20261229219000_…` | 6 plafonds video-editing (dont Extend 176 lignes) | Ré-audits 0 ligne KO |
+
+Aucune migration pour les salves 100 % directes sans correction (llm 1–7,
+image-generation n°4) : seuls les modèles au-dessus du plafond donnent lieu à une
+migration, toujours avec fichier local correspondant.
 
 **Divergences constatées entre base et dépôt — toutes explicites :**
 1. Horodatages : les fichiers portent l'heure de création (préfixe `20261229…`),
@@ -39,16 +50,16 @@ Historique réel en base (`supabase_migrations.schema_migrations`, fenêtre
 2. O6 : un fichier complet (10 modèles) appliqué en deux migrations (7 + correctif) —
    documenté dans le fichier `_fix` et le rapport consolidé (incident phase 2).
 3. **Aucune divergence de contenu** : correspondance fichiers ↔ migrations 1:1 pour
-   les 18 migrations Studio de la phase ; aucun fichier local non appliqué, aucune
+   les 25 migrations Studio de la phase ; aucun fichier local non appliqué, aucune
    migration appliquée sans fichier.
 
 ## 2. Comparaison attendues / enregistrées (corrections de plafonds)
 
 Contrôle automatisé sur l'ensemble des configurations portant la trace
-`estimate_cost_2026-12-30` : **94 modèles**, vérification
+`estimate_cost_2026-12-30` : **124 modèles**, vérification
 `plafond == max mesuré tracé` ET `crédits == studio_credits_for_margin(min mesuré tracé)` :
 
-- **94/94 conformes, 0 écart.** Aucune recalibration ultérieure (refresh de fiches)
+- **124/124 conformes, 0 écart.** Aucune recalibration ultérieure (refresh de fiches)
   n'a divergé une valeur corrigée.
 - Pour chaque plafond corrigé de ce tour, min/max mesurés, conversion en crédits
   (formule unique en base) et ré-audit vert ont été vérifiés avant clôture de salve
@@ -56,7 +67,7 @@ Contrôle automatisé sur l'ensemble des configurations portant la trace
   tant qu'ils ne sont pas vérifiés (`PAID_VALIDATION_PENDING`) — la correction de
   plafond ne rend aucun modèle « opérationnel ».
 
-## 3. Audits de ce tour — 181 modèles supplémentaires au vert
+## 3. Audits de ce tour — 269 modèles supplémentaires au vert
 
 | Salve | Ids pg_net | Résultat |
 |---|---|---|
@@ -73,12 +84,22 @@ Contrôle automatisé sur l'ensemble des configurations portant la trace
 | llm salves 1–6 (72) | 147875–147969 | 72/72 directs OK, aucune correction nécessaire |
 | llm salve 7 (11) | 147975–147985 | 11/11 directs OK — catégorie llm complète (93/93 prêts) |
 | image-generation salve 1 (12) | 147990–148001 (+148006) | 11 directs OK ; flux-2-klein-4b-turbo corrigé (0,0052→0,0104 USD) puis ré-audit vert |
+| image-generation salve 2 (12) | 148021–148032 (+148037–148044) | 4 directs OK ; 8 plafonds corrigés (dont variantes num_images/résolution jusqu'à 0,217 USD) puis ré-audits 0 KO |
+| image-generation salve 3 (12) | 148047–148058 (+148064–148069) | 6 directs OK ; 6 plafonds corrigés (jusqu'à 0,63 USD) puis ré-audits 0 KO |
+| image-generation salve 4 (12) | 148072–148083 | 12/12 directs OK |
+| image-generation salve 5 (12) | 148088–148099 (+148107) | 11 directs OK ; qwen-image corrigé (num_images=4, 0,03→0,12 USD) puis ré-audit vert |
+| image-generation salve 6 (12) | 148108–148119 (+148126) | 11 directs OK ; tiktok-carousel corrigé (image_count=10, 0,019→0,04 USD) puis ré-audit vert |
+| image-generation salve 7 (4) | 148130–148133 (+148136) | 3 directs OK ; z-image-p corrigé (batch_size=4, 0,004→0,016 USD) puis ré-audit vert — catégorie complète |
+| video-editing salve 1 (12) | 148139–148150 (+148158–148164) | 5 directs OK (dont Extend 16 durées) ; 7 plafonds corrigés sur matrices relues (résolutions 360p→4k, durées) puis ré-audits 0 KO |
+| video-editing salve 2 (12) | 148167–148178 (+148185–148190) | 6 directs OK (dont happywan-prime-extend, 176 lignes) ; 6 plafonds corrigés (dont spicy-extend 0,1725→28,4625 USD) puis ré-audits 0 KO |
 
-**Couverture globale : 376 modèles uniques `ok=true` au dernier audit** sur 943
+**Couverture globale : 464 modèles uniques `ok=true` au dernier audit** sur 943
 prêts. Les 3 gratuits restent les seuls échecs au dernier audit (verdict effectif
 au redéploiement groupé, inchangé). L'écart entre les 659 non audités du tour
 précédent et la liste des 570 prioritaires est expliqué dans
 `ANNEXE-ECART-659-570-2026-12-30.md` : ce sont les 89 prêts `image-editing`.
+Aucun échec temporaire `429` sur ce tour (salves espacées) ; aucun modèle
+impossible à auditer à ce stade.
 
 ## 4. Couverture par catégorie (état en fin de tour)
 
@@ -86,10 +107,10 @@ précédent et la liste des 570 prioritaires est expliqué dans
 |---|---:|---:|---:|---:|---:|
 | video-from-image | 221 | 217 | 11 | 206 | 0 |
 | video-generation | 128 | 126 | 11 | 115 | 0 |
-| video-editing | 104 | 102 | 11 | 90 | 1 (gratuit) |
+| video-editing | 104 | 102 | 35 | 66 | 1 (gratuit) |
 | image-editing | 105 | 101 | 10 | 89 | 2 (gratuits) |
 | llm | 98 | 93 | **93** | **0** | 0 |
-| image-generation | 89 | 86 | 22 | 64 | 0 |
+| image-generation | 89 | 86 | **86** | **0** | 0 |
 | other | 88 | 72 | **72** | **0** | 0 |
 | text-assistant | 78 | 64 | **64** | **0** | 0 |
 | audio | 31 | 28 | **28** | **0** | 0 |
@@ -98,11 +119,13 @@ précédent et la liste des 570 prioritaires est expliqué dans
 | training | 13 | 12 | **12** | **0** | 0 |
 | image-to-3d | 7 | 7 | **7** | **0** | 0 |
 | text-to-3d | 3 | 3 | **3** | **0** | 0 |
-| **Total** | **999** | **943** | **376** | **564** | **3** |
+| **Total** | **999** | **943** | **464** | **476** | **3** |
 
-**9 catégories complètes à 100 % des prêts** (other, text-assistant, llm, audio,
-lipsync-avatar, lora, training, image-to-3d, text-to-3d). Répartition sans
-doublon : 376 OK + 564 non audités + 3 échecs gratuits = 943 prêts.
+**10 catégories complètes à 100 % des prêts** (other, text-assistant, llm,
+image-generation, audio, lipsync-avatar, lora, training, image-to-3d,
+text-to-3d). Répartition sans doublon : 464 OK + 476 non audités + 3 échecs
+gratuits = 943 prêts. Les 56 modèles non prêts (999 − 943) restent bloqués et
+hors périmètre d'audit commercial.
 
 ## 5. Modèles gratuits, Business Grow, tests
 
@@ -117,7 +140,7 @@ doublon : 376 OK + 564 non audités + 3 échecs gratuits = 943 prêts.
 ## 6. Risques techniques encore présents
 
 1. **Classe de défaut « plafonds = minima » non résorbée hors périmètre audité** :
-   564 prêts `metered` non audités portent vraisemblablement des configurations
+   476 prêts `metered` non audités portent vraisemblablement des configurations
    déclarées au-delà de leur plafond (refus au devis, sans danger financier, mais
    couverture commerciale incomplète). Risque maîtrisé par la poursuite des salves.
 2. **Coûts extrêmes mesurés sur matrices longues** (seedance/vidu jusqu'à
@@ -135,13 +158,17 @@ doublon : 376 OK + 564 non audités + 3 échecs gratuits = 943 prêts.
    fast-forward garanti au push autorisé).
 6. **Recopie manuelle du SQL de correction** : un incident (O6) a montré le risque ;
    mitigation en place — vérification post-application systématique (ce tour :
-   94/94 traces conformes, 0 écart).
+   124/124 traces conformes, 0 écart).
 
 ## Reste à faire
 
-- Salves suivantes : image-generation (64 restants), video-editing (90),
-  video-generation (115), video-from-image (206), et image-editing (89) —
-  soit 564 prêts, même patron (mesure → correction → vérification → ré-audit).
+- Salves suivantes : video-editing (66 restants), video-generation (115),
+  video-from-image (206), et image-editing (89) — soit 476 prêts, même patron
+  (mesure → correction → vérification → ré-audit). Le rapport consolidé final
+  (14 catégories : bilan 943 prêts / 56 bloqués, identifiants audités, échecs
+  réels vs 429 temporaires séparés, corrections prouvées, correspondance des
+  migrations, modèles impossibles éventuels, comptages verified/operational
+  réels) sera produit à la couverture complète des 943 prêts.
   Pour les catégories vidéo, toutes les configurations déclarées seront relues
   (durée, résolution, variantes, Extend, entrées image/vidéo, min/max mesurés,
   plafonds et crédits).
