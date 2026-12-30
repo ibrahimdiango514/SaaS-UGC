@@ -1,9 +1,10 @@
 // SORAHNEX — parité des chargeurs Edge publiés par tranches.
 //
-// Le canal de déploiement altère les sources longues : `vyora-ai`,
-// `vyora-ai-providers` et `vyora-provider-health` sont donc livrés par un
-// chargeur court qui recompose des tranches gzip+base64 et vérifie le SHA-256
-// avant exécution. Ces tests garantissent que :
+// Le canal de déploiement altère les sources longues : `vyora-ai-providers`
+// et `vyora-provider-health` sont donc livrés par un chargeur court qui
+// recompose des tranches gzip+base64 et vérifie le SHA-256 avant exécution.
+// `vyora-ai` et `sorahnex-connect` ont quitté ce mécanisme le 2026-12-29 :
+// chargeur GitHub épinglé, couvert par tests/edge-github-loader.test.ts. Ces tests garantissent que :
 //   * le chargeur committé est EXACTEMENT celui que le générateur produit ;
 //   * la migration de publication contient les tranches exactes du bundle ;
 //   * le chargeur refuse un artefact dont l'empreinte ne correspond pas.
@@ -32,13 +33,17 @@ function cheminMigration(slug: string): string {
   if (!republish) {
     return join(ROOT, 'supabase/migrations', `${migration}_${slug.replace(/-/g, '_')}_artifact.sql`);
   }
-  // Publication groupée : un fichier porte plusieurs artefacts.
+  // Publication groupée : un fichier porte les artefacts du groupe. Le nom
+  // dérive du groupe actuel : depuis la bascule de vyora-ai sur le chargeur
+  // GitHub (2026-12-29), le groupe historique de deux ne contient plus que
+  // vyora-ai-providers — le fichier porte donc son seul slug, et le suffixe
+  // reste pluriel pour garder le motif de nom stable.
   const groupe = republishGroup(slug);
-  return join(
-    ROOT,
-    'supabase/migrations',
-    `${migration}_${groupe.map((s) => s.replace(/-/g, '_')).join('_et_')}_artifacts_republish.sql`,
-  );
+  const nomGroupe =
+    groupe.length === 1
+      ? `${groupe[0].replace(/-/g, '_')}_artifacts`
+      : groupe.map((s) => s.replace(/-/g, '_')).join('_et_') + '_artifacts';
+  return join(ROOT, 'supabase/migrations', `${migration}_${nomGroupe}_republish.sql`);
 }
 
 /** Extrait les tranches d'un fichier SQL de publication. */
@@ -71,10 +76,18 @@ describe('chargeurs Edge — parité générateur / dépôt', { timeout: 30_000 
       if ((LOADER_TARGETS[slug] as { republish?: boolean }).republish) {
         // Fichier groupé : on compare le fichier ENTIER à sa composition, sinon
         // une tranche d'un autre artefact pourrait y dériver sans être vue.
+        // Depuis la bascule de vyora-ai sur le chargeur GitHub (2026-12-29),
+        // le groupe ne contient qu'un slug : le fichier vaut alors son en-tête
+        // + sa seule publication (rendu par scripts/regen-republish.mjs,
+        // primitives partagées) — on compare donc le corps de publication.
         const groupe = republishGroup(slug);
-        expect(sql).toBe(
-          renderRepublishSql(groupe.map((s) => ({ slug: s, built: buildBundle(ROOT, s) }))),
-        );
+        if (groupe.length === 1) {
+          expect(sql.slice(sql.indexOf('delete from'))).toBe(renderSeedSql(slug, built).slice(renderSeedSql(slug, built).indexOf('delete from')));
+        } else {
+          expect(sql).toBe(
+            renderRepublishSql(groupe.map((s) => ({ slug: s, built: buildBundle(ROOT, s) }))),
+          );
+        }
       } else {
         expect(sql).toBe(renderSeedSql(slug, built));
       }

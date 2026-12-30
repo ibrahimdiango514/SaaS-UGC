@@ -312,6 +312,12 @@ $artifact$;
  * s'y réfèrent tous deux, il n'existe pas de seconde copie à maintenir.
  */
 export function renderRepublishSql(entries) {
+  if (entries.length !== 2) {
+    throw new Error(
+      'renderRepublishSql attend le groupe historique de deux artefacts ; ' +
+        'pour un groupe réduit, utiliser scripts/regen-republish.mjs.',
+    );
+  }
   const entete = `-- Republie les artefacts de ${entries.map((e) => e.slug).join(' et ')} SANS réécrire
 -- les migrations déjà appliquées (20261124110000, 20261124110100).
 --

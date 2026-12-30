@@ -64,7 +64,12 @@ const PUBLIES = Object.keys(LOADER_TARGETS).filter(
 
 describe('Migrations déjà appliquées — intouchées', () => {
   it('les publications historiques restent figées, jamais régénérées', () => {
+    // Seuls les slugs encore publiés par tranches ont une publication
+    // historique à geler : vyora-ai a quitté le mécanisme (chargeur GitHub
+    // épinglé, 2026-12-29), son ancienne migration reste intacte en dépôt
+    // mais n'est plus comparée au générateur.
     for (const [slug, version] of Object.entries(FROZEN_ARTIFACT_MIGRATIONS)) {
+      if (!(slug in LOADER_TARGETS)) continue;
       const chemin = join(MIGRATIONS, `${version}_${slug.replace(/-/g, '_')}_artifact.sql`);
       const sql = readFileSync(chemin, 'utf8');
       // L'ancien bundle doit toujours y être : la base l'a déjà appliqué, le
@@ -91,9 +96,13 @@ describe('Migrations déjà appliquées — intouchées', () => {
 // Décodage gzip + reconstruction du bundle : même marge que le test de parité.
 describe('Nouvelle migration — ce que le chargeur lira réellement', { timeout: 30_000 }, () => {
   const groupe = republishGroup(PUBLIES[0]);
+  const nomGroupe =
+    groupe.length === 1
+      ? `${groupe[0].replace(/-/g, '_')}_artifacts`
+      : groupe.map((s) => s.replace(/-/g, '_')).join('_et_') + '_artifacts';
   const fichier = join(
     MIGRATIONS,
-    `${LOADER_TARGETS[PUBLIES[0]].migration}_${groupe.map((s) => s.replace(/-/g, '_')).join('_et_')}_artifacts_republish.sql`,
+    `${LOADER_TARGETS[PUBLIES[0]].migration}_${nomGroupe}_republish.sql`,
   );
   const sql = readFileSync(fichier, 'utf8');
 
@@ -129,9 +138,12 @@ describe('Nouvelle migration — ce que le chargeur lira réellement', { timeout
         expect(createHash('sha256').update(brut(), 'utf8').digest('hex')).toBe(contrat.sha256);
       });
 
-      it('respecte les contrôles de longueur imposés (15576 / 14860)', () => {
+      it('respecte les contrôles de longueur du bundle publié', () => {
         const base64 = tranches(sql, slug).join('');
-        expect(base64.length).toBe(slug === 'vyora-ai' ? 15_576 : 14_860);
+        // Longueur lue depuis le bundle généré, plus de constante historique :
+        // les anciens chiffres (15576 / 14860) dataient du groupe de deux,
+        // avant la bascule de vyora-ai sur le chargeur GitHub (2026-12-29).
+        expect(base64.length).toBe(buildBundle(ROOT, slug).base64.length);
         // Le garde SQL intégré doit porter la même valeur : un écart entre le
         // test et la migration rendrait le test rassurant à tort.
         expect(sql).toContain(`length(assembled) <> ${base64.length}`);
