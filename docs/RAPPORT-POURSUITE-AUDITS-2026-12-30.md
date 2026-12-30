@@ -39,6 +39,8 @@ Historique réel en base (`supabase_migrations.schema_migrations`, fenêtre
 | 24 | 20261230071116 | studio_cap_corrections_salve_image7 | `20261229217000_…` | Plafond z-image-p | Ré-audit vert |
 | 25 | 20261230071510 | studio_cap_corrections_salve_videoedit1 | `20261229218000_…` | 7 plafonds video-editing (matrices) | Ré-audits 0 ligne KO |
 | 26 | 20261230071942 | studio_cap_corrections_salve_videoedit2 | `20261229219000_…` | 6 plafonds video-editing (dont Extend 176 lignes) | Ré-audits 0 ligne KO |
+| 27 | 20261230214626 | studio_cap_corrections_salve_videoedit3 | `20261229220000_…` | 6 plafonds video-editing (dont Extend 132 lignes) | Ré-audits 0 ligne KO, couverts à marge ≥50 % au max |
+| 28 | 20261230215138 | studio_cap_corrections_salve_videoedit4 | `20261229221000_…` | 2 plafonds video-editing | Ré-audits verts ; seed-audio en échec réel HTTP 400 (hors migration) |
 
 Aucune migration pour les salves 100 % directes sans correction (llm 1–7,
 image-generation n°4) : seuls les modèles au-dessus du plafond donnent lieu à une
@@ -50,16 +52,16 @@ migration, toujours avec fichier local correspondant.
 2. O6 : un fichier complet (10 modèles) appliqué en deux migrations (7 + correctif) —
    documenté dans le fichier `_fix` et le rapport consolidé (incident phase 2).
 3. **Aucune divergence de contenu** : correspondance fichiers ↔ migrations 1:1 pour
-   les 25 migrations Studio de la phase ; aucun fichier local non appliqué, aucune
+   les 27 migrations Studio de la phase ; aucun fichier local non appliqué, aucune
    migration appliquée sans fichier.
 
 ## 2. Comparaison attendues / enregistrées (corrections de plafonds)
 
 Contrôle automatisé sur l'ensemble des configurations portant la trace
-`estimate_cost_2026-12-30` : **124 modèles**, vérification
+`estimate_cost_2026-12-30` : **132 modèles**, vérification
 `plafond == max mesuré tracé` ET `crédits == studio_credits_for_margin(min mesuré tracé)` :
 
-- **124/124 conformes, 0 écart.** Aucune recalibration ultérieure (refresh de fiches)
+- **132/132 conformes, 0 écart.** Aucune recalibration ultérieure (refresh de fiches)
   n'a divergé une valeur corrigée.
 - Pour chaque plafond corrigé de ce tour, min/max mesurés, conversion en crédits
   (formule unique en base) et ré-audit vert ont été vérifiés avant clôture de salve
@@ -67,7 +69,7 @@ Contrôle automatisé sur l'ensemble des configurations portant la trace
   tant qu'ils ne sont pas vérifiés (`PAID_VALIDATION_PENDING`) — la correction de
   plafond ne rend aucun modèle « opérationnel ».
 
-## 3. Audits de ce tour — 269 modèles supplémentaires au vert
+## 3. Audits de ce tour — 292 modèles supplémentaires au vert
 
 | Salve | Ids pg_net | Résultat |
 |---|---|---|
@@ -92,14 +94,42 @@ Contrôle automatisé sur l'ensemble des configurations portant la trace
 | image-generation salve 7 (4) | 148130–148133 (+148136) | 3 directs OK ; z-image-p corrigé (batch_size=4, 0,004→0,016 USD) puis ré-audit vert — catégorie complète |
 | video-editing salve 1 (12) | 148139–148150 (+148158–148164) | 5 directs OK (dont Extend 16 durées) ; 7 plafonds corrigés sur matrices relues (résolutions 360p→4k, durées) puis ré-audits 0 KO |
 | video-editing salve 2 (12) | 148167–148178 (+148185–148190) | 6 directs OK (dont happywan-prime-extend, 176 lignes) ; 6 plafonds corrigés (dont spicy-extend 0,1725→28,4625 USD) puis ré-audits 0 KO |
+| video-editing salve 3 (12) | 150133–150144 (+150152–150157) | 6 directs OK ; 6 plafonds corrigés (dont happywan-spicy-extend 0,115→10,35 USD, 132 lignes) puis ré-audits 0 KO, couverts à marge ≥50,06 % au max |
+| video-editing salve 4 (12) | 150162–150173 (+150181–150183) | 9 directs OK ; 2 plafonds corrigés (kling-v3.0-std-motion-control 0,815 ; mmaudio-v2-video-to-video 0,001→0,03) ré-audits verts ; `seed-audio-1.5-video-translation` en échec réel `PROVIDER_HTTP_400` persistant au retry, sans coût mesuré (aucune correction possible sans inventer) |
 
-**Couverture globale : 464 modèles uniques `ok=true` au dernier audit** sur 943
-prêts. Les 3 gratuits restent les seuls échecs au dernier audit (verdict effectif
-au redéploiement groupé, inchangé). L'écart entre les 659 non audités du tour
+**Vigilance commerciale (crédits/marge) — vérifiée sur chaque correction :**
+le débit n'est pas le crédit statique affiché (`margin(min)`) : le devis en base
+recalcule les crédits sur le coût estimé de la configuration demandée
+(`studio_credits_for_margin(estimated_usd)`, formule identique côté Edge),
+soit `ceil(coût × 620 × 2 / 100)` crédits à 100 FCFA (marge cible 50 %,
+`studio_pricing_settings` relu : 0,50 / 620 / 100 / frais fixes 0). Contrôle
+systématique ajouté ce tour : pour chaque modèle corrigé,
+`crédits_max × 100 ≥ 2 × max_mesuré × 620` vérifié en base (salve VE3 :
+6/6, marge minimale au max 50,06 % avant frais ; VE4 : 2/2, min 54,06 %).
+Limites restantes, hors correction possible ici : frais de paiement réels non
+confirmés (scénarios 1,5–2,5 % toujours très positifs à ce niveau de marge) et
+risque de change si le taux réel s'écarte durablement de 620 FCFA/USD.
+
+**Rétention pg_net (découverte de ce tour) :** `net._http_response` ne conserve
+qu'environ 808 réponses (≈6 h de trafic des jobs de fond) ; les anciennes
+réponses d'audit disparaissent. Conséquence : la sélection des modèles restants
+se fait désormais par curseur alphabétique + listes de salves documentées dans
+les rapports (registre versionné), et les couvertures ci-dessous sont les unions
+des listes documentées — pas un re-scan indéfiniment rejouable de pg_net. Les
+preuves durables restent : traces en base (modèles corrigés), migrations
+versionnées, et listes/ids pg_net consignés ici au moment de l'audit.
+
+**Couverture globale : 487 modèles uniques `ok=true` au dernier audit** sur 943
+prêts. Échecs au dernier audit : les 3 gratuits (verdict effectif au
+redéploiement groupé, inchangé) + `seed-audio-1.5-video-translation`
+(`PROVIDER_HTTP_400` persistant, échec réel nouveau). L'écart entre les 659 non audités du tour
 précédent et la liste des 570 prioritaires est expliqué dans
 `ANNEXE-ECART-659-570-2026-12-30.md` : ce sont les 89 prêts `image-editing`.
-Aucun échec temporaire `429` sur ce tour (salves espacées) ; aucun modèle
-impossible à auditer à ce stade.
+Aucun échec temporaire `429` sur ce tour (salves espacées) ; un modèle
+impossible à auditer en l'état : `seed-audio-1.5-video-translation`
+(`PROVIDER_HTTP_400` sur l'estimation de base, persistant après retry espacé —
+cause probable : entrées échantillonnées inadéquates pour ce modèle ; aucun
+prix ne sera inventé pour le faire passer).
 
 ## 4. Couverture par catégorie (état en fin de tour)
 
@@ -107,7 +137,7 @@ impossible à auditer à ce stade.
 |---|---:|---:|---:|---:|---:|
 | video-from-image | 221 | 217 | 11 | 206 | 0 |
 | video-generation | 128 | 126 | 11 | 115 | 0 |
-| video-editing | 104 | 102 | 35 | 66 | 1 (gratuit) |
+| video-editing | 104 | 102 | 58 | 42 | 2 (1 gratuit + seed-audio HTTP 400) |
 | image-editing | 105 | 101 | 10 | 89 | 2 (gratuits) |
 | llm | 98 | 93 | **93** | **0** | 0 |
 | image-generation | 89 | 86 | **86** | **0** | 0 |
@@ -119,12 +149,12 @@ impossible à auditer à ce stade.
 | training | 13 | 12 | **12** | **0** | 0 |
 | image-to-3d | 7 | 7 | **7** | **0** | 0 |
 | text-to-3d | 3 | 3 | **3** | **0** | 0 |
-| **Total** | **999** | **943** | **464** | **476** | **3** |
+| **Total** | **999** | **943** | **487** | **452** | **4** |
 
 **10 catégories complètes à 100 % des prêts** (other, text-assistant, llm,
 image-generation, audio, lipsync-avatar, lora, training, image-to-3d,
-text-to-3d). Répartition sans doublon : 464 OK + 476 non audités + 3 échecs
-gratuits = 943 prêts. Les 56 modèles non prêts (999 − 943) restent bloqués et
+text-to-3d). Répartition sans doublon : 487 OK + 452 non audités + 4 échecs
+(3 gratuits + seed-audio) = 943 prêts. Les 56 modèles non prêts (999 − 943) restent bloqués et
 hors périmètre d'audit commercial.
 
 ## 5. Modèles gratuits, Business Grow, tests
@@ -140,7 +170,7 @@ hors périmètre d'audit commercial.
 ## 6. Risques techniques encore présents
 
 1. **Classe de défaut « plafonds = minima » non résorbée hors périmètre audité** :
-   476 prêts `metered` non audités portent vraisemblablement des configurations
+   452 prêts `metered` non audités portent vraisemblablement des configurations
    déclarées au-delà de leur plafond (refus au devis, sans danger financier, mais
    couverture commerciale incomplète). Risque maîtrisé par la poursuite des salves.
 2. **Coûts extrêmes mesurés sur matrices longues** (seedance/vidu jusqu'à
@@ -158,12 +188,14 @@ hors périmètre d'audit commercial.
    fast-forward garanti au push autorisé).
 6. **Recopie manuelle du SQL de correction** : un incident (O6) a montré le risque ;
    mitigation en place — vérification post-application systématique (ce tour :
-   124/124 traces conformes, 0 écart).
+   132/132 traces conformes, 0 écart). S'ajoutent : rétention pg_net courte
+   (≈808 réponses) imposant le registre documenté, et l'échec réel
+   `seed-audio-1.5-video-translation` (HTTP 400, voir §3).
 
 ## Reste à faire
 
-- Salves suivantes : video-editing (66 restants), video-generation (115),
-  video-from-image (206), et image-editing (89) — soit 476 prêts, même patron
+- Salves suivantes : video-editing (42 restants), video-generation (115),
+  video-from-image (206), et image-editing (89) — soit 452 prêts, même patron
   (mesure → correction → vérification → ré-audit). Le rapport consolidé final
   (14 catégories : bilan 943 prêts / 56 bloqués, identifiants audités, échecs
   réels vs 429 temporaires séparés, corrections prouvées, correspondance des
