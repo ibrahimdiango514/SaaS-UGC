@@ -101,3 +101,26 @@ des artefacts dans le pipeline). À évaluer quand le nombre de fonctions
 - Les 16 échecs de `tests/edge-pin-reachable.test.ts` avant fusion sont attendus
   (épingles sur commits de branche, absents de `main`) et se résorbent par la
   stratégie A ou B ci-dessus.
+
+## État au 2026-12-30 (après ré-épinglage de branche) — preuve des 2 échecs restants
+
+`edge-pin-reachable` est à **18/20**. Les 2 échecs concernent uniquement
+l'artefact `business-grow` (« commit épinglé dans l'historique de `main` » et
+« pas d'artefact plus récent dans `main` »). Ils ne masquent **aucun défaut**
+fonctionnel, preuves vérifiées le 2026-12-30 :
+
+- Le loader déployé en production (`business-grow` v60) épingle `360b1ee…`.
+  L'API GitHub sert aujourd'hui le bundle à ce commit : objet
+  `8c68d0b03903e75590a5958cd3187944ea22f5b2`, 120 631 octets — identique au blob
+  local du même commit, et le test « publie exactement l'artefact de ce commit
+  (empreinte et taille) » passe pour `business-grow`. Le bundle servi en
+  production est donc téléchargé et vérifié correctement aujourd'hui.
+- Les 2 échecs sont l'effet mécanique documenté ci-dessus du squash merge
+  antérieur (`360b1ee` n'est pas entré dans `main`, qui contient un artefact
+  plus récent : `7666b56`) — pas une divergence de contenu.
+- Le loader de la branche a été ré-épinglé sur `2571558` (bundle 120 993
+  caractères, empreinte inchangée, générateur déterministe revérifié) :
+  `business-grow-loader` est vert (11/11). La fusion **merge commit**
+  (stratégie A) rendra ce commit ancêtre de `main` : les 2 tests passeront
+  sans aucun changement de loader, et le redéploiement groupé servira le
+  bundle à jour.
