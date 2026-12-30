@@ -188,7 +188,7 @@ hors périmètre d'audit commercial.
    fast-forward garanti au push autorisé).
 6. **Recopie manuelle du SQL de correction** : un incident (O6) a montré le risque ;
    mitigation en place — vérification post-application systématique (ce tour :
-   132/132 traces conformes, 0 écart). S'ajoutent : rétention pg_net courte
+   162/162 traces conformes, 0 écart). S'ajoutent : rétention pg_net courte
    (≈808 réponses) imposant le registre documenté, et l'échec réel
    `seed-audio-1.5-video-translation` (HTTP 400, voir §3).
 

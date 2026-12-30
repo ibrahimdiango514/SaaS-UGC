@@ -138,9 +138,26 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
   couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
 
+## video-generation — registre (en cours : 35/126 OK)
+
+### VG1 — pg_net 150346–150357, aucune correction
+- Directs OK (matrices relues, 0 KO) : pixverse-v5.5-t2v (12 lignes), seedance-2-mini-omni-reference (24),
+  pixverse-v4.5-t2v (8), pixverse-v5-t2v (8), vidu-q3-turbo-text-to-video (64),
+  vidu-q3-pro-text-to-video (64), seedance-pro-t2v-fast (33), minimax-h3-max-turbo-text-to-video (33),
+  seedance-v1.5-pro-t2v (27), wan3.0-text-to-video (87), wan3.0-spicy-text-to-video (87),
+  minimax-h3-text-to-video-spicy (33). Ré-audit non requis (aucun dépassement).
+
+### VG2 — pg_net 150365–150376, ré-audit 150382–150391, migration `20261229226000` / DB (version à relire)
+- Directs OK : seedance-2-vip-text-to-video-fast (36 lignes), minimax-h3-open-text-to-video (22).
+- Corrigés : flux-3-text-to-video 1,25→8,4 (5–20 s, 720p/1080p) ; flux-3-text-to-video-draft 0,45→1,8 (5–20 s) ;
+  gemini-omni-flash-1-1-text-to-video 0,4→3 ; gemini-omni-flash-1-2-text-to-video 0,069→3,15 ;
+  gemini-omni-text-to-video 0,16→3,9 ; grok-imagine-extend 0,15→0,3 ; grok-imagine-text-to-video 0,15→1,5 (6–30 s) ;
+  grok-imagine-video-1-5-lite-text-to-video 0,02→0,938 ; grok-imagine-video-1-5-text-to-video 0,08→3,75 ;
+  happy-horse-1-text-to-video 0,54→5,4. Contrôle marge au max : 10/10, min 50,03 %. Ré-audits : 10/10 OK.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 126 prêts (11 OK initiaux †, 115 restants).
+- `video-generation` : 91 restants (curseur après happy-horse-1-text-to-video-720p ; tranche suivante déjà lue : happywan-text-to-video … ltx-2.5-pro-text-to-video).
 - `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
