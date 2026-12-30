@@ -194,9 +194,12 @@ hors périmètre d'audit commercial.
 
 ## Reste à faire
 
-- Salves suivantes : video-editing (42 restants), video-generation (115),
-  video-from-image (206), et image-editing (89) — soit 452 prêts, même patron
-  (mesure → correction → vérification → ré-audit). Le rapport consolidé final
+- Salves suivantes : video-generation (115 restants), video-from-image (206),
+  et image-editing (89) — soit 410 prêts, même patron (mesure → correction →
+  vérification → ré-audit). **video-editing est achevée** : 100 OK + 2 échecs
+  réels (salves VE5–VE8 ci-dessus + confirmation VE9 ; registre durable
+  `docs/AUDITS-REGISTRE-2026-12-30.md`). Couverture actuelle : **511/943 prêts
+  OK + 4 échecs réels**, 428 non audités. Le rapport consolidé final
   (14 catégories : bilan 943 prêts / 56 bloqués, identifiants audités, échecs
   réels vs 429 temporaires séparés, corrections prouvées, correspondance des
   migrations, modèles impossibles éventuels, comptages verified/operational

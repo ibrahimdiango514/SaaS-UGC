@@ -1,0 +1,149 @@
+# Registre durable des audits gratuits `estimate-cost` (30 déc. 2026)
+
+Complète `RAPPORT-POURSUITE-AUDITS-2026-12-30.md` et son annexe écart 659/570.
+Ce registre est la source durable de traçabilité : `net._http_response` ne
+conserve qu'environ 808 réponses (~6 h de trafic de fond), donc les résultats
+ci-dessous sont consignés au moment de chaque audit, avec les ids pg_net
+d'origine. Aucun appel `start`, aucune génération : `audit_quotes`
+(`matrix:true, variants:true`) uniquement.
+
+## conventions
+
+- **Clé unique** d'une entrée : `catégorie/provider_model_id/salve`.
+- Une ligne par modèle × salve. `†` = modèle déjà compté dans les sondes
+  initiales (10 premiers par catégorie en ordre commercial + pilotes) :
+  ré-audit de confirmation gratuit, **compté une seule fois** dans la couverture.
+- **Configurations vérifiées** : pour chaque modèle, toutes les lignes déclarées
+  relues — matrice (durée × résolution) et variantes nommées (option/valeur) —
+  avec `cout_min`/`cout_max` mesurés sur l'ensemble de ces lignes.
+- **Correction** : plafond = `cout_max` mesuré, crédits statiques =
+  `studio_credits_for_margin(cout_min)`, trace `estimate_cost_2026-12-30`,
+  vérification en base (plafond/trace/crédits), contrôle de couverture au max
+  (`crédits_débités_max × 100 ≥ 2 × cout_max × 620`, marge ≥ 50 % avant frais —
+  le débit réel est dynamique, recalculé sur le coût estimé de la configuration
+  demandée), puis ré-audit. Statuts `verified`/`operational` jamais modifiés.
+
+## Échecs réels (aucun coût fictif, aucun statut forcé)
+
+| Clé unique | Modèle | Salve / source | Motif précis | Statut |
+|---|---|---|---|---|
+| `video-editing/seed-audio-1.5-video-translation/VE4` | seed-audio-1.5-video-translation | VE4, pg_net 150162–150173, retry 150181 | `PROVIDER_HTTP_400` sur l'estimation de base, persistant après retry espacé ; aucun coût mesuré | ÉCHEC_RÉEL (non auditable en l'état) |
+| `video-editing/add-video-watermark/init` | add-video-watermark | sondes initiales | Modèle gratuit : coût mesuré 0 USD, verdict effectif seulement au redéploiement groupé du handler corrigé (local) ; hors circuit commercial | ÉCHEC_RÉEL (gratuit) |
+| `image-editing/add-image-watermark/init` | add-image-watermark | sondes initiales | Idem gratuit 0 USD | ÉCHEC_RÉEL (gratuit) |
+| `video-from-image/gemini-omni-character/init` | gemini-omni-character | sondes initiales | Idem gratuit 0 USD | ÉCHEC_RÉEL (gratuit) |
+
+Aucun échec temporaire `429` sur les salves récentes (salves espacées) ; les
+`429` anciens (phase sondes) sont distingués dans les rapports de phase.
+
+## Catégories complétées avant ce registre (ensembles fermés)
+
+Pour ces catégories, l'ensemble audité est **exactement** l'ensemble des prêts
+de la catégorie (couverture 100 % mesurée tant que pg_net était lisible) ; les
+modèles directs OK sont le complément des corrigés ci-dessous et des échecs
+ci-dessus. L'énumération nominale complète sera régénérée depuis la base dans
+le rapport consolidé final.
+
+| Catégorie | Prêts | Salves (pg_net) | Corrections (modèle : min→max USD) |
+|---|---:|---|---|
+| other | 72/72 | O1 147284–147295, O2 147331–147342, O3 147372–147383, O4 147411–147422, O5 147454–147465, O6 147508–147518 (+fix) | Détail par salve dans `RAPPORT-CONSOLIDE-2026-12-30.md` (47 plafonds ; max 52,90 USD) |
+| audio | 28/28 | 147708–147719, 147724–147729, ré-audit 147732–147734 | suno-add-instrumental, suno-add-vocals, suno-generate-mashup : 0,09→0,18 (variante `max_mode`) |
+| lipsync-avatar | 17/17 | 147685–147696 (partie) | aucune (directs) |
+| lora | 15/15 | 147685–147696 (partie) | aucune (directs) |
+| training | 12/12 | 147701–147702 (+ trainer corrigé en phase 1) | trainer : voir migration `20261229160000` |
+| text-assistant | 64/64 | T1 147738–147749+147754, T2 147764–147775+147781–147784, T3 147787–147798+147804–147808+147811–147814, T4 147819–147830+147836–147841+147844–147848, T5 147851–147856+147862–147867 | 31 plafonds (migrations text1–text5) ; company-enrich 0,03→0,10 inclus |
+| llm | 93/93 | L1 147875–147886, L2 147893–147904, L3 147909–147920, L4 147925–147936, L5 147942–147953, L6 147958–147969, L7 147975–147985 | aucune (83 directs OK) |
+| image-generation | 86/86 | IG1 147990–148001+148006, IG2 148021–148032+148037–148044, IG3 148047–148058+148064–148069, IG4 148072–148083, IG5 148088–148099+148107, IG6 148108–148119+148126, IG7 148130–148133+148136 | 18 plafonds (migrations image1,2,3,5,6,7) |
+| image-to-3d / text-to-3d | 7/7, 3/3 | sondes initiales | voir rapports de phase |
+
+## video-editing — registre détaillé (102 prêts : 100 OK, 2 échecs réels)
+
+Sondes initiales comptées dans la base de départ (11 OK + 1 gratuit) ; les
+salves VE1–VE9 ci-dessous couvrent les 101 modèles non gratuits, disjoints
+entre salves (vérifié par les listes), donc aucun doublon ni omission.
+
+### VE1 — pg_net 148139–148150, ré-audit 148158–148164, migration `20261229218000` / DB `20261230071510`
+- Directs OK (matrices/variantes relues, 0 KO) : ai-captions, ai-clipping, depth-anything,
+  flux-3-video-extend-draft (16 durées), flux-3-video-upscaler.
+- Corrigés (min→max USD) : ai-dance-effects 0,25→0,5 (480p/720p) ;
+  ai-video-face-swap 0,47 ; ai-video-upscaler 0,05→0,2 (720p→4k) ;
+  ai-video-upscaler-pro 0,1→0,25 ; autocrop 0,1 ;
+  gemini-omni-flash-1-1-edit 0,24→2,4 (360p→4k) ; gemini-omni-flash-1-2-extend 0,15→0,5 (3–10 s).
+  Ré-audits : 7/7 OK, 0 ligne KO.
+
+### VE2 — pg_net 148167–148178, ré-audit 148185–148190, migration `20261229219000` / DB `20261230071942`
+- Directs OK : gemini-omni-video-edit, happy-horse-1-video-edit-1080p,
+  happy-horse-1-video-edit-720p, happy-horse-1.1-video-edit-1080p,
+  happy-horse-1.1-video-edit-720p, happywan-prime-extend (176 lignes).
+- Corrigés : gemini-omni-flash-1-2-video-edit 0,144→0,816 ; happy-horse-1-video-edit 1,05→2,1 ;
+  happy-horse-1.1-video-edit 0,7→0,9 ; happywan-prime-spicy-extend 0,1725→28,4625 (176 lignes, 2–45 s) ;
+  happywan-prime-spicy-video-edit 0,4312→3,1625 ; happywan-prime-video-edit 0,375→2,75.
+  Ré-audits : 6/6 OK.
+
+### VE3 — pg_net 150133–150144, ré-audit 150152–150157, migration `20261229220000` / DB `20261230214626`
+- Directs OK : heygen-video-translate, kling-4.5-draft-to-video, kling-o1-standard-video-edit,
+  kling-o1-video-edit, kling-o1-video-edit-fast, kling-v2.6-std-motion-control.
+- Corrigés : happywan-spicy-extend 0,115→10,35 (132 lignes) ; happywan-spicy-video-edit 0,2875→1,15 ;
+  happywan-video-edit 0,25→1 ; infinitetalk-video-to-video 0,2→0,4 ;
+  kling-v2.6-pro-motion-control 0,725 ; kling-v3.0-pro-motion-control 1,09.
+  Contrôle marge au max : 6/6 couverts, min 50,06 %. Ré-audits : 6/6 OK.
+- `seed-audio-1.5-video-translation` : voir Échecs réels (salve VE4 en fait).
+
+### VE4 — pg_net 150162–150173, ré-audit/retry 150181–150183, migration `20261229221000` / DB `20261230215138`
+- Directs OK : ltx-2.3-video-extend, luma-flash-reframe, motion-graphics-edit, remix-video,
+  runway-act-two-v2v, runway-aleph-v2v, seedance-2-spicy-motion-control, seedance-2-video-edit,
+  seedance-2-video-watermark-remover-pro.
+- Corrigés : kling-v3.0-std-motion-control 0,815 ; mmaudio-v2-video-to-video 0,001→0,03 (1–30 s).
+  Contrôle marge au max : 2/2, min 54,06 %. Ré-audits : 2/2 OK.
+- Échec réel : seed-audio-1.5-video-translation (`PROVIDER_HTTP_400`, retry idem).
+
+### VE5 — pg_net 150210–150221, ré-audit 150229–150233, migration `20261229222000` / DB `20261230220633`
+- Directs OK : seedance-2-watermark-remover, seedance-2.5-flash-intl-video-edit,
+  seedance-2.5-flash-intl-video-extend (54 lignes), seedance-2.5-flash-spicy-video-edit,
+  seedance-2.5-flash-video-edit, seedance-2.5-intl-motion-control, seedance-2.5-intl-video-extend (108 lignes).
+- Corrigés : seedance-2.5-flash-spicy-video-extend 0,734→5,706 ; seedance-2.5-intl-video-edit 1,095→42,542 ;
+  seedance-2.5-intl-video-edit-1080p 5,47→21,272 ; seedance-2.5-intl-video-edit-480p 1,095→4,255 ;
+  seedance-2.5-intl-video-edit-4k 10,94→42,542. Contrôle marge au max : 5/5, min 50,04 %
+  (42,542 USD → 528 crédits débités = 52 800 FCFA). Ré-audits : 5/5 OK.
+
+### VE6 — pg_net 150238–150249, ré-audits 150257–150262 + 150267–150272, migration `20261229223000` / DB `20261230221136`
+- Corrigés (12/12 au-dessus du plafond) : seedance-2.5-intl-video-extend-1080p 5,47→21,272 ;
+  seedance-2.5-intl-video-extend-480p 1,095→4,255 ; seedance-2.5-intl-video-extend-4k 10,94→42,542 ;
+  seedance-2.5-spicy-motion-control 2,544→8,865 ; seedance-2.5-spicy-video-edit 1,095→42,542 ;
+  seedance-2.5-spicy-video-edit-1080p 5,47→21,272 ; seedance-2.5-spicy-video-edit-480p 1,095→4,255 ;
+  seedance-2.5-spicy-video-edit-4k 10,94→42,542 ; seedance-2.5-spicy-video-extend 1,095→42,542 ;
+  seedance-2.5-spicy-video-extend-1080p 5,47→21,272 ; seedance-2.5-spicy-video-extend-480p 1,095→4,255 ;
+  seedance-2.5-spicy-video-extend-4k 10,94→42,542.
+  Contrôle marge au max : 12/12, min 50,03 %. Ré-audits : 12/12 OK.
+
+### VE7 — pg_net 150278–150289, ré-audit 150296–150303, migration `20261229224000` / DB `20261230221755`
+- Directs OK : seedance-2.5-video-edit†, seedance-2.5-video-extend†,
+  seedance-v1.5-pro-video-extend, seedance-v1.5-pro-video-extend-fast†.
+- Corrigés : seedance-2.5-video-edit-1080p 4,973→19,338 ; seedance-2.5-video-edit-480p 0,995→3,868 ;
+  seedance-2.5-video-edit-4k 9,945→38,675 ; seedance-2.5-video-extend-1080p 4,973→19,338 ;
+  seedance-2.5-video-extend-480p 0,995→3,868 ; seedance-2.5-video-extend-4k 9,945→38,675 ;
+  topaz-upscale-video-creative 3,5 ; topaz-upscale-video-generative 1,82.
+  Contrôle marge au max : 8/8, min 50,04 %. Ré-audits : 8/8 OK.
+
+### VE8 — pg_net 150309–150317, ré-audit 150322–150326, migration `20261229225000` / DB `20261230222227`
+- Directs OK : video-combiner, video-watermark-remover, wan2.2-animate, wan2.2-spicy-video-extend†.
+- Corrigés : topaz-upscale-video-precision 0,42 ; topaz-video-upscale 0,4 ;
+  video-background-remover 0,05 ; volcengine-video-to-video-lip-sync 0,3 ; wan2.2-edit-video 0,3→0,6.
+  Contrôle marge au max : 5/5, min 50,40 %. Ré-audits : 5/5 OK.
+
+### VE9 — pg_net 150329–150336 (confirmation des sondes exclues, aucune correction)
+- Directs OK : flux-3-video-extend†, happywan-extend†, pixverse-v6-extend†, seedance-2-extend†,
+  seedance-2-motion-control†, seedance-2-vip-extend†, seedance-2.5-flash-video-extend†,
+  seedance-2.5-motion-control† (matrices 12–132 lignes relues, 0 KO).
+  Ces 8 modèles étaient déjà comptés dans les sondes initiales : aucune double
+  comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
+  couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
+
+## Salves à venir (même format)
+
+- `video-generation` : 126 prêts (11 OK initiaux †, 115 restants).
+- `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
+- `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
+
+Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
+chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
+ré-audit → migration fichier/version correspondante.
