@@ -138,7 +138,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   comptabilisation — VE1–VE9 (101 modèles disjoints) + `add-video-watermark`
   couvrent les 102 prêts VE : **100 OK + 2 échecs réels**.
 
-## video-generation — registre (en cours : 71/126 OK)
+## video-generation — registre (en cours : 83/126 OK)
 
 ### VG1 — pg_net 150346–150357, aucune correction
 - Directs OK (matrices relues, 0 KO) : pixverse-v5.5-t2v (12 lignes), seedance-2-mini-omni-reference (24),
@@ -189,9 +189,20 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 9/9, min 50,28 % (8,58 USD → 107 crédits débités au max =
   10 700 FCFA). Ré-audits : 9/9 OK, 0 ligne KO.
 
+### VG6 — pg_net 150506–150517, ré-audit 150525–150535, migration `20261229230000` / DB `20261230225554`
+- Direct OK : ovi-text-to-video.
+- Corrigés : openai-sora-2-pro-storyboard 1,5→4 (10/15/25 s) ; openai-sora-2-pro-text-to-video 1,2→10 ;
+  openai-sora-2-text-to-video 0,4→2 ; pixverse-v7-text-to-video 0,12→18 (3–60 s, 232 lignes) ;
+  runway-text-to-video 0,15→0,25 ; seedance-2-mini-spicy-omni-reference 0,32→2,25 ;
+  seedance-2-mini-spicy-text-to-video 0,32→2,25 ; seedance-2-mini-text-to-video 0,32→2,25 ;
+  seedance-2-spicy-text-to-video 1,2→20,25 ; seedance-2-spicy-text-to-video-fast 0,84→14,175 ;
+  seedance-2-t2v 0,6→2,25.
+  Contrôle marge au max : 11/11, min théorique 50,00 % avant frais (20,25 USD → 252 crédits
+  débités au max = 25 200 FCFA). Ré-audits : 11/11 OK, 0 ligne KO.
+
 ## Salves à venir (même format)
 
-- `video-generation` : 55 restants (curseur après openai-sora ; tranche suivante déjà lue : openai-sora-2-pro-storyboard … seedance-2.5-intl-text-to-video).
+- `video-generation` : 43 restants (curseur après seedance-2-t2v ; tranche suivante déjà lue : seedance-2-t2v-480p … seedance-pro-t2v).
 - `video-from-image` : 217 prêts (11 OK initiaux †, 206 restants, 1 gratuit en échec).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
