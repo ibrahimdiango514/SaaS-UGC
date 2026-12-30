@@ -1424,13 +1424,20 @@ export async function studioShopModels(input:{category?:string;tier?:string;quer
   return {items:Array.isArray(data.items)?data.items:[],total:Number(data.total)||0,credits:Number(data.credits)||0};
 }
 export type AvailabilityState='discovered'|'available'|'configured'|'priced'|'published'|'unavailable'|'pricing_unavailable'|'configuration_error';
+export interface AdminDeclaredCapabilities {
+  image_input:boolean;video_input:boolean;audio_input:boolean;text_input:boolean;
+  durations:number[]|null;resolutions:string[]|null;
+  parameters:number;required_parameters:string[];
+}
 export interface AdminCatalogItem {
   provider_model_id:string;display_name:string;provider_name:string;provider_category:string;
   category_key:string;tier:'economy'|'standard'|'premium';
   visibility:'draft'|'listed'|'published'|'hidden';description:string|null;
   priced:boolean;verified:boolean;enabled:boolean;integration_prepared:boolean;
   api_available?:boolean;technical_available?:boolean;pricing_available?:boolean;configured?:boolean;
-  operational?:boolean;availability_state?:AvailabilityState;generation_tested?:boolean;
+  operational?:boolean;ready_runtime?:boolean;availability_state?:AvailabilityState;generation_tested?:boolean;
+  integration_status?:string|null;integration_blockers?:string[];
+  capabilities?:AdminDeclaredCapabilities|null;
   credits?:number|null;credits_from?:number|null;extendable?:boolean;
   output_kind:string|null;billing:string|null;max_cost_usd:number|null;margin_target:number;
 }
@@ -1441,6 +1448,7 @@ export interface AdminCatalogResponse {
     unavailable:number;pricing_unavailable:number;configuration_error:number;generation_tested:number};
   pricing:{margin_target:number;usd_to_xof:number;credit_value_xof:number;processing_cost_usd:number;updated_at:string};
   categories:Array<{category_key:string;label:string;open:boolean}>;
+  category_counts?:Array<{category_key:string;label:string;open:boolean;total:number;prepared:number;ready_runtime:number;operational:number}>;
 }
 export interface AdminRefreshResult {
   total?:number;added?:number;changed?:number;missing?:number;pages?:number;fetched?:number;

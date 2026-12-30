@@ -10,7 +10,7 @@ import { MAX_BYTES } from './media.ts';
 import { pricingFor,creditsForCost,DEFAULT_SETTINGS,type PricingSettings } from './pricing.ts';
 import { quoteParamsFingerprint,QUOTE_CACHE_TTL_SECONDS } from './quote-cache.ts';
 import { checkParamRules } from './constraints.ts';
-import { sampleModelParams,durationChoices,resolutionChoices,applyDurationResolution,isVideoAuditCategory } from './audit.ts';
+import { sampleModelParams,durationChoices,resolutionChoices,applyDurationResolution,isVideoAuditCategory,declaredCapabilities } from './audit.ts';
 export interface Dependencies {env:(name:string)=>string; fetcher:typeof fetch; download:(url:string)=>Promise<Uint8Array>}
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info, x-reelora-worker-token','Access-Control-Allow-Methods':'POST, OPTIONS'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:cors});
@@ -667,14 +667,27 @@ export function createHandler(deps:Dependencies) {
     return reply({...page,credits:ctx.credits,plan:ctx.plan});
    }
    if(action==='admin_catalog_list') {
-    return reply(await rpc('studio_admin_catalog_list',{
+    const result=await rpc('studio_admin_catalog_list',{
       p_query:typeof body!.query==='string'?body!.query:'',
       p_category:typeof body!.category==='string'?body!.category:'',
       p_tier:typeof body!.tier==='string'?body!.tier:'',
       p_visibility:typeof body!.visibility==='string'?body!.visibility:'',
       p_after:typeof body!.after==='string'?body!.after:'',
       p_limit:Math.min(Math.max(Number(body!.limit)||50,1),100),
-    },jwt));
+    },jwt) as Json;
+    // Aperçu administratif des capacités déclarées : lecture seule de la fiche
+    // officielle de chaque modèle listé (emplacements déclarés, durées et
+    // résolutions déclarées). Aucun formulaire client, aucune génération.
+    const items=Array.isArray(result.items)?result.items as Json[]:[];
+    for(let start=0;start<items.length;start+=10){
+     await Promise.all(items.slice(start,start+10).map(async(item)=>{
+      try{
+       const model=await rpc('studio_runtime_model',{p_model_id:String(item.provider_model_id)});
+       item.capabilities=model?declaredCapabilities(model as Json):null;
+      }catch{item.capabilities=null;}
+     }));
+    }
+    return reply(result);
    }
    if(action==='admin_catalog_save') {
     return reply(await rpc('studio_admin_catalog_save',{
