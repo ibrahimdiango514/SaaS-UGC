@@ -53,6 +53,7 @@ import {
   mapperLigneJumia, mapperVenteChariow, messageErreurZernio, normaliserDomaineShopify, texteClientSansNomFournisseur,
   validerChampsRequis, validerCleChariow, validerCleFlutterwave, validerClePaystack, validerClePrestashop,
   validerClesWooCommerce, validerIdentifiantsJumia, validerJetonShopify, validerCleTakealot, validerTokenTelegram,
+  classerSanteSociale, type SanteSocialeMesuree,
   prochainDelaiLivraisonMs, signerSellerCenter, signerWebhookSortant, statutCommandePrestashop,
   urlAdminShopify, verifierSignatureZernio, type CommandeLocale, type LigneCommandeLocale,
   type ZernioPlatformSlug,
@@ -1238,6 +1239,48 @@ async function traiterWebhookZernio(req: Request, raw: string): Promise<Response
 // Actions Zernio navigateur (JWT + confirmation explicite côté serveur)
 // ---------------------------------------------------------------------
 
+/**
+ * Sonde de santé du fournisseur social + persistance du verdict.
+ * Appelée par le cron `sorahnex-social-health` (jeton système) : une seule
+ * lecture `GET /profiles?limit=1`, aucune génération. L'enregistrement est
+ * best-effort tant que la migration de surveillance n'est pas appliquée —
+ * la sonde reste alors utile sans historique.
+ */
+async function sonderSanteSociale(): Promise<{ verdict: string; erreur: string | null; detail: string; recorded: boolean }> {
+  const configure = env('ZERNIO_API_KEY').length > 0;
+  let mesure: SanteSocialeMesuree;
+  if (!configure) {
+    mesure = { configured: false, httpStatus: null, latencyMs: 0 };
+  } else {
+    const debut = Date.now();
+    try {
+      const r = await zernioFetch('/profiles?limit=1');
+      mesure = { configured: true, httpStatus: r.status, latencyMs: Date.now() - debut };
+    } catch (e) {
+      mesure = {
+        configured: true, httpStatus: null, latencyMs: Date.now() - debut,
+        message: e instanceof Error ? e.message : 'réseau',
+      };
+    }
+  }
+  const classee = classerSanteSociale(mesure);
+  let recorded = false;
+  try {
+    await rpc('bg_record_social_health', {
+      p_configured: mesure.configured,
+      p_reachable: classee.verdict === 'ok',
+      p_http_status: mesure.httpStatus,
+      p_latency_ms: mesure.latencyMs,
+      p_verdict: classee.verdict,
+      p_error_code: classee.erreur,
+      p_detail: classee.detail || null,
+      p_trigger_source: 'cron',
+    });
+    recorded = true;
+  } catch { /* migration en attente : sonde sans persistance */ }
+  return { ...classee, recorded };
+}
+
 async function actionZernio(act: string, claims: { sub: string }, body: Record<string, unknown>, req: Request): Promise<Response> {
   const workspaceId = str(body.workspaceId ?? '', 64);
   const requireWorkspace = (): string => {
@@ -1721,8 +1764,12 @@ Deno.serve(async (req: Request) => {
     const jetonSysteme = env('SORAHNEX_CONNECT_SYSTEM_TOKEN');
     const estSysteme = isServiceRole
       || (jetonSysteme.length > 0 && comparerConstantTemps(req.headers.get('x-sorahnex-system-token') ?? '', jetonSysteme));
-    if (act === 'sync.all' || act === 'webhooks.dispatch') {
+    if (act === 'sync.all' || act === 'webhooks.dispatch' || act === 'system.social-health') {
       if (!estSysteme) return erreur(401, 'unauthorized', 'Accès système requis.');
+      if (act === 'system.social-health') {
+        const sante = await sonderSanteSociale();
+        return json(200, { ok: true, ...sante });
+      }
       if (act === 'sync.all') {
         const r = await synchroniserToutesLesConnexions();
         return json(200, { ok: true, ...r });

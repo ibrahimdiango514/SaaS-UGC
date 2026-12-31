@@ -1038,6 +1038,18 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
     return requestId ? { enregistrementId: requestId } : undefined;
   };
 
+  /**
+   * Résolution côté serveur d'une proposition PERSISTÉE (id = uuid
+   * d'exécution retourné par le backend). Les propositions à id local
+   * (« prop-… », créées quand la persistance a échoué en best-effort) ne
+   * sont jamais résolues : il n'y a aucune ligne à marquer. Best-effort :
+   * un échec de résolution ne remet jamais en cause l'action déjà faite.
+   */
+  const resoudrePropositionServeur = async (p: Proposition, decision: 'approved' | 'rejected') => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.id)) return;
+    try { await businessGrowApi.resolveTool(p.id, decision, workspaceId ?? undefined); } catch { /* best-effort */ }
+  };
+
   const confirmerProposition = async (p: Proposition) => {
     if (!workspaceId) return;
     let enregistrementId: string | null = null;
@@ -1159,6 +1171,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
       ...(categorieJournal ? { categorie: categorieJournal } : {}),
     });
     void chargerJournal();
+    await resoudrePropositionServeur(p, 'approved');
   };
 
   const rejeterProposition = async (p: Proposition) => {
@@ -1166,6 +1179,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
     if (workspaceId) {
       await journaliser(workspaceId, { outil: p.outil, statut: 'refusee', resume: p.resume, source: 'espace-agent-ia' });
       void chargerJournal();
+      await resoudrePropositionServeur(p, 'rejected');
     }
   };
 

@@ -21,6 +21,7 @@ import {
   adminProviderHealthCron,
   adminVideoCatalog,
   aiEngineHealth,
+  rpc,
   updatePassword,
   type AiEngineHealth,
   type ProviderHealthCronStatus,
@@ -794,6 +795,21 @@ export function SocialHealthSection() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState('');
   const [mesureLe, setMesureLe] = useState<string | null>(null);
+  const [historique, setHistorique] = useState<Array<{ checked_at: string; verdict: string; trigger_source?: string }> | null>(null);
+
+  // Historique persistant (migration de surveillance) : tant qu'elle n'est
+  // pas appliquée, l'appel échoue et la carte l'affiche honnêtement.
+  const chargerHistorique = useCallback(async () => {
+    try {
+      const brut = await rpc<unknown>('bg_social_health_recent', { p_limit: 10 });
+      const lignes = (Array.isArray(brut) ? brut : ((brut as { data?: unknown[] } | null)?.data ?? [])) as Array<{ checked_at: string; verdict: string; trigger_source?: string }>;
+      setHistorique(lignes);
+    } catch {
+      setHistorique(null);
+    }
+  }, []);
+
+  useEffect(() => { void chargerHistorique(); }, [chargerHistorique]);
 
   const verifier = useCallback(async () => {
     setChargement(true);
@@ -840,6 +856,16 @@ export function SocialHealthSection() {
       {etat?.message && <p className="mt-3 text-xs text-amber-200">{etat.message}</p>}
       {erreur && <p role="alert" className="mt-3 text-xs text-rose-300">{erreur}</p>}
       {mesureLe && <p className="mt-3 text-xs text-gris-500">Dernière vérification : {new Date(mesureLe).toLocaleString()}</p>}
+      {historique === null ? (
+        <p className="mt-2 text-xs text-gris-500">Historique persistant des contrôles : non encore activé sur cet environnement (migration de surveillance prête, déploiement en attente).</p>
+      ) : historique.length > 0 ? (
+        <div className="mt-2 text-xs text-gris-400">
+          <p>Dernier contrôle persistant : <span className="font-semibold text-white">{historique[0].verdict}</span> le {new Date(historique[0].checked_at).toLocaleString()}.</p>
+          <p className="mt-1 text-gris-500">{historique.slice(0, 5).map((h) => `${h.verdict} (${new Date(h.checked_at).toLocaleDateString()})`).join(' · ')}</p>
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-gris-500">Historique persistant : aucun contrôle enregistré pour le moment.</p>
+      )}
     </Card>
   );
 }

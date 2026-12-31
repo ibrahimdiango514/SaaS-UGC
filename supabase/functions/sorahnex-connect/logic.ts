@@ -408,6 +408,51 @@ export function validerIdentifiantsJumia(
 }
 
 /** Clé de déduplication webhook : l'id d'événement Zernio, préfixé. */
+/**
+ * Classification d'une sonde du fournisseur social (historisée par la
+ * surveillance périodique). Règle de gouvernance : `quota` (429) et
+ * `temporaire` (5xx/réseau) ne sont JAMAIS une indisponibilité confirmée —
+ * rien n'est désactivé automatiquement sur ces verdicts ; seule une
+ * répétition observée par l'administrateur peut motiver une action.
+ * Aucune plateforme n'est désactivée par ce mécanisme : les flags de
+ * disponibilité restent la source de vérité côté code et serveur.
+ */
+export interface SanteSocialeMesuree {
+  configured: boolean;
+  httpStatus: number | null;
+  latencyMs: number;
+  message?: string;
+}
+
+export type VerdictSanteSociale = 'ok' | 'non_configure' | 'quota' | 'auth' | 'temporaire' | 'erreur';
+
+export interface SanteSocialeClassee {
+  verdict: VerdictSanteSociale;
+  erreur: string | null;
+  detail: string;
+}
+
+export function classerSanteSociale(m: SanteSocialeMesuree): SanteSocialeClassee {
+  if (!m.configured) {
+    return { verdict: 'non_configure', erreur: 'not_configured', detail: 'Clé du fournisseur social absente de la configuration serveur.' };
+  }
+  const st = m.httpStatus;
+  if (st !== null && st >= 200 && st < 300) return { verdict: 'ok', erreur: null, detail: '' };
+  if (st === 429) {
+    return { verdict: 'quota', erreur: 'rate_limited', detail: 'Quota fournisseur atteint sur la sonde : limitation temporaire, pas une indisponibilité.' };
+  }
+  if (st === 401 || st === 403) {
+    return { verdict: 'auth', erreur: 'auth_failed', detail: 'Le fournisseur refuse la clé configurée (HTTP ' + st + ').' };
+  }
+  if (st !== null && st >= 500) {
+    return { verdict: 'temporaire', erreur: 'unavailable', detail: 'Erreur serveur fournisseur (HTTP ' + st + ') : transitoire présumé, à confirmer par répétition.' };
+  }
+  if (st === null) {
+    return { verdict: 'temporaire', erreur: 'network', detail: 'Sonde sans réponse réseau' + (m.message ? ' : ' + m.message.slice(0, 160) : '') + '.' };
+  }
+  return { verdict: 'erreur', erreur: 'rejected', detail: 'Réponse inattendue du fournisseur (HTTP ' + st + ').' };
+}
+
 export function cleEvenementZernio(eventId: string): string {
   return `zernio:${eventId}`.slice(0, 200);
 }
