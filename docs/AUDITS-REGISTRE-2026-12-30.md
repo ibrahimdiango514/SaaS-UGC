@@ -515,10 +515,18 @@ une fois) ; contrôle final exhaustif par noms à l'issue de la catégorie.
   Contrôle marge au max : 2/2, min 75,20 % avant frais (plancher 1 crédit).
   Ré-audits : 2/2 OK (variantes comprises).
 
+### IE6 — pg_net 151658–151669, ré-audit 151675, migration `20261229258000` / DB `20261231025643`
+- Directs OK (11) : nano-banana-3-layer-decomposition (0,2), nano-banana-3-segment (0,045),
+  nano-banana-3-upscale (0,063), nano-banana-edit (0,03), nano-banana-effects (0,03),
+  nano-banana-pro-edit (0,12), portrait-stylist (0,01), qwen-image-2.0-edit (0,04),
+  qwen-image-2.0-pro-edit (0,09), qwen-image-edit (0,03), qwen-image-edit-2511 (0,04).
+- Corrigé : photo-pack 0,15→0,6.
+  Contrôle marge au max : 1/1, 53,50 % avant frais. Ré-audit : vert.
+
 ## Salves à venir (même format)
 
 - `video-from-image` : **terminée** — 213 verts effectifs + 4 échecs réels = 217/217 (contrôle exhaustif par noms ci-dessus).
-- `image-editing` : salves IE1–IE5 = 60/89 verts (49 directs + 11 corrigés) ; 10 sondes initiales † déjà comptées ; 29 restants (curseur après nano-banana-3-edit-cheap ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
+- `image-editing` : salves IE1–IE6 = 72/89 verts (60 directs + 12 corrigés) ; 10 sondes initiales † déjà comptées ; 17 restants (curseur après qwen-image-edit-2511 ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
 chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
