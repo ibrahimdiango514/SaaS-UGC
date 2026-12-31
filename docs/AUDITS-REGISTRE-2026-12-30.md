@@ -347,9 +347,21 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 12/12, min 50,07 % (avant frais ; max 20,25 USD → 252 crédits).
   Ré-audits : 12/12 OK.
 
+### VFI11 — pg_net 151048–151059, ré-audit 151070–151080, migration `20261229245000` / DB `20261231002542`
+- Corrigés (11/12 au-dessus du plafond) : seedance-2-vip-image-to-video-fast 0,84→14,175 ;
+  seedance-2-vip-image-to-video-fast-1080p 1,89→7,087 ; seedance-2-vip-omni-reference 1,2→20,25 ;
+  seedance-2-vip-omni-reference-1080p 2,7→10,125 ; seedance-2-vip-omni-reference-4k 5,4→20,25 ;
+  seedance-2-vip-omni-reference-fast 0,84→14,175 ; seedance-2-vip-omni-reference-fast-1080p 1,89→7,087 ;
+  seedance-2.5-first-last-frame 0,68→51 ; seedance-2.5-first-last-frame-1080p 3,4→25,5 ;
+  seedance-2.5-first-last-frame-480p 0,68→5,1 ; seedance-2.5-first-last-frame-4k 6,8→51.
+  Contrôle marge au max : 11/11, min 50,05 % (avant frais ; max 51 USD → 633 crédits).
+  Ré-audits : 11/11 verts.
+- Échec réel : seedance-2.1-image-to-video (`PROVIDER_REQUEST_FAILED` 27/27, retry espacé
+  id 151064 idem ; aucun coût mesuré — voir Échecs réels).
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 130/217 verts effectifs + 1 échec réel (`kling-o1-reference-to-video`), 86 restants à auditer (curseur après seedance-2-vip-image-to-video-4k ; tranche suivante à relire depuis la vue catalogue, offset 131).
+- `video-from-image` : 141/217 verts effectifs + 2 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`), 74 restants à auditer (curseur après seedance-2.5-first-last-frame-4k ; suite déjà lue : seedance-2.5-flash-first-last-frame … seedance-2.5-image-to-video-480p, + 1 modèle à relire).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
