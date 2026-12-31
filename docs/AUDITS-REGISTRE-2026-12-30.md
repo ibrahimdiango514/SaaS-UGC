@@ -359,9 +359,22 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - Échec réel : seedance-2.1-image-to-video (`PROVIDER_REQUEST_FAILED` 27/27, retry espacé
   id 151064 idem ; aucun coût mesuré — voir Échecs réels).
 
+### VFI12 — pg_net 151087–151098, ré-audit 151107–151118 (+ retry 429 espacé 151129–151133), migration `20261229246000` / DB `20261231003151`
+- Corrigés (12/12 au-dessus du plafond) : seedance-2.5-flash-first-last-frame 0,456→6,84 ;
+  seedance-2.5-flash-image-to-video 0,456→6,84 ; seedance-2.5-flash-intl-first-last-frame 0,502→7,524 ;
+  seedance-2.5-flash-intl-image-to-video 0,502→7,524 ; seedance-2.5-flash-intl-reference-to-video 0,502→7,524 ;
+  seedance-2.5-flash-spicy-first-last-frame 0,502→7,524 ; seedance-2.5-flash-spicy-image-to-video 0,502→7,524 ;
+  seedance-2.5-flash-spicy-reference-to-video 0,502→7,524 ; seedance-2.5-image-to-video 0,68→51 ;
+  seedance-2.5-image-to-video-1080p 3,4→25,5 ; seedance-2.5-image-to-video-480p 0,68→5,1 ;
+  seedance-2.5-image-to-video-4k 6,8→51.
+  Contrôle marge au max : 12/12, min 50,05 % (avant frais ; max 51 USD → 633 crédits).
+  Ré-audits : 7/12 verts complets ; 5 modèles en `PROVIDER_HTTP_429` temporaire sur quelques
+  lignes (aucun `COST_ABOVE_CAP` au ré-audit), retry espacé seul 5/5 verts, coûts max inchangés.
+  Aucun échec réel sur cette salve.
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 141/217 verts effectifs + 2 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`), 74 restants à auditer (curseur après seedance-2.5-first-last-frame-4k ; suite déjà lue : seedance-2.5-flash-first-last-frame … seedance-2.5-image-to-video-480p, + 1 modèle à relire).
+- `video-from-image` : 153/217 verts effectifs + 2 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`), 62 restants à auditer (curseur après seedance-2.5-image-to-video-4k ; suite déjà lue : seedance-2.5-intl-first-last-frame … seedance-2.5-intl-omni-reference-480p, + 1 modèle à relire).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
