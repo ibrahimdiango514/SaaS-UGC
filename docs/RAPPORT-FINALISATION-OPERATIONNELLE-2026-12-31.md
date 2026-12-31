@@ -661,3 +661,83 @@ depuis les parcours SORAHNEX, sans simulation :
 La fusion et le déploiement final sont donc effectifs ; la clôture
 « preuves réelles par compte » (§10.6, catégories C/D) reste à observer
 utilisateur par utilisateur, au premier usage réel de chaque parcours.
+
+---
+
+## 12. Correctif RPC Zernio — « function not found in the schema cache » (31/12/2026, post-clôture)
+
+### 12.1 Symptôme (production)
+
+Business Grow → Connect → Réseaux sociaux : la connexion d'un réseau échouait avec
+`Could not find the function public.bgc_connection_upsert(p_external_label, p_label, p_metadata, p_provider, p_status, p_user_id, p_workspace_id) in the schema cache`.
+La fumée post-déploiement du §11 (`sync.all` → 200, `connexions: 0`) ne l'avait pas détecté :
+avec zéro connexion en base, aucun appel RPC n'était émis.
+
+### 12.2 Cause racine (vérifiée en production)
+
+- La fonction existe et sa signature est conforme à l'appel : elle vit dans le schéma
+  **`saas_business`** (`p_user_id uuid, p_workspace_id uuid, p_provider text, p_label text,
+  p_status text, p_external_label text, p_metadata jsonb`), `SECURITY DEFINER`, avec le
+  contrôle d'appartenance workspace interne (`bg_require_workspace` → `bg_can_workspace`,
+  propriétaire ou membre du workspace dans `saas_ugc`).
+- PostgREST n'expose que `public, saas_ugc, storage, graphql_public`
+  (`pgrst.db_schemas` du rôle `authenticator`) : **`saas_business` n'est pas exposé**.
+- L'Edge `sorahnex-connect` appelle `/rest/v1/rpc/<fonction>` et `/rest/v1/<table>`
+  (schéma résolu = `public`) : d'où l'erreur « in the schema cache » pour les RPC, et des
+  lectures REST silencieusement vides (`restSelect` renvoie `[]`) pour les tables.
+- Audit complet : les 14 RPC appelées par l'Edge (`bgc_connection_upsert`,
+  `bgc_connection_set_status`, `bgc_run_append`, `bgc_social_account_upsert`,
+  `bgc_social_account_set_status`, `bgc_social_post_upsert`, `bgc_social_post_set_status`,
+  `bgc_social_post_set_module_record`, `bgc_vault_get/set/purge`, `bgc_webhook_seen`,
+  `bg_create_scoped_module_record`, `bg_update_module_record`) étaient toutes dans
+  `saas_business`. Les autres Edge (`business-grow`, `store-connect`, `store-import`,
+  `vyora-ai`, `storefront`) passent par Postgres direct qualifié ou des RPC déjà en
+  `public` : non concernées.
+
+### 12.3 Correction appliquée à la source (aucun changement d'Edge)
+
+Migration **`20261231065750_bgc_public_wrappers_postgrest`** (fichier
+`supabase/migrations/20261231065750_bgc_public_wrappers_postgrest.sql`), appliquée en
+production le 31/12/2026 :
+
+1. **14 wrappers `public.*` SECURITY DEFINER** aux signatures identiques (noms, types,
+   défauts) des fonctions `saas_business`, `EXECUTE` accordé au seul `service_role`
+   (ACL vérifiée : `{postgres=X, service_role=X}` — ni `PUBLIC`, ni `anon`, ni
+   `authenticated`). Les contrôles workspace internes restent inchangés.
+2. **4 vues `public.bgc_*`** (`security_barrier`) sur les tables lues/mises à jour via
+   REST (`bgc_connections`, `bgc_social_accounts`, `bgc_social_posts`,
+   `bgc_webhook_deliveries`), accordées au seul `service_role` en DML.
+3. `notify pgrst, 'reload schema'` (cache PostgREST rechargé immédiatement).
+
+L'Edge déployée `sorahnex-connect` **v9 est inchangée** : aucun redéploiement nécessaire.
+
+### 12.4 Preuves (production, 31/12/2026)
+
+- Appel du wrapper avec des identifiants factices → `42501 workspace access denied`
+  (la fonction est trouvée, acheminée, et le garde-fou workspace refuse) — l'erreur
+  « schema cache » a disparu.
+- Insertion légitime (propriétaire réel d'un workspace) via `public.bgc_connection_upsert`
+  → ligne créée, puis supprimée après tests.
+- Fumée bout-en-bout pg_net sur l'Edge v9 déployée : `sync.all` (requête 152263) →
+  `200 {connexions:1, synchronisees:0, echecs:1}` ; la chaîne REST complète a fonctionné :
+  lecture via la vue, `bgc_vault_get` ×2 (coffre vide → « Identifiants boutique absents du
+  coffre »), journalisation `bgc_run_append` + enregistrement module `bg2_connect_runs`,
+  et `last_error` positionnée par PATCH sur la vue. Aucun appel externe émis (URL factice,
+  aucun secret en coffre).
+- Dédup webhook : `public.bgc_webhook_seen` → `true` puis `false` au second appel.
+- Handler webhook Zernio : requête forgée (signature invalide) → `401 invalid_signature`
+  (requête 152264) : l'endpoint déployé vérifie Standard Webhooks avant tout traitement.
+- Nettoyage intégral vérifié : `bgc_connections = 0`, `bgc_sync_runs = 0`,
+  `bgc_webhook_events = 0`, enregistrements de test supprimés. **Aucune connexion externe
+  n'a été effectuée pendant ces tests** ; aucun secret affiché.
+
+### 12.5 Reste du parcours réel (à charge de l'utilisateur, comptes réels)
+
+- Le blocage technique est levé : Business Grow → Connect → Réseaux sociaux peut à nouveau
+  créer le profil Zernio du workspace et lancer l'OAuth Facebook/Instagram.
+- La validation finale du parcours OAuth exige les comptes sociaux réels de l'utilisateur
+  (autorisation externe impossible à simuler honnêtement).
+- Le webhook plateforme sera créé **automatiquement** par SORAHNEX à la première
+  activation (`zernio.webhook.ensure`, appelé par l'interface) : URL = l'Edge déployée,
+  secret = `ZERNIO_WEBHOOK_SECRET`, `Idempotency-Key` anti-doublon, événements routés par
+  `externalId` (= workspace). Aucune création manuelle dans le dashboard Zernio.
