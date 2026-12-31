@@ -523,10 +523,21 @@ une fois) ; contrôle final exhaustif par noms à l'issue de la catégorie.
 - Corrigé : photo-pack 0,15→0,6.
   Contrôle marge au max : 1/1, 53,50 % avant frais. Ré-audit : vert.
 
+### IE7 — pg_net 151680–151691, ré-audit 151699–151700, migration `20261229259000` / DB `20261231030116`
+- Directs OK (10) : qwen-image-edit-plus (0,03), qwen-text-to-image-2512 (0,04),
+  qwen2-1-image-to-image (0,03 ≤ plafond 0,05), qwen3-image-to-image (0,03 ≤ plafond 0,05),
+  qwen3-pro-image-to-image (0,04), seedream-5.0-flash-edit (0,027),
+  seedream-5.0-flash-layerize (0,459), seedream-5.5-edit (0,028 ≤ plafond 0,043),
+  seedream-5.5-layer (0,6), seedvr2-image-upscale (0,02).
+- Corrigés : topaz-upscale-image-creative 0,34 (plafond 0,11 relevé) ;
+  topaz-upscale-image-generative 0,11→0,22.
+  Contrôle marge au max : 2/2, min 54,53 % (avant frais ; max 0,34 USD → 5 crédits).
+  Ré-audits : 2/2 OK (variantes comprises).
+
 ## Salves à venir (même format)
 
 - `video-from-image` : **terminée** — 213 verts effectifs + 4 échecs réels = 217/217 (contrôle exhaustif par noms ci-dessus).
-- `image-editing` : salves IE1–IE6 = 72/89 verts (60 directs + 12 corrigés) ; 10 sondes initiales † déjà comptées ; 17 restants (curseur après qwen-image-edit-2511 ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
+- `image-editing` : salves IE1–IE7 = 84/89 verts (70 directs + 14 corrigés) ; 10 sondes initiales † déjà comptées ; 5 restants (topaz-upscale-image-precision, wan2.5/2.6/2.7-image-edit, wan2.7-image-edit-pro). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
 chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
