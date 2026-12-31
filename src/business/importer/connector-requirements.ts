@@ -206,7 +206,10 @@ export const CONNECTOR_REQUIREMENTS: Record<string, ConnectorRequirement> = {
         label: 'Domaine de la boutique',
         hint: 'Le domaine « …myshopify.com » de Shopify → Paramètres → Domaines — pas l’adresse de votre vitrine.',
         placeholder: 'ma-boutique.myshopify.com',
-        format: 'url',
+        // Domaine nu attendu (« ma-boutique.myshopify.com »), pas une URL
+        // complète : le format 'url' exigerait https:// et refuserait la
+        // saisie même conforme à l'exemple affiché.
+        format: 'shop-domain',
         secret: false,
         required: true,
       },
@@ -474,11 +477,16 @@ export function validateField(field: ConnectorField, value: string): FieldValida
       }
       return { ok: true };
 
-    case 'shop-domain':
-      if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(saisie)) {
-        return { ok: false, error: `${field.label} doit être un domaine (ex. ma-boutique.com).` };
+    case 'shop-domain': {
+      // Domaine nu (« ma-boutique.myshopify.com ») accepté, URL complète
+      // tolérée : même normalisation que la sonde Edge. Le suffixe
+      // `.myshopify.com` (un seul label) est exigé — jamais deviné.
+      const hote = saisie.replace(/^https?:\/\//i, '').split('/')[0].toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(hote)) {
+        return { ok: false, error: `${field.label} doit être le domaine de la boutique (ex. ma-boutique.myshopify.com).` };
       }
       return { ok: true };
+    }
 
     case 'account-id':
       if (!/^[A-Za-z0-9_-]{3,64}$/.test(saisie)) {

@@ -1129,11 +1129,19 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
     ...extra,
   });
 
+  // Gel production (31/12/2026) : la configuration RÉELLE du dépôt est
+  // repassée en politique manuelle. Les cas ci-dessous décrivent le
+  // MÉCANISME auto-main : ils tournent sur un dépôt temporaire portant
+  // `confAuto`, jamais sur la configuration réelle (RACINE).
+  const depotAuto = depotTemporaire(confAuto);
+
   it('la configuration réelle déclare le nouveau site, la politique et les trois anciens', () => {
     const conf = lire('netlify.site.conf');
     expect(conf).toMatch(/^SITE_ID=388937f9-75b8-4ace-ad9b-d43b14f251c9$/m);
     expect(conf).toMatch(/^SITE_NAME=saas-ugc-sorahnex$/m);
-    expect(conf).toMatch(/^POLITIQUE_DEPLOIEMENT=auto-main$/m);
+    // Gel production (31/12/2026) : la configuration réelle est repassée en
+    // politique manuelle ; auto-main reste couvert par les cas synthétiques.
+    expect(conf).toMatch(/^POLITIQUE_DEPLOIEMENT=manuel$/m);
     // L'ancien site sorahnex est conservé dans les refus, comme vyora-ugc et saas-ugc.
     for (const id of ANCIENS) expect(conf).toContain(`ANCIEN_SITE_ID=${id}`);
     expect(conf).toContain('ANCIEN_SITE_NAME=sorahnex');
@@ -1144,9 +1152,9 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
   it('sur main, le nouveau site passe SANS les deux variables temporaires', () => {
     // Environnement pur Netlify : ni SORAHNEX_DEPLOY_AUTHORIZED, ni son jeton.
     const env = envAuto();
-    const r1 = executerDans(RACINE, 'netlify-ignore.sh', env);
+    const r1 = executerDans(depotAuto, 'netlify-ignore.sh', env);
     expect(r1.code).toBe(1); // 1 = on continue vers le build
-    const r2 = executerDans(RACINE, 'netlify-build-guard.sh', env);
+    const r2 = executerDans(depotAuto, 'netlify-build-guard.sh', env);
     expect(r2.code).toBe(0);
     expect(r2.sortie).toContain('politique auto-main');
   });
@@ -1163,8 +1171,8 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
     ];
     for (const extra of casPreview) {
       const env = envAuto(extra);
-      expect(executerDans(RACINE, 'netlify-ignore.sh', env).code, JSON.stringify(extra)).toBe(0);
-      const r = executerDans(RACINE, 'netlify-build-guard.sh', env);
+      expect(executerDans(depotAuto, 'netlify-ignore.sh', env).code, JSON.stringify(extra)).toBe(0);
+      const r = executerDans(depotAuto, 'netlify-build-guard.sh', env);
       expect(r.code, JSON.stringify(extra)).toBe(1);
       expect(r.sortie).toMatch(/Deploy Preview|contexte de déploiement|pull request/);
     }
@@ -1174,9 +1182,9 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
     // Valeurs réelles du journal : Netlify fournit PULL_REQUEST=false, chaîne
     // non vide. Elle ne doit JAMAIS être lue comme une pull request.
     const env = envAuto({ CONTEXT: 'production', PULL_REQUEST: 'false' });
-    const r1 = executerDans(RACINE, 'netlify-ignore.sh', env);
+    const r1 = executerDans(depotAuto, 'netlify-ignore.sh', env);
     expect(r1.code).toBe(1); // 1 = on continue vers le build
-    const r2 = executerDans(RACINE, 'netlify-build-guard.sh', env);
+    const r2 = executerDans(depotAuto, 'netlify-build-guard.sh', env);
     expect(r2.code).toBe(0);
     expect(r2.sortie).toContain('build autorisé : site 388937f9-75b8-4ace-ad9b-d43b14f251c9 (saas-ugc-sorahnex), branche main, politique auto-main');
     expect(r2.sortie).not.toContain('pull request');
@@ -1185,11 +1193,11 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
   it('PULL_REQUEST vide ou absent est accepté, toute autre valeur est refusée', () => {
     for (const valeur of ['', 'false']) {
       const env = envAuto({ CONTEXT: 'production', PULL_REQUEST: valeur });
-      expect(executerDans(RACINE, 'netlify-build-guard.sh', env).code, JSON.stringify(valeur)).toBe(0);
+      expect(executerDans(depotAuto, 'netlify-build-guard.sh', env).code, JSON.stringify(valeur)).toBe(0);
     }
     for (const valeur of ['true', 'TRUE', 'False', 'false ', ' true', '0']) {
       const env = envAuto({ CONTEXT: 'production', PULL_REQUEST: valeur });
-      const r = executerDans(RACINE, 'netlify-build-guard.sh', env);
+      const r = executerDans(depotAuto, 'netlify-build-guard.sh', env);
       expect(r.code, JSON.stringify(valeur)).toBe(1);
       expect(r.sortie).toContain('pull request');
     }
@@ -1198,7 +1206,7 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
   it('les branches autres que main restent refusées', () => {
     for (const BRANCH of ['develop', 'feature/x', 'main2', 'arena/123', '']) {
       const env = envAuto({ BRANCH });
-      expect(executerDans(RACINE, 'netlify-build-guard.sh', env).code, BRANCH).toBe(1);
+      expect(executerDans(depotAuto, 'netlify-build-guard.sh', env).code, BRANCH).toBe(1);
     }
   });
 
@@ -1208,7 +1216,7 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
       { SITE_ID: ANCIENS[1], SITE_NAME: 'saas-ugc' },
       { SITE_ID: ANCIENS[2], SITE_NAME: 'sorahnex' },
     ]) {
-      const r = executerDans(RACINE, 'netlify-build-guard.sh', envAuto({
+      const r = executerDans(depotAuto, 'netlify-build-guard.sh', envAuto({
         ...ancien,
         SORAHNEX_DEPLOY_AUTHORIZED: 'true',
         SORAHNEX_DEPLOY_AUTHORIZED_NAME: JETON,
@@ -1219,14 +1227,14 @@ describe('Politique auto-main — une fusion sur main publie automatiquement', (
   });
 
   it('un site inconnu est refusé, même avec toute la politique', () => {
-    const r = executerDans(RACINE, 'netlify-build-guard.sh', envAuto({ SITE_ID: SITE_ID_AUTRE, SITE_NAME: 'inconnu' }));
+    const r = executerDans(depotAuto, 'netlify-build-guard.sh', envAuto({ SITE_ID: SITE_ID_AUTRE, SITE_NAME: 'inconnu' }));
     expect(r.code).toBe(1);
     expect(r.sortie).toMatch(/n'est pas le site autorisé/);
   });
 
   it('sans VYORA_BUILD_ENABLED=true, le nouveau site est refusé', () => {
     for (const valeur of ['', 'false', '1', 'TRUE']) {
-      const r = executerDans(RACINE, 'netlify-build-guard.sh', envAuto({ VYORA_BUILD_ENABLED: valeur }));
+      const r = executerDans(depotAuto, 'netlify-build-guard.sh', envAuto({ VYORA_BUILD_ENABLED: valeur }));
       expect(r.code, valeur).toBe(1);
       expect(r.sortie).toContain('VYORA_BUILD_ENABLED doit valoir');
     }

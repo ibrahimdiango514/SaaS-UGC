@@ -162,16 +162,249 @@ export function construireCorpsPost(input: ZernioPostInput): Record<string, unkn
   return body;
 }
 
-/** Message d'erreur Zernio sanitisé (jamais de clé ni de corps brut complet). */
+/**
+ * Retire le nom du fournisseur technique des réseaux sociaux d’un texte
+ * destiné au navigateur (message distant, ancien libellé, journal). Le
+ * fournisseur reste interne : l’utilisateur ne voit que le réseau ou
+ * « les réseaux sociaux ».
+ */
+export function texteClientSansNomFournisseur(message: unknown): string {
+  if (typeof message !== 'string') return '';
+  return message
+    .replace(/\(\s*Zernio\s*\)/gi, '')
+    .replace(/\bAPI\s+Zernio\b/gi, 'service des réseaux sociaux')
+    .replace(/profil\s+Zernio/gi, 'espace réseaux sociaux')
+    .replace(/chez\s+Zernio/gi, 'dans les réseaux sociaux')
+    .replace(/par\s+Zernio/gi, 'par le service des réseaux sociaux')
+    .replace(/^\s*Zernio\b/gim, 'Les réseaux sociaux')
+    .replace(/\bZernio\b/gi, 'les réseaux sociaux')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Message d'erreur du service réseaux sociaux sanitisé (jamais de clé ni de corps brut complet). */
 export function messageErreurZernio(status: number, body: unknown): string {
   const err = (body as { error?: { code?: string; message?: string } } | null)?.error;
   const code = typeof err?.code === 'string' ? err.code : '';
-  const message = typeof err?.message === 'string' ? err.message.slice(0, 300) : '';
-  if (status === 401) return 'Zernio a refusé la clé API plateforme (401). Vérifiez le secret ZERNIO_API_KEY côté serveur.';
-  if (status === 402) return `Paiement requis chez Zernio (402)${code ? ` [${code}]` : ''} : ${message || 'forfait ou crédits X insuffisants côté plateforme SORAHNEX.'}`;
-  if (status === 404) return 'Ressource Zernio introuvable (404) : le compte ou le profil a peut-être été déconnecté.';
-  if (message) return `Zernio (HTTP ${status})${code ? ` [${code}]` : ''} : ${message}`;
-  return `Zernio a répondu HTTP ${status}.`;
+  const message = texteClientSansNomFournisseur(typeof err?.message === 'string' ? err.message.slice(0, 300) : '');
+  if (status === 401) return 'Le service des réseaux sociaux a refusé l’accès (401). Vérifiez la configuration côté serveur SORAHNEX.';
+  if (status === 402) return `Paiement requis (402)${code ? ` [${code}]` : ''} : ${message || 'forfait ou crédits insuffisants pour publier sur ce réseau.'}`;
+  if (status === 404) return 'Ressource introuvable (404) : le compte ou l’espace réseaux sociaux a peut-être été déconnecté.';
+  if (message) return `Le service des réseaux sociaux a répondu HTTP ${status}${code ? ` [${code}]` : ''} : ${message}`;
+  return `Le service des réseaux sociaux a répondu HTTP ${status}.`;
+}
+
+/**
+ * Contrôle de forme d’une clé Chariow, aligné sur le connecteur d’import
+ * (`src/business/importer/chariow-api.ts`) : vide, espace/caractère de
+ * contrôle, préfixe autre que `sk_` ou longueur implausible sont refusés
+ * avant tout appel réseau. La validité réelle reste prouvée par la sonde.
+ */
+export function validerCleChariow(raw: unknown): { ok: true; value: string } | { ok: false; message: string } {
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
+    return { ok: false, message: 'La clé API Chariow est requise.' };
+  }
+  const cle = raw.trim();
+  if (/[\s\u0000-\u001f\u007f]/.test(cle)) {
+    return { ok: false, message: 'La clé API contient un espace ou un caractère invisible : recopiez-la sans espace.' };
+  }
+  if (!cle.startsWith('sk_')) {
+    return { ok: false, message: 'Une clé Chariow commence par « sk_ » (clé de boutique, créée dans Settings → API Keys).' };
+  }
+  if (cle.length < 20) {
+    return { ok: false, message: 'Cette clé est trop courte pour être une clé Chariow. Vérifiez la copie (elle n’est affichée qu’une fois).' };
+  }
+  return { ok: true, value: cle };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Validation des formulaires de connexion — un contrôle par fournisseur      */
+/* -------------------------------------------------------------------------- */
+/*
+ * Mécanisme commun, formes propres à chaque fournisseur : la présence des
+ * champs obligatoires est vérifiée une seule fois pour tous les connecteurs
+ * (`validerChampsRequis`), puis chaque fournisseur valide la FORME de ses
+ * identifiants selon ses propres spécifications (préfixes, longueurs,
+ * motifs documentés). Aucune forme générique n'est imposée incompatible :
+ * une clé bien formée mais révoquée reste refusée par la sonde réseau,
+ * jamais l'inverse.
+ */
+
+export type ResultatValidation<T> = { ok: true; value: T } | { ok: false; message: string };
+
+function textePropre(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim() : '';
+}
+
+function contientEspaceOuControle(valeur: string): boolean {
+  return /[\s\u0000-\u001f\u007f]/.test(valeur);
+}
+
+/** Champs obligatoires par fournisseur, avant tout appel réseau. */
+export const CHAMPS_REQUIS_CONNECTEUR: Record<string, Array<{ name: string; label: string }>> = {
+  woocommerce: [
+    { name: 'url', label: 'l’adresse de la boutique' },
+    { name: 'consumer_key', label: 'la Consumer key' },
+    { name: 'consumer_secret', label: 'le Consumer secret' },
+  ],
+  prestashop: [
+    { name: 'url', label: 'l’adresse de la boutique' },
+    { name: 'api_key', label: 'la clé Webservice' },
+  ],
+  telegram: [{ name: 'bot_token', label: 'le jeton du bot' }],
+  paystack: [{ name: 'secret_key', label: 'la clé secrète Paystack' }],
+  flutterwave: [{ name: 'secret_key', label: 'la clé secrète Flutterwave' }],
+  shopify: [
+    { name: 'shop_domain', label: 'le domaine de la boutique (…myshopify.com)' },
+    { name: 'access_token', label: 'le jeton d’accès Admin API' },
+  ],
+  chariow: [{ name: 'api_key', label: 'la clé API Chariow' }],
+  takealot: [{ name: 'api_key', label: 'la clé API vendeur Takealot' }],
+  jumia: [
+    { name: 'pays', label: 'le pays de vente' },
+    { name: 'identifiant', label: 'l’identifiant du Seller Centre' },
+    { name: 'api_key', label: 'la clé API du Seller Centre' },
+  ],
+  webhooks: [{ name: 'url', label: 'l’URL du webhook de destination' }],
+  zernio: [],
+};
+
+/** Présence des champs obligatoires du fournisseur (avant sonde et coffre). */
+export function validerChampsRequis(
+  provider: string,
+  fields: Record<string, string>,
+): { ok: true } | { ok: false; message: string } {
+  const requis = CHAMPS_REQUIS_CONNECTEUR[provider];
+  if (!requis) return { ok: true }; // fournisseur inconnu : la sonde refuse ensuite, nommément
+  const manquants = requis.filter((c) => textePropre(fields[c.name]) === '').map((c) => c.label);
+  if (manquants.length === 0) return { ok: true };
+  return {
+    ok: false,
+    message: `Formulaire incomplet : renseignez ${manquants.join(', ')}, puis relancez le test. Aucun identifiant n’a été envoyé au fournisseur.`,
+  };
+}
+
+/** Jeton d’application personnalisée Shopify (`shpat_…`), même règle que l’importateur. */
+export function validerJetonShopify(raw: unknown): ResultatValidation<string> {
+  const jeton = textePropre(raw);
+  if (!jeton) return { ok: false, message: 'Le jeton d’accès Admin API Shopify est requis.' };
+  if (contientEspaceOuControle(jeton)) {
+    return { ok: false, message: 'Le jeton Shopify contient un espace ou un caractère invisible : recopiez-le en entier.' };
+  }
+  if (!jeton.startsWith('shpat_')) {
+    return { ok: false, message: 'Le jeton doit commencer par « shpat_ » : créez une application personnalisée dans Paramètres → Applications → Développer des applications.' };
+  }
+  if (jeton.length < 20) return { ok: false, message: 'Ce jeton semble incomplet : recopiez-le en entier (il n’est affiché qu’une fois).' };
+  return { ok: true, value: jeton };
+}
+
+/** Paire WooCommerce : `ck_…` + secret, sans espace — aligné sur `validateWooCredentials`. */
+export function validerClesWooCommerce(
+  rawKey: unknown,
+  rawSecret: unknown,
+): ResultatValidation<{ key: string; secret: string }> {
+  const cle = textePropre(rawKey);
+  const secret = textePropre(rawSecret);
+  if (!cle || !secret) {
+    return { ok: false, message: 'Les deux clés WooCommerce sont requises : Consumer key ET Consumer secret (WooCommerce → Réglages → Avancé → API REST).' };
+  }
+  if (contientEspaceOuControle(cle) || contientEspaceOuControle(secret)) {
+    return { ok: false, message: 'Les clés WooCommerce ne doivent contenir aucun espace ni retour à la ligne.' };
+  }
+  if (!cle.startsWith('ck_')) {
+    return { ok: false, message: 'Une Consumer key WooCommerce commence par « ck_ ». Vérifiez que vous n’avez pas copié le Consumer secret à sa place.' };
+  }
+  if (secret.startsWith('ck_')) {
+    return { ok: false, message: 'Le « Consumer secret » commence par « ck_ » comme la clé publique : vous avez probablement inversé les deux valeurs.' };
+  }
+  if (cle.length < 20 || secret.length < 20) {
+    return { ok: false, message: 'Une des clés WooCommerce semble incomplète : recopiez-la en entier.' };
+  }
+  return { ok: true, value: { key: cle, secret } };
+}
+
+/** Clé Webservice PrestaShop : forme libre mais bornée (alignée sur la sonde d’import). */
+export function validerClePrestashop(raw: unknown): ResultatValidation<string> {
+  const cle = textePropre(raw);
+  if (!cle) return { ok: false, message: 'La clé Webservice PrestaShop est requise.' };
+  if (contientEspaceOuControle(cle)) {
+    return { ok: false, message: 'La clé Webservice contient un espace ou un caractère invisible : recopiez-la sans espace.' };
+  }
+  if (cle.length < 8) {
+    return { ok: false, message: 'Cette clé semble trop courte : la clé générée dans Paramètres avancés → Webservice fait 32 caractères.' };
+  }
+  return { ok: true, value: cle };
+}
+
+/** Jeton de bot Telegram : `<id numérique>:<secret>` émis par BotFather. */
+export function validerTokenTelegram(raw: unknown): ResultatValidation<string> {
+  const jeton = textePropre(raw);
+  if (!jeton) return { ok: false, message: 'Le jeton du bot Telegram est requis.' };
+  if (!/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(jeton)) {
+    return { ok: false, message: 'Format de jeton Telegram inattendu : il ressemble à « 123456789:AA… » (fourni par @BotFather).' };
+  }
+  return { ok: true, value: jeton };
+}
+
+/** Clé secrète Paystack : `sk_live_…` (production) ou `sk_test_…` (test). */
+export function validerClePaystack(raw: unknown): ResultatValidation<string> {
+  const cle = textePropre(raw);
+  if (!cle) return { ok: false, message: 'La clé secrète Paystack est requise.' };
+  if (contientEspaceOuControle(cle)) {
+    return { ok: false, message: 'La clé Paystack contient un espace ou un caractère invisible : recopiez-la sans espace.' };
+  }
+  if (!cle.startsWith('sk_live_') && !cle.startsWith('sk_test_')) {
+    return { ok: false, message: 'Une clé secrète Paystack commence par « sk_live_ » ou « sk_test_ » (Settings → API Keys & Webhooks). Une clé « pk_… » est publique et ne permet pas de vérifier vos encaissements.' };
+  }
+  if (cle.length < 20) return { ok: false, message: 'Cette clé semble incomplète : recopiez-la en entier depuis Paramètres → API Keys.' };
+  return { ok: true, value: cle };
+}
+
+/** Clé secrète Flutterwave : `FLWSECK_…` (ou `FLWSECK-…` selon les générations). */
+export function validerCleFlutterwave(raw: unknown): ResultatValidation<string> {
+  const cle = textePropre(raw);
+  if (!cle) return { ok: false, message: 'La clé secrète Flutterwave est requise.' };
+  if (contientEspaceOuControle(cle)) {
+    return { ok: false, message: 'La clé Flutterwave contient un espace ou un caractère invisible : recopiez-la sans espace.' };
+  }
+  if (!/^FLWSECK[_-]/.test(cle)) {
+    return { ok: false, message: 'Une clé secrète Flutterwave commence par « FLWSECK » (Settings → API). Une clé « FLWPUBK… » est publique et ne convient pas ici.' };
+  }
+  if (cle.length < 20) return { ok: false, message: 'Cette clé semble incomplète : recopiez-la en entier depuis Settings → API.' };
+  return { ok: true, value: cle };
+}
+
+/** Clé API vendeur Takealot : une clé par compte, sans format public imposé. */
+export function validerCleTakealot(raw: unknown): ResultatValidation<string> {
+  const cle = textePropre(raw);
+  if (!cle) return { ok: false, message: 'La clé API vendeur Takealot est requise.' };
+  if (contientEspaceOuControle(cle)) {
+    return { ok: false, message: 'La clé Takealot contient un espace ou un caractère invisible : recopiez-la sans espace.' };
+  }
+  if (cle.length < 8) return { ok: false, message: 'Cette clé semble incomplète : il n’existe qu’une clé active par compte ; si elle a été régénérée, c’est la nouvelle qu’il faut coller.' };
+  return { ok: true, value: cle };
+}
+
+/** Identifiants Seller Center Jumia : pays pris en charge + compte + clé signante. */
+export function validerIdentifiantsJumia(
+  rawPays: unknown,
+  rawIdentifiant: unknown,
+  rawCle: unknown,
+): ResultatValidation<{ pays: string; hote: string; identifiant: string; cle: string }> {
+  const pays = textePropre(rawPays).toUpperCase();
+  const hote = hoteSellerCenter(pays);
+  if (!hote) return { ok: false, message: 'Pays non pris en charge pour Jumia : NG, EG, KE, MA, GH, CI, SN, UG, TZ, ZA.' };
+  const identifiant = textePropre(rawIdentifiant);
+  const cle = textePropre(rawCle);
+  if (!identifiant) return { ok: false, message: 'L’identifiant du Seller Centre (e-mail du compte) est requis.' };
+  if (contientEspaceOuControle(identifiant)) {
+    return { ok: false, message: 'L’identifiant du Seller Centre contient un espace : recopiez l’e-mail du compte sans espace.' };
+  }
+  if (!cle) return { ok: false, message: 'La clé API du Seller Centre est requise.' };
+  if (contientEspaceOuControle(cle)) {
+    return { ok: false, message: 'La clé API Jumia contient un espace ou un caractère invisible : recopiez-la sans espace.' };
+  }
+  return { ok: true, value: { pays, hote, identifiant, cle } };
 }
 
 /** Clé de déduplication webhook : l'id d'événement Zernio, préfixé. */

@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ZERNIO_PLATFORM_SLUGS, cleEvenementPsp, cleEvenementZernio, construireCorpsPost,
-  isZernioPlatformConnectable, isZernioPlatformSlug, messageErreurZernio, typeMediaDepuisUrl,
+  isZernioPlatformConnectable, isZernioPlatformSlug, messageErreurZernio, texteClientSansNomFournisseur, typeMediaDepuisUrl, validerCleChariow,
   verifierSignatureZernio,
 } from '../supabase/functions/sorahnex-connect/logic';
 
@@ -176,6 +176,19 @@ describe('erreurs et utilitaires', () => {
     expect(msg).not.toContain('sk_');
     expect(messageErreurZernio(401, null)).toMatch(/401/);
     expect(messageErreurZernio(500, { error: { message: 'x'.repeat(5000) } }).length).toBeLessThan(400);
+    // Aucun nom de fournisseur technique ne doit atteindre le navigateur.
+    for (const statut of [401, 402, 404, 500]) {
+      expect(messageErreurZernio(statut, { error: { code: 'x', message: 'Zernio a échoué' } }), String(statut)).not.toMatch(/Zernio/);
+    }
+    expect(texteClientSansNomFournisseur('Profil Zernio actif (Zernio)')).toBe('espace réseaux sociaux actif');
+  });
+
+  it('validerCleChariow refuse les formes impossibles avant tout appel réseau', () => {
+    expect(validerCleChariow('')).toMatchObject({ ok: false });
+    expect(validerCleChariow('pas une cle')).toMatchObject({ ok: false });
+    expect(validerCleChariow('sk_live_trop-court')).toMatchObject({ ok: false });
+    expect(validerCleChariow('autre_cle_0123456789abcdef')).toMatchObject({ ok: false });
+    expect(validerCleChariow(' sk_live_0123456789abcdef ')).toEqual({ ok: true, value: 'sk_live_0123456789abcdef' });
   });
 
   it('clé de déduplication et type de média', () => {

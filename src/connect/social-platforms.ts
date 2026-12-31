@@ -77,7 +77,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
     publication: 'complete', connectable: true, programmation: true, statistiques: true,
     commentaires: true, messagesPrives: true,
     operations: ['Publication texte, image, vidéo et liens', 'Programmation', 'Statistiques du post et du compte', 'Commentaires : lecture et réponses', 'Messages Messenger via la boîte de réception'],
-    selection: 'Vous choisirez vos Pages dans l’écran Zernio, après connexion.',
+    selection: 'Vous choisirez vos Pages dans l’écran de connexion officiel de Facebook, après connexion.',
   },
   {
     slug: 'instagram', nom: 'Instagram', categorie: 'visuel', famille: 'reseau-social', couleur: '#E1306C',
@@ -93,7 +93,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
     publication: 'complete', connectable: true, mediaRequis: true, programmation: true, statistiques: true,
     commentaires: true, messagesPrives: false,
     operations: ['Publication vidéo (média requis)', 'Programmation', 'Statistiques via compte Business connecté', 'Commentaires : lecture et réponses'],
-    restriction: 'Les statistiques détaillées exigent un compte TikTok Business connecté via Zernio.',
+    restriction: 'Les statistiques détaillées exigent un compte TikTok Business connecté.',
   },
   {
     slug: 'linkedin', nom: 'LinkedIn', categorie: 'professionnel', famille: 'reseau-social', couleur: '#0A66C2',
@@ -101,7 +101,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
     publication: 'complete', connectable: true, programmation: true, statistiques: true,
     commentaires: true, messagesPrives: false,
     operations: ['Publication texte, image et vidéo', 'Programmation', 'Statistiques', 'Commentaires : lecture et réponses (mention de l’auteur possible)', 'Choix des organisations à la connexion'],
-    selection: 'Vous choisirez vos organisations LinkedIn dans l’écran Zernio.',
+    selection: 'Vous choisirez vos organisations LinkedIn dans l’écran de connexion officiel de LinkedIn.',
   },
   {
     slug: 'youtube', nom: 'YouTube', categorie: 'video', famille: 'plateforme-publication', couleur: '#FF0000',
@@ -116,7 +116,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
     publication: 'complete', connectable: true, programmation: true, statistiques: true,
     commentaires: true, messagesPrives: false,
     operations: ['Posts, fils (threads) et sondes', 'Programmation', 'Statistiques d’engagement', 'Commentaires', 'Crédits X prépayés requis côté plateforme'],
-    restriction: 'Exige des crédits X prépayés côté plateforme Zernio : sans solde, Zernio refuse la publication (erreur 402).',
+    restriction: 'Exige des crédits X prépayés : sans solde suffisant, la publication est refusée (erreur 402).',
   },
   {
     slug: 'pinterest', nom: 'Pinterest', categorie: 'visuel', famille: 'reseau-social', couleur: '#E60023',
@@ -124,7 +124,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
     publication: 'complete', connectable: true, mediaRequis: true, programmation: true, statistiques: true,
     commentaires: false, messagesPrives: false,
     operations: ['Épingles image (une image par épingle, exigée par le réseau)', 'Programmation', 'Statistiques d’impressions et de sauvegardes', 'Choix du tableau à la connexion'],
-    selection: 'Vous choisirez vos tableaux (boards) dans l’écran Zernio.',
+    selection: 'Vous choisirez vos tableaux (boards) dans l’écran de connexion officiel de Pinterest.',
   },
   {
     slug: 'threads', nom: 'Threads', categorie: 'reseaux', famille: 'reseau-social', couleur: '#101010',
@@ -139,7 +139,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
     publication: 'complete', connectable: true, programmation: true, statistiques: true,
     commentaires: true, messagesPrives: false,
     operations: ['Posts texte et visuels', 'Programmation', 'Statistiques', 'Commentaires (réponses avec pièce jointe possible)'],
-    restriction: 'Connexion par identifiants Bluesky (mot de passe d’application) plutôt que par OAuth classique — flux guidé par Zernio.',
+    restriction: 'Connexion par identifiants Bluesky (mot de passe d’application) plutôt que par OAuth classique — flux guidé dans l’écran de connexion.',
   },
   {
     slug: 'googlebusiness', nom: 'Google Business Profile', categorie: 'professionnel', famille: 'plateforme-publication', couleur: '#4285F4',
@@ -151,17 +151,17 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
   },
   {
     slug: 'snapchat', nom: 'Snapchat', categorie: 'video', famille: 'reseau-social', couleur: '#FFFC00',
-    accroche: 'En bêta fermée chez Zernio : connexion pas encore ouverte.',
+    accroche: 'Connexion pas encore ouverte dans SORAHNEX.',
     publication: 'indisponible', connectable: false, programmation: false, statistiques: false,
     commentaires: false, messagesPrives: false, operations: [],
-    restriction: 'Bêta fermée chez Zernio au 29 décembre 2026 : nous l’afficherons comme connectable uniquement lorsqu’elle ouvrira.',
+    restriction: 'Cette connexion n’est pas encore proposée dans SORAHNEX : elle n’apparaîtra comme connectable que lorsqu’elle sera réellement disponible.',
   },
   {
     slug: 'reddit', nom: 'Reddit', categorie: 'reseaux', famille: 'reseau-social', couleur: '#FF4500',
-    accroche: 'Indisponible chez Zernio pour le moment.',
+    accroche: 'Indisponible dans SORAHNEX pour le moment.',
     publication: 'indisponible', connectable: false, programmation: false, statistiques: false,
     commentaires: false, messagesPrives: false, operations: [],
-    restriction: 'Reddit bloque les applications tierces : Zernio ne peut ni publier ni lire les comptes pour le moment.',
+    restriction: 'Reddit bloque actuellement les applications tierces : ni la publication ni la lecture des comptes ne sont proposées pour le moment.',
   },
   {
     slug: 'whatsapp', nom: 'WhatsApp Business', categorie: 'messagerie', famille: 'messagerie', couleur: '#25D366',
@@ -169,7 +169,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
     publication: 'canal', connectable: true, programmation: false, statistiques: false,
     commentaires: false, messagesPrives: true,
     operations: ['Conversations clients via la boîte de réception', 'Réponses depuis SORAHNEX (après confirmation)'],
-    restriction: 'Canal de messagerie professionnelle (numéro WhatsApp Business requis) : frais par conversation côté Zernio. Sert aux échanges avec vos clients, pas aux publications.',
+    restriction: 'Canal de messagerie professionnelle (numéro WhatsApp Business requis) : des frais par conversation peuvent s’appliquer côté WhatsApp Business. Sert aux échanges avec vos clients, pas aux publications.',
   },
   {
     slug: 'telegram', nom: 'Telegram', categorie: 'messagerie', famille: 'messagerie', couleur: '#229ED9',
@@ -177,7 +177,7 @@ export const SOCIAL_PLATFORMS: SocialPlatformDef[] = [
     publication: 'canal', connectable: true, programmation: true, statistiques: false,
     commentaires: false, messagesPrives: true,
     operations: ['Messages publiés dans vos canaux et groupes connectés', 'Programmation'],
-    restriction: 'Canal de discussion plutôt que réseau social : les publications partent dans le canal choisi. Connexion guidée par Zernio (flux par identifiants du canal, pas d’OAuth classique).',
+    restriction: 'Canal de discussion plutôt que réseau social : les publications partent dans le canal choisi. Connexion guidée dans l’écran de connexion (flux par identifiants du canal, pas d’OAuth classique).',
   },
   {
     slug: 'discord', nom: 'Discord', categorie: 'messagerie', famille: 'messagerie', couleur: '#5865F2',

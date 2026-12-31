@@ -19,11 +19,31 @@ export const CONNECT_CATEGORIES = {
  * Miroir local des publications sociales (écrit par l'Edge `sorahnex-connect`
  * via `bg_create_scoped_module_record`, `dedupe_key = 'zernio:<postId>'`).
  * Business Grow peut ainsi retrouver publications et résultats pour le
- * pilotage sans dépendre de l'API Zernio à chaque lecture.
+ * pilotage sans dépendre du service de publication à chaque lecture.
  */
 export const SOCIAL_CATEGORIES = {
   posts: 'bg2_social_posts',
 } as const;
+
+/**
+ * Neutralise le nom du fournisseur technique des réseaux sociaux dans tout
+ * texte destiné à l’interface (ancien libellé persisté, erreur ou message
+ * renvoyé par un service). Le fournisseur reste un détail d’infrastructure :
+ * l’utilisateur ne voit que « réseaux sociaux » ou le réseau concerné.
+ */
+export function texteClientSansNomFournisseur(valeur: unknown): string {
+  if (typeof valeur !== 'string') return '';
+  return valeur
+    .replace(/\(\s*Zernio\s*\)/gi, '')
+    .replace(/\bAPI\s+Zernio\b/gi, 'service des réseaux sociaux')
+    .replace(/profil\s+Zernio/gi, 'espace réseaux sociaux')
+    .replace(/chez\s+Zernio/gi, 'dans les réseaux sociaux')
+    .replace(/par\s+Zernio/gi, 'par le service des réseaux sociaux')
+    .replace(/^\s*Zernio\b/gim, 'Les réseaux sociaux')
+    .replace(/\bZernio\b/gi, 'les réseaux sociaux')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export type ConnectorConnectionStatus = 'connected' | 'test_ok' | 'error' | 'disconnected' | 'configured';
 

@@ -22,7 +22,15 @@ import type { NomOutil } from '../business/agent/socle/outils';
 import { analyserQuestion, type DonneesAgent } from '../business/agent/moteurLocal';
 import { btnGhost } from './ui';
 import { HelpHint } from '../components/HelpHint';
-import { createStudioContentRequest, listStudioContentRequests, type StudioContentRequest } from '../studio/runtime/contentRequests';
+import { createStudioContentRequest, listStudioContentRequests, promptForContentRequest, updateStudioContentRequest, type StudioContentRequest } from '../studio/runtime/contentRequests';
+import {
+  isTerminalRuntimeStatus, listRuntimeJobs, loadRuntimeModel, loadRuntimeModels, newRuntimeRequestKey,
+  readRuntimeJob, requestRuntimeQuote, runtimeOutputUrl, runtimeOutputsOf, startRuntimeJob,
+} from '../studio/runtime/client';
+import { runtimeInitialValues, runtimeInputSchema, runtimeMissing, runtimeParams } from '../studio/runtime/schema';
+import { appelerEdgeConnect } from './Connect';
+import { CONNECT_CATEGORIES, connectionFromRecord, texteClientSansNomFournisseur } from '../connect/model';
+import { useRecords } from '../business/records/useRecords';
 import { buildStudioLocationStateFromBrief } from '../contracts/business-grow';
 import { CRM_CATEGORIES } from '../business/records/useRecords';
 import type { BGCharge } from './data';
@@ -205,7 +213,7 @@ function OperationsRapides({ workspaceId, apresAction }: { workspaceId: string; 
         const detail = [...statuts.entries()].map(([s, n]) => `${s} : ${n}`).join(', ') || 'aucun';
         setRetour(lignes.length === 0
           ? 'Aucune publication sociale enregistrée pour le moment. Préparez un brouillon avec « Préparer une publication sociale », puis les publications liées apparaîtront ici et en section D de Connect → Réseaux sociaux.'
-          : `Analyse de vos enregistrements réseaux sociaux : ${lignes.length} publication(s) au total (${detail}), dont ${avecMedia} avec média. Détail par compte et métriques Zernio : Connect → Réseaux sociaux (section D). L’agent ne publie jamais : chaque envoi reste confirmé par vous.`);
+          : `Analyse de vos enregistrements réseaux sociaux : ${lignes.length} publication(s) au total (${detail}), dont ${avecMedia} avec média. Détail par compte et métriques des plateformes : Connect → Réseaux sociaux (section D). L’agent ne publie jamais : chaque envoi reste confirmé par vous.`);
         await journaliser(workspaceId, { statut: 'validee', resume: 'Analyse réseaux sociaux (lecture seule)', source: 'operations-rapides-agent' });
         apresAction?.();
         return;
@@ -309,7 +317,7 @@ function texteCampagneDepuisBrief(brief: Record<string, unknown>): string {
  * campagne (bg2_social_posts, relu dans Connect) ou à un modèle de message.
  * Aucune génération n'est lancée depuis ce panneau.
  */
-function SuiviStudio({ workspaceId, apresAction }: { workspaceId: string | null; apresAction: () => void }) {
+function SuiviStudio({ workspaceId, apresAction, cleRechargement = 0 }: { workspaceId: string | null; apresAction: () => void; cleRechargement?: number }) {
   const navigate = useNavigate();
   const [demandes, setDemandes] = useState<StudioContentRequest[]>([]);
   const [chargement, setChargement] = useState(false);
@@ -324,7 +332,7 @@ function SuiviStudio({ workspaceId, apresAction }: { workspaceId: string | null;
       setErreur('Suivi Studio indisponible pour le moment (connexion).');
     } finally { setChargement(false); }
   }, []);
-  useEffect(() => { void recharger(); }, [recharger]);
+  useEffect(() => { void recharger(); }, [recharger, cleRechargement]);
 
   const preparerCampagne = async (demande: StudioContentRequest) => {
     if (!workspaceId) return;
@@ -525,6 +533,43 @@ function libelleExecution(e: BusinessToolExecution): { texte: string; ton: strin
   }
 }
 
+/** Vue minimale d'un compte social relu côté serveur (même forme que l'écran Connect). */
+export interface CompteSocialVue {
+  id: string;
+  platform: string;
+  status?: string;
+  needsReconnection?: boolean;
+  username?: string;
+  displayName?: string;
+}
+
+/** Même règle que l'écran Réseaux sociaux : connecté et sans reconnexion requise. */
+export function compteUtilisableAgent(c: CompteSocialVue): boolean {
+  return c.status !== 'disconnected' && c.status !== 'parked'
+    && c.needsReconnection !== true && c.status !== 'needs_reconnection';
+}
+
+/**
+ * Compte de destination d'une publication demandée à l'agent : plateforme
+ * imposée, compte précis si l'agent en désigne un, sinon le premier compte
+ * utilisable. `null` = rien ne peut être envoyé (jamais de compte deviné).
+ */
+export function choisirComptePublication(
+  comptes: readonly CompteSocialVue[],
+  platform: string,
+  accountId?: string,
+): CompteSocialVue | null {
+  const candidats = comptes.filter((c) => c.platform === platform && compteUtilisableAgent(c));
+  if (accountId) return candidats.find((c) => c.id === accountId) ?? null;
+  return candidats[0] ?? null;
+}
+
+/** Libellé factuel d'un devis Studio réel (montants lus, jamais inventés). */
+export function libelleDevisStudio(q: { credits: number; balance: number; pricing?: { price_xof?: number } | null }): string {
+  const prix = q.pricing?.price_xof != null ? `, soit ${q.pricing.price_xof} FCFA` : '';
+  return `Devis Studio : ${q.credits} crédit(s)${prix} — solde actuel ${q.balance} crédits, solde après génération ${q.balance - q.credits} crédits.`;
+}
+
 export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg }: {
   workspaceId: string | null;
   questionInitiale?: string;
@@ -533,6 +578,13 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
   bg?: BGCharge | null;
 }) {
   const navigate = useNavigate();
+  const connexionsStore = useRecords(CONNECT_CATEGORIES.connections, workspaceId);
+  const montageRef = useRef(true);
+  const [cleSuiviStudio, setCleSuiviStudio] = useState(0);
+  useEffect(() => {
+    montageRef.current = true;
+    return () => { montageRef.current = false; };
+  }, []);
   const [conversations, setConversations] = useState<BusinessConversation[]>([]);
   const [selectionnee, setSelectionnee] = useState<string | null>(null);
   const [messages, setMessages] = useState<BusinessMessage[]>([]);
@@ -860,6 +912,132 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [questionInitiale, workspaceId]);
 
+  /** Suivi d'une génération Studio lancée depuis l'agent : statut réel
+   *  interrogé jusqu'à livraison, vidéo présentée dans la conversation. */
+  const suivreGenerationVideo = async (propositionId: string, requestId: string, jobId: string) => {
+    const majProposition = (message: string) =>
+      setPropositions((ps) => ps.map((x) => (x.id === propositionId ? { ...x, message } : x)));
+    const pousserMessage = (content: string) => {
+      if (!montageRef.current) return;
+      setMessagesLocaux((m) => [...m, { id: `video-studio-${Date.now()}`, author_role: 'assistant', content, created_at: new Date().toISOString() }]);
+    };
+    for (let tentative = 0; tentative < 80; tentative += 1) {
+      if (!montageRef.current) return;
+      await new Promise((r) => setTimeout(r, tentative === 0 ? 4000 : 15000));
+      let etat: Awaited<ReturnType<typeof readRuntimeJob>>;
+      try { etat = await readRuntimeJob(jobId); } catch { continue; }
+      if (etat.status === 'succeeded') {
+        let urls: string[] = [];
+        let fileIds: string[] = [];
+        try {
+          const jobs = await listRuntimeJobs();
+          const job = jobs.find((j) => j.id === jobId || (j as unknown as { job_id?: string }).job_id === jobId);
+          const sorties = runtimeOutputsOf(job);
+          urls = (await Promise.all(sorties.map(async (o) => o.url ?? (o.path ? await runtimeOutputUrl(o.path) : '')))).filter(Boolean);
+          fileIds = sorties.flatMap((o) => (o.file_id ? [o.file_id] : []));
+        } catch { /* le panneau Studio montre aussi le résultat */ }
+        if (requestId) {
+          await updateStudioContentRequest(requestId, 'completed', { jobId, fileIds: fileIds.length ? fileIds : null }).catch(() => null);
+          setCleSuiviStudio((c) => c + 1);
+        }
+        majProposition(`Vidéo Studio terminée.${urls.length ? ` Lien(s) : ${urls.join(' · ')}` : ' Retrouvez-la dans le panneau de suivi Studio ci-dessous.'}`);
+        pousserMessage(urls.length
+          ? `Votre vidéo Studio est terminée :\n${urls.join('\n')}\nVous pouvez la réutiliser dans Business Grow ou la publier sur un réseau connecté depuis le panneau de suivi Studio (bouton « Préparer une campagne » sur la demande terminée).`
+          : 'Votre vidéo Studio est terminée. Retrouvez-la dans le panneau de suivi Studio ci-dessous pour la réutiliser ou la publier sur un réseau connecté.');
+        return;
+      }
+      if (isTerminalRuntimeStatus(etat.status)) {
+        majProposition(`La génération Studio s’est terminée sans vidéo (statut : ${etat.status}${etat.error_code ? `, code ${etat.error_code}` : ''}). Aucun nouveau débit n’a eu lieu.`);
+        pousserMessage(`La génération vidéo Studio n’a pas abouti (statut : ${etat.status}). Vous pouvez relancer une demande depuis Studio.`);
+        return;
+      }
+      majProposition(`Génération Studio en cours (statut : ${etat.status})…`);
+    }
+    majProposition('Génération Studio toujours en cours : suivez-la dans Studio (Projets → Générations).');
+  };
+
+  /**
+   * Génération vidéo Studio en deux temps, sur les mécanismes existants du
+   * Studio (aucun système parallèle) : 1) modèle opérationnel résolu, demande
+   * de contenu créée (suivi), devis réel présenté dans la carte ; 2) seconde
+   * confirmation → devis frais revérifié (le coût ne doit pas avoir changé),
+   * puis lancement unique. Retourne `'devis'` quand seul le devis est présenté.
+   */
+  const confirmerGenerationVideo = async (p: Proposition): Promise<'devis' | { enregistrementId: string } | undefined> => {
+    if (!workspaceId) return undefined;
+    const a = p.arguments;
+    const majProposition = (patch: Partial<Proposition>) =>
+      setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, ...patch } : x)));
+    if (typeof a.quoteId !== 'string' || !a.quoteId) {
+      const modeleIdArg = String(a.modeleId ?? '').trim();
+      let modeleId = modeleIdArg;
+      if (!modeleId) {
+        const page = await loadRuntimeModels({ category: 'video' });
+        const premier = (page.items ?? []).find((m) => m.operational && (m.blockers ?? []).length === 0);
+        if (!premier) throw new Error('Aucun modèle vidéo Studio opérationnel pour le moment : génération impossible (rien n’a été débité).');
+        modeleId = premier.model_id;
+      }
+      const modele = await loadRuntimeModel(modeleId);
+      if (!modele || !modele.operational || (modele.blockers ?? []).length > 0) {
+        throw new Error(`Le modèle vidéo « ${modeleId} » n’est pas opérationnel : aucune génération n’a été lancée.`);
+      }
+      const schema = runtimeInputSchema(modele.schema);
+      if (!schema) throw new Error('Le schéma du modèle vidéo est illisible : génération impossible depuis l’agent (ouvrez Studio).');
+      const brief: Record<string, unknown> = {
+        product: String(a.product ?? 'Produit'),
+        angle: String(a.angle ?? ''),
+        ...(a.hook ? { hook: String(a.hook) } : {}),
+        ...(a.preferredRatio ? { preferredRatio: String(a.preferredRatio) } : {}),
+      };
+      const requete = await createStudioContentRequest('business_grow', brief);
+      const prompt = promptForContentRequest(requete)
+        || `Vidéo publicitaire pour ${String(a.product ?? 'le produit')} : ${String(a.angle ?? '')}`.trim();
+      const valeurs = runtimeInitialValues(schema);
+      let promptPose = false;
+      for (const field of schema.fields) {
+        if (/prompt/i.test(field.key)) { valeurs[field.key] = prompt; promptPose = true; }
+      }
+      if (!promptPose) {
+        const champTexte = schema.fields.find((f) => f.required && f.type === 'string');
+        if (champTexte) valeurs[champTexte.key] = prompt;
+      }
+      const ratio = String(a.preferredRatio ?? '');
+      if (ratio) {
+        for (const field of schema.fields) {
+          if (/ratio|aspect/i.test(field.key) && field.enumValues?.includes(ratio)) valeurs[field.key] = ratio;
+        }
+      }
+      const manquants = runtimeMissing(schema.fields, valeurs);
+      if (manquants.length) {
+        throw new Error(`Ce modèle exige encore : ${manquants.map((f) => f.label).join(', ')}. Ouvrez Studio pour compléter (rien n’a été débité).`);
+      }
+      const params = runtimeParams(schema.fields, valeurs);
+      const devis = await requestRuntimeQuote(modeleId, params);
+      const insuffisant = devis.balance < devis.credits;
+      majProposition({
+        message: `${libelleDevisStudio(devis)} Modèle : ${modeleId}.${insuffisant ? ' Solde insuffisant : rechargez vos crédits, puis confirmez à nouveau.' : ' Confirmez à nouveau pour lancer la génération.'}`,
+        arguments: { ...a, quoteId: devis.quote_id, quoteCredits: devis.credits, modeleId, requestId: requete.id, params },
+      });
+      return 'devis';
+    }
+    const modeleId = String(a.modeleId ?? '');
+    const params = (a.params ?? {}) as Record<string, unknown>;
+    const frais = await requestRuntimeQuote(modeleId, params, true);
+    const ancien = Number(a.quoteCredits ?? 0);
+    if ((ancien && frais.credits !== ancien) || frais.balance < frais.credits) {
+      majProposition({
+        message: `${libelleDevisStudio(frais)}${frais.balance < frais.credits ? ' Solde insuffisant : rechargez vos crédits, puis confirmez à nouveau.' : ' Le coût a changé : confirmez à nouveau pour lancer au nouveau tarif.'}`,
+        arguments: { ...a, quoteId: frais.quote_id, quoteCredits: frais.credits },
+      });
+      return 'devis';
+    }
+    const lance = await startRuntimeJob(frais.quote_id, newRuntimeRequestKey());
+    majProposition({ message: `Génération lancée (modèle ${modeleId}, ${frais.credits} crédits débités). Suivi en cours…`, statut: 'executee' });
+    const requestId = String(a.requestId ?? '');
+    void suivreGenerationVideo(p.id, requestId, lance.job_id);
+    return requestId ? { enregistrementId: requestId } : undefined;
+  };
+
   const confirmerProposition = async (p: Proposition) => {
     if (!workspaceId) return;
     let enregistrementId: string | null = null;
@@ -872,6 +1050,56 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
         if (p.outil === 'preparer_publication_sociale') deposerBrouillonCompositeur(ficheBg2.data);
         enregistrementId = cree.recordId; categorieJournal = ficheBg2.categorie;
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: ficheBg2.message } : x)));
+      } else if (p.outil === 'lister_connexions') {
+        // Inventaire réel : mêmes enregistrements que l'écran Connect, plus
+        // les comptes sociaux relus côté serveur. Rien n'est inventé.
+        const lignes: string[] = [];
+        for (const rec of connexionsStore.records) {
+          const d = connectionFromRecord(rec.data);
+          lignes.push(`${d.label} (${d.provider}) : ${d.status}`);
+        }
+        const comptesRes = await appelerEdgeConnect('zernio.accounts.list', { workspaceId });
+        const comptes = (Array.isArray(comptesRes.body.accounts) ? comptesRes.body.accounts : []) as CompteSocialVue[];
+        const parPlateforme = new Map<string, number>();
+        for (const c of comptes) parPlateforme.set(c.platform, (parPlateforme.get(c.platform) ?? 0) + 1);
+        for (const [slug, nb] of parPlateforme) lignes.push(`Réseau social ${slug} : ${nb} compte(s)`);
+        const texte = lignes.length
+          ? `Connexions de l’entreprise — ${lignes.join(' · ')}`
+          : 'Aucune connexion enregistrée pour cette entreprise. Ouvrez Connect pour connecter une boutique ou un réseau social.';
+        setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: texte } : x)));
+      } else if (p.outil === 'synchroniser_connecteur') {
+        const provider = String(p.arguments.provider ?? '').trim();
+        if (!provider) throw new Error('Précisez le connecteur à synchroniser (woocommerce, prestashop, shopify, chariow, jumia ou takealot).');
+        const res = await appelerEdgeConnect('connector.sync', { workspaceId, provider });
+        if (!res.ok) throw new Error(texteClientSansNomFournisseur((res.body as { error?: { message?: string } }).error?.message) || `La synchronisation ${provider} a échoué (HTTP ${res.status}).`);
+        const nb = typeof res.body.records === 'number' ? res.body.records : null;
+        const msgSrv = texteClientSansNomFournisseur(res.body.message);
+        setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: `Synchronisation ${provider} terminée${nb !== null ? ` : ${nb} enregistrement(s) lu(s)` : ''}${msgSrv ? ` — ${msgSrv}` : ''}. Les données sont relisables par vos modules.` } : x)));
+      } else if (p.outil === 'publier_contenu_social') {
+        const platform = String(p.arguments.platform ?? '').trim().toLowerCase();
+        const content = String(p.arguments.content ?? '').trim();
+        if (!platform || !content) throw new Error('Plateforme et contenu de la publication sont requis.');
+        const comptesRes = await appelerEdgeConnect('zernio.accounts.list', { workspaceId });
+        if (!comptesRes.ok) throw new Error('Impossible de relire les comptes sociaux connectés (réseau). Réessayez dans un instant — rien n’a été envoyé.');
+        const comptes = (Array.isArray(comptesRes.body.accounts) ? comptesRes.body.accounts : []) as CompteSocialVue[];
+        const compte = choisirComptePublication(comptes, platform, String(p.arguments.accountId ?? '') || undefined);
+        if (!compte) throw new Error(`Aucun compte ${platform} connecté et utilisable dans cette entreprise. Connectez-le dans Connect → Réseaux sociaux, puis redemandez.`);
+        const dests = [{ platform: compte.platform, accountId: compte.id }];
+        const validation = await appelerEdgeConnect('zernio.posts.validate', { workspaceId, content, mediaItems: [], destinations: dests, mode: 'now' });
+        if (validation.ok && validation.body.valid === false) {
+          const issues = (Array.isArray(validation.body.issues) ? validation.body.issues : []).map((i) => String((i as { message?: unknown })?.message ?? '')).filter(Boolean);
+          throw new Error(`Publication refusée à la vérification : ${issues.join(' ') || 'contenu invalide pour cette destination.'}`);
+        }
+        const res = await appelerEdgeConnect('zernio.posts.create', {
+          workspaceId, confirmed: true, idempotencyKey: crypto.randomUUID(),
+          content, mediaItems: [], destinations: dests, mode: 'now', source: 'connect',
+        });
+        if (!res.ok) throw new Error(texteClientSansNomFournisseur((res.body as { error?: { message?: string } }).error?.message) || `L’envoi sur ${platform} a échoué (HTTP ${res.status}).`);
+        setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: `Publication envoyée sur ${platform}${res.body.duplicate ? ' (publication déjà existante : doublon évité)' : ''}. Son statut se mettra à jour dès que le réseau le signalera.` } : x)));
+      } else if (p.outil === 'generer_video_studio') {
+        const retourVideo = await confirmerGenerationVideo(p);
+        if (retourVideo === 'devis') return; // devis présenté : rien à journaliser avant le lancement réel
+        if (retourVideo?.enregistrementId) enregistrementId = retourVideo.enregistrementId;
       } else if (p.outil === 'preparer_video_studio') {
         // « Du chiffre à la vidéo » : on prépare la DEMANDE dans Studio.
         // Aucune génération payante n'est lancée ici — le devis et la
@@ -1061,6 +1289,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
               <div key={p.id} className="rounded-2xl border border-cyan-400/25 bg-cyan-400/[0.06] p-4">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Action préparée par l'agent · {p.outil}</p>
                 <p className="mt-1 text-sm text-slate-100">{p.resume}</p>
+                {p.message && <p className="mt-2 whitespace-pre-wrap rounded-xl border border-cyan-300/20 bg-cyan-300/[0.05] px-3 py-2 text-xs leading-relaxed text-cyan-100">{p.message}</p>}
                 <div className="mt-3 flex gap-2">
                   <button type="button" className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-300"
                     onClick={() => void confirmerProposition(p)}><Check size={13} /> Confirmer</button>
@@ -1122,7 +1351,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
                 });
               }}
             />
-            <SuiviStudio workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
+            <SuiviStudio workspaceId={workspaceId} apresAction={() => void chargerJournal()} cleRechargement={cleSuiviStudio} />
             {executions.length > 0 && (
               <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
                 <div className="mb-2 flex items-center justify-between gap-2">

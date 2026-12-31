@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity, BellRing, Boxes, Brain, Calculator, CircleDollarSign, Coins,
-  Database, FileClock, History, LayoutDashboard, Palette, Server, Settings2, Shield,
+  Database, FileClock, History, KeyRound, LayoutDashboard, Palette, Server, Settings2, Shield,
   Store, Tag, TrendingUp, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../components/ui';
@@ -66,6 +66,7 @@ export function adminSectionGroups(badges: { users: number; recharges: number; a
     ]},
     { id: 'system', label: 'Contrôle & paramètres', items: [
       { id: 'audit', label: 'Journal d’audit', icon: FileClock },
+      { id: 'admin-password', label: 'Mon mot de passe', icon: KeyRound },
       { id: 'settings-general', label: 'Paramètres généraux', icon: Settings2 },
       { id: 'brand', label: 'Identité de marque', icon: Palette },
     ]},

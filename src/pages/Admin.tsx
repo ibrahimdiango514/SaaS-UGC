@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Activity, Brain, Coins, CreditCard, FileClock, RefreshCw, Settings2, Shield, TrendingUp, Users, Video, Zap } from 'lucide-react';
 import { Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
 import { AdminShell } from './admin/AdminShell';
+import { AdminPasswordSection, SocialHealthSection } from './admin/AdminSections';
 import { BrandSettingsPanel } from './admin/BrandSettings';
 import { PlansManager } from './admin/PlansManager';
 import { CreditPacksManager } from './admin/CreditPacksManager';
@@ -387,7 +388,7 @@ export default function Admin() {
 
       {tab === 'models' && <ModelsSection />}
 
-      {tab === 'providers' && <ProvidersSection metrics={metrics} />}
+      {tab === 'providers' && (<><ProvidersSection metrics={metrics} /><SocialHealthSection /></>)}
 
       {tab === 'ai-core' && <AiCoreControl />}
 
@@ -573,6 +574,8 @@ export default function Admin() {
             </Card>}
         </div>
       )}
+
+      {tab === 'admin-password' && <AdminPasswordSection />}
 
       {tab === 'audit' && (
         <Card><CardHeader title="Journal d’audit" description="100 dernières actions administratives et remboursements de quota." />

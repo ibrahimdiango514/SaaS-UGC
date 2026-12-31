@@ -6,6 +6,19 @@ import { asAppError } from '../lib/errors';
 import { Button, Card, ErrorState, Input, LoadingState } from '../components/ui';
 import AuthShell from '../components/AuthShell';
 
+/** Erreur portée par le lien d'auth (ex. `otp_expired`) : dite explicitement plutôt que de laisser l'écran « Connexion en cours… » tourner indéfiniment. */
+export function lireErreurLienAuth(hash: string, search: string): string | null {
+  const depuisHash = new URLSearchParams(hash.replace(/^#/, ''));
+  const depuisSearch = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  const code = depuisHash.get('error_code') ?? depuisSearch.get('error_code');
+  const desc = depuisHash.get('error_description') ?? depuisSearch.get('error_description');
+  const err = depuisHash.get('error') ?? depuisSearch.get('error');
+  if (!err && !desc) return null;
+  if (code === 'otp_expired') return 'Ce lien de réinitialisation a expiré. Demandez-en un nouveau ci-dessous.';
+  const detail = desc ? ` (${desc.replace(/\+/g, ' ')})` : '';
+  return `Le lien est invalide ou a expiré${detail}. Demandez-en un nouveau ci-dessous.`;
+}
+
 export default function AuthCallback() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -15,9 +28,12 @@ export default function AuthCallback() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+  const [lienExpire, setLienExpire] = useState<string | null>(null);
 
   useEffect(() => {
     const hash = window.location.hash;
+    const erreurLien = lireErreurLienAuth(hash, window.location.search);
+    if (erreurLien) { setLienExpire(erreurLien); return; }
     const type = new URLSearchParams(hash.replace(/^#/, '')).get('type') || params.get('type');
     if (type === 'recovery') { setIsRecovery(true); return; }
     const next = params.get('next');
@@ -41,6 +57,19 @@ export default function AuthCallback() {
     catch (err) { setError(asAppError(err).message); }
     finally { setSaving(false); }
   };
+
+  if (lienExpire) {
+    return (
+      <AuthShell title="Lien invalide ou expiré" subtitle="Ce lien de réinitialisation ne peut plus être utilisé."
+        footer={<Link to="/mot-de-passe-oublie" className="font-semibold text-brand-300">Demander un nouveau lien</Link>}>
+        <Card className="p-6">
+          <ErrorState message={lienExpire} />
+          <p className="mt-4 text-sm text-gris-400">Les liens sont à usage unique et expirent après un délai de sécurité. Si vous avez déjà changé votre mot de passe, connectez-vous normalement.</p>
+          <Link to="/connexion" className="mt-4 inline-block text-sm font-semibold text-brand-300">Retour à la connexion</Link>
+        </Card>
+      </AuthShell>
+    );
+  }
 
   if (isRecovery) {
     return (

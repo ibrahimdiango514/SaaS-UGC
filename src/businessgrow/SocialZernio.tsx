@@ -1,5 +1,5 @@
 /**
- * SORAHNEX Connect — espace Réseaux sociaux (Zernio), structuré en
+ * SORAHNEX Connect — espace Réseaux sociaux, structuré en
  * sections A–E :
  *   A. Découvrir            — catalogue complet des plateformes (inventaire
  *                             `src/connect/social-platforms.ts`), recherche
@@ -9,7 +9,7 @@
  *   C. Publications          — compositeur multi-réseaux, brouillons,
  *                             calendrier éditorial, historique, relances ;
  *   D. Statistiques          — performances de vos publications + métriques
- *                             Zernio, filtrées (compte / réseau / période) ;
+ *                             des plateformes, filtrées (compte / réseau / période) ;
  *   E. Messages              — boîte de réception centralisée + réponses.
  *
  * Tout passe par l'Edge Function `sorahnex-connect` (clé plateforme
@@ -31,7 +31,7 @@ import {
   TriangleAlert, Users, XCircle,
 } from 'lucide-react';
 import { useRecords } from '../business/records/useRecords';
-import { CONNECT_CATEGORIES, SOCIAL_CATEGORIES, connectionToData } from '../connect/model';
+import { CONNECT_CATEGORIES, SOCIAL_CATEGORIES, connectionToData, texteClientSansNomFournisseur } from '../connect/model';
 import {
   SOCIAL_CATEGORY_LIBELLES, SOCIAL_FAMILLE_LIBELLES, SOCIAL_PLATFORMS, plateformeParSlug,
   type SocialPlatformCategory,
@@ -40,6 +40,7 @@ import type { BGCharge } from './data';
 import { BadgeStatut, Champ, Panneau, Vide, btnCyan, btnGhost, inputCls } from './ui';
 import { cn } from '../components/ui';
 import { appelerEdgeConnect, type ResultatEdge } from './Connect';
+import { LogoReseau } from './social-logos';
 
 type SectionSociale = 'A' | 'B' | 'C' | 'D' | 'E';
 
@@ -59,6 +60,11 @@ interface CompteSocial {
   status?: string;
   needsReconnection?: boolean;
   avatarUrl?: string;
+  connectedAt?: string;
+  createdAt?: string;
+  created_at?: string;
+  lastSyncedAt?: string;
+  last_synced_at?: string;
 }
 
 interface PostServeur {
@@ -87,7 +93,7 @@ const STATUT_TONS: Record<string, 'emerald' | 'cyan' | 'amber' | 'rose'> = {
 /** Libellés des statuts de COMPTE social (distincts des statuts de publication). */
 const STATUT_COMPTE_LIBELLES: Record<string, string> = {
   connected: 'Connecté', disconnected: 'Déconnecté',
-  parked: 'En pause (limite atteinte ou facturation)', needs_reconnect: 'Reconnexion requise',
+  parked: 'En pause', needs_reconnect: 'Reconnexion requise',
 };
 
 function typeMediaPour(url: string): 'image' | 'video' {
@@ -96,9 +102,63 @@ function typeMediaPour(url: string): 'image' | 'video' {
 
 function messageErreurEdge(res: ResultatEdge): string {
   const err = res.body.error as { message?: string } | undefined;
-  if (err?.message) return err.message;
+  const messageClient = texteClientSansNomFournisseur(err?.message);
+  if (messageClient) return messageClient;
   if (res.status === 404) return 'Le service SORAHNEX Connect a répondu introuvable (404) : rien n’a été envoyé. Réessayez dans un instant.';
   return `Échec (HTTP ${res.status}). Réessayez dans un instant.`;
+}
+
+const PLATEFORMES_AVEC_AROBASE = new Set(['instagram', 'tiktok', 'twitter', 'threads', 'bluesky', 'telegram', 'youtube']);
+
+/** Identifiant public formaté selon le réseau : @pseudo, numéro WhatsApp ou nom technique brut. */
+function identifiantCompte(c: CompteSocial): string | undefined {
+  const brut = c.username?.trim().replace(/^@+/, '');
+  if (!brut) return undefined;
+  return PLATEFORMES_AVEC_AROBASE.has(c.platform) ? `@${brut}` : brut;
+}
+
+function repliNomCompte(c: CompteSocial): string {
+  switch (c.platform) {
+    case 'facebook': return 'Page Facebook';
+    case 'whatsapp': return 'Numéro WhatsApp Business';
+    case 'youtube': return 'Chaîne YouTube';
+    case 'googlebusiness': return 'Fiche d’établissement Google';
+    case 'telegram': return 'Canal Telegram';
+    case 'discord': return 'Serveur Discord';
+    case 'slack': return 'Espace de travail Slack';
+    case 'linkedin': return 'Profil ou page LinkedIn';
+    default: return `Compte ${plateformeParSlug(c.platform)?.nom ?? c.platform}`;
+  }
+}
+
+/** Nom réel du compte : nom de Page/chaîne/entreprise d’abord, puis pseudo ou numéro. */
+function nomReelCompte(c: CompteSocial): string {
+  const nomAffiche = c.displayName?.trim();
+  const identifiant = identifiantCompte(c);
+  if (nomAffiche && nomAffiche !== c.username?.trim() && nomAffiche !== identifiant) return nomAffiche;
+  return identifiant ?? nomAffiche ?? repliNomCompte(c);
+}
+
+/** Complément distinctif quand le nom réel et l’identifiant coexistent (plusieurs comptes d’un même réseau). */
+function detailCompte(c: CompteSocial): string | undefined {
+  const nomAffiche = c.displayName?.trim();
+  const identifiant = identifiantCompte(c);
+  if (nomAffiche && identifiant && nomReelCompte(c) === nomAffiche && identifiant !== nomAffiche) return identifiant;
+  return undefined;
+}
+
+function etiquetteCompte(c: CompteSocial): string {
+  const nomReel = nomReelCompte(c);
+  if (!c.displayName?.trim() && !identifiantCompte(c)) return nomReel;
+  return `${plateformeParSlug(c.platform)?.nom ?? c.platform} · ${nomReel}`;
+}
+
+function dateConnexionCompte(c: CompteSocial): string | null {
+  const brut = c.connectedAt ?? c.createdAt ?? c.created_at;
+  if (!brut) return null;
+  const date = new Date(brut);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
 }
 
 /** Un compte déconnecté, en pause ou en reconnexion requise ne peut pas recevoir de publication. */
@@ -119,7 +179,7 @@ function formatNombre(v: unknown): string | null {
   return null;
 }
 
-/** Lignes de métriques renvoyées par Zernio, lues défensivement (forme variable selon les réseaux). */
+/** Lignes de métriques renvoyées par les plateformes, lues défensivement (forme variable selon les réseaux). */
 function lignesMetriques(stats: Record<string, unknown> | null): Array<Record<string, unknown>> {
   if (!stats) return [];
   const estLigne = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -133,13 +193,13 @@ function lignesMetriques(stats: Record<string, unknown> | null): Array<Record<st
   return [];
 }
 
-/** Texte d'un commentaire Zernio (champ variable selon les réseaux : lecture défensive). */
+/** Texte d’un commentaire de plateforme (champ variable selon les réseaux : lecture défensive). */
 function texteCommentaire(c: Record<string, unknown>): string {
   const t = c.text ?? c.content ?? c.body ?? c.message;
   return typeof t === 'string' ? t : '';
 }
 
-/** Auteur d'un commentaire Zernio (forme variable selon les réseaux : lecture défensive). */
+/** Auteur d’un commentaire de plateforme (forme variable selon les réseaux : lecture défensive). */
 function auteurCommentaire(c: Record<string, unknown>): string {
   const a = c.author as Record<string, unknown> | undefined;
   const nom = (typeof a?.name === 'string' && a.name) || (typeof a?.username === 'string' && a.username)
@@ -161,6 +221,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   const [occupe, setOccupe] = useState(false);
   const [banniere, setBanniere] = useState<{ ok: boolean; texte: string } | null>(null);
   const [alerteWebhook, setAlerteWebhook] = useState<string | null>(null);
+  const [compteGereId, setCompteGereId] = useState<string | null>(null);
 
   // Section A — catalogue
   const [recherche, setRecherche] = useState('');
@@ -177,7 +238,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   const [cleIdempotence, setCleIdempotence] = useState(() => crypto.randomUUID());
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [televersement, setTeleversement] = useState(false);
-  // Textes propres par compte (customContent officiel) + dernière vérification Zernio.
+  // Textes propres par compte (customContent officiel) + dernière vérification des plateformes.
   const [textesParCompte, setTextesParCompte] = useState<Record<string, string>>({});
   const [validation, setValidation] = useState<{ valid: boolean; issues: ValidationIssue[]; destinations: ValidationDest[] } | null>(null);
   const [calMois, setCalMois] = useState(() => {
@@ -242,7 +303,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         if (brut) {
           const d = JSON.parse(brut) as BrouillonRecu;
           if (d.texte) setTexte(d.texte.slice(0, 5000));
-          // Zernio ne peut joindre qu'un média HTTPS public : tout autre lien
+          // Le service ne peut joindre qu’un média HTTPS public : tout autre lien
           // (aperçu local blob:, etc.) est écarté et dit, jamais envoyé en douce.
           const mediaRefuse = !!d.mediaUrl && !d.mediaUrl.startsWith('https://');
           if (d.mediaUrl && !mediaRefuse) setMedias([{ type: typeMediaPour(d.mediaUrl), url: d.mediaUrl }]);
@@ -269,12 +330,12 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       }
       if (!res.ok || res.body.configured !== true) {
         setEtatService('non_configure');
-        setMessageService('La clé API Zernio (plateforme) n’est pas encore configurée côté serveur SORAHNEX. Ajoutez le secret ZERNIO_API_KEY dans Supabase (Edge Functions → Secrets) pour activer ce panneau — aucune clé n’est attendue de votre part, côté entreprise.');
+        setMessageService('Le service des réseaux sociaux n’est pas encore configuré côté serveur SORAHNEX. Aucune clé n’est attendue de votre part, côté entreprise.');
         return;
       }
       if (res.body.reachable === false) {
         setEtatService('non_configure');
-        setMessageService(`Zernio est configuré mais injoignable pour le moment${typeof res.body.message === 'string' ? ` : ${res.body.message}` : ''}. Réessayez dans un instant.`);
+        setMessageService(`Les réseaux sociaux sont configurés mais injoignables pour le moment${typeof res.body.message === 'string' ? ` : ${texteClientSansNomFournisseur(res.body.message)}` : ''}. Réessayez dans un instant.`);
         return;
       }
       setEtatService('pret');
@@ -284,7 +345,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   }, [chargerComptesEtPosts]);
 
   /**
-   * Webhook temps réel Zernio : création automatique côté serveur (une seule
+   * Webhook temps réel des réseaux sociaux : création automatique côté serveur (une seule
    * fois, idempotent — le serveur liste d'abord). Best-effort : un échec
    * n'empêche jamais l'activation, mais il est SIGNALÉ ici — jamais avalé en
    * silence — et journalisé côté serveur (journal des connexions).
@@ -294,16 +355,16 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     try {
       const r = await appelerEdgeConnect('zernio.webhook.ensure', { workspaceId });
       if (r.ok && r.body.configured === true) { setAlerteWebhook(null); return; }
-      const msg = typeof r.body.message === 'string' && r.body.message ? r.body.message : '';
+      const msg = texteClientSansNomFournisseur(typeof r.body.message === 'string' ? r.body.message : '');
       setAlerteWebhook(msg
-        ? `Alertes temps réel (webhook Zernio) indisponibles pour le moment : ${msg} Les statuts resteront actualisables manuellement (« Actualiser les comptes », bouton Actualiser sur une publication).`
-        : 'Alertes temps réel (webhook Zernio) non confirmées : les statuts resteront actualisables manuellement. Rouvrir cet écran réessaiera automatiquement.');
+        ? `Alertes temps réel indisponibles pour le moment : ${msg} Les statuts resteront actualisables manuellement (« Actualiser les comptes », bouton Actualiser sur une publication).`
+        : 'Alertes temps réel non confirmées : les statuts resteront actualisables manuellement. Rouvrir cet écran réessaiera automatiquement.');
     } catch {
-      setAlerteWebhook('Alertes temps réel (webhook Zernio) non confirmées (réseau) : les statuts resteront actualisables manuellement. Rouvrir cet écran réessaiera automatiquement.');
+      setAlerteWebhook('Alertes temps réel non confirmées (réseau) : les statuts resteront actualisables manuellement. Rouvrir cet écran réessaiera automatiquement.');
     }
   }, [workspaceId]);
 
-  /** Crée le profil Zernio serveur + le miroir local. Retourne le succès (sans gérer `occupe`). */
+  /** Crée l’espace réseaux sociaux côté serveur + le miroir local. Retourne le succès (sans gérer `occupe`). */
   const activationInterne = useCallback(async (): Promise<boolean> => {
     if (!workspaceId) return false;
     setBanniere(null);
@@ -316,8 +377,8 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       await assurerWebhook();
       const now = new Date().toISOString();
       await connexionsStore.create(connectionToData({
-        provider: 'zernio', label: 'Réseaux sociaux (Zernio)', status: 'connected',
-        externalLabel: 'Profil Zernio actif', metadata: { plateforme: 'zernio' },
+        provider: 'zernio', label: 'Réseaux sociaux', status: 'connected',
+        externalLabel: 'Profil réseaux sociaux actif', metadata: { plateforme: 'réseaux sociaux' },
       }, now));
       await chargerComptesEtPosts();
       return true;
@@ -344,14 +405,14 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     setOccupe(true);
     try {
       if (await activationInterne()) {
-        setBanniere({ ok: true, texte: 'Votre profil Zernio est actif. Connectez maintenant vos comptes ci-dessous (section Découvrir).' });
+        setBanniere({ ok: true, texte: 'Votre espace réseaux sociaux est actif. Connectez maintenant vos comptes ci-dessous (section Découvrir).' });
       }
     } finally { setOccupe(false); }
   };
 
   // Surveillance du retour OAuth : après l'ouverture de la fenêtre
   // d'autorisation, on interroge périodiquement la liste des comptes du
-  // serveur (via l'Edge, qui resynchronise depuis Zernio) et on bascule en
+  // serveur (via l'Edge, qui resynchronise depuis le service) et on bascule en
   // section B dès que le compte apparaît — sans obliger à cliquer manuellement.
   const surveillanceRef = useRef(0);
   useEffect(() => () => { surveillanceRef.current++; }, []);
@@ -398,7 +459,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     try {
       const res = await appelerEdgeConnect('zernio.accounts.disconnect', { workspaceId, accountId: account.id });
       if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
-      setBanniere({ ok: true, texte: `Compte ${account.username ?? account.platform} déconnecté.` });
+      setBanniere({ ok: true, texte: `Compte ${etiquetteCompte(account)} déconnecté.` });
       await chargerComptesEtPosts();
     } catch {
       setBanniere({ ok: false, texte: 'La déconnexion a échoué (réseau).' });
@@ -415,7 +476,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       const uploadUrl = prep.body.uploadUrl as string;
       const uploadId = prep.body.uploadId as string;
       const put = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
-      if (!put.ok) { setBanniere({ ok: false, texte: `Téléversement refusé par Zernio (HTTP ${put.status}).` }); return; }
+      if (!put.ok) { setBanniere({ ok: false, texte: `Téléversement refusé par le service des réseaux sociaux (HTTP ${put.status}).` }); return; }
       const done = await appelerEdgeConnect('zernio.media.complete', { workspaceId, uploadId });
       if (!done.ok || !done.body.url) { setBanniere({ ok: false, texte: messageErreurEdge(done) }); return; }
       setMedias((m) => [...m, { type: (file.type.startsWith('video') ? 'video' : 'image') as 'image' | 'video', url: done.body.url as string }].slice(0, 10));
@@ -437,7 +498,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       setBanniere({ ok: false, texte: `${noms} exige une image ou une vidéo : ajoutez un média avant de confirmer.` });
       return;
     }
-    const resume = dests.map((c) => `${plateformeParSlug(c.platform)?.nom ?? c.platform}${c.username ? ` @${c.username}` : ''}`).join(', ');
+    const resume = dests.map((c) => etiquetteCompte(c)).join(', ');
     const quand = mode === 'draft' ? 'en brouillon' : mode === 'scheduled' ? `le ${dateProg.replace('T', ' à ')}` : 'maintenant';
     setConfirmation(`Confirmer : ${mode === 'draft' ? 'enregistrer un brouillon' : 'publier'} ${quand} sur ${resume} ?`);
   };
@@ -488,7 +549,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       if (!res.ok && res.status !== 200) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
       const warns = (Array.isArray(res.body.warnings) ? res.body.warnings : [])
         .map((w) => String((w as { message?: unknown })?.message ?? w)).filter(Boolean);
-      setBanniere({ ok: true, texte: (res.body.duplicate ? 'Cette publication existe déjà chez Zernio (doublon évité).' : 'Publication envoyée à Zernio. Son statut se mettra à jour automatiquement (webhook).') + (warns.length > 0 ? ` Avertissements Zernio : ${warns.join(' ')}` : '') });
+      setBanniere({ ok: true, texte: (res.body.duplicate ? 'Cette publication existe déjà (doublon évité).' : 'Publication envoyée. Son statut se mettra à jour automatiquement dès que le réseau le signalera.') + (warns.length > 0 ? ` Avertissements : ${texteClientSansNomFournisseur(warns.join(' '))}` : '') });
       setTexte(''); setMedias([]); setMediaUrl(''); setDestinationsChoisies(new Set()); setTextesParCompte({}); setValidation(null);
       setCleIdempotence(crypto.randomUUID());
       await chargerComptesEtPosts();
@@ -501,12 +562,12 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     if (!workspaceId || occupe) return;
     setOccupe(true);
     try {
-      // Relance officielle Zernio : POST /v2/posts/{id}/retries (le serveur
+      // Relance officielle : POST /v2/posts/{id}/retries (le serveur
       // réessaie uniquement les destinations échouées, sans republier ce
       // qui a déjà réussi).
       const res = await appelerEdgeConnect('zernio.posts.retry', { workspaceId, localId: post.id });
       if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return; }
-      setBanniere({ ok: true, texte: 'Destinations échouées relancées chez Zernio.' });
+      setBanniere({ ok: true, texte: 'Destinations échouées relancées.' });
       await chargerComptesEtPosts();
     } catch {
       setBanniere({ ok: false, texte: 'La relance a échoué (réseau).' });
@@ -529,7 +590,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     if (!workspaceId || occupe) return;
     setOccupe(true);
     try {
-      // Filtres transmis à Zernio (une seule portée : compte OU profil+réseau,
+      // Filtres transmis au service (une seule portée : compte OU profil+réseau,
       // fenêtre fromDate/toDate — doc métriques officielle).
       const args: Record<string, unknown> = { workspaceId, limit: 50 };
       if (filtreCompte !== 'tous') args.accountId = filtreCompte;
@@ -614,6 +675,30 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   };
 
   const comptesParPlateforme = (slug: string) => comptes.filter((c) => c.platform === slug);
+
+  // Comptes regroupés par réseau (ordre du catalogue, puis réseaux inconnus) :
+  // plusieurs comptes d’un même réseau restent distinguables par leur nom réel.
+  const groupesComptes: Array<{ slug: string; def: ReturnType<typeof plateformeParSlug>; items: CompteSocial[] }> = [
+    ...SOCIAL_PLATFORMS.map((def) => ({ slug: def.slug, def, items: comptesParPlateforme(def.slug) })).filter((g) => g.items.length > 0),
+    ...[...new Set(comptes.map((c) => c.platform).filter((slug) => !plateformeParSlug(slug)))].sort().map((slug) => ({ slug, def: undefined, items: comptesParPlateforme(slug) })),
+  ];
+
+  const choisirComptePourPublication = (c: CompteSocial) => {
+    setDestinationsChoisies((prev) => new Set(prev).add(c.id));
+    setCompteGereId(null);
+    setSection('C');
+  };
+  const voirStatistiquesCompte = (c: CompteSocial) => {
+    setFiltreReseau(c.platform);
+    setFiltreCompte(c.id);
+    setCompteGereId(null);
+    setSection('D');
+  };
+  const ouvrirInteractionsCompte = (c: CompteSocial) => {
+    if (plateformeParSlug(c.platform)?.commentaires) setCommentAccountId(c.id);
+    setCompteGereId(null);
+    setSection('E');
+  };
   const pret = etatService === 'pret';
 
   // --- Section A : catalogue filtré -------------------------------------
@@ -687,7 +772,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     return { total: postsFiltres.length, publiees, programmees, enEchec, parPlateforme };
   }, [postsFiltres]);
 
-  const metriquesZernio = lignesMetriques(stats);
+  const metriquesPlateformes = lignesMetriques(stats);
 
   const renderSectionA = () => (
     <Panneau titre="A · Découvrir — catalogue des plateformes">
@@ -748,13 +833,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
             return (
               <article key={p.slug} className="flex flex-col rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
                 <div className="flex items-start gap-3">
-                  <span
-                    aria-hidden
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white shadow-inner"
-                    style={{ backgroundColor: p.couleur }}
-                  >
-                    {p.nom.replace(/^(X|Google)/, (m) => (m === 'X' ? 'X' : 'G')).charAt(0)}
-                  </span>
+                  <LogoReseau slug={p.slug} couleur={p.couleur} taille={42} />
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-sm font-semibold text-white">{p.nom}</h3>
                     <p className="text-[11px] uppercase tracking-wider text-slate-500">{SOCIAL_CATEGORY_LIBELLES[p.categorie]} · {SOCIAL_FAMILLE_LIBELLES[p.famille]}</p>
@@ -813,7 +892,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         </div>
       )}
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-        Catalogue vérifié sur la documentation officielle Zernio le 29 décembre 2026 (12 plateformes sociales + canaux de discussion).
+        Catalogue des plateformes prises en charge par SORAHNEX (réseaux sociaux et canaux de discussion).
         Une plateforme marquée « Non connectable » n’est jamais proposée à la connexion.
       </p>
     </Panneau>
@@ -824,15 +903,20 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       {!profilActif && (
         <div className="mb-4 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-3 py-3">
           <p className="text-sm leading-relaxed text-cyan-50">
-            SORAHNEX va créer un profil Zernio dédié à votre entreprise, puis vous connecterez
-            vos comptes via les écrans officiels Zernio (section A · Découvrir).
+            SORAHNEX va créer un espace réseaux sociaux dédié à votre entreprise, puis vous connecterez
+            vos comptes via les écrans officiels de chaque réseau (section A · Découvrir).
           </p>
           <button type="button" disabled={occupe} onClick={() => void activerProfil()} className={cn(btnCyan, 'mt-3 flex items-center gap-2 disabled:opacity-40')}>
             {occupe ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} Activer mes réseaux sociaux
           </button>
         </div>
       )}
-      <div className="mb-3 flex justify-end">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-slate-500">
+          {comptes.length > 0
+            ? `${comptes.length} compte${comptes.length > 1 ? 's' : ''} connecté${comptes.length > 1 ? 's' : ''} sur ${groupesComptes.length} réseau${groupesComptes.length > 1 ? 'x' : ''}`
+            : 'Vos comptes apparaîtront ici dès leur première connexion.'}
+        </p>
         <button type="button" disabled={occupe} onClick={() => void chargerComptesEtPosts()} className={cn(btnGhost, 'flex items-center gap-2 text-xs disabled:opacity-40')}>
           <RefreshCw size={13} /> Actualiser les comptes
         </button>
@@ -840,67 +924,184 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       {comptes.length === 0 ? (
         <Vide texte="Aucun compte connecté pour le moment. Choisissez une plateforme dans la section Découvrir, puis « Connecter mon compte »." />
       ) : (
-        <ul className="space-y-2">
-          {comptes.map((c) => {
-            const def = plateformeParSlug(c.platform);
-            const reconnexion = c.needsReconnection === true || c.status === 'needs_reconnection';
+        <div className="space-y-5">
+          {groupesComptes.map(({ slug, def, items }) => {
+            const utilisables = items.filter(compteUtilisable).length;
             return (
-              <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-                {typeof c.avatarUrl === 'string' && c.avatarUrl.startsWith('https://') ? (
-                  <img src={c.avatarUrl} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" />
-                ) : (
-                  <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: def?.couleur ?? '#334155' }}>
-                    {(def?.nom ?? c.platform).charAt(0)}
-                  </span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-white">
-                    {def?.nom ?? c.platform}
-                    {(c.username || c.displayName) && <span className="ml-2 font-normal text-slate-300">@{c.username ?? c.displayName}</span>}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {reconnexion
-                      ? 'Reconnexion requise : la session du réseau a expiré — reconnectez le compte.'
-                      : (STATUT_COMPTE_LIBELLES[c.status ?? ''] ?? 'Connecté')}
-                  </p>
+              <section key={slug} aria-label={def?.nom ?? slug}>
+                <div className="mb-2.5 flex flex-wrap items-center gap-2.5">
+                  <LogoReseau slug={slug} couleur={def?.couleur ?? '#334155'} taille={34} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-sm font-semibold text-white">{def?.nom ?? slug}</h3>
+                    <p className="text-[11px] uppercase tracking-wider text-slate-500">
+                      {def ? SOCIAL_FAMILLE_LIBELLES[def.famille] : 'Réseau social'} · {items.length} compte{items.length > 1 ? 's' : ''}
+                    </p>
+                  </div>
+                  <BadgeStatut
+                    texte={`${utilisables} utilisable${utilisables > 1 ? 's' : ''}`}
+                    ton={utilisables === items.length ? 'emerald' : utilisables > 0 ? 'amber' : 'rose'}
+                  />
                 </div>
-                {reconnexion ? (
-                  <BadgeStatut texte="Reconnexion requise" ton="amber" />
-                ) : c.status === 'disconnected' ? (
-                  <BadgeStatut texte="Déconnecté" ton="rose" />
-                ) : c.status === 'parked' ? (
-                  <BadgeStatut texte="En pause" ton="amber" />
-                ) : (
-                  <BadgeStatut texte="Connecté" ton="emerald" />
-                )}
-                <div className="flex gap-1.5">
-                  {reconnexion && (
-                    <button
-                      type="button"
-                      disabled={occupe}
-                      onClick={() => void connecterPlateforme(c.platform)}
-                      className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40"
-                    >
-                      Reconnecter
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={occupe}
-                    onClick={() => { if (window.confirm(`Déconnecter ${def?.nom ?? c.platform} @${c.username ?? ''} ? Le compte reste sur le réseau, seule la connexion SORAHNEX est retirée.`)) void deconnecterCompte(c); }}
-                    className="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-slate-300 transition hover:bg-rose-400/20 hover:text-rose-100 disabled:opacity-40"
-                  >
-                    Déconnecter
-                  </button>
-                </div>
-              </li>
+                <ul className="grid gap-2.5 lg:grid-cols-2">
+                  {items.map((c) => {
+                    const reconnexion = c.needsReconnection === true || c.status === 'needs_reconnection';
+                    const estDeconnecte = c.status === 'disconnected';
+                    const enPause = c.status === 'parked';
+                    const utilisable = compteUtilisable(c);
+                    const ouvert = compteGereId === c.id;
+                    const nomReel = nomReelCompte(c);
+                    const detail = detailCompte(c);
+                    const dateConnexion = dateConnexionCompte(c);
+                    const capacites = [
+                      def?.programmation ? 'Programmation' : null,
+                      def?.statistiques ? 'Statistiques' : null,
+                      def?.commentaires ? 'Commentaires' : null,
+                      def?.messagesPrives ? 'Messages privés' : null,
+                      def?.mediaRequis ? 'Média requis' : null,
+                    ].filter(Boolean) as string[];
+                    const explication = reconnexion
+                      ? 'Reconnexion requise : renouvelez la connexion au réseau avant toute nouvelle action.'
+                      : estDeconnecte
+                        ? 'Ce compte n’est plus relié à votre espace SORAHNEX.'
+                        : enPause
+                          ? 'Compte temporairement indisponible pour les publications.'
+                          : def?.famille === 'messagerie'
+                            ? 'Compte prêt pour les échanges depuis la boîte de réception.'
+                            : 'Compte prêt pour les publications et leur suivi.';
+                    return (
+                      <li
+                        key={c.id}
+                        className={cn(
+                          'rounded-2xl border bg-white/[0.02] p-3.5 shadow-sm transition hover:border-cyan-400/25 hover:bg-white/[0.035]',
+                          reconnexion ? 'border-amber-400/25' : 'border-white/[0.07]',
+                        )}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div className="relative shrink-0">
+                            <LogoReseau slug={c.platform} couleur={def?.couleur ?? '#334155'} taille={44} />
+                            {typeof c.avatarUrl === 'string' && c.avatarUrl.startsWith('https://') && (
+                              <img
+                                src={c.avatarUrl}
+                                alt=""
+                                referrerPolicy="no-referrer"
+                                className="absolute -bottom-1 -right-1 h-6 w-6 rounded-full border-2 border-slate-950 object-cover"
+                              />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="truncate text-sm font-semibold text-white" title={nomReel}>{nomReel}</p>
+                              {reconnexion ? (
+                                <BadgeStatut texte="Reconnexion requise" ton="amber" />
+                              ) : estDeconnecte ? (
+                                <BadgeStatut texte="Déconnecté" ton="rose" />
+                              ) : enPause ? (
+                                <BadgeStatut texte="En pause" ton="amber" />
+                              ) : (
+                                <BadgeStatut texte="Connecté" ton="emerald" />
+                              )}
+                            </div>
+                            <p className="truncate text-xs text-slate-400">
+                              {def?.nom ?? c.platform}{detail ? ` · ${detail}` : ''}
+                            </p>
+                            <p className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500">
+                              <CalendarDays size={12} className="shrink-0" />
+                              {dateConnexion ? `Connecté le ${dateConnexion}` : 'Date de connexion non renvoyée par le réseau'}
+                            </p>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">{explication}</p>
+                          </div>
+                        </div>
+                        {capacites.length > 0 && (
+                          <div className="mt-3 flex flex-wrap gap-1">
+                            {capacites.map((cap) => (
+                              <span key={cap} className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-slate-300">{cap}</span>
+                            ))}
+                          </div>
+                        )}
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            aria-expanded={ouvert}
+                            onClick={() => setCompteGereId(ouvert ? null : c.id)}
+                            className={cn(btnGhost, 'text-xs')}
+                          >
+                            Gérer
+                          </button>
+                          {(reconnexion || estDeconnecte) && (
+                            <button
+                              type="button"
+                              disabled={occupe}
+                              onClick={() => void connecterPlateforme(c.platform)}
+                              className="rounded-full bg-cyan-400 px-3 py-1 text-xs font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40"
+                            >
+                              Reconnecter
+                            </button>
+                          )}
+                          {!estDeconnecte && (
+                            <button
+                              type="button"
+                              disabled={occupe}
+                              onClick={() => { if (window.confirm(`Déconnecter ${etiquetteCompte(c)} ? Le compte reste sur le réseau, seule la connexion SORAHNEX est retirée.`)) void deconnecterCompte(c); }}
+                              className="rounded-full bg-white/[0.06] px-3 py-1 text-xs font-medium text-slate-300 transition hover:bg-rose-400/20 hover:text-rose-100 disabled:opacity-40"
+                            >
+                              Déconnecter
+                            </button>
+                          )}
+                        </div>
+                        {ouvert && (
+                          <div className="mt-3 rounded-xl border border-white/[0.06] bg-slate-950/40 p-3 text-xs leading-relaxed text-slate-400">
+                            <p className="font-medium text-slate-200">Gestion — {nomReel}</p>
+                            <p className="mt-1">État : {STATUT_COMPTE_LIBELLES[c.status ?? ''] ?? (reconnexion ? 'Reconnexion requise' : 'Connecté')}</p>
+                            <p className="mt-1">
+                              {def ? `${SOCIAL_FAMILLE_LIBELLES[def.famille]} · ${def.nom}` : c.platform}
+                              {dateConnexion ? ` · Connecté le ${dateConnexion}` : ''}
+                            </p>
+                            {def?.operations && def.operations.length > 0 && (
+                              <p className="mt-1">Opérations prises en charge : {def.operations.join(' ; ')}.</p>
+                            )}
+                            {!utilisable && (
+                              <p className="mt-1 text-amber-200/90">
+                                {reconnexion
+                                  ? 'Reconnectez ce compte pour l’utiliser à nouveau dans le compositeur et les statistiques.'
+                                  : estDeconnecte
+                                    ? 'Reconnectez ce compte si vous souhaitez le relier à nouveau à votre espace.'
+                                    : 'Ce compte est temporairement inutilisable : actualisez la liste, puis réessayez après sa remise en service.'}
+                              </p>
+                            )}
+                            <div className="mt-2.5 flex flex-wrap gap-1.5">
+                              {utilisable && def && def.publication !== 'indisponible' && (
+                                <button type="button" onClick={() => choisirComptePourPublication(c)} className={cn(btnGhost, 'text-xs')}>
+                                  Choisir pour une publication
+                                </button>
+                              )}
+                              {utilisable && def?.statistiques && (
+                                <button type="button" onClick={() => voirStatistiquesCompte(c)} className={cn(btnGhost, 'text-xs')}>
+                                  Voir les statistiques
+                                </button>
+                              )}
+                              {utilisable && def && (def.messagesPrives || def.commentaires) && (
+                                <button type="button" onClick={() => ouvrirInteractionsCompte(c)} className={cn(btnGhost, 'text-xs')}>
+                                  Ouvrir les messages
+                                </button>
+                              )}
+                              <button type="button" disabled={occupe} onClick={() => void chargerComptesEtPosts()} className={cn(btnGhost, 'text-xs disabled:opacity-40')}>
+                                Actualiser les comptes
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             );
           })}
-        </ul>
+        </div>
       )}
       <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
         Plusieurs comptes par plateforme sont acceptés lorsque le réseau le permet (plusieurs Pages Facebook,
-        organisations LinkedIn…). Chaque entreprise ne voit que ses propres comptes (profil Zernio = espace de travail).
+        organisations LinkedIn…). Chaque entreprise ne voit que ses propres comptes, dans son espace réseaux sociaux isolé.
       </p>
     </Panneau>
   );
@@ -977,21 +1178,21 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                                 disabled={!utilisable}
                                 onClick={() => setDestinationsChoisies((s) => { const n = new Set(s); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}
                                 title={utilisable ? undefined : c.status === 'parked'
-                                  ? `Compte ${raison} : vérifiez la limite de comptes ou la facturation Zernio`
+                                  ? `Compte ${raison} : vérifiez la limite de comptes ou la facturation du service`
                                   : `Compte ${raison} : reconnectez-le en section B`}
                                 className={cn(
                                   'rounded-full px-3 py-1 text-xs font-medium transition',
                                   !utilisable ? 'cursor-not-allowed bg-white/[0.03] text-slate-600 line-through' : coche ? 'bg-cyan-400 text-slate-950' : 'bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]',
                                 )}
                               >
-                                {def?.nom ?? c.platform}{c.username ? ` @${c.username}` : ''}{def?.mediaRequis ? ' · média requis' : ''}{!utilisable ? ` · ${raison}` : ''}
+                                {etiquetteCompte(c)}{def?.mediaRequis ? ' · média requis' : ''}{!utilisable ? ` · ${raison}` : ''}
                               </button>
                             );
                           })}
                         </div>
                         {comptes.filter((c) => destinationsChoisies.has(c.id) && compteUtilisable(c)).map((c) => (
                           <div key={c.id} className="mt-2">
-                            <Champ label={`Texte propre à ${plateformeParSlug(c.platform)?.nom ?? c.platform}${c.username ? ` @${c.username}` : ''} (optionnel)`}>
+                            <Champ label={`Texte propre à ${etiquetteCompte(c)} (optionnel)`}>
                               <textarea
                                 className={cn(inputCls, 'min-h-[52px] resize-y')}
                                 value={textesParCompte[c.id] ?? ''}
@@ -1006,7 +1207,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                     )}
                     <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
                       Le texte commun part vers chaque compte choisi, sauf texte propre indiqué ci-dessus pour un compte
-                      (adaptation par plateforme, `customContent` officiel). Zernio adapte le format à chaque réseau
+                      (adaptation par plateforme). Le format est adapté à chaque réseau
                       (un média est exigé pour Instagram, TikTok, YouTube et Pinterest — vérifié avant l’envoi).
                       Les comptes déconnectés ou en reconnexion requise sont désactivés ici.
                     </p>
@@ -1035,18 +1236,18 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
           </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <button type="button" disabled={occupe || comptes.length === 0} onClick={() => void verifierPublication()} className={cn(btnGhost, 'flex items-center gap-2 disabled:opacity-40')}>
-                      {occupe ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />} Vérifier avant envoi (Zernio, sans publier)
+                      {occupe ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />} Vérifier avant envoi (sans publier)
                     </button>
                     <span className="text-[11px] text-slate-500">Contrôle par destination : problème bloquant, avertissements, caractères comptés, médias joignables.</span>
                   </div>
                   {validation && (
                     <div className={cn('rounded-xl border px-3 py-2.5 text-sm', validation.valid ? 'border-emerald-400/30 bg-emerald-400/[0.07] text-emerald-50' : 'border-rose-400/30 bg-rose-400/[0.07] text-rose-50')}>
-                      <p className="font-medium">{validation.valid ? 'Zernio valide cette publication pour toutes les destinations choisies.' : 'Zernio signale des problèmes avant envoi :'}</p>
+                      <p className="font-medium">{validation.valid ? 'Cette publication est valide pour toutes les destinations choisies.' : 'Des problèmes sont signalés avant l’envoi :'}</p>
                       {validation.issues.length > 0 && (
                         <ul className="mt-1.5 space-y-1 text-xs">
                           {validation.issues.map((iss, i) => (
                             <li key={i} className={iss.severity === 'warning' ? 'text-amber-200' : 'text-rose-200'}>
-                              {iss.platform ? `${plateformeParSlug(iss.platform)?.nom ?? iss.platform} — ` : ''}{iss.message ?? iss.code ?? 'Avertissement'}
+                              {iss.platform ? `${plateformeParSlug(iss.platform)?.nom ?? iss.platform} — ` : ''}{texteClientSansNomFournisseur(iss.message) || iss.code || 'Avertissement'}
                             </li>
                           ))}
                         </ul>
@@ -1211,7 +1412,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
             <option value="tous">Tous les comptes</option>
             {comptes.map((c) => (
               <option key={c.id} value={c.id}>
-                {plateformeParSlug(c.platform)?.nom ?? c.platform}{c.username ? ` @${c.username}` : ''}
+                {etiquetteCompte(c)}
               </option>
             ))}
           </select>
@@ -1225,7 +1426,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
           </select>
         </Champ>
         <button type="button" disabled={occupe} onClick={() => void chargerStats()} className={cn(btnGhost, 'flex items-center gap-2 disabled:opacity-40')}>
-          {occupe ? <Loader2 size={14} className="animate-spin" /> : <BarChart3 size={14} />} Charger les métriques Zernio
+          {occupe ? <Loader2 size={14} className="animate-spin" /> : <BarChart3 size={14} />} Charger les métriques des plateformes
         </button>
       </div>
 
@@ -1272,18 +1473,18 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       )}
 
       <div className="mt-5">
-        <p className="text-sm font-semibold text-white">Métriques renvoyées par Zernio pour votre profil</p>
+        <p className="text-sm font-semibold text-white">Métriques renvoyées pour votre espace réseaux sociaux</p>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
           Portée, impressions et interactions sont fournies par chaque réseau lorsque son API les expose ;
           les plateformes qui ne les donnent pas n’apparaissent simplement pas ci-dessous — rien n’est estimé.
         </p>
         {!stats ? (
-          <p className="mt-3 text-xs text-slate-500">Cliquez sur « Charger les métriques Zernio » pour interroger Zernio (GET /v2/metrics/posts, via le serveur SORAHNEX).</p>
-        ) : metriquesZernio.length === 0 ? (
-          <p className="mt-3 text-xs text-slate-400">Zernio n’a renvoyé aucune métrique exploitable pour le moment (aucune publication mesurable, ou réseau sans API de statistiques).</p>
+          <p className="mt-3 text-xs text-slate-500">Cliquez sur « Charger les métriques des plateformes » pour interroger vos statistiques (via le serveur SORAHNEX).</p>
+        ) : metriquesPlateformes.length === 0 ? (
+          <p className="mt-3 text-xs text-slate-400">Aucune métrique exploitable renvoyée pour le moment (aucune publication mesurable, ou réseau sans API de statistiques).</p>
         ) : (
           <ul className="mt-3 space-y-2">
-            {metriquesZernio.slice(0, 20).map((m, i) => {
+            {metriquesPlateformes.slice(0, 20).map((m, i) => {
               const titre = String(m.platform ?? m.accountUsername ?? m.username ?? m.postId ?? `Métrique ${i + 1}`);
               const paires = Object.entries(m)
                 .filter(([k, v]) => !['id', 'profileId', 'accountId', 'postId'].includes(k) && (typeof v === 'string' || typeof v === 'number'))
@@ -1303,7 +1504,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         )}
         {stats && (
           <details className="mt-3">
-            <summary className="cursor-pointer text-xs font-medium text-cyan-300">Voir la réponse brute de Zernio</summary>
+            <summary className="cursor-pointer text-xs font-medium text-cyan-300">Voir la réponse brute des statistiques</summary>
             <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[11px] text-slate-400">
               {JSON.stringify(stats, null, 1).slice(0, 4000)}
             </pre>
@@ -1316,7 +1517,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   const renderSectionE = () => (
     <Panneau titre="E · Messages et interactions">
       <p className="text-sm leading-relaxed text-slate-300">
-        Centralisez vos conversations privées (Facebook/Messenger, Instagram…) connectées via Zernio
+        Centralisez vos conversations privées (Facebook/Messenger, Instagram…) connectées à SORAHNEX
         et répondez depuis SORAHNEX — chaque envoi est confirmé par vous avant départ.
         Les fils de commentaires publics de vos réseaux sont gérés juste en dessous.
       </p>
@@ -1328,7 +1529,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       {!conversationsChargees ? (
         <Vide texte="Boîte de réception non chargée. Cliquez sur « Charger la boîte de réception » — les conversations de vos comptes connectés s’afficheront ici." />
       ) : conversations.length === 0 ? (
-        <Vide texte="Aucune conversation active renvoyée par Zernio pour le moment." />
+        <Vide texte="Aucune conversation active renvoyée pour le moment." />
       ) : (
         <ul className="mt-3 space-y-2">
           {conversations.map((c, i) => {
@@ -1381,7 +1582,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                 <select className={inputCls} value={commentAccountId} onChange={(e) => { setCommentAccountId(e.target.value); setCommentPostId(''); setCommentairesCharges(false); }}>
                   <option value="">Choisir un compte…</option>
                   {comptesCommentaires.map((c) => (
-                    <option key={c.id} value={c.id}>{plateformeParSlug(c.platform)?.nom ?? c.platform}{c.username ? ` @${c.username}` : ''}</option>
+                    <option key={c.id} value={c.id}>{etiquetteCompte(c)}</option>
                   ))}
                 </select>
               </Champ>
@@ -1400,7 +1601,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
             {!commentairesCharges ? (
               <p className="mt-3 text-xs text-slate-500">Sélectionnez un compte puis chargez ses commentaires.</p>
             ) : commentaires.length === 0 ? (
-              <p className="mt-3 text-xs text-slate-400">Zernio n’a renvoyé aucun commentaire pour ce périmètre.</p>
+              <p className="mt-3 text-xs text-slate-400">Aucun commentaire renvoyé pour ce périmètre.</p>
             ) : (
               <ul className="mt-3 space-y-2">
                 {commentaires.map((c, i) => {
@@ -1468,7 +1669,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
           <TriangleAlert size={13} className="mt-0.5 shrink-0 text-amber-300" />
           <span>
             Câblage Phase 4 : lecture et réponses via les endpoints officiels v2 (GET /v2/comments, réponses publiques
-            et privées), accès « Inbox » requis côté plan Zernio. Les commentaires publicitaires TikTok ne sont pas
+            et privées), selon les capacités du réseau connecté. Les commentaires publicitaires TikTok ne sont pas
             gérés ici (refus propre côté serveur). Les paramètres de la liste sont confirmés par la documentation et
             le SDK officiels — revalidation au premier test réel après déploiement.
           </span>
@@ -1484,7 +1685,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         <span>{messageService}</span>
       </p>
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
-        Ce panneau nécessite le service <code>sorahnex-connect</code> et la clé API Zernio (serveur uniquement).
+        Ce panneau nécessite le service réseaux sociaux de SORAHNEX (configuration serveur uniquement).
         Tant qu’ils ne répondent pas, aucun compte social ne peut être connecté ici — et rien n’est simulé en attendant.
         Le catalogue ci-dessous reste consultable en lecture.
       </p>
@@ -1495,8 +1696,8 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     <div className="space-y-5">
       <p className="flex items-start gap-2 text-sm leading-relaxed text-slate-400">
         <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-300" />
-        Chaque entreprise a son propre profil Zernio : vos comptes sociaux ne sont visibles que par vous.
-        La clé API Zernio est une clé plateforme SORAHNEX, conservée côté serveur — vous n’avez rien à installer ni à payer chez Zernio pour commencer.
+        Chaque entreprise a son propre espace réseaux sociaux : vos comptes sociaux ne sont visibles que par vous.
+        La configuration du service est conservée côté serveur — vous n’avez rien à installer ni à payer pour commencer.
       </p>
 
       <HelpHint title="Comment utiliser vos réseaux sociaux">
@@ -1522,7 +1723,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       )}
 
       {etatService === 'chargement' && (
-        <p className="flex items-center gap-2 text-sm text-slate-400"><Loader2 size={16} className="animate-spin" /> Vérification du service Zernio…</p>
+        <p className="flex items-center gap-2 text-sm text-slate-400"><Loader2 size={16} className="animate-spin" /> Vérification des réseaux sociaux…</p>
       )}
 
       {(etatService === 'absent' || etatService === 'non_configure') && renderSectionServiceAbsent()}

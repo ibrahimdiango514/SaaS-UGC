@@ -50,7 +50,9 @@ import {
   EVENEMENTS_WEBHOOK_ZERNIO_CORE, extraireElementsPrestashop, extraireLignesPrestashop,
   grouperVentesTakealot, hoteSellerCenter, horodatageSellerCenter, isZernioPlatformConnectable,
   isZernioPlatformSlug, LIVRAISON_MAX_TENTATIVES, mapperCommandeJumia, mapperCommandeShopify,
-  mapperLigneJumia, mapperVenteChariow, messageErreurZernio, normaliserDomaineShopify,
+  mapperLigneJumia, mapperVenteChariow, messageErreurZernio, normaliserDomaineShopify, texteClientSansNomFournisseur,
+  validerChampsRequis, validerCleChariow, validerCleFlutterwave, validerClePaystack, validerClePrestashop,
+  validerClesWooCommerce, validerIdentifiantsJumia, validerJetonShopify, validerCleTakealot, validerTokenTelegram,
   prochainDelaiLivraisonMs, signerSellerCenter, signerWebhookSortant, statutCommandePrestashop,
   urlAdminShopify, verifierSignatureZernio, type CommandeLocale, type LigneCommandeLocale,
   type ZernioPlatformSlug,
@@ -85,8 +87,8 @@ class ErreurCodee extends Error {
   }
 }
 const erreurZernioNonConfiguree = () => new ErreurCodee(
-  'zernio_not_configured', 503,
-  'La clé API Zernio (plateforme) n’est pas encore configurée côté serveur SORAHNEX. Ajoutez le secret ZERNIO_API_KEY (Supabase → Edge Functions → Secrets) pour activer les réseaux sociaux.',
+  'social_service_not_configured', 503,
+  'Le service des réseaux sociaux n’est pas encore configuré côté serveur SORAHNEX.',
 );
 
 // ---------------------------------------------------------------------
@@ -285,7 +287,7 @@ async function zernioFetch(path: string, init: { method?: string; body?: unknown
 
 function exigerOkZernio(r: { status: number; body: Record<string, unknown> | null }): void {
   if (r.status < 200 || r.status >= 300) {
-    throw new ErreurCodee('zernio_error', 502, messageErreurZernio(r.status, r.body));
+    throw new ErreurCodee('social_service_error', 502, messageErreurZernio(r.status, r.body));
   }
 }
 
@@ -294,6 +296,7 @@ const uuid = (): string => crypto.randomUUID();
 interface ZernioAccount {
   id: string; platform: string; username?: string; displayName?: string;
   status?: string; needsReconnection?: boolean; profileId?: string; avatarUrl?: string;
+  connectedAt?: string;
 }
 
 /** Vocabulaire local des statuts de compte (aligné sur le CHECK de bgc_social_accounts). */
@@ -327,6 +330,7 @@ async function zernioListerComptes(profileId: string): Promise<ZernioAccount[]> 
     needsReconnection: a.needsReconnection === true,
     profileId: str(a.profileId, 80) || undefined,
     avatarUrl: str(a.avatarUrl ?? a.profilePictureUrl, 400) || undefined,
+    connectedAt: str(a.connectedAt ?? a.connected_at ?? a.createdAt ?? a.created_at ?? a.linkedAt ?? a.linked_at, 80) || undefined,
   })).filter((a) => a.id && a.platform);
 }
 
@@ -348,11 +352,11 @@ async function zernioProfilAssure(userId: string, workspaceId: string, label: st
     exigerOkZernio(cree);
     profileId = str(cree.body?.id, 80);
   }
-  if (!profileId) throw new ErreurCodee('zernio_error', 502, 'Zernio n’a pas renvoyé d’identifiant de profil.');
+  if (!profileId) throw new ErreurCodee('social_service_error', 502, 'Le service des réseaux sociaux n’a pas renvoyé d’identifiant d’espace.');
   const connectionId = await rpc<string>('bgc_connection_upsert', {
     p_user_id: userId, p_workspace_id: workspaceId, p_provider: 'zernio',
-    p_label: 'Réseaux sociaux (Zernio)', p_status: 'connected',
-    p_external_label: 'Profil Zernio actif',
+    p_label: 'Réseaux sociaux', p_status: 'connected',
+    p_external_label: 'Profil réseaux sociaux actif',
     p_metadata: { profileId },
   });
   return { profileId, connectionId };
@@ -370,6 +374,16 @@ async function zernioResyncComptes(userId: string, workspaceId: string, connecti
         p_avatar_url: c.avatarUrl ?? null,
       });
     } catch { /* un échec unitaire ne bloque pas la liste */ }
+  }
+  // Date de connexion : priorité à celle renvoyée par le réseau ; à défaut,
+  // la date de première persistance locale du compte (created_at du miroir).
+  const lignesDates = await restSelect<{ zernio_account_id: string; created_at: string }>(
+    'bgc_social_accounts',
+    `workspace_id=eq.${encodeURIComponent(workspaceId)}&order=created_at.asc&limit=100&select=zernio_account_id,created_at`,
+  );
+  const datesLocales = new Map(lignesDates.map((l) => [l.zernio_account_id, l.created_at]));
+  for (const c of comptes) {
+    if (!c.connectedAt) c.connectedAt = datesLocales.get(c.id);
   }
   return comptes;
 }
@@ -450,15 +464,30 @@ interface ResultatSonde { ok: boolean; message: string; externalLabel?: string }
 
 async function sonde(provider: string, f: Record<string, string>): Promise<ResultatSonde> {
   try {
+    // Présence d'abord : un formulaire incomplet ne part jamais chez le
+    // fournisseur, et l'utilisateur sait précisément quel champ manque.
+    const requis = validerChampsRequis(provider, f);
+    if (!requis.ok) return { ok: false, message: requis.message };
     switch (provider) {
       case 'woocommerce': {
         const cible = urlFournisseur(f.url ?? '');
         if (!cible) return { ok: false, message: 'Adresse de boutique invalide (HTTPS public requis).' };
-        const auth = btoa(`${f.consumer_key ?? ''}:${f.consumer_secret ?? ''}`);
+        const cles = validerClesWooCommerce(f.consumer_key ?? '', f.consumer_secret ?? '');
+        if (!cles.ok) return { ok: false, message: cles.message };
+        const auth = btoa(`${cles.value.key}:${cles.value.secret}`);
         const res = await fetchTimeout(`${cible.base}/wp-json/wc/v3/products?per_page=1`, {
           headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' },
         });
         if (!res.ok) return { ok: false, message: `WooCommerce a refusé l'accès (HTTP ${res.status}). Vérifiez la clé, le secret et que les permaliens sont activés.` };
+        // La synchronisation lit les COMMANDES : la sonde le prouve aussi,
+        // pour ne pas déclarer « connecté » une clé sans cette lecture.
+        const commandes = await fetchTimeout(`${cible.base}/wp-json/wc/v3/orders?per_page=1`, {
+          headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' },
+        });
+        if (commandes.status === 401 || commandes.status === 403) {
+          return { ok: false, message: `Boutique joignable, mais la clé ne permet pas de lire les commandes (HTTP ${commandes.status}). Vérifiez le droit de lecture de l'utilisateur de la clé API.` };
+        }
+        if (!commandes.ok) return { ok: false, message: `Boutique joignable, mais la lecture des commandes a répondu HTTP ${commandes.status}.` };
         let nom = '';
         try {
           const pub = await fetchTimeout(`${cible.base}/wp-json/`, { headers: { Accept: 'application/json' } }, 6_000);
@@ -469,32 +498,44 @@ async function sonde(provider: string, f: Record<string, string>): Promise<Resul
       case 'prestashop': {
         const cible = urlFournisseur(f.url ?? '');
         if (!cible) return { ok: false, message: 'Adresse de boutique invalide (HTTPS public requis).' };
-        const auth = btoa(`${f.api_key ?? ''}:`);
-        const res = await fetchTimeout(`${cible.base}/api/shops?format=JSON`, {
+        const validation = validerClePrestashop(f.api_key ?? '');
+        if (!validation.ok) return { ok: false, message: validation.message };
+        const auth = btoa(`${validation.value}:`);
+        // La synchronisation lit les COMMANDES : la sonde exige la même
+        // ressource, pas /api/shops (permission distincte, non demandée).
+        const res = await fetchTimeout(`${cible.base}/api/orders?format=JSON&limit=1`, {
           headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' },
         });
-        if (!res.ok) return { ok: false, message: `PrestaShop a refusé l'accès (HTTP ${res.status}). Vérifiez la clé webservice et ses permissions de lecture.` };
-        return { ok: true, message: 'Boutique PrestaShop joignable avec cette clé.', externalLabel: cible.host };
+        if (res.status === 401 || res.status === 403) {
+          return { ok: false, message: `PrestaShop a refusé la lecture des commandes (HTTP ${res.status}). Vérifiez la clé webservice et sa permission de lecture sur les commandes.` };
+        }
+        if (!res.ok) return { ok: false, message: `PrestaShop a répondu HTTP ${res.status} pour les commandes. Vérifiez la clé webservice.` };
+        return { ok: true, message: 'Boutique PrestaShop joignable et lecture des commandes vérifiée avec cette clé.', externalLabel: cible.host };
       }
       case 'telegram': {
-        const token = f.bot_token ?? '';
-        if (!/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(token)) return { ok: false, message: 'Format de jeton Telegram inattendu.' };
+        const validation = validerTokenTelegram(f.bot_token ?? '');
+        if (!validation.ok) return { ok: false, message: validation.message };
+        const token = validation.value;
         const res = await fetchTimeout(`https://api.telegram.org/bot${token}/getMe`, {}, 8_000);
         const body = (await res.json().catch(() => null)) as { ok?: boolean; description?: string; result?: { username?: string } } | null;
         if (!res.ok || !body?.ok) return { ok: false, message: `Telegram a refusé ce jeton${body?.description ? ` : ${body.description}` : ''}.` };
         return { ok: true, message: 'Bot Telegram vérifié.', externalLabel: body.result?.username ? `@${body.result.username}` : undefined };
       }
       case 'paystack': {
+        const validation = validerClePaystack(f.secret_key ?? '');
+        if (!validation.ok) return { ok: false, message: validation.message };
         const res = await fetchTimeout('https://api.paystack.co/balance', {
-          headers: { Authorization: `Bearer ${f.secret_key ?? ''}` },
+          headers: { Authorization: `Bearer ${validation.value}` },
         }, 8_000);
         return res.ok
           ? { ok: true, message: 'Clé Paystack acceptée.' }
           : { ok: false, message: `Paystack a refusé cette clé (HTTP ${res.status}).` };
       }
       case 'flutterwave': {
+        const validation = validerCleFlutterwave(f.secret_key ?? '');
+        if (!validation.ok) return { ok: false, message: validation.message };
         const res = await fetchTimeout('https://api.flutterwave.com/v3/transactions?limit=1', {
-          headers: { Authorization: `Bearer ${f.secret_key ?? ''}` },
+          headers: { Authorization: `Bearer ${validation.value}` },
         }, 8_000);
         return res.ok
           ? { ok: true, message: 'Clé Flutterwave acceptée.' }
@@ -502,40 +543,68 @@ async function sonde(provider: string, f: Record<string, string>): Promise<Resul
       }
       case 'zernio': {
         if (!env('ZERNIO_API_KEY')) {
-          return { ok: false, message: 'La clé API Zernio (plateforme) n’est pas encore configurée côté serveur SORAHNEX : ajoutez le secret ZERNIO_API_KEY pour activer ce connecteur.' };
+          return { ok: false, message: 'Le service des réseaux sociaux n’est pas encore configuré côté serveur SORAHNEX.' };
         }
         const r = await zernioFetch('/profiles?limit=1');
         if (r.status < 200 || r.status >= 300) return { ok: false, message: messageErreurZernio(r.status, r.body) };
-        return { ok: true, message: 'API Zernio joignable avec la clé plateforme.', externalLabel: 'Zernio connecté' };
+        return { ok: true, message: 'Service des réseaux sociaux joignable.', externalLabel: 'Service des réseaux sociaux actif' };
       }
       case 'shopify': {
         const domaine = normaliserDomaineShopify(f.shop_domain ?? '');
         if (!domaine) return { ok: false, message: 'Domaine Shopify invalide : utilisez le domaine …myshopify.com de Paramètres → Domaines, pas l’adresse de la vitrine.' };
-        const token = (f.access_token ?? '').trim();
-        if (!token.startsWith('shpat_')) return { ok: false, message: 'Le jeton doit commencer par « shpat_ » : créez une application personnalisée dans Paramètres → Applications → Développer des applications.' };
-        const res = await fetchTimeout(urlAdminShopify(domaine, 'shop.json'), {
+        const validationJeton = validerJetonShopify(f.access_token ?? '');
+        if (!validationJeton.ok) return { ok: false, message: validationJeton.message };
+        const token = validationJeton.value;
+        // Sonde sur les COMMANDES (read_orders) : c'est la ressource que la
+        // synchronisation lit. /shop.json exigerait read_shop_details,
+        // portée que les étapes ne demandent pas — un jeton correctement
+        // configuré y serait refusé à tort.
+        const res = await fetchTimeout(urlAdminShopify(domaine, 'orders.json?limit=1'), {
           headers: { 'X-Shopify-Access-Token': token, Accept: 'application/json' },
         }, 10_000);
-        if (res.status === 401 || res.status === 403) return { ok: false, message: `Shopify a refusé ce jeton (HTTP ${res.status}). Vérifiez le jeton et les portées accordées (read_products et read_orders pour synchroniser les commandes).` };
+        if (res.status === 401 || res.status === 403) return { ok: false, message: `Shopify a refusé ce jeton (HTTP ${res.status}). Vérifiez le jeton et la portée read_orders accordée à l’application personnalisée.` };
         if (!res.ok) return { ok: false, message: `Shopify a répondu HTTP ${res.status} pour cette boutique.` };
-        const corps = (await res.json().catch(() => null)) as { shop?: { name?: string } } | null;
-        return { ok: true, message: 'Boutique Shopify joignable avec ce jeton.', externalLabel: str(corps?.shop?.name ?? '', 120) || domaine };
+        // Nom de boutique : simple bonus d'affichage, jamais un critère.
+        let nomBoutique = '';
+        try {
+          const pub = await fetchTimeout(urlAdminShopify(domaine, 'shop.json'), {
+            headers: { 'X-Shopify-Access-Token': token, Accept: 'application/json' },
+          }, 6_000);
+          if (pub.ok) {
+            const corps = (await pub.json().catch(() => null)) as { shop?: { name?: string } } | null;
+            nomBoutique = str(corps?.shop?.name ?? '', 120);
+          }
+        } catch { /* le nom est un bonus, pas un critère */ }
+        return { ok: true, message: 'Boutique Shopify joignable et lecture des commandes vérifiée avec ce jeton.', externalLabel: nomBoutique || domaine };
       }
       case 'chariow': {
-        const cle = (f.api_key ?? '').trim();
-        if (!cle) return { ok: false, message: 'Clé API Chariow manquante.' };
+        const validation = validerCleChariow(f.api_key ?? '');
+        if (!validation.ok) return { ok: false, message: validation.message };
+        const cle = validation.value;
         const res = await fetchTimeout('https://api.chariow.com/v1/store', {
           headers: { Authorization: `Bearer ${cle}`, Accept: 'application/json' },
         }, 10_000);
         if (res.status === 401) return { ok: false, message: 'Chariow a refusé cette clé (401) : invalide, révoquée ou copiée incomplètement.' };
-        if (res.status === 403) return { ok: false, message: 'Clé Chariow reconnue mais sans la portée store.read : ajoutez store.read (et sales.read pour les ventes) dans Paramètres → API Keys de votre boutique.' };
+        if (res.status === 403) return { ok: false, message: 'Clé Chariow reconnue mais sans la portée store.read : ajoutez store.read dans Paramètres → API Keys de votre boutique.' };
+        if (res.status === 404) return { ok: false, message: 'L’adresse de l’API Chariow n’a pas été reconnue. Vérifiez que la clé provient bien de Chariow.' };
+        if (res.status === 429) return { ok: false, message: 'Chariow limite temporairement le débit. Réessayez dans quelques instants.' };
         if (!res.ok) return { ok: false, message: `Chariow a répondu HTTP ${res.status}.` };
         const corps = (await res.json().catch(() => null)) as { data?: { name?: string } } | null;
-        return { ok: true, message: 'Boutique Chariow joignable avec cette clé.', externalLabel: str(corps?.data?.name ?? '', 120) || 'Chariow' };
+        // La synchronisation lève les ventes : la sonde vérifie aussi sales.read,
+        // pour ne marquer « connecté » qu’une clé réellement utilisable.
+        const ventes = await fetchTimeout('https://api.chariow.com/v1/sales?per_page=1', {
+          headers: { Authorization: `Bearer ${cle}`, Accept: 'application/json' },
+        }, 10_000);
+        if (ventes.status === 401) return { ok: false, message: 'Chariow a refusé cette clé (401) lors de la vérification des ventes : invalide ou révoquée.' };
+        if (ventes.status === 403) return { ok: false, message: 'Boutique joignable, mais la clé n’a pas la portée sales.read : ajoutez-la dans Paramètres → API Keys pour synchroniser les ventes.' };
+        if (ventes.status === 429) return { ok: false, message: 'Chariow limite temporairement le débit. Réessayez dans quelques instants.' };
+        if (!ventes.ok) return { ok: false, message: `Boutique joignable, mais la lecture des ventes a répondu HTTP ${ventes.status}.` };
+        return { ok: true, message: 'Boutique Chariow joignable et lecture des ventes vérifiée avec cette clé.', externalLabel: str(corps?.data?.name ?? '', 120) || 'Chariow' };
       }
       case 'takealot': {
-        const cle = (f.api_key ?? '').trim();
-        if (!cle) return { ok: false, message: 'Clé API Takealot manquante.' };
+        const validationCle = validerCleTakealot(f.api_key ?? '');
+        if (!validationCle.ok) return { ok: false, message: validationCle.message };
+        const cle = validationCle.value;
         const res = await fetchTimeout('https://marketplace-api.takealot.com/v1/seller', {
           headers: { 'X-API-Key': cle, Accept: 'application/json' },
         }, 10_000);
@@ -546,11 +615,11 @@ async function sonde(provider: string, f: Record<string, string>): Promise<Resul
         return { ok: true, message: 'Compte vendeur Takealot joignable avec cette clé.', externalLabel: nom || 'Takealot' };
       }
       case 'jumia': {
-        const hote = hoteSellerCenter(f.pays ?? '');
-        if (!hote) return { ok: false, message: 'Pays non pris en charge pour Jumia : NG, EG, KE, MA, GH, CI, SN, UG, TZ, ZA.' };
-        const userId = (f.identifiant ?? '').trim();
-        const cleApi = (f.api_key ?? '').trim();
-        if (!userId || !cleApi) return { ok: false, message: 'Identifiant (e-mail du Seller Centre) et clé API requis.' };
+        const validationJumia = validerIdentifiantsJumia(f.pays ?? '', f.identifiant ?? '', f.api_key ?? '');
+        if (!validationJumia.ok) return { ok: false, message: validationJumia.message };
+        const hote = validationJumia.value.hote;
+        const userId = validationJumia.value.identifiant;
+        const cleApi = validationJumia.value.cle;
         const r = await appelSellerCenterJumia(hote, userId, cleApi, 'FeedList', {});
         return r.ok
           ? { ok: true, message: 'Seller Centre Jumia joignable avec ces identifiants.', externalLabel: `${hote} (${str(f.pays ?? '', 2).toUpperCase()})` }
@@ -615,13 +684,10 @@ async function syncWooCommerce(userId: string, workspaceId: string, conn: Awaite
   const urlBase = str(conn.metadata.url ?? '');
   const cible = urlFournisseur(urlBase);
   if (!cible) throw new Error('URL de boutique invalide');
-  const [ck, cs] = await Promise.all([
-    rpc<string>('bgc_vault_get', { p_connection_id: conn.id, p_kind: 'consumer_key' }),
-    rpc<string>('bgc_vault_get', { p_connection_id: conn.id, p_kind: 'consumer_secret' }),
+  const [key, secret] = await Promise.all([
+    secretCoffre(conn, 'consumer_key', 'Consumer key WooCommerce absente du coffre : reconnectez la boutique.'),
+    secretCoffre(conn, 'consumer_secret', 'Consumer secret WooCommerce absent du coffre : reconnectez la boutique.'),
   ]);
-  const key = typeof ck === 'string' ? ck : '';
-  const secret = typeof cs === 'string' ? cs : '';
-  if (!secret) throw new Error('Identifiants boutique absents du coffre');
   const auth = btoa(`${key}:${secret}`);
   const res = await fetchTimeout(`${cible.base}/wp-json/wc/v3/orders?per_page=50&orderby=date&order=desc`, {
     headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' },
@@ -740,7 +806,10 @@ async function syncShopify(userId: string, workspaceId: string, conn: Awaited<Re
   if (!conn) throw new Error('connection not found');
   const domaine = normaliserDomaineShopify(str(conn.metadata.url ?? '', 200));
   if (!domaine) throw new Error('Domaine Shopify invalide dans la connexion enregistrée');
-  const token = await secretCoffre(conn, 'access_token', 'Jeton Shopify absent du coffre');
+  const tokenBrut = await secretCoffre(conn, 'access_token', 'Jeton Shopify absent du coffre');
+  const validationJeton = validerJetonShopify(tokenBrut);
+  if (!validationJeton.ok) throw new Error(validationJeton.message);
+  const token = validationJeton.value;
   const res = await fetchTimeout(urlAdminShopify(domaine, 'orders.json?limit=50&order=created_at%20desc&status=any'), {
     headers: { 'X-Shopify-Access-Token': token, Accept: 'application/json' },
   }, 15_000);
@@ -807,11 +876,16 @@ async function syncPrestashop(userId: string, workspaceId: string, conn: Awaited
 
 async function syncChariow(userId: string, workspaceId: string, conn: Awaited<ReturnType<typeof lireConnection>>): Promise<{ records: number; message: string }> {
   if (!conn) throw new Error('connection not found');
-  const cle = await secretCoffre(conn, 'api_key', 'Clé API Chariow absente du coffre');
+  const cleBrute = await secretCoffre(conn, 'api_key', 'Clé API Chariow absente du coffre');
+  const validation = validerCleChariow(cleBrute);
+  if (!validation.ok) throw new Error(validation.message);
+  const cle = validation.value;
   const res = await fetchTimeout('https://api.chariow.com/v1/sales?per_page=50', {
     headers: { Authorization: `Bearer ${cle}`, Accept: 'application/json' },
   }, 15_000);
+  if (res.status === 401) throw new Error('Chariow a refusé cette clé (401) : invalide ou révoquée. Régénérez la clé puis reconnectez la boutique.');
   if (res.status === 403) throw new Error('La clé Chariow n’a pas la portée sales.read : ajoutez-la dans Paramètres → API Keys pour synchroniser les ventes.');
+  if (res.status === 429) throw new Error('Chariow limite temporairement le débit : la synchronisation reprendra au prochain passage.');
   if (!res.ok) throw new Error(`Chariow a refusé la liste des ventes (HTTP ${res.status}).`);
   const corps = (await res.json().catch(() => null)) as { data?: unknown[] } | null;
   const ventes = (Array.isArray(corps?.data) ? corps.data : []).map(mapperVenteChariow).filter((v) => v.id);
@@ -1077,7 +1151,7 @@ const STATUTS_POST_CONNUS = new Set(['draft', 'scheduled', 'publishing', 'publis
 
 async function traiterWebhookZernio(req: Request, raw: string): Promise<Response> {
   const secret = env('ZERNIO_WEBHOOK_SECRET');
-  if (!secret) return erreur(503, 'webhook_not_configured', 'Secret webhook Zernio non configuré côté serveur (ZERNIO_WEBHOOK_SECRET).');
+  if (!secret) return erreur(503, 'webhook_not_configured', 'Secret webhook non configuré côté serveur.');
   const webhookId = req.headers.get('webhook-id') ?? '';
   const timestamp = req.headers.get('webhook-timestamp') ?? '';
   const signature = req.headers.get('webhook-signature') ?? '';
@@ -1085,7 +1159,7 @@ async function traiterWebhookZernio(req: Request, raw: string): Promise<Response
     secret, webhookId, webhookTimestamp: timestamp, signatureHeader: signature,
     rawBody: raw, nowSeconds: Math.floor(Date.now() / 1000),
   }).catch(() => false);
-  if (!valide) return erreur(401, 'invalid_signature', 'Signature de webhook Zernio invalide.');
+  if (!valide) return erreur(401, 'invalid_signature', 'Signature de webhook invalide.');
 
   let event: Record<string, unknown>;
   try { event = JSON.parse(raw) as Record<string, unknown>; }
@@ -1127,7 +1201,7 @@ async function traiterWebhookZernio(req: Request, raw: string): Promise<Response
     const platforms = (obj.platforms ?? []) as Array<Record<string, unknown>>;
     const urls = platforms.map((p) => str(p.platformPostUrl ?? p.url, 500)).filter(Boolean);
     const errPlat = platforms.find((p) => p.error || p.errorMessage);
-    const erreurTexte = str(obj.error ?? errPlat?.error ?? errPlat?.errorMessage ?? '', 500) || null;
+    const erreurTexte = texteClientSansNomFournisseur(str(obj.error ?? errPlat?.error ?? errPlat?.errorMessage ?? '', 500)) || null;
     let status = str(obj.status, 40);
     if (!STATUTS_POST_CONNUS.has(status)) {
       status = type === 'post.published' || type === 'post.platform.published' ? 'published'
@@ -1156,7 +1230,7 @@ async function traiterWebhookZernio(req: Request, raw: string): Promise<Response
     const profileId = str(conn.metadata.profileId ?? '', 80);
     if (profileId) await zernioResyncComptes(userId, workspaceId, conn.id, profileId).catch(() => []);
   }
-  await journaliser(userId, workspaceId, conn.id, 'zernio', 'webhook', true, `Événement Zernio ${type} traité.`);
+  await journaliser(userId, workspaceId, conn.id, 'zernio', 'webhook', true, `Événement réseau social ${type} traité.`);
   return json(200, { ok: true });
 }
 
@@ -1193,16 +1267,16 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
       if (wsWebhook) await journaliser(claims.sub, wsWebhook, null, 'zernio', 'webhook', ok, detail);
     };
     if (!env('ZERNIO_API_KEY')) {
-      await journalWebhook(false, 'Webhook Zernio non créé : clé API plateforme absente côté serveur.');
-      return json(200, { ok: true, configured: false, message: 'Clé API Zernio non configurée : webhook impossible à créer.' });
+      await journalWebhook(false, 'Alertes temps réel non activées : configuration du service absente côté serveur.');
+      return json(200, { ok: true, configured: false, message: 'Configuration du service absente côté serveur : alertes temps réel impossibles à activer.' });
     }
     const secret = env('ZERNIO_WEBHOOK_SECRET');
     if (!secret) {
-      await journalWebhook(false, 'Webhook Zernio non créé : secret ZERNIO_WEBHOOK_SECRET manquant côté serveur.');
-      return json(200, { ok: true, configured: false, message: 'Secret webhook ZERNIO_WEBHOOK_SECRET manquant côté serveur : les livraisons ne pourraient pas être vérifiées.' });
+      await journalWebhook(false, 'Alertes temps réel non activées : secret de vérification manquant côté serveur.');
+      return json(200, { ok: true, configured: false, message: 'Secret de vérification manquant côté serveur : les alertes temps réel ne pourraient pas être vérifiées.' });
     }
     if (!SUPABASE_URL) {
-      await journalWebhook(false, 'Webhook Zernio non créé : URL du projet indisponible dans l’environnement d’exécution.');
+      await journalWebhook(false, 'Alertes temps réel non activées : URL du projet indisponible dans l’environnement d’exécution.');
       return json(200, { ok: true, configured: false, message: 'URL du projet (SUPABASE_URL) indisponible dans l’environnement d’exécution.' });
     }
     const urlWebhook = `${SUPABASE_URL}/functions/v1/sorahnex-connect?action=zernio.webhook`;
@@ -1225,12 +1299,12 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     if (r.status === 400) r = await creer(EVENEMENTS_WEBHOOK_ZERNIO_CORE);
     if (r.status < 200 || r.status >= 300) {
       const motif = messageErreurZernio(r.status, r.body);
-      await journalWebhook(false, `Webhook Zernio non créé : ${motif}`);
+      await journalWebhook(false, `Alertes temps réel non activées : ${motif}`);
       return json(200, { ok: true, configured: false, message: motif });
     }
     const cree = (r.body ?? {}) as Record<string, unknown>;
     const donnees = (cree.data ?? cree) as Record<string, unknown>;
-    await journalWebhook(true, 'Webhook Zernio plateforme créé automatiquement.');
+    await journalWebhook(true, 'Alertes temps réel activées automatiquement.');
     return json(200, { ok: true, configured: true, created: true, webhookId: str(donnees.id ?? '', 80) });
   }
 
@@ -1239,7 +1313,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
   if (act === 'zernio.profile.ensure') {
     const { profileId } = await zernioProfilAssure(claims.sub, ws, str(body.label ?? '', 120));
     const comptes = await zernioResyncComptes(claims.sub, ws, (await connexionWorkspace(ws, 'zernio'))?.id ?? '', profileId).catch(() => []);
-    await journaliser(claims.sub, ws, null, 'zernio', 'connect', true, 'Profil Zernio de l’entreprise activé.');
+    await journaliser(claims.sub, ws, null, 'zernio', 'connect', true, 'Espace réseaux sociaux de l’entreprise activé.');
     return json(200, { ok: true, profileId, accounts: comptes });
   }
 
@@ -1256,8 +1330,8 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
       // Reddit (blocage tiers) et Snapchat (bêta fermée, vérifié 29/12/2026) :
       // jamais présentés comme connectables, refusés ici aussi par principe.
       return erreur(422, 'platform_unavailable', platform === 'snapchat'
-        ? 'Snapchat est en bêta fermée chez Zernio : connexion pas encore ouverte. Nous l’activerons dès son ouverture.'
-        : 'Reddit est temporairement indisponible chez Zernio (Reddit bloque les applications tierces) : connexion impossible pour le moment.');
+        ? 'Snapchat n’est pas encore proposé à la connexion dans SORAHNEX.'
+        : 'Reddit est temporairement indisponible (Reddit bloque les applications tierces) : connexion impossible pour le moment.');
     }
     const { profileId } = await zernioProfilAssure(claims.sub, ws, '');
     const origin = env('ZERNIO_REDIRECT_URL') || req.headers.get('origin') || '';
@@ -1270,7 +1344,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     // `authUrl` est le champ documenté ; les équivalents sont lus par
     // défense (flux par identifiants Bluesky/Telegram) plutôt que d'échouer.
     const authUrl = str(r.body?.authUrl ?? r.body?.url ?? r.body?.hostedUrl ?? r.body?.selectionUrl ?? '', 2000);
-    if (!authUrl) return erreur(502, 'zernio_error', 'Zernio n’a pas renvoyé de lien de connexion.');
+    if (!authUrl) return erreur(502, 'social_service_error', 'Le service des réseaux sociaux n’a pas renvoyé de lien de connexion.');
     await journaliser(claims.sub, ws, null, 'zernio', 'connect', true, `Lien de connexion ${platform} généré.`);
     return json(200, { ok: true, authUrl, connectionId: str(r.body?.id ?? '', 80), status: str(r.body?.status ?? '', 60) });
   }
@@ -1284,7 +1358,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     await rpc('bgc_social_account_set_status', {
       p_workspace_id: ws, p_zernio_account_id: accountId, p_status: 'disconnected',
     }).catch(() => null);
-    await journaliser(claims.sub, ws, null, 'zernio', 'disconnect', true, 'Compte social déconnecté chez Zernio.');
+    await journaliser(claims.sub, ws, null, 'zernio', 'disconnect', true, 'Compte social déconnecté.');
     return json(200, { ok: true });
   }
 
@@ -1293,7 +1367,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
       return erreur(403, 'confirmation_required', 'Publication refusée : confirmation explicite de l’utilisateur requise (le serveur ne publie jamais sans elle).');
     }
     const conn = await connexionWorkspace(ws, 'zernio');
-    if (!conn) return erreur(404, 'no_profile', 'Profil Zernio introuvable : activez d’abord vos réseaux sociaux.');
+    if (!conn) return erreur(404, 'no_profile', 'Espace réseaux sociaux introuvable : activez d’abord vos réseaux sociaux.');
     const destinationsRaw = (body.destinations ?? []) as Array<Record<string, unknown>>;
     const destinations = destinationsRaw.map((d) => ({
       platform: str(d.platform, 30), accountId: str(d.accountId, 80),
@@ -1356,7 +1430,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
       scheduledFor: mode === 'scheduled' ? str(body.scheduledFor ?? '', 60) : null, error: null,
     }));
     await journaliser(claims.sub, ws, conn.id, 'zernio', 'sync', true,
-      duplicate ? 'Publication déjà existante chez Zernio (doublon évité).' : `Publication ${statusLocal === 'draft' ? 'enregistrée en brouillon' : statusLocal === 'scheduled' ? 'programmée' : 'envoyée'} vers ${destinations.length} compte(s).`, 1);
+      duplicate ? 'Publication déjà existante (doublon évité).' : `Publication ${statusLocal === 'draft' ? 'enregistrée en brouillon' : statusLocal === 'scheduled' ? 'programmée' : 'envoyée'} vers ${destinations.length} compte(s).`, 1);
     // `warnings` officiels de la réponse (texte proche d'une limite, média
     // au-delà d'un quota…) : le post est créé, l'interface les affiche.
     const warnings = Array.isArray(r.body?.warnings) ? r.body.warnings : [];
@@ -1368,7 +1442,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     // même corps que la création — doc officielle vérifiée le 29/12/2026).
     // Aucune confirmation requise : rien n'est publié ni enregistré.
     const connV = await connexionWorkspace(ws, 'zernio');
-    if (!connV) return erreur(404, 'no_profile', 'Profil Zernio introuvable : activez d’abord vos réseaux sociaux.');
+    if (!connV) return erreur(404, 'no_profile', 'Espace réseaux sociaux introuvable : activez d’abord vos réseaux sociaux.');
     const destinationsRawV = (body.destinations ?? []) as Array<Record<string, unknown>>;
     const destinationsV = destinationsRawV.map((d) => ({
       platform: str(d.platform, 30), accountId: str(d.accountId, 80),
@@ -1443,7 +1517,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     const local = await lirePostLocal(ws, str(body.localId ?? '', 80));
     if (!local) return erreur(404, 'post_not_found', 'Publication locale introuvable.');
     if (!local.zernio_post_id) {
-      return erreur(422, 'post_never_sent', 'Cette publication n’a jamais été envoyée à Zernio : il n’y a rien à relancer. Envoyez-la depuis le compositeur.');
+      return erreur(422, 'post_never_sent', 'Cette publication n’a jamais été envoyée : il n’y a rien à relancer. Envoyez-la depuis le compositeur.');
     }
     const plateformesFiltrees = ((body.platforms ?? []) as unknown[])
       .map((p) => str(p, 30))
@@ -1453,7 +1527,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
       : {};
     const r = await zernioFetch(`/posts/${encodeURIComponent(local.zernio_post_id)}/retries`, { method: 'POST', body: corpsRetry });
     if (r.status === 409) {
-      return erreur(409, 'retry_refused', 'Relance refusée par Zernio (409) : la publication n’est pas dans un état relançable (déjà publiée ou programmée), ou un contenu identique est déjà actif sur le même compte.');
+      return erreur(409, 'retry_refused', 'Relance refusée (409) : la publication n’est pas dans un état relançable (déjà publiée ou programmée), ou un contenu identique est déjà actif sur le même compte.');
     }
     exigerOkZernio(r);
     const jobId = str(r.body?.id ?? '', 120);
@@ -1467,7 +1541,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
       content: local.content, destinations: destsRetry, status: 'publishing',
       scheduledFor: null, error: null,
     })).catch(() => null);
-    await journaliser(claims.sub, ws, null, 'zernio', 'sync', true, 'Destinations échouées relancées chez Zernio (POST /v2/posts/{id}/retries).', 1);
+    await journaliser(claims.sub, ws, null, 'zernio', 'sync', true, 'Destinations échouées relancées.', 1);
     return json(200, { ok: true, postId: resultPostId || local.zernio_post_id, jobId });
   }
 
@@ -1605,7 +1679,7 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     return json(200, { ok: true, replyId: str(r.body?.id ?? '', 400) });
   }
 
-  return erreur(400, 'unknown_action', `Action Zernio « ${act} » inconnue.`);
+  return erreur(400, 'unknown_action', `Action réseaux sociaux inconnue.`);
 }
 
 // ---------------------------------------------------------------------
@@ -1662,7 +1736,9 @@ Deno.serve(async (req: Request) => {
 
     if (act === 'connector.test') {
       const r = await sonde(provider, fields);
-      return json(200, { ok: r.ok, message: r.message, ...(r.ok ? { externalLabel: r.externalLabel } : { error: { code: 'probe_failed', message: r.message } }) });
+      const messageClient = texteClientSansNomFournisseur(r.message);
+      const etiquetteClient = texteClientSansNomFournisseur(r.externalLabel);
+      return json(200, { ok: r.ok, message: messageClient, ...(r.ok ? { externalLabel: etiquetteClient || undefined } : { error: { code: 'probe_failed', message: messageClient } }) });
     }
 
     if (act.startsWith('zernio.')) {
@@ -1678,25 +1754,41 @@ Deno.serve(async (req: Request) => {
         // connexion serveur ; l'interface miroir les métadonnées non sensibles.
         cleZernio();
         const { profileId } = await zernioProfilAssure(claims.sub, workspaceId, str(body.label ?? '', 120));
-        await journaliser(claims.sub, workspaceId, null, 'zernio', 'connect', true, 'Profil Zernio de l’entreprise activé.');
-        return json(200, { ok: true, externalLabel: 'Profil Zernio actif', profileId });
+        await journaliser(claims.sub, workspaceId, null, 'zernio', 'connect', true, 'Espace réseaux sociaux de l’entreprise activé.');
+        return json(200, { ok: true, externalLabel: 'Profil réseaux sociaux actif', profileId });
       }
       const r = await sonde(provider, fields);
-      if (!r.ok) return erreur(422, 'probe_failed', r.message);
+      if (!r.ok) return erreur(422, 'probe_failed', texteClientSansNomFournisseur(r.message));
+      const etiquetteClient = texteClientSansNomFournisseur(r.externalLabel) || undefined;
+      // La ligne démarre en « pending » : elle ne passe « connected » qu’après
+      // l’écriture réussie de tous les secrets dans le coffre du workspace.
       const id = await rpc<string>('bgc_connection_upsert', {
         p_user_id: claims.sub, p_workspace_id: workspaceId, p_provider: provider,
-        p_label: str(body.label ?? provider, 120), p_status: 'connected',
-        p_external_label: r.externalLabel ?? null,
+        p_label: str(body.label ?? provider, 120), p_status: 'pending',
+        p_external_label: etiquetteClient ?? null,
         p_metadata: metadonneesConnexion(provider, fields),
       });
-      for (const kind of CHAMPS_SECRETS[provider] ?? []) {
-        if (fields[kind]) await rpc('bgc_vault_set', { p_connection_id: id, p_kind: kind, p_secret: fields[kind] });
+      try {
+        for (const kind of CHAMPS_SECRETS[provider] ?? []) {
+          if (fields[kind]) await rpc('bgc_vault_set', { p_connection_id: id, p_kind: kind, p_secret: fields[kind] });
+        }
+        if (provider === 'woocommerce' && fields.consumer_key) {
+          await rpc('bgc_vault_set', { p_connection_id: id, p_kind: 'consumer_key', p_secret: fields.consumer_key });
+        }
+        await rpc('bgc_connection_set_status', {
+          p_user_id: claims.sub, p_workspace_id: workspaceId,
+          p_connection_id: id, p_status: 'connected', p_error: null,
+        });
+      } catch {
+        await rpc('bgc_connection_set_status', {
+          p_user_id: claims.sub, p_workspace_id: workspaceId,
+          p_connection_id: id, p_status: 'error', p_error: 'Enregistrement sécurisé impossible.',
+        }).catch(() => null);
+        await journaliser(claims.sub, workspaceId, id, provider, 'connect', false, 'Enregistrement refusé : impossible de conserver les identifiants de façon sécurisée.');
+        return erreur(500, 'secret_store_failed', 'La connexion n’a pas pu être enregistrée de façon sécurisée. Elle n’a pas été marquée comme connectée ; réessayez dans un instant.');
       }
-      if (provider === 'woocommerce' && fields.consumer_key) {
-        await rpc('bgc_vault_set', { p_connection_id: id, p_kind: 'consumer_key', p_secret: fields.consumer_key });
-      }
-      await journaliser(claims.sub, workspaceId, id, provider, 'connect', true, r.message);
-      return json(200, { ok: true, connectionId: id, externalLabel: r.externalLabel });
+      await journaliser(claims.sub, workspaceId, id, provider, 'connect', true, texteClientSansNomFournisseur(r.message));
+      return json(200, { ok: true, connectionId: id, externalLabel: etiquetteClient });
     }
 
     if (act === 'connector.disconnect') {
@@ -1727,12 +1819,13 @@ Deno.serve(async (req: Request) => {
         p_connection_id: conn.id, p_status: 'disconnected', p_error: null,
       });
       await journaliser(claims.sub, workspaceId, conn.id, conn.provider, 'disconnect', true,
-        conn.provider === 'zernio' ? 'Comptes sociaux déconnectés chez Zernio et connexion révoquée côté SORAHNEX.' : 'Connexion révoquée et secrets purgés du coffre.');
+        conn.provider === 'zernio' ? 'Comptes sociaux déconnectés et connexion révoquée côté SORAHNEX.' : 'Connexion révoquée et secrets purgés du coffre.');
       return json(200, { ok: true });
     }
 
     if (act === 'connector.sync') {
-      const conn = await lireConnection(connectionId);
+      let conn = connectionId ? await lireConnection(connectionId) : null;
+      if (!conn && !connectionId && provider) conn = await connexionWorkspace(workspaceId, provider);
       if (!conn || conn.workspace_id !== workspaceId) return erreur(404, 'connection_not_found', 'Connexion introuvable dans cet espace.');
       const synchroniser = SYNCHRONISATIONS[conn.provider];
       if (!synchroniser) {
@@ -1743,10 +1836,10 @@ Deno.serve(async (req: Request) => {
       return json(200, { ok: true, records: r.records, message: r.message });
     }
 
-    return erreur(400, 'unknown_action', `Action « ${act} » inconnue.`);
+    return erreur(400, 'unknown_action', `Action « ${act.startsWith('zernio.') ? 'réseaux sociaux' : texteClientSansNomFournisseur(act)} » inconnue.`);
   } catch (e) {
     if (e instanceof ErreurCodee) return erreur(e.status, e.code, e.message);
     const msg = e instanceof Error ? e.message : 'Erreur interne';
-    return erreur(500, 'internal', `Le service a échoué : ${msg.slice(0, 300)}`);
+    return erreur(500, 'internal', `Le service a échoué : ${texteClientSansNomFournisseur(msg).slice(0, 300)}`);
   }
 });

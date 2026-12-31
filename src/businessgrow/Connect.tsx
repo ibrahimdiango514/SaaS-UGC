@@ -8,14 +8,16 @@
  *
  * - Les métadonnées de connexion (fournisseur, libellé, statut, jamais un
  *   secret) sont persistées dès aujourd'hui via `module_records`.
- * - Telegram : le test `getMe` est **réel** et exécuté depuis le navigateur ;
- *   le jeton est ensuite conservé dans le coffre serveur (`bgc_vault_*`, via le service déployé `sorahnex-connect`).
+ * - Tous les connecteurs (Telegram inclus) : test réel et enregistrement
+ *   passent par le service serveur `sorahnex-connect` — le jeton ou la clé
+ *   n'est jamais conservé par le navigateur, et le statut « connecté » n'est
+ *   écrit qu'après vérification fournisseur ET dépôt au coffre serveur.
  * - WooCommerce / PrestaShop / Shopify / Chariow / Takealot / Jumia /
  *   paiements : les sondes et synchronisations passent par le service
  *   serveur déployé ; un échec s'affiche tel quel, rien n'est simulé.
  */
 import { useMemo, useState, type FormEvent } from 'react';
-import { CheckCircle2, KeyRound, Loader2, PlugZap, RefreshCw, ShieldCheck, TriangleAlert, XCircle } from 'lucide-react';
+import { CheckCircle2, KeyRound, Loader2, PlugZap, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 import { useRecords } from '../business/records/useRecords';
 import { supabase, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../lib/supabase';
 import {
@@ -24,7 +26,7 @@ import {
 } from '../connect/registry';
 import {
   CONNECT_CATEGORIES, CONNECTION_STATUS_LIBELLES, RUN_ACTION_LIBELLES,
-  connectionFromRecord, connectionToData, runFromRecord, runToData,
+  connectionFromRecord, connectionToData, runFromRecord, runToData, texteClientSansNomFournisseur,
   type ConnectorConnectionStatus,
 } from '../connect/model';
 import type { BGCharge } from './data';
@@ -33,6 +35,11 @@ import { cn } from '../components/ui';
 import { SocialPanel } from './SocialZernio';
 
 type Onglet = 'decouvrir' | 'connexions' | 'journal' | 'social';
+
+// Fournisseurs dont la synchronisation serveur est réellement branchée
+// (même liste que les adaptateurs de l’Edge) : aucun bouton « Synchroniser »
+// n’est affiché pour un service sans adaptateur de synchronisation.
+const FOURNISSEURS_SYNCHRONISABLES = new Set(['woocommerce', 'prestashop', 'shopify', 'chariow', 'takealot', 'jumia']);
 
 const TON_STATUT: Record<ConnectorConnectionStatus, 'emerald' | 'cyan' | 'amber' | 'rose'> = {
   connected: 'emerald',
@@ -63,24 +70,6 @@ export async function appelerEdgeConnect(action: string, payload: Record<string,
   return { ok: res.status >= 200 && res.status < 300, status: res.status, body };
 }
 
-/** Test réel Telegram depuis le navigateur (getMe), puis chiffrement serveur. */
-async function testerTelegram(token: string): Promise<ResultatTest> {
-  const propre = token.trim();
-  if (!/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(propre)) {
-    return { ok: false, message: 'Format de jeton Telegram inattendu (le jeton BotFather ressemble à « 123456789:AA… »).' };
-  }
-  try {
-    const res = await fetch(`https://api.telegram.org/bot${propre}/getMe`);
-    const body = (await res.json().catch(() => null)) as { ok?: boolean; description?: string; result?: { username?: string; first_name?: string } } | null;
-    if (res.ok && body?.ok && body.result?.username) {
-      return { ok: true, message: `Bot vérifié : @${body.result.username}${body.result.first_name ? ` (${body.result.first_name})` : ''}.` };
-    }
-    return { ok: false, message: `Telegram a refusé ce jeton${body?.description ? ` : ${body.description}` : ` (HTTP ${res.status})`}.` };
-  } catch {
-    return { ok: false, message: 'Impossible de joindre Telegram depuis cet appareil. Vérifiez votre connexion puis réessayez.' };
-  }
-}
-
 function AvatarConnecteur({ def, taille = 40 }: { def: ConnectorDefinition; taille?: number }) {
   return (
     <span
@@ -101,6 +90,7 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'social' ? 'social' : 'decouvrir'
   ));
   const [selectionne, setSelectionne] = useState<ConnectorDefinition | null>(null);
+  const [synchronisationId, setSynchronisationId] = useState<string | null>(null);
 
   const connexions = useMemo(
     () => connexionsStore.records.map((r) => ({ id: r.id, data: connectionFromRecord(r.data) })),
@@ -162,6 +152,38 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
       detail,
       at: new Date().toISOString(),
     });
+  };
+
+  const synchroniser = async (c: { id: string; data: ReturnType<typeof connectionFromRecord> }) => {
+    if (!workspaceId || synchronisationId) return;
+    setSynchronisationId(c.id);
+    let ok = true;
+    let detail = '';
+    try {
+      const res = await appelerEdgeConnect('connector.sync', { provider: c.data.provider, workspaceId });
+      const messageServeur = texteClientSansNomFournisseur((res.body as { message?: string }).message);
+      const motifServeur = texteClientSansNomFournisseur((res.body as { error?: { message?: string } }).error?.message);
+      if (res.ok && (res.body as { ok?: boolean }).ok) {
+        detail = messageServeur || 'Synchronisation terminée.';
+      } else {
+        ok = false;
+        detail = motifServeur || `Synchronisation refusée (HTTP ${res.status}). Vérifiez la connexion puis réessayez.`;
+      }
+    } catch {
+      ok = false;
+      detail = 'La synchronisation n’a pas pu aboutir (réseau). Vérifiez le résultat dans le journal avant de relancer.';
+    }
+    await journaliser({
+      provider: c.data.provider,
+      connectionLabel: texteClientSansNomFournisseur(c.data.label) || c.data.label,
+      action: 'sync',
+      ok,
+      detail,
+      at: new Date().toISOString(),
+    });
+    setSynchronisationId(null);
+    await runsStore.reload();
+    await connexionsStore.reload();
   };
 
   const onglets: Array<{ cle: Onglet; label: string }> = [
@@ -298,21 +320,49 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
                   <li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
                     <AvatarConnecteur def={def} taille={36} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-white">{c.data.label}</p>
+                      <p className="font-medium text-white">{texteClientSansNomFournisseur(c.data.label) || c.data.label}</p>
                       <p className="text-xs text-slate-500">
                         {def.nom}
-                        {c.data.externalLabel ? ` · ${c.data.externalLabel}` : ''}
+                        {c.data.externalLabel ? ` · ${texteClientSansNomFournisseur(c.data.externalLabel)}` : ''}
                         {c.data.lastSyncAt ? ` · Dernière synchro : ${c.data.lastSyncAt.slice(0, 10)}` : ''}
                       </p>
-                      {c.data.lastError && <p className="text-xs text-rose-300">{c.data.lastError}</p>}
+                      {c.data.lastError && <p className="text-xs text-rose-300">{texteClientSansNomFournisseur(c.data.lastError)}</p>}
+                      {(c.data.provider === 'paystack' || c.data.provider === 'flutterwave') && c.data.metadata?.connectionId && (
+                        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                          URL de notification à coller chez le fournisseur :{' '}
+                          <code className="break-all text-cyan-200/90">
+                            {`${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/sorahnex-connect?provider=${c.data.provider}&connection=${c.data.metadata.connectionId}`}
+                          </code>
+                        </p>
+                      )}
                     </div>
                     <BadgeStatut texte={CONNECTION_STATUS_LIBELLES[c.data.status]} ton={TON_STATUT[c.data.status]} />
+                    {c.data.status === 'connected' && FOURNISSEURS_SYNCHRONISABLES.has(c.data.provider) && (
+                      <button
+                        type="button"
+                        disabled={synchronisationId !== null}
+                        onClick={() => void synchroniser(c)}
+                        className={cn(btnGhost, 'flex items-center gap-1.5 text-xs disabled:opacity-40')}
+                      >
+                        <RefreshCw size={13} className={synchronisationId === c.id ? 'animate-spin' : undefined} />
+                        {synchronisationId === c.id ? 'Synchronisation…' : 'Synchroniser'}
+                      </button>
+                    )}
+                    {c.data.status !== 'connected' && (def.activation === 'backend_pending' || def.activation === 'client_probe') && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectionne(def)}
+                        className={cn(btnGhost, 'flex items-center gap-1.5 text-xs')}
+                      >
+                        <RefreshCw size={13} /> Reconnecter
+                      </button>
+                    )}
                     <BoutonSupprimer
                       libelle="Déconnecter"
                       confirmation={c.data.status === 'connected'
                         ? 'Déconnecter ce service ? L’accès sera révoqué côté serveur SORAHNEX (secrets purgés), puis la connexion sera retirée de votre espace.'
                         : 'Déconnecter ce service ? Il sera retiré de votre espace SORAHNEX.'}
-                      onSupprimer={() => deconnecter(c.id, c.data.provider, c.data.label, c.data.status)}
+                      onSupprimer={() => deconnecter(c.id, c.data.provider, texteClientSansNomFournisseur(c.data.label) || c.data.label, c.data.status)}
                     />
                   </li>
                 );
@@ -338,9 +388,9 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
                   <div className="min-w-0">
                     <p className="text-sm text-slate-200">
                       <span className="font-medium text-white">{RUN_ACTION_LIBELLES[j.data.action]}</span>
-                      {' · '}{j.data.connectionLabel}
+                      {' · '}{texteClientSansNomFournisseur(j.data.connectionLabel) || j.data.connectionLabel}
                     </p>
-                    <p className="text-xs text-slate-500">{j.data.detail}</p>
+                    <p className="text-xs text-slate-500">{texteClientSansNomFournisseur(j.data.detail)}</p>
                     <p className="text-[11px] text-slate-600">{j.data.at.slice(0, 16).replace('T', ' ')}</p>
                   </div>
                 </li>
@@ -377,24 +427,27 @@ function AssistantConnexion({
   const peutEnregistrer = peutTester && test?.ok === true;
 
   const lancerTest = async () => {
+    if (!workspaceId) {
+      setTester({ ok: false, message: 'Aucune entreprise active : sélectionnez d’abord votre entreprise, puis relancez le test. Aucun identifiant n’a été envoyé.' });
+      return;
+    }
     setOccupe(true);
     setErreur(null);
     setTester(null);
     try {
-      if (def.id === 'telegram') {
-        setTester(await testerTelegram(valeur('bot_token')));
-      } else {
-        const res = await appelerEdgeConnect('connector.test', { provider: def.id, fields: valeurs });
+      {
+        const res = await appelerEdgeConnect('connector.test', { provider: def.id, workspaceId: workspaceId ?? undefined, fields: valeurs });
         if (res.ok && (res.body as { ok?: boolean }).ok) {
           const corps = res.body as { message?: string; externalLabel?: string };
+          const etiquetteExterne = texteClientSansNomFournisseur(corps.externalLabel);
           setTester({
             ok: true,
-            message: corps.message ?? (corps.externalLabel ? `Connexion vérifiée : ${corps.externalLabel}.` : 'Connexion vérifiée par le service.'),
+            message: texteClientSansNomFournisseur(corps.message) || (etiquetteExterne ? `Connexion vérifiée : ${etiquetteExterne}.` : 'Connexion vérifiée par le service.'),
           });
         } else if (res.status === 404) {
           setTester({ ok: false, message: 'Service Connect introuvable (404) : aucun identifiant n\'a été stocké. Réessayez dans un instant.' });
         } else {
-          const msg = (res.body as { error?: { message?: string } }).error?.message;
+          const msg = texteClientSansNomFournisseur((res.body as { error?: { message?: string } }).error?.message);
           setTester({ ok: false, message: msg ? `Échec du test : ${msg}` : `Échec du test (HTTP ${res.status}). Vérifiez les identifiants puis réessayez.` });
         }
       }
@@ -408,35 +461,44 @@ function AssistantConnexion({
   const enregistrer = async (e: FormEvent) => {
     e.preventDefault();
     if (!peutEnregistrer || occupe) return;
+    if (!workspaceId) {
+      setErreur('Aucune entreprise active : impossible d’enregistrer cette connexion. Sélectionnez d’abord votre entreprise.');
+      return;
+    }
     setOccupe(true);
     setErreur(null);
     try {
       const now = new Date().toISOString();
-      if (def.id === 'telegram') {
-        const res = await testerTelegram(valeur('bot_token'));
-        if (!res.ok) { setTester(res); return; }
-        const username = res.message.match(/@([A-Za-z0-9_]+)/)?.[1] ?? '';
-        await connexionsStore.create(connectionToData({
-          provider: def.id, label: libelle.trim() || def.nom, status: 'test_ok',
-          externalLabel: username ? `@${username}` : undefined,
-          metadata: { jetonConserve: 'oui — coffre serveur chiffré (bgc_vault_*)' },
-        }, now));
-        await onTermine({ provider: def.id, connectionLabel: libelle.trim() || def.nom, action: 'connect', ok: true, detail: `${res.message} Jeton placé dans le coffre serveur chiffré : il n'est plus à ressaisir.`, at: now });
-        return;
-      }
       // backend_pending : l'enregistrement réel passe par l'Edge (coffre Vault).
-      const res = await appelerEdgeConnect('connector.save', { provider: def.id, label: libelle.trim() || def.nom, fields: valeurs });
+      const res = await appelerEdgeConnect('connector.save', { provider: def.id, workspaceId, label: libelle.trim() || def.nom, fields: valeurs });
       if (!res.ok || (res.body as { ok?: boolean }).ok !== true) {
-        const motif = (res.body as { error?: { message?: string } }).error?.message;
+        const motif = texteClientSansNomFournisseur((res.body as { error?: { message?: string } }).error?.message);
         setErreur(res.status === 404
           ? 'Service Connect introuvable (404) : rien n\'a été enregistré. Réessayez dans un instant.'
           : motif ?? 'L\'enregistrement a échoué. Aucune donnée sensible n\'a été conservée côté SORAHNEX.');
         return;
       }
-      const labelExterne = (res.body as { externalLabel?: string }).externalLabel;
+      const labelExterne = texteClientSansNomFournisseur((res.body as { externalLabel?: string }).externalLabel) || undefined;
+      const nomConnexion = libelle.trim() || def.nom;
+      // Reconfiguration du même service (même libellé) : l'ancien miroir
+      // local est retiré, pour ne pas empiler les doublons dans
+      // « Mes connexions ». Le serveur (conflit workspace+fournisseur+
+      // libellé) met à jour la même ligne et le même coffre.
+      for (const ancien of connexionsStore.records) {
+        const donnees = connectionFromRecord(ancien.data);
+        if (donnees.provider === def.id && donnees.label === nomConnexion) {
+          await connexionsStore.remove(ancien.id).catch(() => null);
+        }
+      }
+      // Paystack/Flutterwave : l'URL de notification exige l'identifiant de
+      // connexion serveur — il est conservé (non secret) pour l'afficher.
+      const idServeur = (res.body as { connectionId?: string }).connectionId;
+      const metadata = (def.id === 'paystack' || def.id === 'flutterwave') && idServeur
+        ? { connectionId: String(idServeur) }
+        : undefined;
       await connexionsStore.create(connectionToData({
-        provider: def.id, label: libelle.trim() || def.nom, status: 'connected',
-        externalLabel: labelExterne,
+        provider: def.id, label: nomConnexion, status: 'connected',
+        externalLabel: labelExterne, metadata,
       }, now));
       await onTermine({ provider: def.id, connectionLabel: libelle.trim() || def.nom, action: 'connect', ok: true, detail: 'Connexion enregistrée dans le coffre de votre entreprise.', at: now });
     } catch {
@@ -498,16 +560,9 @@ function AssistantConnexion({
         {def.id === 'zernio' && (
           <p className="flex items-start gap-2 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-3 py-2 text-xs leading-relaxed text-cyan-100">
             <ShieldCheck size={14} className="mt-0.5 shrink-0" />
-            Aucune clé à saisir : SORAHNEX utilise sa clé API Zernio plateforme (serveur uniquement) et crée un profil dédié à votre entreprise. Vos comptes sociaux se connecteront ensuite dans l’onglet « Réseaux sociaux », via les écrans officiels Zernio.
+            Aucune clé à saisir : SORAHNEX active vos réseaux sociaux de façon sécurisée et crée un espace dédié à votre entreprise. Vos comptes se connecteront ensuite dans l’onglet « Réseaux sociaux », via les écrans officiels des réseaux.
           </p>
         )}
-        {def.activation === 'client_probe' && (
-          <p className="flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2 text-xs leading-relaxed text-amber-100">
-            <TriangleAlert size={14} className="mt-0.5 shrink-0" />
-            Le jeton est vérifié en direct auprès de Telegram, puis chiffré dans le coffre de votre entreprise (serveur uniquement) à l'enregistrement.
-          </p>
-        )}
-
         {test && (
           <p className={cn(
             'flex items-start gap-2 rounded-xl px-3 py-2 text-sm',

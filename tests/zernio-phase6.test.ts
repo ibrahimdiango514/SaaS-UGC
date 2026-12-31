@@ -23,8 +23,9 @@ describe('Phase 6 — webhook Zernio : création et échecs journalisés côté 
     const bloc = edge.slice(debut, fin);
     expect(bloc).toContain('journalWebhook');
     expect(bloc).toContain("'zernio', 'webhook'");
-    expect(bloc).toContain('Webhook Zernio non créé');
-    expect(bloc).toContain('Webhook Zernio plateforme créé automatiquement.');
+    expect(bloc).toContain('Alertes temps réel non activées');
+    expect(bloc).toContain('Alertes temps réel activées automatiquement.');
+    expect(bloc).not.toContain('Webhook Zernio');
   });
 
   it('le webhook existant ne produit aucun journal (pas de bruit à l’ouverture)', () => {
@@ -66,7 +67,9 @@ describe('Phase 6 — panneau : échec du webhook visible, jamais avalé en sile
     const panneau = read('src/businessgrow/SocialZernio.tsx');
     expect(panneau).toContain('assurerWebhook');
     expect(panneau).toContain('alerteWebhook');
-    expect(panneau).toContain('Alertes temps réel (webhook Zernio)');
+    expect(panneau).toContain('Alertes temps réel indisponibles');
+    expect(panneau).toContain('Alertes temps réel non confirmées');
+    expect(panneau).not.toContain('(webhook Zernio)');
     expect(panneau).not.toContain("catch { /* best-effort */ }");
   });
 

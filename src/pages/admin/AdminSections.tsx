@@ -10,7 +10,7 @@ import { MoteurIaDiagnostic } from '../../business/ai/MoteurIaDiagnostic';
  *   (`admin-catalog`), prix en USD d'origine + équivalent USDT (convention 1:1).
  * - Fournisseurs IA : sonde serveur du moteur central + coûts réels enregistrés.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, CheckCircle2, Coins, CreditCard, Download, Loader2, RefreshCw, Sparkles, TrendingUp, Users, Video } from 'lucide-react';
 
 import { Badge, Button, Card, CardHeader, EmptyState, Input, LoadingState, Select, StatCard } from '../../components/ui';
@@ -21,10 +21,13 @@ import {
   adminProviderHealthCron,
   adminVideoCatalog,
   aiEngineHealth,
+  updatePassword,
   type AiEngineHealth,
   type ProviderHealthCronStatus,
 } from '../../lib/api';
 import type { AdminMetrics, AdminVideoCatalogResponse, MuApiModel } from '../../lib/types';
+import { supabase, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../../lib/supabase';
+import { SOCIAL_PLATFORMS } from '../../connect/social-platforms';
 import { BarChart, LineChart, Sparkline } from './AdminCharts';
 import { UniversalCatalogSync } from './UniversalCatalogSync';
 import { UniversalCatalogBrowser } from './UniversalCatalogBrowser';
@@ -714,5 +717,129 @@ export function GrowthActivitySection({ metrics, loading }: { metrics: AdminMetr
         <div className="p-5"><BarChart labels={monthLabels(rows)} values={rows.map((row) => row.requests)} label="Requêtes SORAHNEX Grow par mois" color="#8b2bff" /></div>
       </Card>
     </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sécurité administrateur — mot de passe du compte administrateur connecté   */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Changement du mot de passe de l'administrateur connecté, via l'auth
+ * Supabase existante (aucun stockage parallèle). L'identité est revérifiée
+ * par une reconnexion avec le mot de passe actuel avant toute modification ;
+ * l'opération est ensuite journalisable dans le journal d'audit via les
+ * mécanismes d'authentification du fournisseur.
+ */
+export function AdminPasswordSection() {
+  const toast = useToast();
+  const [actuel, setActuel] = useState('');
+  const [nouveau, setNouveau] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [erreur, setErreur] = useState('');
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErreur('');
+    if (nouveau.length < 8) { setErreur('Le nouveau mot de passe doit contenir au moins 8 caractères.'); return; }
+    if (nouveau !== confirmation) { setErreur('Les mots de passe ne correspondent pas.'); return; }
+    setBusy(true);
+    try {
+      const { data } = await supabase.auth.getUser();
+      const email = data.user?.email;
+      if (!email) throw new Error('Session administrateur introuvable : reconnectez-vous.');
+      const reauth = await supabase.auth.signInWithPassword({ email, password: actuel });
+      if (reauth.error) throw new Error('Mot de passe actuel incorrect.');
+      await updatePassword(nouveau);
+      setActuel('');
+      setNouveau('');
+      setConfirmation('');
+      toast.success('Mot de passe administrateur modifié.');
+    } catch (err) {
+      setErreur(asAppError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card className="p-5" data-testid="admin-password">
+      <CardHeader title="Mot de passe administrateur" description="Modification du mot de passe du compte administrateur connecté (auth Supabase ; le mot de passe actuel est revérifié avant tout changement)." />
+      <form onSubmit={(e) => void onSubmit(e)} className="mt-4 max-w-md space-y-4">
+        <Input label="Mot de passe actuel" type="password" autoComplete="current-password" value={actuel} onChange={(e) => setActuel(e.target.value)} required />
+        <Input label="Nouveau mot de passe" type="password" autoComplete="new-password" value={nouveau} onChange={(e) => setNouveau(e.target.value)} hint="8 caractères minimum." required />
+        <Input label="Confirmer le nouveau mot de passe" type="password" autoComplete="new-password" value={confirmation} onChange={(e) => setConfirmation(e.target.value)} required />
+        {erreur && <p role="alert" className="text-xs text-rose-300">{erreur}</p>}
+        <Button type="submit" loading={busy}>Modifier le mot de passe</Button>
+      </form>
+    </Card>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Fournisseur social — disponibilité mesurée                                 */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Santé du fournisseur social et disponibilité des plateformes, mesurées
+ * réellement : sonde `zernio.status` à l'ouverture de la section et sur
+ * demande (aucun appel en arrière-plan, aucun quota consommé en continu).
+ * Les plateformes marquées indisponibles restent « Non connectable » côté
+ * clients et leur connexion est refusée côté serveur — jamais présentées
+ * comme opérationnelles. Le nom du fournisseur technique n'est pas affiché.
+ */
+export function SocialHealthSection() {
+  const [etat, setEtat] = useState<{ configured: boolean; reachable?: boolean; message?: string } | null>(null);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState('');
+  const [mesureLe, setMesureLe] = useState<string | null>(null);
+
+  const verifier = useCallback(async () => {
+    setChargement(true);
+    setErreur('');
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token ?? '';
+      const res = await fetch(`${SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/sorahnex-connect`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'zernio.status' }),
+      });
+      const corps = (await res.json().catch(() => ({}))) as { configured?: boolean; reachable?: boolean; message?: string };
+      if (!res.ok) throw new Error(`Sonde du fournisseur social indisponible (HTTP ${res.status}).`);
+      setEtat({ configured: corps.configured === true, reachable: corps.reachable, message: corps.message });
+      setMesureLe(new Date().toISOString());
+    } catch (err) {
+      setErreur(asAppError(err).message);
+    } finally {
+      setChargement(false);
+    }
+  }, []);
+
+  useEffect(() => { void verifier(); }, [verifier]);
+
+  const connectables = SOCIAL_PLATFORMS.filter((pl) => pl.connectable);
+  const indisponibles = SOCIAL_PLATFORMS.filter((pl) => !pl.connectable);
+
+  return (
+    <Card className="mt-5 p-5" data-testid="admin-social-health">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-semibold text-white">Réseaux sociaux — disponibilité du fournisseur</h3>
+          <p className="mt-1 text-xs text-gris-400">Sonde réelle à l’ouverture de cette section et sur demande. Une plateforme indisponible reste marquée « Non connectable » côté clients et sa connexion est refusée côté serveur.</p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => void verifier()} loading={chargement} icon={<RefreshCw size={14} />}>Revérifier</Button>
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div><dt className="text-xs text-gris-400">Fournisseur configuré</dt><dd className="text-sm font-semibold text-white">{etat ? (etat.configured ? 'Oui' : 'Non') : '—'}</dd></div>
+        <div><dt className="text-xs text-gris-400">Fournisseur joignable</dt><dd className="text-sm font-semibold text-white">{etat?.reachable === undefined ? '—' : etat.reachable ? 'Oui' : 'Non'}</dd></div>
+        <div><dt className="text-xs text-gris-400">Plateformes connectables</dt><dd className="text-sm font-semibold text-white">{connectables.length} / {SOCIAL_PLATFORMS.length}</dd></div>
+        <div><dt className="text-xs text-gris-400">Indisponibles</dt><dd className="text-sm font-semibold text-white">{indisponibles.map((pl) => pl.nom).join(', ') || 'Aucune'}</dd></div>
+      </dl>
+      {etat?.message && <p className="mt-3 text-xs text-amber-200">{etat.message}</p>}
+      {erreur && <p role="alert" className="mt-3 text-xs text-rose-300">{erreur}</p>}
+      {mesureLe && <p className="mt-3 text-xs text-gris-500">Dernière vérification : {new Date(mesureLe).toLocaleString()}</p>}
+    </Card>
   );
 }

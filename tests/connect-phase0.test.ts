@@ -57,7 +57,7 @@ describe('registre des connecteurs', () => {
   });
 
   it("l'activation Phase 0 est honnête par connecteur", () => {
-    expect(connecteurParId('telegram')?.activation).toBe('client_probe');
+    expect(connecteurParId('telegram')?.activation).toBe('backend_pending'); // jeton vérifié côté serveur (getMe) puis coffre — plus de test navigateur
     for (const id of ['woocommerce', 'prestashop', 'paystack', 'flutterwave', 'jumia', 'takealot', 'chariow', 'webhooks', 'shopify']) {
       expect(connecteurParId(id)?.activation, id).toBe('backend_pending');
     }
@@ -74,7 +74,9 @@ describe('Zernio (Phase 2)', () => {
     const z = connecteurParId('zernio');
     expect(z?.authType).toBe('aggregator');
     expect(z?.champs).toEqual([]);
-    expect(z?.etapes.join(' ')).toMatch(/profil/i);
+    expect(z?.nom).toBe('Réseaux sociaux');
+    expect(z?.etapes.join(' ')).toMatch(/espace réseaux sociaux/i);
+    expect([z?.nom, z?.accroche, ...(z?.etapes ?? [])].join(' ')).not.toMatch(/Zernio/);
     expect(z?.capacites.join(' ')).toMatch(/Programmées|programm/i);
   });
 

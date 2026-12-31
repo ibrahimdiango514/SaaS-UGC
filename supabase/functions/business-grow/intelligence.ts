@@ -20,6 +20,11 @@ export type BusinessToolName =
   | 'propose_campaign_brief'
   | 'handoff_ugc_brief'
   | 'request_connector_read'
+  /** Comptes connectés et génération Studio (exécutés côté interface après validation). */
+  | 'lister_connexions'
+  | 'synchroniser_connecteur'
+  | 'publier_contenu_social'
+  | 'generer_video_studio'
   /**
    * Proposition d'une action métier issue du socle (créer une facture, planifier
    * une relance, ouvrir un litige…).
@@ -125,6 +130,10 @@ const TOOL_RISK_MAP: Record<BusinessToolName, ToolRiskLevel> = {
   propose_campaign_brief: 'write_requires_approval',
   handoff_ugc_brief: 'write_requires_approval',
   request_connector_read: 'read_only',
+  lister_connexions: 'read_only',
+  synchroniser_connecteur: 'write_requires_approval',
+  publier_contenu_social: 'external_publish_requires_approval',
+  generer_video_studio: 'write_requires_approval',
   // Toujours « à approuver » : aucun niveau d'autonomie ne peut rendre cet outil
   // automatique, la décision revient à l'utilisateur dans l'historique.
   propose_business_action: 'write_requires_approval',
@@ -306,10 +315,13 @@ export function buildBusinessSystemInstruction(input: {
   }
 
   sections.push(
-    'Si et seulement si une action structurée concrète doit être soumise à l’approbation de l’utilisateur (mémoriser un fait clé, créer un plan d’action, préparer un brief de campagne, préparer un brief vidéo vers Studio UGC, ou préparer une ACTION MÉTIER), tu peux ajouter à la toute fin de ta réponse un bloc caché compact (< 400 caractères) exact, toujours fermé par --> : <!--REELORA_TOOL_PROPOSALS:[{"toolName":"propose_memory_save|propose_action_plan|propose_campaign_brief|handoff_ugc_brief|propose_business_action","summary":"...","arguments":{...}}]-->. Pour handoff_ugc_brief, utilise les clés product, angle, hook, targetAudience. N’exécute jamais d’action sans validation humaine.',
+    'Si et seulement si une action structurée concrète doit être soumise à l’approbation de l’utilisateur (mémoriser un fait clé, créer un plan d’action, préparer un brief de campagne, préparer un brief vidéo vers Studio UGC, ou préparer une ACTION MÉTIER), tu peux ajouter à la toute fin de ta réponse un bloc caché compact (< 400 caractères) exact, toujours fermé par --> : <!--REELORA_TOOL_PROPOSALS:[{"toolName":"propose_memory_save|propose_action_plan|propose_campaign_brief|handoff_ugc_brief|propose_business_action|synchroniser_connecteur|publier_contenu_social|lister_connexions|generer_video_studio","summary":"...","arguments":{...}}]-->. Pour handoff_ugc_brief, utilise les clés product, angle, hook, targetAudience. N’exécute jamais d’action sans validation humaine.',
   );
   sections.push(
     'Si des outils de lecture sont déclarés dans la demande (lire_enregistrements, rechercher_contact, decouvrir_studio, devis_studio), appelle-les pour vérifier les données réelles avant de conclure — n’annonce jamais un chiffre non lu dans un résultat d’outil ou dans le diagnostic ci-dessus.',
+  );
+  sections.push(
+    'Comptes connectés de l’entreprise : tu peux proposer, toujours soumis à validation humaine dans l’interface, lister_connexions pour vérifier quelles boutiques et quels comptes sociaux sont réellement connectés (avec leurs statuts), synchroniser_connecteur pour relire les données d’une boutique connectée, et publier_contenu_social pour publier sur un compte social connecté et utilisable. N’annonce jamais une synchronisation ou une publication réussie avant le résultat rapporté par l’interface.',
   );
   sections.push(
     [
@@ -320,7 +332,7 @@ export function buildBusinessSystemInstruction(input: {
       'Ne calcule jamais un montant absent des données : si une valeur manque, ne la propose pas.',
       'Cette proposition ne sera PAS exécutée automatiquement : elle apparaîtra dans l’historique de l’agent, où l’utilisateur peut l’annuler.',
       'Outils génériques de modules : creer_enregistrement_module (donnees={categorie, donnees:{champs du module}}) et modifier_enregistrement_module (donnees={categorie, enregistrementId, donnees:{champs à changer}}) couvrent TOUS les modules inscriptibles (CRM, ventes, stock, tournée, rendez-vous, production, caisse, conformité…) quand aucun outil spécifique ne correspond. Lis d’abord la catégorie avec lire_enregistrements pour connaître ses champs réels avant de créer ou modifier.',
-      'Studio (création vidéo/image/audio) : appelle decouvrir_studio pour connaître les modèles réellement opérationnels et leurs capacités, puis devis_studio pour le coût exact en crédits. Ne propose jamais un modèle non opérationnel. La génération consomme des crédits : elle ne se lance qu’après confirmation explicite de l’utilisateur (brief Studio via handoff_ugc_brief, puis exécution dans le Studio). Pour une image→vidéo, demande l’image de référence si elle n’est pas jointe et choisis un modèle compatible d’après la découverte.',
+      'Studio (création vidéo/image/audio) : appelle decouvrir_studio pour connaître les modèles réellement opérationnels et leurs capacités, puis devis_studio pour le coût exact en crédits. Ne propose jamais un modèle non opérationnel. La génération consomme des crédits : elle ne se lance qu’après confirmation explicite de l’utilisateur (brief Studio via handoff_ugc_brief, ou generer_video_studio qui présente le devis réel dans la conversation puis lance la génération après une seconde confirmation). Pour une image→vidéo, demande l’image de référence si elle n’est pas jointe et choisis un modèle compatible d’après la découverte.',
     ].join(' '),
   );
 
@@ -442,6 +454,52 @@ export function normalizeToolProposalArguments(
     };
   }
 
+  if (toolName === 'lister_connexions') {
+    const summary = cleanOptString(rawArgs.summary, 400)
+      ?? cleanOptString(fallbackSummary, 400) ?? '';
+    return { summary };
+  }
+
+  if (toolName === 'synchroniser_connecteur') {
+    const providerRaw = typeof rawArgs.provider === 'string' ? rawArgs.provider.trim().toLowerCase() : '';
+    const provider = (CONNECTEURS_SYNCHRONISABLES as readonly string[]).includes(providerRaw) ? providerRaw : '';
+    const summary = cleanOptString(rawArgs.summary, 400)
+      ?? cleanOptString(fallbackSummary, 400) ?? '';
+    return { provider, summary };
+  }
+
+  if (toolName === 'publier_contenu_social') {
+    const platformRaw = typeof rawArgs.platform === 'string' ? rawArgs.platform.trim().toLowerCase() : '';
+    const platform = (PLATEFORMES_SOCIALES_CONNECTABLES as readonly string[]).includes(platformRaw) ? platformRaw : '';
+    const accountId = cleanOptString(rawArgs.accountId, 120) ?? '';
+    const content = cleanOptString(rawArgs.content ?? rawArgs.texte ?? rawArgs.text, 2000) ?? '';
+    const summary = cleanOptString(rawArgs.summary, 400)
+      ?? cleanOptString(fallbackSummary, 400) ?? '';
+    return { platform, ...(accountId ? { accountId } : {}), content, summary };
+  }
+
+  if (toolName === 'generer_video_studio') {
+    const product = cleanOptString(rawArgs.product, 160)
+      ?? cleanOptString(rawArgs.productName, 160)
+      ?? cleanOptString(fallbackSummary, 160) ?? '';
+    const angle = cleanOptString(rawArgs.angle, 400)
+      ?? cleanOptString(rawArgs.summary, 400)
+      ?? cleanOptString(fallbackSummary, 400) ?? '';
+    const hook = cleanOptString(rawArgs.hook, 300) ?? '';
+    const modeleId = cleanOptString(rawArgs.modeleId ?? rawArgs.model_id ?? rawArgs.modelId, 160) ?? '';
+    const ratioRaw = rawArgs.preferredRatio ?? rawArgs.ratio;
+    const preferredRatio = ratioRaw === '9:16' || ratioRaw === '1:1' || ratioRaw === '16:9' ? ratioRaw : undefined;
+    const summary = cleanOptString(rawArgs.summary, 400)
+      ?? cleanOptString(fallbackSummary, 400) ?? '';
+    return {
+      product, angle,
+      ...(hook ? { hook } : {}),
+      ...(modeleId ? { modeleId } : {}),
+      ...(preferredRatio ? { preferredRatio } : {}),
+      summary,
+    };
+  }
+
   return rawArgs;
 }
 
@@ -517,6 +575,15 @@ export const OUTILS_LECTURE_MODELE: ReadonlySet<string> = new Set([
   'decouvrir_studio',
   'devis_studio',
 ]);
+
+/** Connecteurs dont la synchronisation est réellement implémentée (sonde + lecture fournisseur). */
+const CONNECTEURS_SYNCHRONISABLES = ['woocommerce', 'prestashop', 'shopify', 'chariow', 'jumia', 'takealot'] as const;
+
+/** Plateformes sociales connectables (reddit/snapchat exclus : indisponibles côté fournisseur, refusés aussi côté serveur). */
+const PLATEFORMES_SOCIALES_CONNECTABLES = [
+  'facebook', 'instagram', 'tiktok', 'linkedin', 'youtube', 'twitter',
+  'pinterest', 'threads', 'bluesky', 'googlebusiness', 'whatsapp', 'telegram', 'discord', 'slack',
+] as const;
 
 const schemaObjet = (properties: Record<string, unknown>, required: string[] = []): Record<string, unknown> => ({
   type: 'object',
@@ -616,6 +683,43 @@ export const OUTILS_MODELE: readonly AiToolDefinition[] = [
     name: 'request_connector_read',
     description: 'Demande la lecture d’un connecteur externe (réseau social, boutique…) DANS LE CADRE DES CAPACITÉS RÉELLEMENT ACTIVES. Ne prétend jamais qu’une connexion existe si elle n’est pas vérifiée.',
     parameters: schemaObjet({ summary: { type: 'string' } }),
+  },
+  {
+    name: 'lister_connexions',
+    description: 'Inventaire RÉEL des connexions de cette entreprise : boutiques/moyens de paiement enregistrés (avec statuts réels) et comptes sociaux connectés par plateforme. Lecture seule, exécutée par l’interface et rapportée telle quelle. À appeler avant de proposer une synchronisation ou une publication.',
+    parameters: schemaObjet({
+      summary: { type: 'string', maxLength: 400, description: 'Une phrase décrivant ce qui sera vérifié.' },
+    }, ['summary']),
+  },
+  {
+    name: 'synchroniser_connecteur',
+    description: 'Déclenche la synchronisation RÉELLE d’un connecteur connecté (lecture chez le fournisseur puis enregistrement dans les données de l’entreprise) : commandes/produits selon le connecteur. Soumise à approbation. Ne propose que pour un connecteur figurant dans l’inventaire réel ; le nombre d’enregistrements lus ne sera connu qu’après exécution — n’annonce jamais un résultat avant.',
+    parameters: schemaObjet({
+      provider: { type: 'string', enum: CONNECTEURS_SYNCHRONISABLES, description: 'Connecteur à synchroniser.' },
+      summary: { type: 'string', maxLength: 400, description: 'Une phrase décrivant la synchronisation proposée.' },
+    }, ['provider', 'summary']),
+  },
+  {
+    name: 'publier_contenu_social',
+    description: 'Publie un contenu sur UN compte social connecté et utilisable de cette entreprise (plateforme précise). Approbation renforcée requise : rien n’est envoyé avant validation explicite de l’utilisateur, et l’envoi n’est réel qu’après confirmation du serveur. Ne propose que si l’inventaire montre un compte connecté pour cette plateforme.',
+    parameters: schemaObjet({
+      platform: { type: 'string', enum: PLATEFORMES_SOCIALES_CONNECTABLES, description: 'Plateforme de destination.' },
+      content: { type: 'string', maxLength: 2000, description: 'Texte exact de la publication.' },
+      accountId: { type: 'string', maxLength: 120, description: 'Identifiant du compte si l’inventaire en donne plusieurs pour la plateforme (optionnel).' },
+      summary: { type: 'string', maxLength: 400, description: 'Une phrase décrivant la publication proposée.' },
+    }, ['platform', 'content', 'summary']),
+  },
+  {
+    name: 'generer_video_studio',
+    description: 'Prépare une génération vidéo Studio : l’interface présente d’abord un devis RÉEL (crédits, prix, solde) calculé par le moteur Studio, puis ne lance la génération — qui consomme des crédits — qu’après une seconde confirmation explicite. Appelle d’abord decouvrir_studio puis devis_studio : ne propose que des modèles opérationnels.',
+    parameters: schemaObjet({
+      product: { type: 'string', maxLength: 160, description: 'Produit ou sujet de la vidéo.' },
+      angle: { type: 'string', maxLength: 400, description: 'Angle créatif de la publicité.' },
+      hook: { type: 'string', maxLength: 300, description: 'Accroche des premières secondes (optionnel).' },
+      modeleId: { type: 'string', maxLength: 160, description: 'Modèle Studio (model_id de decouvrir_studio) ; à défaut, le premier modèle vidéo opérationnel est proposé dans le devis (optionnel).' },
+      preferredRatio: { type: 'string', enum: ['9:16', '1:1', '16:9'], description: 'Format vidéo souhaité (optionnel).' },
+      summary: { type: 'string', maxLength: 400, description: 'Une phrase décrivant la vidéo proposée.' },
+    }, ['product', 'angle', 'summary']),
   },
 ];
 

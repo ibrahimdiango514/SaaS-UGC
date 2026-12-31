@@ -708,7 +708,10 @@ const defaultAllowedOrigins = [
   'http://localhost:4173',
   'http://127.0.0.1:5173',
   'http://127.0.0.1:4173',
-  // Domaine de production actuel du SaaS (README, vérifié le 2026-11-12).
+  // Site de production actuel (netlify.site.conf — 21/12/2026) et ses aperçus.
+  'https://saas-ugc-sorahnex.netlify.app',
+  'https://deploy-preview-*--saas-ugc-sorahnex.netlify.app',
+  // Domaine historique (conservé pour compatibilité des anciens liens).
   'https://vyora-ugc.netlify.app',
   'https://saas-ugc-growth.netlify.app',
   'https://deploy-preview-*--saas-ugc-growth.netlify.app',
@@ -731,7 +734,7 @@ const defaultAllowedOrigins = [
 // ORIGIN_NOT_ALLOWED — donc « backend absent ou injoignable » côté SaaS alors que
 // la fonction répondait. CORS n'est pas la frontière d'authentification : chaque
 // requête exige encore un JWT SORAHNEX valide.
-const productionOrigins = ['https://vyora-ugc.netlify.app', 'https://*.e2b.app'];
+const productionOrigins = ['https://saas-ugc-sorahnex.netlify.app', 'https://vyora-ugc.netlify.app', 'https://*.e2b.app'];
 
 const allowedOrigins = [
   ...defaultAllowedOrigins.split(','),

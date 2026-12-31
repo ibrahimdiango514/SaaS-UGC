@@ -198,6 +198,16 @@ describe('validation de forme des champs', () => {
     expect(validateField(champUrl, 'https://ma-boutique.com').ok).toBe(true);
   });
 
+  it('le domaine Shopify accepte la saisie conforme à l’exemple affiché', () => {
+    const champDomaine = requirementsFor('shopify')!.fields[0];
+    expect(champDomaine.format, 'format domaine (pas URL complète)').toBe('shop-domain');
+    expect(validateField(champDomaine, 'ma-boutique.myshopify.com').ok).toBe(true);
+    expect(validateField(champDomaine, 'https://ma-boutique.myshopify.com').ok).toBe(true);
+    expect(validateField(champDomaine, 'ma-boutique.com').ok).toBe(false);
+    expect(validateField(champDomaine, 'ma-boutique.myshopify.com.evil.com').ok).toBe(false);
+    expect(validateField(champDomaine, '').ok).toBe(false);
+  });
+
   it('refuse les caractères de contrôle et les espaces', () => {
     expect(validateField(champCle, 'cle avec espace').ok).toBe(false);
     expect(validateField(champCle, 'cle\r\nX-Injected: 1').ok).toBe(false);
