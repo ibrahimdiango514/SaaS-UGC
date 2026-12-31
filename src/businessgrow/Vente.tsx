@@ -9,7 +9,7 @@ import {
   formatMontant, memeTelephone, normaliserTelephone, resumeParrainages, telephoneValide, trierTournee,
   type DemandeEntrante, type FeatureKey,
 } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnDanger, btnGhost, Champ, dateFr, duree, EntetePage, horodatage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnDanger, btnGhost, Champ, dateFr, duree, EntetePage, horodatage, inputCls, lienWhatsApp, Panneau, Stat, Vide, ZoneTexte } from './ui';
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
 import { contactDisplayName, contactToData, OPPORTUNITY_STAGES, opportunityToData, scoreContact, taskToData, todayIso, type Contact, type OpportunityStage } from '../business/crm/model';
@@ -106,7 +106,7 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
                 {CANAUX.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </Champ>
-            <Champ label="Ce qu'il demande"><textarea className={inputCls} rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Produit, quantité, urgence…" /></Champ>
+            <Champ label="Ce qu'il demande"><ZoneTexte className={inputCls} minRows={4} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Produit, quantité, urgence…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Capture jointe (écran, photo…)" />
             <button type="submit" className={btnCyan}><Inbox size={16} /> Capturer la demande</button>
           </form>
@@ -293,7 +293,7 @@ function PilotePanel({ bg, form }: { bg: BGCharge; form: ReturnType<typeof useFo
           {CHAMPS_CAPTURE.map((champ) => (
             <Champ key={champ.nom} label={champ.label + (champ.obligatoire ? ' *' : '')}>
               {champ.type === 'textarea' ? (
-                <textarea className={cn(inputCls, 'min-h-16')} rows={2}
+                <ZoneTexte className={cn(inputCls, 'min-h-16')} minRows={4}
                   value={capture[champ.nom] ?? ''}
                   onChange={(e) => setCapture({ ...capture, [champ.nom]: e.target.value })}
                   placeholder={champ.nom === 'besoin' ? 'Ce que la personne recherche…' : undefined} />

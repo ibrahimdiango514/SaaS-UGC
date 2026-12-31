@@ -36,7 +36,7 @@ import type { BGCharge } from './data';
 import { todayIso } from '../business/crm/model';
 import { BG2_CATEGORIES, normaliserTelephone } from './model';
 import { cn } from '../components/ui';
-import { dateFr } from './ui';
+import { dateFr, ZoneTexte } from './ui';
 
 interface Proposition {
   id: string;
@@ -1183,9 +1183,9 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
             </div>
             <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie); }}
               className="flex items-end gap-2 rounded-[26px] border border-white/10 bg-white/[0.04] p-2 pl-4 focus-within:border-cyan-400/50">
-              <textarea value={saisie} onChange={(e) => setSaisie(e.target.value)} rows={1}
+              <ZoneTexte value={saisie} onChange={(e) => setSaisie(e.target.value)} minRows={1} maxRows={5}
                 placeholder="Demandez à votre agent… (relances, analyse, programme de demain)"
-                className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm text-white outline-none placeholder:text-slate-500"
+                className="max-h-28 min-w-0 flex-1 resize-none border-0 bg-transparent px-0 py-2 text-sm text-white shadow-none outline-none placeholder:text-slate-500 focus:ring-0"
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void envoyer(saisie); } }} />
               <button type="submit" disabled={envoi || !saisie.trim()} aria-label="Envoyer"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40">

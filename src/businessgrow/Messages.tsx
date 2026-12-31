@@ -26,7 +26,7 @@ import {
 import { BG2_CATEGORIES, modeleMessageToData } from './model';
 import {
   BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Vide,
-  btnCyan, btnGhost, dateFr, inputCls, lienWhatsApp,
+  btnCyan, btnGhost, dateFr, inputCls, lienWhatsApp, ZoneTexte,
 } from './ui';
 import { cn } from '../components/ui';
 
@@ -339,7 +339,7 @@ export function MessagesPage({ bg }: { bg: BGCharge }) {
                   )}
                 </div>
                 <Champ label="Texte (variables : client, entreprise, produit, montant, date, echeance, numero, lien)">
-                  <textarea className={inputCls} rows={6} value={edition.texte} onChange={(e) => setEdition({ ...edition, texte: e.target.value })} required />
+                  <ZoneTexte className={inputCls} minRows={6} value={edition.texte} onChange={(e) => setEdition({ ...edition, texte: e.target.value })} required />
                 </Champ>
                 <div className="flex gap-2">
                   <button type="submit" className={btnCyan}><Save size={14} /> Enregistrer mon modèle</button>

@@ -8,7 +8,7 @@ import {
   calculerSentinelle, concordancePreuve, ecartCloture, formatMontant, soldeAccord,
   type AccordEchelonne, type EcheanceAccord, type FeatureKey,
 } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide, ZoneTexte } from './ui';
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
 import { computeReceivableView, paymentToData, validatePayment, type Receivable } from '../business/finance/model';
@@ -739,7 +739,7 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
               <Champ label="Déclaré (compté)"><input className={inputCls} inputMode="decimal" value={declare} onChange={(e) => setDeclare(e.target.value)} placeholder="0" /></Champ>
             </div>
             <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase())} /></Champ>
-            <Champ label="Note"><textarea className={inputCls} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Écart expliqué, incident…" /></Champ>
+            <Champ label="Note"><ZoneTexte className={inputCls} minRows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Écart expliqué, incident…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Photo du comptage / bordereau" />
             <button type="submit" className={btnCyan}><Lock size={15} /> Enregistrer la clôture</button>
           </form>
@@ -864,7 +864,7 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
             <Champ label="Expéditeur (qui a payé / remis)"><input className={inputCls} value={expediteur} onChange={(e) => setExpediteur(e.target.value)} /></Champ>
             <Champ label="Destinataire (qui a reçu)"><input className={inputCls} value={destinataire} onChange={(e) => setDestinataire(e.target.value)} /></Champ>
             <Champ label="Date"><input type="date" className={inputCls} value={datePreuve} onChange={(e) => setDatePreuve(e.target.value)} /></Champ>
-            <Champ label="Description"><textarea className={inputCls} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Contexte, commande concernée…" /></Champ>
+            <Champ label="Description"><ZoneTexte className={inputCls} minRows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Contexte, commande concernée…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Reçu / photo du justificatif" />
             <button type="submit" className={btnCyan}><Lock size={15} /> Archiver la preuve</button>
           </form>

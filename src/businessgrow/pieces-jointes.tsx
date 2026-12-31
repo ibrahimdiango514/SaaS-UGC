@@ -55,7 +55,9 @@ interface Props {
 export function PiecesJointes({ workspaceId, ids, onChange, lectureSeule = false, libelle = 'Pièces jointes' }: Props) {
   const [fichiers, setFichiers] = useState<VyoraFile[]>([]);
   const [chargement, setChargement] = useState(false);
-  const [envoi, setEnvoi] = useState<number | null>(null);
+  const [envoi, setEnvoi] = useState<{ nom: string; pct: number; index: number; total: number } | null>(null);
+  const [survol, setSurvol] = useState(false);
+  const [vignettes, setVignettes] = useState<Record<string, string>>({});
   const [erreur, setErreur] = useState('');
   const [aSupprimer, setASupprimer] = useState<string | null>(null);
   const saisieRef = useRef<HTMLInputElement>(null);
@@ -85,21 +87,55 @@ export function PiecesJointes({ workspaceId, ids, onChange, lectureSeule = false
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, ids.join(',')]);
 
+  // Vignettes des images : URL signée récupérée une fois par fichier, pour
+  // reconnaître la photo sans l'ouvrir. L'ouverture reste le clic sur la vue.
+  useEffect(() => {
+    let annule = false;
+    for (const f of fichiers) {
+      if (f.kind !== 'image' || vignettes[f.id]) continue;
+      void signedUrl(f).then((url) => {
+        if (!annule) setVignettes((v) => (v[f.id] ? v : { ...v, [f.id]: url }));
+      }).catch(() => undefined);
+    }
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fichiers]);
+
   const manquants = ids.length - fichiers.length;
 
-  const ajouter = async (file: File | undefined) => {
-    if (!file || !workspaceId) return;
+  const ajouterFichiers = async (selection: FileList | File[] | null | undefined) => {
+    if (!selection || !workspaceId) return;
+    const tous = Array.from(selection);
+    if (!tous.length) return;
     setErreur('');
+    // Même plafond que la lecture (`listePiecesJointes`) : refuser avant
+    // l'envoi plutôt que perdre des fichiers après coup.
+    const restes = Math.max(0, 20 - ids.length);
+    const retenus = tous.slice(0, restes);
+    const refuses: string[] = [];
+    if (tous.length > restes) {
+      refuses.push(`Fiche limitée à 20 pièces jointes : ${tous.length - restes} fichier(s) non ajouté(s).`);
+    }
+    const nouveaux: string[] = [];
     try {
-      const valide = await validate(file);
-      const ligne = await upload(workspaceId, valide, { onProgress: setEnvoi });
-      onChange([...ids, ligne.id]);
-    } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Envoi du fichier impossible.');
+      for (let i = 0; i < retenus.length; i += 1) {
+        const file = retenus[i];
+        try {
+          const valide = await validate(file);
+          const ligne = await upload(workspaceId, valide, {
+            onProgress: (pct) => setEnvoi({ nom: file.name, pct, index: i + 1, total: retenus.length }),
+          });
+          nouveaux.push(ligne.id);
+          onChange([...ids, ...nouveaux]);
+        } catch (e) {
+          refuses.push(e instanceof Error ? e.message : `« ${file.name} » : envoi impossible.`);
+        }
+      }
     } finally {
       setEnvoi(null);
       if (saisieRef.current) saisieRef.current.value = '';
     }
+    if (refuses.length) setErreur(refuses.join('\n'));
   };
 
   const ouvrir = async (fichier: VyoraFile) => {
@@ -143,7 +179,12 @@ export function PiecesJointes({ workspaceId, ids, onChange, lectureSeule = false
   };
 
   return (
-    <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
+    <div
+      className={cn('rounded-xl border bg-white/[0.02] p-3 transition-colors', survol && !lectureSeule ? 'border-dashed border-cyan-400/70 bg-cyan-400/[0.06]' : 'border-white/[0.07]')}
+      onDragOver={(e) => { if (!lectureSeule) { e.preventDefault(); setSurvol(true); } }}
+      onDragLeave={() => setSurvol(false)}
+      onDrop={(e) => { if (!lectureSeule) { e.preventDefault(); setSurvol(false); void ajouterFichiers(e.dataTransfer.files); } }}
+    >
       <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-slate-400">
         <Paperclip size={12} /> {libelle}
         {ids.length > 0 && <span className="text-cyan-300">({ids.length})</span>}
@@ -158,7 +199,11 @@ export function PiecesJointes({ workspaceId, ids, onChange, lectureSeule = false
       <ul className="space-y-1.5">
         {fichiers.map((f) => (
           <li key={f.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-1.5">
-            {f.kind === 'image' ? <ImageIcon size={15} className="shrink-0 text-cyan-300" /> : <FileText size={15} className="shrink-0 text-slate-400" />}
+            {f.kind === 'image' && vignettes[f.id] ? (
+              <button type="button" onClick={() => void ouvrir(f)} aria-label={`Voir ${f.original_name} en grand`} className="shrink-0">
+                <img src={vignettes[f.id]} alt="" className="h-11 w-11 rounded-lg border border-white/10 object-cover" />
+              </button>
+            ) : f.kind === 'image' ? <ImageIcon size={15} className="shrink-0 text-cyan-300" /> : <FileText size={15} className="shrink-0 text-slate-400" />}
             <span className="min-w-0 flex-1">
               <span className="block truncate text-xs font-medium text-white">{f.original_name}</span>
               <span className="block text-[11px] text-slate-500">
@@ -196,23 +241,24 @@ export function PiecesJointes({ workspaceId, ids, onChange, lectureSeule = false
           <input
             ref={saisieRef}
             type="file"
+            multiple
             className="hidden"
-            onChange={(e) => void ajouter(e.target.files?.[0])}
+            onChange={(e) => void ajouterFichiers(e.target.files)}
           />
           <button type="button" className={btnGhost} onClick={() => saisieRef.current?.click()} disabled={envoi !== null}>
-            <Upload size={13} /> {envoi !== null ? 'Envoi en cours…' : 'Ajouter un fichier'}
+            <Upload size={13} /> {envoi !== null ? `Envoi de « ${envoi.nom} » (${envoi.index}/${envoi.total})…` : 'Ajouter des fichiers'}
           </button>
           {envoi !== null && (
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={envoi} aria-valuemin={0} aria-valuemax={100}>
-              <div className={cn('h-full bg-cyan-400 transition-all')} style={{ width: `${envoi}%` }} />
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={envoi.pct} aria-valuemin={0} aria-valuemax={100}>
+              <div className={cn('h-full bg-cyan-400 transition-all')} style={{ width: `${envoi.pct}%` }} />
             </div>
           )}
-          <p className="mt-1.5 text-[11px] text-slate-500">Images, PDF et documents (50 Mo max). Le fichier est enregistré dans le coffre de l’entreprise.</p>
+          <p className="mt-1.5 text-[11px] text-slate-500">Plusieurs fichiers à la fois, ou glissez-déposez-les ici. Images, PDF et documents (50 Mo max). Les fichiers sont enregistrés dans le coffre de l’entreprise et restent accessibles après actualisation.</p>
         </div>
       )}
 
       {!workspaceId && <p className="text-xs text-slate-500">Sélectionnez une entreprise pour joindre des fichiers.</p>}
-      {erreur && <p className="mt-2 rounded-lg border border-rose-400/30 bg-rose-400/10 px-2.5 py-1.5 text-xs text-rose-200" role="alert">{erreur}</p>}
+      {erreur && <p className="mt-2 whitespace-pre-line rounded-lg border border-rose-400/30 bg-rose-400/10 px-2.5 py-1.5 text-xs text-rose-200" role="alert">{erreur}</p>}
     </div>
   );
 }

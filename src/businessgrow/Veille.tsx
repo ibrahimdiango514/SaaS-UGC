@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, Eye, Pencil, Plus, Search } from 'lucide-react';
 import type { BGCharge } from './data';
 import { BG2_CATEGORIES, formatMontant, type SourceVeille, type VeilleConcurrent, type VeilleSignal } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, Panneau, Stat, Vide } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, Panneau, Stat, Vide, ZoneTexte } from './ui';
 import { useRecords } from '../business/records/useRecords';
 import { todayIso } from '../business/crm/model';
 import {
@@ -473,10 +473,10 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
             </Champ>
             <div className="grid grid-cols-2 gap-3">
               <Champ label="Forces observées">
-                <textarea className={cn(inputCls, 'min-h-16')} rows={2} value={formConcurrent.strengths} onChange={(e) => setFormConcurrent({ ...formConcurrent, strengths: e.target.value })} />
+                <ZoneTexte className={cn(inputCls, 'min-h-16')} minRows={4} value={formConcurrent.strengths} onChange={(e) => setFormConcurrent({ ...formConcurrent, strengths: e.target.value })} />
               </Champ>
               <Champ label="Faiblesses observées">
-                <textarea className={cn(inputCls, 'min-h-16')} rows={2} value={formConcurrent.weaknesses} onChange={(e) => setFormConcurrent({ ...formConcurrent, weaknesses: e.target.value })} />
+                <ZoneTexte className={cn(inputCls, 'min-h-16')} minRows={4} value={formConcurrent.weaknesses} onChange={(e) => setFormConcurrent({ ...formConcurrent, weaknesses: e.target.value })} />
               </Champ>
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -491,7 +491,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
               </Champ>
             </div>
             <Champ label="Notes internes">
-              <textarea className={cn(inputCls, 'min-h-14')} rows={2} value={formConcurrent.notes} onChange={(e) => setFormConcurrent({ ...formConcurrent, notes: e.target.value })} />
+              <ZoneTexte className={cn(inputCls, 'min-h-14')} minRows={3} value={formConcurrent.notes} onChange={(e) => setFormConcurrent({ ...formConcurrent, notes: e.target.value })} />
             </Champ>
             <div className="flex items-center gap-2">
               <button type="submit" className={btnCyan}><Plus size={14} /> {editionConcurrentId ? 'Enregistrer la fiche' : 'Ajouter le concurrent'}</button>
@@ -560,7 +560,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
                 <input className={inputCls} value={formSignal.url} onChange={(e) => setFormSignal({ ...formSignal, url: e.target.value })} placeholder="https://… (page vue)" />
               </Champ>
               <Champ label="Notes">
-                <textarea className={cn(inputCls, 'min-h-14')} rows={2} value={formSignal.notes} onChange={(e) => setFormSignal({ ...formSignal, notes: e.target.value })} placeholder="Ce qui a changé, contexte, preuves vues…" />
+                <ZoneTexte className={cn(inputCls, 'min-h-14')} minRows={3} value={formSignal.notes} onChange={(e) => setFormSignal({ ...formSignal, notes: e.target.value })} placeholder="Ce qui a changé, contexte, preuves vues…" />
               </Champ>
               <div className="flex items-center gap-2">
                 <button type="submit" className={btnCyan}><Plus size={14} /> {editionSignalId ? 'Enregistrer l’observation' : 'Ajouter l’observation'}</button>
@@ -576,7 +576,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
               Colonnes attendues : <code className="text-slate-300">nom</code> (obligatoire), puis <code className="text-slate-300">url, positionnement, forces, faiblesses, prix, devise, releve_le</code>.
               Les fiches importées sont marquées « Import CSV » — rien n’est collecté automatiquement.
             </p>
-            <textarea
+            <ZoneTexte minRows={6}
               className={cn(inputCls, 'min-h-24 font-mono text-xs')}
               value={csvTexte}
               onChange={(e) => { setCsvTexte(e.target.value); setCsvAnalyse(null); }}

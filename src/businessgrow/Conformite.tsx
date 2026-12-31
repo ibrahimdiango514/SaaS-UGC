@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, CalendarDays, Check, Pencil, Plus } from 'lucide-react';
 import type { BGCharge } from './data';
 import { BG2_CATEGORIES } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, Panneau, Stat, Vide } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, Panneau, Stat, Vide, ZoneTexte } from './ui';
 import { PiecesJointes } from './pieces-jointes';
 import { useRecords } from '../business/records/useRecords';
 import { todayIso } from '../business/crm/model';
@@ -443,7 +443,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
               Suspendre cette obligation (plus d’occurrences à venir ; l’historique est conservé)
             </label>
             <Champ label="Notes">
-              <textarea className={cn(inputCls, 'min-h-14')} rows={2} value={formObligation.notes} onChange={(e) => setFormObligation({ ...formObligation, notes: e.target.value })} />
+              <ZoneTexte className={cn(inputCls, 'min-h-14')} minRows={3} value={formObligation.notes} onChange={(e) => setFormObligation({ ...formObligation, notes: e.target.value })} />
             </Champ>
             <div className="flex items-center gap-2">
               <button type="submit" className={btnCyan}><Plus size={14} /> {editionObligationId ? 'Enregistrer l’obligation' : 'Déclarer l’obligation'}</button>

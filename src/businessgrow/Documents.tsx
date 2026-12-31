@@ -46,7 +46,7 @@ import {
 import {
   CANAUX_MESSAGE, LIBELLES_VARIABLES, remplirModele, resoudreModele, type CanalMessage,
 } from '../business/growth/messages';
-import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Stat, Vide, btnCyan, btnGhost, dateFr, horodatage, inputCls, lienWhatsApp } from './ui';
+import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Stat, Vide, btnCyan, btnGhost, dateFr, horodatage, inputCls, lienWhatsApp, ZoneTexte } from './ui';
 import { cn } from '../components/ui';
 
 type Onglet = 'devis' | 'factures' | 'commandes';
@@ -871,7 +871,7 @@ function SuiviDevis({ bg, onRelance, ouvrirDevis }: {
                     {canal === 'email' && objetRempli && (
                       <p className="mb-1.5 text-xs font-semibold text-slate-300">Objet : {objetRempli.texte}</p>
                     )}
-                    <textarea readOnly value={texteRempli?.texte ?? ''} rows={6} className={inputCls}
+                    <ZoneTexte readOnly value={texteRempli?.texte ?? ''} minRows={6} className={inputCls}
                       aria-label="Message de relance pré-rempli" />
                     {texteRempli && texteRempli.manquantes.length > 0 && (
                       <p className="mt-1.5 text-xs leading-relaxed text-amber-200">
@@ -1076,7 +1076,7 @@ function FormulaireCreation({ bg, kind, occuper, onCreer }: {
         </div>
 
         <Champ label="Conditions (affichées sur le document)">
-          <textarea className={inputCls} rows={2} value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="Délais, modalités de paiement, validité de l’offre…" />
+          <ZoneTexte className={inputCls} minRows={4} value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="Délais, modalités de paiement, validité de l’offre…" />
         </Champ>
         <button type="submit" disabled={occuper} className={btnCyan}>
           <FileText size={14} /> {occuper ? 'Création…' : kind === 'devis' ? 'Créer le devis (brouillon)' : 'Créer la facture (brouillon)'}

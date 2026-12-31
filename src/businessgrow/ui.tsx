@@ -1,12 +1,51 @@
 /** Business Grow 2 — primitives d'interface partagées (direction sombre, noir/cyan/blanc). */
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { HelpHint } from '../components/HelpHint';
 import { cn } from '../components/ui';
 
 export const inputCls =
-  'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20';
+  'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-base leading-relaxed text-white placeholder:text-slate-500 outline-none focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 sm:text-sm';
 export const labelCls = 'mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400';
+
+/**
+ * Zone de texte multiligne qui grandit avec le contenu : l'utilisateur voit
+ * toujours intégralement ce qu'il écrit (longs textes, plusieurs paragraphes,
+ * accents et caractères spéciaux compris). Au-delà de `maxRows`, la zone
+ * défile intérieurement au lieu de masquer le texte. Le composant ne tronque
+ * jamais la valeur : elle vient directement de l'état du formulaire, conservé
+ * tel quel en cas d'erreur d'enregistrement.
+ */
+export function ZoneTexte({ value, onChange, minRows = 3, maxRows = 12, className, style, ...props }: {
+  value: string;
+  onChange?: (e: ChangeEvent<HTMLTextAreaElement>) => void;
+  minRows?: number;
+  maxRows?: number;
+} & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange' | 'rows'>) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const ajuste = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const lh = Number.parseFloat(getComputedStyle(el).lineHeight) || 24;
+    const max = lh * maxRows;
+    const pleine = el.scrollHeight;
+    el.style.height = `${Math.min(pleine, max)}px`;
+    el.style.overflowY = pleine > max ? 'auto' : 'hidden';
+  }, [maxRows]);
+  useEffect(ajuste, [value, ajuste]);
+  return (
+    <textarea
+      ref={ref}
+      value={value}
+      rows={minRows}
+      onChange={(e) => { onChange?.(e); ajuste(); }}
+      className={cn(inputCls, 'resize-none', className)}
+      style={style}
+      {...props}
+    />
+  );
+}
 export const btnCyan =
   'inline-flex items-center gap-2 rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:opacity-50';
 export const btnGhost =

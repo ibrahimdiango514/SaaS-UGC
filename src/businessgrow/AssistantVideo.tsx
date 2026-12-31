@@ -25,6 +25,7 @@
  * revérifié au moment de générer.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ZoneTexte } from './ui';
 import { useNavigate } from 'react-router-dom';
 import { Check, ChevronDown, Film, Loader2, RefreshCw } from 'lucide-react';
 import { estimateVideo, getQuota, listServices, listVideoModels } from '../lib/api';
@@ -47,7 +48,7 @@ import {
 
 const btnPrimaire = 'inline-flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40';
 const btnGhost = 'inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-cyan-400/50 hover:text-cyan-200 disabled:opacity-40';
-const champCls = 'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white outline-none focus:border-cyan-400/50';
+const champCls = 'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-base leading-relaxed text-white outline-none focus:border-cyan-400/50 sm:text-sm';
 const libelleCls = 'block pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400';
 
 export function AssistantVideoStudio({ invoices, produits, apresAction, journaliserAction }: {
@@ -250,7 +251,7 @@ export function AssistantVideoStudio({ invoices, produits, apresAction, journali
               <p className="pt-1.5 text-[11px] text-amber-200">Manque à vérifier : {briefAuto.manques.join(' ')}</p>
             )}
             <label className={`${libelleCls} pt-2`} htmlFor="studio-video-script">Script en 4 temps (modifiable)</label>
-            <textarea id="studio-video-script" value={script} onChange={(e) => setScript(e.target.value)} rows={6}
+            <ZoneTexte id="studio-video-script" value={script} onChange={(e) => setScript(e.target.value)} minRows={6}
               className={`${champCls} resize-y`} />
           </section>
 

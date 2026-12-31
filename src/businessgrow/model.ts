@@ -140,8 +140,8 @@ export function demandeFromRecord(r: { id: string; data: Record<string, unknown>
   const d = r.data ?? {};
   return {
     id: r.id, nom: str(d.nom, 120), telephone: str(d.telephone, 60), canal: str(d.canal, 40) || 'Autre',
-    message: str(d.message, 1000), statut: oneOf<DemandeStatut>(d.statut, ['en_attente', 'en_traitement', 'repondu', 'conclu', 'perdu'], 'en_attente'),
-    resultat: str(d.resultat, 200), creeLe: str(d.creeLe, 40) || r.created_at || '', reponduLe: str(d.reponduLe, 40), contactId: str(d.contactId, 80),
+    message: str(d.message, 4000), statut: oneOf<DemandeStatut>(d.statut, ['en_attente', 'en_traitement', 'repondu', 'conclu', 'perdu'], 'en_attente'),
+    resultat: str(d.resultat, 1000), creeLe: str(d.creeLe, 40) || r.created_at || '', reponduLe: str(d.reponduLe, 40), contactId: str(d.contactId, 80),
     piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
@@ -180,7 +180,7 @@ export function preuveFromRecord(r: { id: string; data: Record<string, unknown>;
   return {
     id: r.id, type: oneOf<PreuveType>(d.type, ['paiement', 'livraison', 'remise', 'document'], 'document'),
     reference: str(d.reference, 120), montant: numOrNull(d.montant), devise: str(d.devise, 10),
-    expediteur: str(d.expediteur, 120), destinataire: str(d.destinataire, 120), description: str(d.description, 600),
+    expediteur: str(d.expediteur, 120), destinataire: str(d.destinataire, 120), description: str(d.description, 4000),
     datePreuve: dateOnly(d.datePreuve), creeLe: str(d.creeLe, 40) || r.created_at || '',
     piecesJointes: listePiecesJointes(d.piecesJointes),
   };
@@ -207,7 +207,7 @@ export function clotureFromRecord(r: { id: string; data: Record<string, unknown>
   return {
     id: r.id, date: dateOnly(d.date) || todayIso(), employe: str(d.employe, 120),
     attendu: numOrNull(d.attendu), declare: numOrNull(d.declare), devise: str(d.devise, 10),
-    note: str(d.note, 600), creeLe: str(d.creeLe, 40) || r.created_at || '',
+    note: str(d.note, 4000), creeLe: str(d.creeLe, 40) || r.created_at || '',
     piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
@@ -224,9 +224,9 @@ export function visiteFromRecord(r: { id: string; data: Record<string, unknown> 
   const d = r.data ?? {};
   return {
     id: r.id, jour: dateOnly(d.jour) || todayIso(), contactId: str(d.contactId, 80), nom: str(d.nom, 120),
-    zone: str(d.zone, 80), repere: str(d.repere, 240), ville: str(d.ville, 80),
+    zone: str(d.zone, 80), repere: str(d.repere, 1000), ville: str(d.ville, 80),
     statut: oneOf<VisiteStatut>(d.statut, ['planifiee', 'faite', 'annulee'], 'planifiee'),
-    commandeRef: str(d.commandeRef, 120), encaissement: numOrNull(d.encassement), note: str(d.note, 400),
+    commandeRef: str(d.commandeRef, 120), encaissement: numOrNull(d.encassement), note: str(d.note, 3000),
     piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
@@ -249,7 +249,7 @@ export function rendezVousFromRecord(r: { id: string; data: Record<string, unkno
   const d = r.data ?? {};
   return {
     id: r.id, contactId: str(d.contactId, 80), nom: str(d.nom, 120), date: dateOnly(d.date),
-    heure: str(d.heure, 10), motif: str(d.motif, 240),
+    heure: str(d.heure, 10), motif: str(d.motif, 1000),
     statut: oneOf<RendezVousStatut>(d.statut, ['prevu', 'confirme', 'honore', 'absent', 'annule'], 'prevu'),
     rappeleLe: str(d.rappeleLe, 40), piecesJointes: listePiecesJointes(d.piecesJointes),
   };
@@ -269,7 +269,7 @@ export function productionFromRecord(r: { id: string; data: Record<string, unkno
   return {
     id: r.id, date: dateOnly(d.date) || todayIso(), mode: oneOf<'atelier' | 'cuisine'>(d.mode, ['atelier', 'cuisine'], 'atelier'),
     produit: str(d.produit, 160), fabriquee: numOrNull(d.fabriquee) ?? 0, pertes: numOrNull(d.pertes) ?? 0,
-    motifPertes: str(d.motifPertes, 200), note: str(d.note, 400), piecesJointes: listePiecesJointes(d.piecesJointes),
+    motifPertes: str(d.motifPertes, 1000), note: str(d.note, 3000), piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function resumeProduction(jours: readonly JourProduction[]): Array<{ produit: string; fabriquee: number; pertes: number; tauxPerte: number | null }> {
@@ -295,7 +295,7 @@ export function carnetFromRecord(r: { id: string; data: Record<string, unknown> 
     id: r.id, vehicule: str(d.vehicule, 120), conducteur: str(d.conducteur, 120), date: dateOnly(d.date) || todayIso(),
     kmDepart: numOrNull(d.kmDepart), kmArrivee: numOrNull(d.kmArrivee),
     carburantLitres: numOrNull(d.carburantLitres), carburantCout: numOrNull(d.carburantCout),
-    motif: str(d.motif, 300), note: str(d.note, 400), piecesJointes: listePiecesJointes(d.piecesJointes),
+    motif: str(d.motif, 1000), note: str(d.note, 3000), piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function consommationVehicule(entrees: readonly EntreeCarnet[]): Array<{ vehicule: string; km: number; litres: number; litresPour100: number | null; cout: number }> {
@@ -359,7 +359,7 @@ export function accordFromRecord(r: { id: string; data: Record<string, unknown> 
         statut: oneOf<EcheanceAccord['statut']>(ligne.statut, ['prevue', 'payee', 'en_retard'], 'prevue'),
       };
     }),
-    statut: str(d.statut, 40) || 'actif', note: str(d.note, 400), piecesJointes: listePiecesJointes(d.piecesJointes),
+    statut: str(d.statut, 40) || 'actif', note: str(d.note, 3000), piecesJointes: listePiecesJointes(d.piecesJointes),
   };
 }
 export function soldeAccord(accord: AccordEchelonne): number {
@@ -401,8 +401,8 @@ export function concurrentFromRecord(r: { id: string; data: Record<string, unkno
   const d = r.data ?? {};
   return {
     id: r.id,
-    name: str(d.name, 160), url: str(d.url, 500), positioning: str(d.positioning, 500),
-    strengths: str(d.strengths, 800), weaknesses: str(d.weaknesses, 800), notes: str(d.notes, 1000),
+    name: str(d.name, 160), url: str(d.url, 500), positioning: str(d.positioning, 2000),
+    strengths: str(d.strengths, 3000), weaknesses: str(d.weaknesses, 3000), notes: str(d.notes, 4000),
     prix: numOrNull(d.prix), devise: str(d.devise, 10), releveLe: dateOnly(d.releveLe),
     source: oneOf<SourceVeille>(d.source, ['manuel', 'import_csv'], 'manuel'),
     updatedAt: str(d.updatedAt, 40),
@@ -417,7 +417,7 @@ export function signalVeilleFromRecord(r: { id: string; data: Record<string, unk
     kind: oneOf<VeilleSignal['kind']>(d.kind, ['tendance', 'contenu', 'produit', 'publicite'], 'produit'),
     platform: str(d.platform, 80), url: str(d.url, 500),
     metricLabel: str(d.metricLabel, 80), metricValue: numOrNull(d.metricValue),
-    observedAt: dateOnly(d.observedAt), notes: str(d.notes, 1000),
+    observedAt: dateOnly(d.observedAt), notes: str(d.notes, 4000),
     source: oneOf<SourceVeille>(d.source, ['manuel', 'import_csv'], 'manuel'),
     updatedAt: str(d.updatedAt, 40),
   };
@@ -434,8 +434,8 @@ export function obligationFromRecord(r: { id: string; data: Record<string, unkno
     libelle: str(d.libelle, 200), organisme: str(d.organisme, 160), pays: str(d.pays, 120),
     cadence: oneOf<Cadence>(d.cadence, ['ponctuelle', 'mensuelle', 'trimestrielle', 'annuelle'], 'ponctuelle'),
     jourDuMois: numOrNull(d.jourDuMois), moisDepart: numOrNull(d.moisDepart), moisAnnuel: numOrNull(d.moisAnnuel),
-    dateUnique: dateOnly(d.dateUnique), source: str(d.source, 500), verifieLe: dateOnly(d.verifieLe),
-    suspendue: d.suspendue === true, notes: str(d.notes, 1000), updatedAt: str(d.updatedAt, 40),
+    dateUnique: dateOnly(d.dateUnique), source: str(d.source, 2000), verifieLe: dateOnly(d.verifieLe),
+    suspendue: d.suspendue === true, notes: str(d.notes, 4000), updatedAt: str(d.updatedAt, 40),
   };
 }
 
@@ -445,7 +445,7 @@ export function actionConformiteFromRecord(r: { id: string; data: Record<string,
     id: r.id, obligationId: str(d.obligationId, 80), datePrevue: dateOnly(d.datePrevue),
     statut: oneOf<StatutAction>(d.statut, ['effectue', 'en_cours', 'annule'], 'en_cours'),
     dateRealisation: dateOnly(d.dateRealisation), reference: str(d.reference, 120),
-    notes: str(d.notes, 1000), piecesJointes: listePiecesJointes(d.piecesJointes), updatedAt: str(d.updatedAt, 40),
+    notes: str(d.notes, 4000), piecesJointes: listePiecesJointes(d.piecesJointes), updatedAt: str(d.updatedAt, 40),
   };
 }
 
@@ -843,7 +843,7 @@ export function evenementDocumentFromRecord(r: { id: string; data: Record<string
     documentId: str(d.documentId, 80),
     documentNumber: str(d.documentNumber, 60),
     type: oneOf<TypeEvenementDocument>(d.type, TYPES_EVENEMENT_DOCUMENT, 'statut'),
-    detail: str(d.detail, 500),
+    detail: str(d.detail, 3000),
     date: str(d.date, 40),
     auteur: str(d.auteur, 120),
   };

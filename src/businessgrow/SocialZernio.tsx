@@ -37,7 +37,7 @@ import {
   type SocialPlatformCategory,
 } from '../connect/social-platforms';
 import type { BGCharge } from './data';
-import { BadgeStatut, Champ, Panneau, Vide, btnCyan, btnGhost, inputCls } from './ui';
+import { BadgeStatut, Champ, Panneau, Vide, btnCyan, btnGhost, inputCls, ZoneTexte } from './ui';
 import { cn } from '../components/ui';
 import { appelerEdgeConnect, type ResultatEdge } from './Connect';
 import { LogoReseau } from './social-logos';
@@ -1111,8 +1111,8 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       <Panneau titre="C · Publications — créer, programmer, brouillons">
         <div className="space-y-3">
           <Champ label="Texte de la publication">
-            <textarea
-              className={cn(inputCls, 'min-h-[90px] resize-y')}
+            <ZoneTexte minRows={4}
+              className={cn(inputCls, 'min-h-[90px]')}
               value={texte}
               maxLength={5000}
               onChange={(e) => setTexte(e.target.value)}
@@ -1193,8 +1193,8 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
                         {comptes.filter((c) => destinationsChoisies.has(c.id) && compteUtilisable(c)).map((c) => (
                           <div key={c.id} className="mt-2">
                             <Champ label={`Texte propre à ${etiquetteCompte(c)} (optionnel)`}>
-                              <textarea
-                                className={cn(inputCls, 'min-h-[52px] resize-y')}
+                              <ZoneTexte minRows={3}
+                                className={cn(inputCls, 'min-h-[52px]')}
                                 value={textesParCompte[c.id] ?? ''}
                                 maxLength={10000}
                                 onChange={(e) => setTextesParCompte((t) => ({ ...t, [c.id]: e.target.value }))}
