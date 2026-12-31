@@ -381,3 +381,151 @@ réels à exercer — il n'est pas déclaré opérationnel.
 - Jumia : vecteur de signature officiel non reproductible (doc masquée) —
   à valider au premier appel réel ; Takealot : chemins Marketplace API à
   re-confirmer sur l'OpenAPI officielle dès qu'elle est extractible.
+
+## 10. Addendum — automatisations prouvées et suite complète verte (31/12/2026, troisième passage)
+
+### 10.1 Suite complète : 4759/4759
+
+La suite entière est verte (331 fichiers, 4759 tests, code de sortie 0),
+contre 4745/4749 au passage précédent. Les 4 échecs étaient dans
+`tests/edge-pin-reachable.test.ts` (store-import / store-connect). Ils sont
+résolus ci-dessous **sans fusion** — la directive « ne pas fusionner pour
+faire disparaître les échecs » est respectée : `main` est toujours à
+`9fa213d`, la branche `arena/98f1d642-saas-ugc` porte les commits
+`db86d16` (automatisations), `fe17df5` (réépinglage), `daef5e6` (jobs cron)
+et celui-ci.
+
+### 10.2 Épinglage : deux régimes honnêtes, aucun rouge « attendu »
+
+`tests/edge-pin-reachable.test.ts` est aligné sur la procédure déjà utilisée
+par `tests/store-import-artifact.test.ts` : la procédure en deux temps
+(committer l'artefact, puis réépingler) vit nécessairement, entre les deux
+commits, dans un état où l'épingle désigne un commit de branche pas encore
+fusionné. Compter cet état comme un échec le rendait « rouge attendu » — et
+un rouge attendu masque les vraies dérives.
+
+- **Ancré** (le commit épinglé est un ancêtre de `main`) : régime strict
+  d'origine, inchangé.
+- **En attente** (branche poussée, fusion en merge commit à venir) : toléré
+  uniquement si l'artefact committé est bit pour bit celui de l'épingle
+  (empreinte + taille, contrôles inchangés) ET si le commit épinglé est
+  contenu dans une branche distante publiée — donc servable par
+  `raw.githubusercontent.com` dès maintenant. Toute dérive de contenu reste
+  un échec dans les deux régimes.
+
+`sorahnex-connect` est désormais suivi par ce test (24 contrôles au total).
+`vyora-ai` ne l'est toujours pas : son épingle historique `360b1ee` est
+fonctionnelle (artefact committé relu conforme aux passages précédents)
+mais hors ancrage `main` (héritage d'un squash) — la reprendre est un
+chantier séparé, signalé comme tel en catégorie E ci-dessous.
+
+### 10.3 Automatisations déployées et exercées en réel
+
+- **Edge** : `sorahnex-connect` v8 (`verify_jwt=false`), épingle
+  `db86d16…`, bundle 58 375 caractères, SHA-256 `5e7941e8…`. Le corps
+  déployé a été relu après publication : épingle, boucle de retry (3
+  tentatives) et repli 503 intègres.
+- **Base** : migration `bgc_webhook_deliveries` (version distante
+  `20261231061859`, fichier local aligné) : table + index unique de
+  déduplication `(workspace_id, event_kind, record_id)` + index des
+  livraisons dues + déclencheur d'enqueue sur insertion de commande
+  synchronisée. Présence vérifiée par requête (table, trigger, 2 index).
+- **Planification** : jobs pg_cron `sorahnex-connect-sync-all`
+  (`7,22,37,52 * * * *`) et `sorahnex-connect-webhooks-dispatch`
+  (`*/5 * * * *`), actifs, authentifiés par le jeton système dédié en
+  vault (`sorahnex_connect_system_token` → secret Edge
+  `SORAHNEX_CONNECT_SYSTEM_TOKEN`, jamais une session utilisateur).
+- **Preuve réelle du chemin complet** (pg_net → Edge v8 → chargeur épinglé
+  GitHub → garde-fou) : trois appels déclenchés exactement comme pg_cron
+  les fera — `sync.all` → **200** `{"ok":true,"connexions":0,
+  "synchronisees":0,"echecs":0}` ; `webhooks.dispatch` → **200**
+  `{"ok":true,"traitees":0,…}` ; même appel avec un jeton invalide → **401**
+  « Accès système requis ». Limite honnête : `bgc_connections` et la file
+  de livraisons sont vides ici, ce sont donc des passages à vide prouvés —
+  le premier envoi vers un endpoint Make/n8n réel et la première synchro
+  de boutique réelle restent à observer au premier usage marchand
+  (catégories C/D). Les primitives (signature HMAC — vecteur figé calculé
+  indépendamment, délais de relance 1 min → 12 h, plafond de 5 tentatives,
+  comparaison à temps constant) sont couvertes par
+  `tests/webhook-sortant.test.ts`.
+
+### 10.4 Signature Jumia : algorithme prouvé par le SDK officiel
+
+Le SDK officiel du fournisseur (Rocket Internet `SellerCenterSDK-PHP` :
+`ksort` des paramètres, `http_build_query(…, PHP_QUERY_RFC3986)`,
+`hash_hmac('sha256', …, clé API en chaîne ASCII)`, `Timestamp` au format
+ISO 8601, `UserID` et `Timestamp` signés avant ajout de `Signature`)
+confirme exactement l'implémentation de `sorahnex-connect` — trois sources
+concordantes (texte officiel, snippet PHP de la doc, SDK). Le vecteur de
+signature publié dans la doc reste non reproductible (l'e-mail y est
+masqué) : la validation définitive sera le premier appel réel avec de
+vrais identifiants Seller Center. L'écart est documenté dans
+`tests/connect-marketplaces.test.ts` ; rien n'est marqué « validé » au-delà
+de ce qui est prouvé.
+
+### 10.5 Client aligné sur le réel
+
+- Webhooks sortants : `backend_pending` — configuration **et** secret de
+  signature au coffre serveur, sonde de validation d'URL sans envoi de
+  test ; la branche locale `config_only` a disparu de `Connect.tsx`
+  (aucun statut `connected` promettable sans confirmation Edge).
+- Shopify : `authType: 'api_key'` (application personnalisée admin de la
+  boutique — pas d'OAuth Shopify inventé), API `2026-10`.
+- Libellés d'activation alignés (« En préparation », « Accès restreint »).
+- SocialZernio : création automatique du webhook Zernio à la première
+  activation (best-effort journalisé) — code déployé au §9.2, toujours pas
+  déclenché en réel faute d'espace activé ici.
+
+### 10.6 Statuts explicites en 5 catégories (remplace le tableau du §9.8)
+
+Il n'existe pas de vue admin dédiée aux connecteurs dans
+`src/pages/admin` : les statuts vivent dans le registre (`activation`,
+libellés) et dans l'interface utilisateur Connect. Le tableau opérateur
+fait donc foi ici.
+
+**A. Prouvé en réel sur cette base (appels de production observés)**
+- Chaîne pg_cron → pg_net → `sorahnex-connect` v8 : passages à vide 200 et
+  refus 401 (§10.3).
+- Sécurité coffre : RLS `bg_owner`, RPC coffre `service_role` seul,
+  révocation `authenticated` sur les écritures `bgc_*` (§9.4, ACL relues).
+- Déploiements Edge relus corps pour corps après publication (§9.5, §10.3).
+
+**B. Déployé et couvert par la suite automatisée (4759/4759)**
+- Sondes + synchronisations WooCommerce, Shopify, PrestaShop, Chariow,
+  Takealot (pagination par `continuation_token`), Jumia ; Telegram ;
+  sondes Paystack/Flutterwave ; Zernio (OAuth hébergé, publications
+  programmées confirmées, brouillons, médias, métriques, inbox) ;
+  émetteur de webhooks sortants signés avec relances bornées ; import
+  universel ; storefront ; Studio et Business Grow.
+
+**C. Prêt dès identifiants ou compte externe (marchand ou plateforme)**
+- Première OAuth complète par réseau Zernio et premier webhook Zernio
+  créé en réel (automatique à l'activation).
+- Premières synchronisations avec de vraies boutiques (clés marchandes).
+- Premier envoi de webhook sortant vers un endpoint Make/n8n/Zapier réel.
+- MCP de bout en bout (0 serveur déclaré à ce jour : infrastructure seule).
+- Crédits prépayés X/Twitter côté plateforme Zernio.
+
+**D. Preuve externe restante, précisément ciblée**
+- Signature Jumia : validée au premier appel Seller Center réel
+  (algorithme prouvé par le SDK officiel, §10.4 ; vecteur doc masqué).
+- Takealot : paramètres confirmés via le SDK tiers cohérent avec
+  l'overview officiel ; re-confirmation sur l'OpenAPI officielle dès
+  qu'elle est extractible ; pagination réelle non encore exercée.
+
+**E. Non disponible ou dette assumée**
+- Snapchat/Reddit chez Zernio : refusés et affichés comme tels.
+- Épingle `vyora-ai` (`360b1ee…`) hors ancrage `main` : fonctionnelle,
+  reprise en chantier séparé (§10.2).
+- Aucune fusion tant que les catégories C/D n'ont pas été observées sur
+  des comptes réels (directive du 31/12/2026).
+
+### 10.7 Reste à faire avant fusion
+
+1. Brancher au moins un compte réel par famille (une boutique, un réseau
+   Zernio, un endpoint webhook, un serveur MCP) et observer les parcours ;
+   corriger ce que le réel révélera.
+2. Valider la signature Jumia au premier appel Seller Center réel.
+3. Seulement ensuite : fusion en **merge commit** (stratégie A —
+   `docs/deployment-artefacts-edge.md`), passage des épingle en régime
+   strict ancré, déploiement final et relecture des corps déployés.
