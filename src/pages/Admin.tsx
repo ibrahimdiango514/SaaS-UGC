@@ -7,6 +7,7 @@ import { Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingS
 import { AdminShell } from './admin/AdminShell';
 import { BrandSettingsPanel } from './admin/BrandSettings';
 import { PlansManager } from './admin/PlansManager';
+import { CreditPacksManager } from './admin/CreditPacksManager';
 import { hexToRgbTriple, parseBrandIdentity, parseBrandHistory, type BrandHistoryEntry, type BrandIdentity } from '../lib/brand';
 import { HelpHint, AideFonction } from '../components/HelpHint';
 import { useToast } from '../context/ToastContext';
@@ -525,6 +526,8 @@ export default function Admin() {
       )}
 
       {tab === 'plans' && <PlansManager />}
+
+      {tab === 'credit-packs' && <CreditPacksManager />}
 
       {tab === 'brand' && (
         <BrandSettingsPanel initial={brand} history={brandHistory} busy={busy === 'brand'} onSave={(next) => void onSaveBrand(next)} />

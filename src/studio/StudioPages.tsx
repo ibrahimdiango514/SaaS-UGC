@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Clock3, Database, Layers3, ShieldCheck, Sparkles } from 'lucide-react';
 import { Card } from '../components/ui';
+import { HelpHint, AideFonction } from '../components/HelpHint';
 import History from '../pages/History';
 import Projects from '../pages/Projects';
 import Library from '../pages/Library';
@@ -55,6 +56,14 @@ export function StudioProjects() {
       <Intro icon={<Layers3 size={18} />} title="Tout votre travail, au même endroit" to="/app/studio" linkLabel="Modifier une vidéo">
         Vos projets, les vidéos réellement générées et les créations enregistrées sont réunis ici. Chaque vidéo s’ouvre sur « Modifier ».
       </Intro>
+      <div className="mb-4"><HelpHint title="Comprendre vos projets, générations et créations">
+        <AideFonction
+          utilite="Retrouver tout votre travail Studio au même endroit : vos projets en cours, les vidéos réellement générées et vos créations enregistrées."
+          probleme="Sans ce classement, on confond un brouillon, une génération terminée et un fichier final — et on relance ou on perd la mauvaise version."
+          usage="Ouvrez l’onglet voulu, puis la fiche d’une création pour la lire, la télécharger ou la modifier. Un modèle n’apparaît jamais comme disponible tant qu’il n’est pas réellement opérationnel."
+          limites="Seuls les fichiers vérifiés après génération sont conservés dans « Créations enregistrées » ; une génération en échec reste visible dans l’historique avec son motif, sans fichier fictif."
+        />
+      </HelpHint></div>
       <div role="tablist" aria-label="Vue Projets" className="mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
         {onglets.map(({ id, label, icon }) => (
           <button
@@ -68,7 +77,7 @@ export function StudioProjects() {
               if (id === 'projets') next.delete('vue'); else next.set('vue', id);
               setParams(next);
             }}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition ${vue === id ? 'bg-[#F0389E]/[0.16] text-white' : 'text-white/55 hover:text-white'}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[12px] font-medium transition ${vue === id ? 'bg-cyan-400/[0.14] text-white' : 'text-white/55 hover:text-white'}`}
           >
             {icon} {label}
           </button>
@@ -87,6 +96,14 @@ export function StudioSaved() {
       <Intro icon={<ShieldCheck size={18} />} title="Fichiers privés, pas seulement des URL temporaires" to="/app/studio" linkLabel="Nouvelle génération">
         Les vidéos réellement produites sont conservées dans le bucket Supabase Storage privé. Chaque fiche montre le modèle, les paramètres, la date, le coût et permet lecture, téléchargement, rattachement à un projet ou relance avec des paramètres similaires.
       </Intro>
+      <div className="mb-4"><HelpHint title="Comprendre vos créations enregistrées">
+        <AideFonction
+          utilite="Conserver durablement chaque fichier réellement produit, avec son modèle, ses paramètres, sa date et son coût en crédits."
+          probleme="Les liens temporaires expirent et les fichiers se perdent entre appareils ; ici, la création reste accessible depuis votre espace privé."
+          usage="Ouvrez une fiche pour lire la vidéo, la télécharger, la rattacher à un projet ou relancer une génération avec des paramètres similaires aux vôtres."
+          limites="Une action n’est proposée que si elle est réellement disponible pour ce fichier (par exemple la continuation d’une vidéo uniquement avec un modèle compatible)."
+        />
+      </HelpHint></div>
       <Library embedded />
     </StudioShell>
   );

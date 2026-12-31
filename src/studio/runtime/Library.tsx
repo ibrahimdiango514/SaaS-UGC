@@ -15,6 +15,7 @@ import {
   Scissors, ShieldAlert, Sparkles, Trash2, X,
 } from 'lucide-react';
 import { Banner, Button, Card, EmptyState, ErrorState, LoadingState } from '../../components/ui';
+import { HelpHint, AideFonction } from '../../components/HelpHint';
 import { useToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
 import {
@@ -188,6 +189,15 @@ export default function StudioLibrary() {
           Une vidéo de la bibliothèque peut être prolongée avec un modèle compatible (continuation par vidéo source).
         </p>
       </div>
+
+      <HelpHint title="Comprendre la bibliothèque">
+        <AideFonction
+          utilite="Centraliser tous vos médias et résultats de génération, vérifiés un par un avant d’être conservés."
+          probleme="Quand les fichiers s’éparpillent, impossible de savoir quelle version est la bonne ni de retrouver le coût associé."
+          usage="Filtrez par type de média, ouvrez un résultat pour le lire ou le télécharger. Une vidéo peut être prolongée uniquement lorsqu’un modèle compatible est réellement disponible pour la continuation."
+          limites="Un résultat n’apparaît ici qu’après vérification du fichier ; aucun aperçu fictif n’est affiché pour une génération inachevée."
+        />
+      </HelpHint>
 
       <div className="flex flex-wrap items-center gap-2">
         {KINDS.map((entry) => (

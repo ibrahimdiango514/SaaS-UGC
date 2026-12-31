@@ -51,6 +51,7 @@ export function adminSectionGroups(badges: { users: number; recharges: number; a
     { id: 'studio', label: 'Studio', items: [
       { id: 'studio-catalog', label: 'Catalogue commercial', icon: Store },
       { id: 'studio-pricing', label: 'Tarification & marges', icon: Calculator },
+      { id: 'credit-packs', label: 'Packs de crédits', icon: Coins },
       { id: 'models', label: 'Catalogue fournisseur', icon: Database },
       { id: 'studio-activity', label: 'Activité Studio', icon: Activity },
       { id: 'video-pricing', label: 'Grille vidéo historique', icon: History },

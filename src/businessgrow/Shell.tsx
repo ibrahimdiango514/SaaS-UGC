@@ -32,6 +32,7 @@ import { DocumentsPage } from './Documents';
 import { MessagesPage } from './Messages';
 import { ConnectPage } from './Connect';
 import { cn } from '../components/ui';
+import { HelpHint } from '../components/HelpHint';
 import { todayIso } from '../business/crm/model';
 
 type Espace = 'agent' | 'pilotage' | 'fonctionnalites' | 'connect';
@@ -343,6 +344,12 @@ function AccueilFonctionnalites({ bg, aller, sentinelleJours }: { bg: BGCharge; 
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-white">Vos outils de pilotage</h1>
         <p className="mt-1 text-sm text-slate-400">{FEATURES.length + 2} fonctions qui résolvent les problèmes qui coûtent de l'argent — pas des tableaux de bord décoratifs. Chaque carte indique le problème concret auquel elle répond : cliquez pour ouvrir l’outil.</p>
+      </div>
+      <div className="mb-5">
+        <HelpHint title="Comprendre vos espaces Business Grow">
+          <p><strong className="text-white">Agent IA</strong> pour vos questions et analyses, <strong className="text-white">Centre de pilotage</strong> pour le briefing et les indicateurs du jour, <strong className="text-white">Fonctionnalités</strong> pour le travail quotidien organisé par besoin : vendre, trésorerie &amp; marges, stock &amp; production, confiance &amp; contrôle.</p>
+          <p className="mt-2">Chaque carte indique le problème concret auquel elle répond, avec l’indicateur du jour calculé depuis vos données. L’agent prépare les actions ; vous confirmez avant exécution.</p>
+        </HelpHint>
       </div>
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Demandes en attente" valeur={enAttente} sous="Répondre d'abord" />

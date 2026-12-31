@@ -1151,6 +1151,19 @@ export async function adminSetPlanActive(planKey: string, active: boolean): Prom
   return rpc<boolean>('reelora_admin_set_plan_active', { p_plan_key: planKey, p_active: active });
 }
 
+export interface CreditPackInput {
+  pack_key: string;
+  label: string;
+  price_xof: number;
+  recommended: boolean;
+}
+
+/** Met à jour les packs de crédits Studio (RPC admin validée et journalisée).
+ *  Les crédits sont recalculés côté serveur depuis la valeur du crédit. */
+export async function adminSetCreditPacks(packs: CreditPackInput[]): Promise<boolean> {
+  return rpc<boolean>('reelora_admin_set_credit_packs', { p_packs: packs });
+}
+
 /** Téléverse un asset de marque (logo, favicon) dans le bucket public
  *  `brand-assets` (écriture réservée aux administrateurs par policies RLS)
  *  et retourne son URL publique. */

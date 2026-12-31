@@ -22,6 +22,7 @@ import {
   AlertCircle, Check, Coins, CreditCard, History, Loader2, Sparkles, Star,
 } from 'lucide-react';
 import { Badge, Button, LoadingState, ErrorState, Banner, cn } from '../components/ui';
+import { HelpHint, AideFonction } from '../components/HelpHint';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
@@ -269,6 +270,15 @@ export default function StudioPricing() {
           <Link to="/app/projets?vue=generations" className="vyora-badge-soft hover:text-white">Historique des générations</Link>
         </div>
       </header>
+
+      <HelpHint title="Comprendre les crédits Studio">
+        <AideFonction
+          utilite="Recharger le solde unique qui paie toutes les générations du Studio, au prix affiché avant chaque achat."
+          probleme="Avec un abonnement ou des frais cachés, impossible de savoir ce que coûtera réellement la prochaine vidéo."
+          usage="Choisissez un pack ou le montant libre, validez la commande, puis lancez vos générations : le devis exact en crédits vous est présenté avant chaque lancement."
+          limites="Aucun prélèvement automatique ; les crédits achetés restent sur votre solde tant qu’ils ne sont pas consommés par une génération confirmée."
+        />
+      </HelpHint>
 
       <Banner tone="info" title="Une seule règle, transparente">
         Le prix d’une génération est calculé par le serveur à partir du coût réel du fournisseur,

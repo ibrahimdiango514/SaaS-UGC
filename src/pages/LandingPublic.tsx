@@ -216,9 +216,9 @@ export default function LandingPublic() {
       </header>
 
       <main id="contenu" className="pt-16">
-        {/* Hero immersif prototype : succession de scènes au défilement.
-            Les visuels actuels sont des emplacements provisoires du prototype,
-            à remplacer après validation de la direction artistique. */}
+        {/* Hero immersif : succession de scènes au défilement.
+            Les quatre scènes racontent la plateforme : promesse, Studio,
+            Grow, puis convergence vers l’inscription. */}
         <section aria-label="Découverte immersive de SORAHNEX" className="relative isolate overflow-hidden">
           <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_18%_8%,rgba(34,211,238,.16),transparent_38%),radial-gradient(circle_at_88%_28%,rgba(167,139,250,.12),transparent_34%),linear-gradient(#04070b,#060b10)]" />
 
@@ -237,8 +237,8 @@ export default function LandingPublic() {
                 <p className="mt-4 flex items-center gap-2 text-[13px] text-white/60 sm:mt-5 sm:text-sm"><Check size={15} className="shrink-0 text-cyan-300" /> Devis affiché avant chaque génération, aucun coût surprise</p>
               </div>
 
-              {/* Visuel d’ambiance : emplacement provisoire du prototype (à remplacer après validation). */}
-              <figure data-emplacement="hero-scene-0" className="relative mx-auto w-full max-w-xl">
+              {/* Visuel d’ambiance : tournage d’une publicité UGC en studio. */}
+              <figure className="relative mx-auto w-full max-w-xl">
                 <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-cyan-400/15 blur-3xl" />
                 <div className="relative overflow-hidden rounded-[2rem] border border-white/12 bg-[#071018]">
                   <img
@@ -250,7 +250,7 @@ export default function LandingPublic() {
                     decoding="async"
                     className="aspect-[4/5] w-full object-cover sm:aspect-[16/11]"
                   />
-                  <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-3 pt-10 text-[10px] uppercase tracking-[0.16em] text-white/70">Illustration générée · Emplacement du visuel définitif — prototype</figcaption>
+                  <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-3 pt-10 text-[10px] uppercase tracking-[0.16em] text-white/70">Illustration générée · Tournage d’une publicité UGC avec SORAHNEX Studio</figcaption>
                 </div>
               </figure>
             </div>
@@ -270,10 +270,10 @@ export default function LandingPublic() {
                 <p className="mt-5 text-[15px] leading-7 text-white/70 sm:text-base sm:leading-8">Décrivez votre produit. L’IA structure votre script en scènes courtes, vous choisissez le modèle adapté, vous vérifiez le coût en crédits — puis la génération se lance, en toute connaissance de cause.</p>
                 <a href="#studio" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-cyan-200 underline decoration-cyan-300/40 underline-offset-4 transition hover:text-white">Découvrir Studio en détail <ArrowRight size={15} /></a>
               </div>
-              <div data-emplacement="hero-scene-studio" className="relative">
+              <div className="relative">
                 <div aria-hidden="true" className="absolute -inset-8 rounded-full bg-cyan-400/10 blur-3xl" />
                 <div className="relative"><StudioMockup /></div>
-                <p className="mt-2 text-center text-[10px] uppercase tracking-[0.16em] text-white/35">Emplacement du visuel définitif — prototype</p>
+                <p className="mt-2 text-center text-[10px] uppercase tracking-[0.16em] text-white/35">Aperçu de l’interface — démonstration</p>
               </div>
             </div>
           </Scene>
@@ -282,10 +282,10 @@ export default function LandingPublic() {
           <Scene className="relative flex min-h-[100svh] items-center lg:min-h-[92svh]">
             <div aria-hidden="true" className="sx-giant-word">Grow</div>
             <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-24 sm:px-6 lg:grid-cols-2 lg:py-16">
-              <div data-emplacement="hero-scene-grow" className="relative order-2 lg:order-1">
+              <div className="relative order-2 lg:order-1">
                 <div aria-hidden="true" className="absolute -inset-8 rounded-full bg-violet-400/10 blur-3xl" />
                 <div className="relative"><GrowMockup /></div>
-                <p className="mt-2 text-center text-[10px] uppercase tracking-[0.16em] text-white/35">Emplacement du visuel définitif — prototype</p>
+                <p className="mt-2 text-center text-[10px] uppercase tracking-[0.16em] text-white/35">Aperçu de l’interface — démonstration</p>
               </div>
               <div className="max-w-xl order-1 lg:order-2">
                 <p className="inline-flex items-center gap-2 rounded-full border border-violet-300/25 bg-violet-400/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-100"><Brain size={13} /> Deuxième porte · Grow</p>
