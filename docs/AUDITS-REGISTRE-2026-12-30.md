@@ -384,9 +384,22 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Ré-audits : 11/12 verts complets ; `seedance-2.5-intl-image-to-video-4k` en `PROVIDER_HTTP_429`
   temporaire sur 1 ligne, retry seul vert (max 56,1 inchangé). Aucun échec réel.
 
+### VFI14 — pg_net 151183–151194, ré-audit 151201–151212 (+ retry 429 espacé 151222–151223), migration `20261229248000` / DB `20261231004949`
+- Corrigés (12/12 au-dessus du plafond) : seedance-2.5-omni-reference-1080p 3,4→25,5 ;
+  seedance-2.5-omni-reference-480p 0,68→5,1 ; seedance-2.5-omni-reference-4k 6,8→51 ;
+  seedance-2.5-spicy-first-last-frame 0,748→56,1 ; seedance-2.5-spicy-first-last-frame-1080p 3,74→28,05 ;
+  seedance-2.5-spicy-first-last-frame-480p 0,748→5,61 ; seedance-2.5-spicy-first-last-frame-4k 7,48→56,1 ;
+  seedance-2.5-spicy-image-to-video 0,748→29,92 (matrice déclarée 4–16 s, 52 configurations) ;
+  seedance-2.5-spicy-image-to-video-1080p 3,74→28,05 ; seedance-2.5-spicy-image-to-video-480p 0,748→5,61 ;
+  seedance-2.5-spicy-image-to-video-4k 7,48→56,1 ; seedance-2.5-spicy-omni-reference 0,748→56,1.
+  Contrôle marge au max : 12/12, min 50,03 % (avant frais ; max 56,1 USD → 696 crédits).
+  Ré-audits : 10/12 verts complets ; 2 modèles en `PROVIDER_HTTP_429` temporaire sur 2 lignes
+  chacun (aucun `COST_ABOVE_CAP`), retry espacé seul 2/2 verts, coûts max inchangés.
+  Aucun échec réel sur cette salve.
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 165/217 verts effectifs + 2 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`), 50 restants à auditer (curseur après seedance-2.5-intl-omni-reference-4k ; suite déjà lue : seedance-2.5-omni-reference-1080p … seedance-2.5-spicy-omni-reference, + suite à relire).
+- `video-from-image` : 177/217 verts effectifs + 2 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`), 38 restants à auditer (curseur après seedance-2.5-spicy-omni-reference ; suite à relire depuis la vue catalogue).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
