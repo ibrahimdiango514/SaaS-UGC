@@ -844,3 +844,118 @@ créé, aucune génération payante, aucun débit.
   arriver les premiers événements webhook (étape 5). Aucun réseau social n'est
   déclaré opérationnel avant cette confirmation — conformément à la consigne.
 - Aucune génération MuAPI, aucun débit de crédits, aucune modification tarifaire.
+
+---
+
+## 14. Batterie technique de clôture et correctifs (31/12/2026, post-§13)
+
+Méthode : pendant que l'utilisateur prépare son autorisation OAuth réelle, la
+vérification des autres domaines a continué **sans attendre** ses manipulations.
+Seuls des objets de test jetables, créés sous son workspace puis intégralement
+supprimés, ont été utilisés. Aucun faux compte social, aucune génération MuAPI,
+aucun débit de crédits, aucune modification tarifaire. La PR #106
+(fusion `0f68613392a9bf3becac2fa3f672fceb5b164cde`) a livré trois correctifs
+découverts par cette batterie ; l'Edge `sorahnex-connect` a été redéployée en
+**v11** (`verify_jwt=false`, corps relu conforme : commit épinglé
+`41fce7262cf71ed3e86ae2711d626941d0a5be9b`, 58 451 caractères, SHA-256
+`8e1d366aae8f5e2b83143a451485d0640e98309720f2004f934ee8600a4c468c`).
+
+### 14.1 Correctifs livrés
+
+1. **Miroir des publications périmé (bug réel).** `miroirPostModule` créait les
+   miroirs via `bg_create_scoped_module_record` (workspace non nul) mais les
+   mettait à jour via `bg_update_module_record`, qui ne retrouve que les
+   enregistrements sans workspace (`workspace_id IS NULL`) : retour `false`
+   systématique, miroir figé à la première écriture. Correctif : migration
+   `20261231153251_bgc_wrapper_update_scoped` (wrapper
+   `public.bg_update_scoped_module_record`, `service_role` seul, déjà appliquée
+   et vérifiée : mise à jour `true` + fusion des données sur l'enregistrement de
+   test) et bascule de l'appel Edge (workspace + catégorie `bg2_social_posts`).
+   La table serveur `bgc_social_posts` faisait foi ; seul le miroir d'affichage
+   Business Grow était périmé.
+2. **Clés d'événement PSP perdues (bug réel).** L'extraction
+   `str(data.id ?? …)` ne convertit que les chaînes : un `data.id` numérique
+   (cas normal Paystack/Flutterwave) produisait une clé vide et un événement
+   valide était classé `ignored: no_event_key`. Correctif : helper pur
+   `cleEvenementPsp` (conversion des scalaires numériques avant repli sur
+   `reference`/`tx_ref`), couvert par `tests/zernio-logic.test.ts`.
+3. **Dispatcher sortant durci.** L'URL stockée est désormais revalidée au moment
+   de l'envoi (`urlFournisseur` : HTTPS public uniquement, abandon `dead` sinon)
+   et toute redirection est refusée (`redirect: 'error'`), conformément à la
+   garde anti-SSRF annoncée dans l'en-tête du module.
+
+### 14.2 Preuves de production (objets de test jetables, nettoyés ensuite)
+
+- **Coffre et statuts** : `bgc_vault_set/get` (valeur relue), purge (1 ligne,
+  valeur ensuite `null`) ; `bgc_connection_set_status` → `error` + `last_error`
+  relus ; compte social de test → `needs_reconnect` relu.
+- **Publication locale** : `bgc_social_post_upsert` → `publishing`, puis
+  `failed` avec erreur et URL relus ; lien `module_record_id` posé ;
+  `bg_create_scoped_module_record` dédupliqué (même id au second appel).
+- **Webhooks PSP entrants (v11 déployée)** : Paystack — signature forgée → `401
+  invalid_signature` ; signature HMAC-SHA512 valide sur `data.id` numérique →
+  `200 {duplicate:false}`, rejeu identique → `{duplicate:true}`. Flutterwave —
+  mauvais `verif-hash` → `401` ; bon hash avec `data.id` numérique → `200
+  {duplicate:false}`, rejeu → `{duplicate:true}`.
+- **Webhooks sortants** : livraison manuelle → `traitees=1, envoyees=1`, ligne
+  `sent` ; endpoint HTTP 500 → `pending`, `attempts=1`, reprise à +1 min ;
+  connexion inactive → `dead` immédiat sans essai ; chaîne complète
+  commande insérée → déclencheur SQL → livraison `pending` → dispatch → `sent`
+  (le passage cron de 15:35 UTC a aussi été observé en conditions réelles).
+  Après v11 : URL `http://127.0.0.1` → `dead` (« HTTPS public requis ») ;
+  endpoint qui redirige → non suivi, reprise programmée.
+- **Gardes e-commerce** : cinq connexions de test incomplètes (domaine Shopify
+  invalide, URL PrestaShop HTTP locale, clés Chariow/Takealot absentes, Jumia
+  sans pays/identifiant) soumises à `sync.all` → `200 {echecs:5}`, chaque
+  `last_error` précise relue en base. Aucun fournisseur n'est appelé sans
+  configuration complète.
+- **MCP sortant** : création d'un serveur de test (secret au coffre, mapping
+  présent), enregistrement d'une sonde en erreur persistée, révocation →
+  statut `revoked`, secret Vault et mapping supprimés.
+- **MCP entrant déployé** : `initialize` sans jeton → `401` JSON-RPC
+  (« Jeton MCP absent ou mal formé ») ; documents de découverte
+  `/.well-known/oauth-authorization-server` et
+  `/.well-known/oauth-protected-resource` → `200` avec issuer/resource exacts.
+- **Administration** : sans session, `reelora_admin_overview()` lève
+  `P0001: not_authenticated` avant tout calcul (`reelora_assert_admin`) ;
+  114 fonctions `*admin*` en base, 1 compte admin existant, 10 réglages,
+  9 journaux d'audit. Aucune opération admin n'a été exécutée pendant la batterie.
+- **Nettoyage intégral vérifié** : 7 livraisons, 14 runs, 2 événements PSP,
+  1 publication, 1 compte social, 2 enregistrements directs + 14 miroirs de
+  runs, 4 secrets purgés, 9 connexions de test et 1 serveur MCP de test
+  supprimés. Contrôle final : connexions de test = 0, livraisons = 0,
+  événements = 0, serveurs MCP = 0, secrets de test = 0, `bgc_sync_runs`
+  revenu à 4 (les runs réels du §13). CI de la PR #106 verte (`validate`
+  4 min 34 s) ; typechecks web/Edge verts ; tests ciblés : Connect/Zernio/
+  webhooks 71, Agent IA + Business Grow 164, épingles 24/24.
+
+### 14.3 État par domaine
+
+| Domaine | Déployé | Testé techniquement | Nécessite encore un accès externe |
+|---|---|---|---|
+| Connexions sociales (Zernio) | Oui (profil, liens OAuth, webhook auto v11) | Profil et liens prouvés en direct (§13) ; cycle de vie des statuts prouvé sur objets de test | **Oui** : autorisation OAuth réelle de l'utilisateur — aucun compte réel persisté au dernier recheck (`bgc_social_accounts` réel = 0, événements = 0). **Non opérationnel tant que ce n'est pas confirmé en base.** |
+| Publication / programmation | Oui (compositeur, confirmation client+serveur, idempotence) | Persistance locale et statuts prouvés (§14.2) ; corps `scheduled`/`draft` couverts par les tests de logique | Premier envoi réel seulement après connexion d'un compte social ; aucune publication test envoyée sans décision de l'utilisateur |
+| Statistiques / Messages | Oui (sections D/E, inbox gardée) | Écrans vérifiés sans donnée fictive (§13.2) | Métriques et conversations réelles après connexion sociale |
+| Connecteurs e-commerce (6) | Oui (synchro à la demande + cron, dédupes) | Gardes fail-fast prouvées en production (§14.2) | Vraies boutiques et clés/portées pour une première synchro de commandes |
+| Webhooks entrants (Zernio, Paystack, Flutterwave) | Oui (v11) | Signatures, refus, acceptation et déduplication prouvés en production (§14.2) | Événements réels des fournisseurs (comptes réels) |
+| Webhooks sortants | Oui (file, déclencheur, cron, signature, relances bornées) | Chaîne complète prouvée sur écho HTTPS public (§14.2) | Endpoint réel du marchand pour la valeur métier (le pipeline, lui, est prouvé) |
+| Serveurs MCP / intégrations | Oui (`vyora-mcp`, `mcp-client`, tables et OAuth 2.1) | Cycle de vie sortant complet ; 401 sans jeton ; découverte OAuth 200 | Vrai serveur MCP externe et/ou vrai client MCP (aucun serveur déclaré en base : correct, nettoyage fait) |
+| Agent IA et actions réelles | Oui (mode local + fournisseur, journal) | Propositions confirmées → écritures serveur prouvées ; publication sociale = **brouillon uniquement** (l'agent ne publie jamais) ; vidéo Studio = demande préparée **sans génération** ; 164 tests ciblés verts | Fournisseur IA distant pour le mode connecté ; les actions externes restent dans les écrans confirmés dédiés |
+| Business Grow / persistance | Oui (serveur autorité, écriture relue) | CRUD scopé, déduplication et miroirs prouvés après correctif (§14.1) | Aucun pour la persistance interne |
+| Administration | Oui (`/admin`, RPC gardées) | Garde `assert_admin` prouvée sans session (§14.2) | Session admin réelle pour toute opération (aucune requise pour la technique) |
+
+### 14.4 Blocages restants — uniquement externes
+
+Il ne subsiste aucun blocage technique identifié dans le périmètre vérifié.
+Ce qui reste dépend exclusivement d'accès externes appartenant à l'utilisateur :
+
+1. une autorisation OAuth sociale complétée (persistance du premier compte en
+   base, puis premier événement webhook et, seulement sur sa décision, première
+   publication réelle) ;
+2. de vraies boutiques/clés pour une première synchronisation e-commerce ;
+3. un endpoint webhook marchand réel pour recevoir les événements métier ;
+4. un vrai serveur ou client MCP pour un usage MCP réel ;
+5. une session admin réelle si des opérations d'administration sont souhaitées.
+
+Aucune donnée fictive n'a été créée pour obtenir un statut vert ; les espaces
+et écrans sans compte réel continuent d'afficher des états vides honnêtes.
