@@ -37,6 +37,30 @@ describe('Phase 6 — webhook Zernio : création et échecs journalisés côté 
   });
 });
 
+describe('Phase 6 — miroir des publications : mise à jour scopée workspace', () => {
+  it('miroirPostModule met à jour via bg_update_scoped_module_record (workspace + catégorie)', () => {
+    const edge = read('supabase/functions/sorahnex-connect/index.ts');
+    const debut = edge.indexOf('async function miroirPostModule');
+    const fin = edge.indexOf('async function', debut + 10);
+    const corps = edge.slice(debut, fin === -1 ? undefined : fin);
+    expect(corps).toContain('bg_update_scoped_module_record');
+    expect(corps).toContain("p_category: 'bg2_social_posts'");
+    expect(corps).not.toContain("rpc('bg_update_module_record'");
+  });
+});
+
+describe('Phase 7 — webhooks sortants : URL revalidée et redirections refusées', () => {
+  it('dispatchWebhooksSortants applique urlFournisseur avant tout fetch et refuse les redirections', () => {
+    const edge = read('supabase/functions/sorahnex-connect/index.ts');
+    const debut = edge.indexOf('async function dispatchWebhooksSortants');
+    const fin = edge.indexOf('async function traiterWebhook', debut);
+    const corps = edge.slice(debut, fin === -1 ? undefined : fin);
+    expect(corps).toContain('urlFournisseur(url)');
+    expect(corps).toContain("status: 'dead'");
+    expect(corps).toContain("redirect: 'error'");
+  });
+});
+
 describe('Phase 6 — panneau : échec du webhook visible, jamais avalé en silence', () => {
   it('assurerWebhook surface les échecs via alerteWebhook', () => {
     const panneau = read('src/businessgrow/SocialZernio.tsx');

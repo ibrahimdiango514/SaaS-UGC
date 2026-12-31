@@ -46,7 +46,7 @@
  * reflétés honnêtement dans l'interface et les erreurs.
  */
 import {
-  cleEvenementZernio, comparerConstantTemps, construireCorpsPost, EVENEMENTS_WEBHOOK_ZERNIO,
+  cleEvenementPsp, cleEvenementZernio, comparerConstantTemps, construireCorpsPost, EVENEMENTS_WEBHOOK_ZERNIO,
   EVENEMENTS_WEBHOOK_ZERNIO_CORE, extraireElementsPrestashop, extraireLignesPrestashop,
   grouperVentesTakealot, hoteSellerCenter, horodatageSellerCenter, isZernioPlatformConnectable,
   isZernioPlatformSlug, LIVRAISON_MAX_TENTATIVES, mapperCommandeJumia, mapperCommandeShopify,
@@ -423,7 +423,14 @@ async function miroirPostModule(userId: string, workspaceId: string, localId: st
     );
     const recordId = existant[0]?.module_record_id;
     if (recordId) {
-      await rpc('bg_update_module_record', { p_user_id: userId, p_record_id: recordId, p_data: data });
+      // Mise à jour SCOPÉE (workspace + catégorie) : les miroirs sont créés
+      // par bg_create_scoped_module_record (workspace_id non nul) ;
+      // bg_update_module_record ne retrouve que les enregistrements sans
+      // workspace et répondrait false — miroir figé à la première écriture.
+      await rpc('bg_update_scoped_module_record', {
+        p_user_id: userId, p_workspace_id: workspaceId, p_record_id: recordId,
+        p_category: 'bg2_social_posts', p_data: data,
+      });
     } else {
       const dedupe = str(data.zernioPostId, 80) ? `zernio:${str(data.zernioPostId, 80)}` : null;
       const cree = await rpc<string>('bg_create_scoped_module_record', {
@@ -976,6 +983,18 @@ async function dispatchWebhooksSortants(): Promise<{ traitees: number; envoyees:
       continue;
     }
     if (!url) { await patchEchec('URL de destination manquante dans la livraison.'); continue; }
+    // Revalidation au moment de l'envoi (défense en profondeur) : l'URL vient
+    // d'une métadonnée persistée ; seuls les HTTPS publics sont appelés. La
+    // requête ci-dessous garde l'URL complète (query comprise) et refuse
+    // toute redirection, qui pourrait contourner cette garde.
+    if (!urlFournisseur(url)) {
+      abandonnees++;
+      await restPatch('bgc_webhook_deliveries', `id=eq.${encodeURIComponent(id)}`, {
+        status: 'dead',
+        last_error: 'URL de destination invalide (HTTPS public requis) : livraison abandonnée.',
+      });
+      continue;
+    }
     const corpsEnvoi = JSON.stringify(r.payload ?? {});
     const headersEnvoi: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -988,7 +1007,7 @@ async function dispatchWebhooksSortants(): Promise<{ traitees: number; envoyees:
       headersEnvoi['X-Sorahnex-Signature'] = `t=${ts},v1=${await signerWebhookSortant(secret, ts, corpsEnvoi)}`;
     }
     try {
-      const res = await fetchTimeout(url, { method: 'POST', headers: headersEnvoi, body: corpsEnvoi }, 8_000);
+      const res = await fetchTimeout(url, { method: 'POST', headers: headersEnvoi, body: corpsEnvoi, redirect: 'error' }, 8_000);
       if (res.ok) {
         envoyees++;
         await restPatch('bgc_webhook_deliveries', `id=eq.${encodeURIComponent(id)}`, {
@@ -1025,18 +1044,17 @@ async function traiterWebhook(req: Request, raw: string, provider: string, conne
   let eventKey = '';
   try {
     const payload = JSON.parse(raw) as Record<string, unknown>;
-    const data = (payload.data ?? {}) as Record<string, unknown>;
     if (provider === 'paystack') {
       const secret = await rpc<string>('bgc_vault_get', { p_connection_id: conn.id, p_kind: 'secret_key' });
       const attendue = await hmacHex('SHA-512', typeof secret === 'string' ? secret : '', raw);
       const recue = req.headers.get('x-paystack-signature') ?? '';
       signatureValide = recue.length === attendue.length && recue.toLowerCase() === attendue;
-      eventKey = `paystack:${str(data.id ?? data.reference ?? payload.event ?? '')}`;
+      eventKey = cleEvenementPsp(provider, payload);
     } else if (provider === 'flutterwave') {
       const hash = await rpc<string>('bgc_vault_get', { p_connection_id: conn.id, p_kind: 'webhook_hash' });
       const recu = req.headers.get('verif-hash') ?? '';
       signatureValide = typeof hash === 'string' && hash.length > 0 && recu === hash;
-      eventKey = `flutterwave:${str(data.id ?? data.tx_ref ?? payload.event ?? '')}`;
+      eventKey = cleEvenementPsp(provider, payload);
     }
   } catch { signatureValide = false; }
   if (!signatureValide) return erreur(401, 'invalid_signature', 'Signature de webhook invalide.');

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  ZERNIO_PLATFORM_SLUGS, cleEvenementZernio, construireCorpsPost,
+  ZERNIO_PLATFORM_SLUGS, cleEvenementPsp, cleEvenementZernio, construireCorpsPost,
   isZernioPlatformConnectable, isZernioPlatformSlug, messageErreurZernio, typeMediaDepuisUrl,
   verifierSignatureZernio,
 } from '../supabase/functions/sorahnex-connect/logic';
@@ -61,6 +61,31 @@ describe('webhooks Zernio (Standard Webhooks)', () => {
     await expect(verifierSignatureZernio({
       secret: 'secret-maison', webhookId: 'evt_9', webhookTimestamp: ts, signatureHeader: header, rawBody: body, nowSeconds: now,
     })).resolves.toBe(true);
+  });
+});
+
+describe('clés d’événement PSP entrants', () => {
+  it('convertit un id numérique Paystack au lieu de le perdre', () => {
+    expect(cleEvenementPsp('paystack', {
+      event: 'charge.success',
+      data: { id: 12345, reference: 'test-ref-14' },
+    })).toBe('paystack:12345');
+  });
+
+  it('utilise la référence si l’id est absent ou invalide', () => {
+    expect(cleEvenementPsp('paystack', { data: { reference: ' ref-14 ' } })).toBe('paystack:ref-14');
+    expect(cleEvenementPsp('paystack', { data: { id: { brut: 1 }, reference: 'ref-15' } })).toBe('paystack:ref-15');
+  });
+
+  it('couvre Flutterwave : id numérique puis tx_ref', () => {
+    expect(cleEvenementPsp('flutterwave', { data: { id: 987, tx_ref: 'tx-1' } })).toBe('flutterwave:987');
+    expect(cleEvenementPsp('flutterwave', { data: { tx_ref: 'tx-2' } })).toBe('flutterwave:tx-2');
+  });
+
+  it('renvoie une chaîne vide sans scalar exploitable', () => {
+    expect(cleEvenementPsp('paystack', { data: { id: '   ' } })).toBe('');
+    expect(cleEvenementPsp('paystack', null)).toBe('');
+    expect(cleEvenementPsp('autre', { data: { id: 1 } })).toBe('');
   });
 });
 

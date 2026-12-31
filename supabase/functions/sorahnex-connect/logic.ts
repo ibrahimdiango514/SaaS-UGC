@@ -534,6 +534,29 @@ export const EVENEMENTS_WEBHOOK_ZERNIO_CORE = [
 //   30 min → 2 h → 12 h), puis abandon (`dead`) consigné, jamais de boucle.
 // ---------------------------------------------------------------------------
 
+/** Clé de déduplication d'un webhook PSP entrant (Paystack/Flutterwave).
+ *  Les identifiants fournisseurs sont souvent numériques (`data.id`) :
+ *  ils doivent être convertis en texte AVANT tout repli sur la référence.
+ *  Sans cela, une signature valide peut être classée `no_event_key`. */
+export function cleEvenementPsp(provider: string, payload: unknown): string {
+  if (!payload || typeof payload !== 'object') return '';
+  const racine = payload as Record<string, unknown>;
+  const data = racine.data && typeof racine.data === 'object'
+    ? racine.data as Record<string, unknown>
+    : {};
+  const candidats = provider === 'paystack'
+    ? [data.id, data.reference, racine.event]
+    : provider === 'flutterwave'
+      ? [data.id, data.tx_ref, racine.event]
+      : [];
+  const brut = candidats.find((v): v is string | number =>
+    (typeof v === 'string' && v.trim() !== '')
+    || (typeof v === 'number' && Number.isFinite(v)));
+  if (brut === undefined) return '';
+  const texte = typeof brut === 'number' ? String(brut) : brut.trim();
+  return texte ? `${provider}:${texte.slice(0, 200)}` : '';
+}
+
 export const LIVRAISON_MAX_TENTATIVES = 5;
 
 const DELAIS_REPRISE_MS = [60_000, 300_000, 1_800_000, 7_200_000, 43_200_000];
