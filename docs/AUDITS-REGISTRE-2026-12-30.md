@@ -397,9 +397,21 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   chacun (aucun `COST_ABOVE_CAP`), retry espacé seul 2/2 verts, coûts max inchangés.
   Aucun échec réel sur cette salve.
 
+### VFI15 — pg_net 151229–151240, ré-audit 151253–151261, migration `20261229249000` / DB `20261231010016`
+- Directs OK : veo3-fast-image-to-video (0,6 = plafond), veo3-image-to-video (2,5 = plafond).
+- Corrigés : seedance-2.5-spicy-omni-reference-1080p 3,74→28,05 ;
+  seedance-2.5-spicy-omni-reference-480p 0,748→5,61 ; seedance-2.5-spicy-omni-reference-4k 7,48→56,1 ;
+  seedance-lite-i2v 0,1→1 ; seedance-lite-reference-video 0,06→0,48 ; seedance-pro-i2v 0,18→1,24 ;
+  seedance-pro-i2v-fast 0,04→0,72 ; seedance-v1.5-pro-i2v-fast 0,208→0,936 ;
+  veo3.1-fast-image-to-video 0,6→1,8.
+  Contrôle marge au max : 9/9, min 50,03 % (avant frais ; max 56,1 USD → 696 crédits).
+  Ré-audits : 9/9 OK.
+- Échec réel : veo-4-image-to-video (`PROVIDER_REQUEST_FAILED` 26/26, retry espacé
+  id 151247 idem ; aucun coût mesuré — voir Échecs réels).
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 177/217 verts effectifs + 2 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`), 38 restants à auditer (curseur après seedance-2.5-spicy-omni-reference ; suite à relire depuis la vue catalogue).
+- `video-from-image` : 188/217 verts effectifs + 3 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`, `veo-4-image-to-video`), restants par noms (fenêtre relue) : veo3.1-image-to-video … wan2.7-reference-to-video (curseur après veo3.1-fast-image-to-video). Écart d'1 relevé entre offset et comptage registre : contrôle final exhaustif par noms à l'issue de la catégorie.
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
