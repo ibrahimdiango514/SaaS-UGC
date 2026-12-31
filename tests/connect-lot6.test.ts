@@ -3,10 +3,10 @@
  * révocation réelle à la déconnexion.
  *
  * Ce que ces tests garantissent :
- * - une configuration locale (webhook sortant, `config_only`) n'est JAMAIS
- *   affichée « Connectée » : le statut `configured` (« Configurée ») existe
- *   dans le modèle, est lu depuis les enregistrements et survit au cycle
- *   record↔data ;
+ * - le statut `configured` (« Configurée », historique) ne promet aucune
+ *   connexion établie : il existe dans le modèle, est lu depuis les
+ *   enregistrements et survit au cycle record↔data ; les webhooks sortants
+ *   sont depuis passés par le coffre serveur (émetteur réel) ;
  * - le badge du catalogue Découvrir reflète le statut réel persisté, jamais
  *   un libellé codé en dur ;
  * - la déconnexion d'une connexion établie côté serveur demande sa
@@ -49,11 +49,16 @@ describe('statut « configurée » (configuration sans service actif)', () => {
     expect(connectionFromRecord({ provider: 'webhooks', label: 'x', status: 'etabli' }).status).toBe('test_ok');
   });
 
-  it('l’assistant webhook enregistre « configured », pas « connected »', () => {
+  it('l’assistant webhook passe par le serveur (plus de branche locale)', () => {
     const source = lire('src/businessgrow/Connect.tsx');
-    expect(source).toContain("status: 'configured'");
-    // Le seul `status: 'connected'` restant est celui d'un enregistrement
-    // réellement confirmé par l'Edge (connector.save réussi).
+    // Plus aucune branche qui enregistrerait une configuration locale seule :
+    // les webhooks suivent le chemin backend_pending (test + connector.save),
+    // comme les autres fournisseurs.
+    expect(source).not.toContain("status: 'configured'");
+    expect(source).not.toContain("activation === 'config_only'");
+    expect(source).toContain("'connector.save'");
+    // Le seul `status: 'connected'` est celui d'un enregistrement réellement
+    // confirmé par l'Edge (connector.save réussi) : jamais promis autrement.
     const occurrences = source.split("status: 'connected'").length - 1;
     expect(occurrences).toBe(1);
   });

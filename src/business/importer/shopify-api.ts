@@ -48,7 +48,7 @@ import type { FetchLike } from './sources.ts';
 /* -------------------------------------------------------------------------- */
 
 /** Version d'API épinglée. Une version mouvante casserait un jour sans prévenir. */
-export const SHOPIFY_API_VERSION = '2024-10';
+export const SHOPIFY_API_VERSION = '2026-10';
 
 /** Plafond de produits lus, pour borner temps et mémoire. */
 export const MAX_SHOPIFY_PRODUCTS = 5_000;
@@ -649,7 +649,7 @@ export async function readShopifyCatalog(
  * Extrait `page_info` de l'en-tête `Link` d'une réponse Shopify.
  *
  * Forme publiée :
- * `<https://shop.myshopify.com/admin/api/2024-10/products.json?limit=250&page_info=abc>; rel="next"`.
+ * `<https://shop.myshopify.com/admin/api/2026-10/products.json?limit=250&page_info=abc>; rel="next"`.
  *
  * Le curseur est un jeton opaque : on le recopie tel quel, sans le décoder ni
  * le reconstruire. Il ne contient aucune donnée sensible (il est publié dans

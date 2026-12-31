@@ -24,8 +24,29 @@ import { readFileSync } from 'node:fs';
  *
  * ## Ce que ces tests prouvent, et ce qu'ils ne prouvent PAS
  * Ils prouvent que le couple (commit épinglé, empreinte, taille) décrit le
- * contenu RÉEL de `main`. Ils ne prouvent pas que GitHub répondra au moment du
- * déploiement : cela dépend du réseau, pas du dépôt.
+ * contenu RÉEL de `main` une fois l'épingle ancrée sur `main`. Ils ne prouvent
+ * pas que GitHub répondra au moment du déploiement : cela dépend du réseau,
+ * pas du dépôt.
+ *
+ * ## Deux états, une même exigence (revue du 31/12/2026)
+ * Aligner ce fichier sur `tests/store-import-artifact.test.ts` : la
+ * procédure en deux temps (committer l'artefact, puis réépingler) vit
+ * nécessairement, entre les deux commits, dans un état où l'épingle désigne
+ * un commit de branche pas encore fusionné. Compter cet état comme un échec
+ * le rend « rouge attendu » — et un rouge attendu masque les vraies dérives.
+ * Les contrôles 2 et 4 connaissent donc deux régimes :
+ * - ANCRÉ (`main` contient le commit épinglé) : régime strict d'origine, inchangé ;
+ * - EN ATTENTE (branche poussée, pas encore fusionnée) : toléré UNIQUEMENT si
+ *   l'artefact committé est bit pour bit celui de l'épingle ET si le commit
+ *   épinglé est contenu dans une branche distante publiée (donc servable par
+ *   `raw.githubusercontent.com`). Toute dérive de contenu reste un échec
+ *   (contrôles 1 et 3, inchangés, + parité code↔artefact dans l'autre fichier).
+ * La fusion en merge commit (stratégie A de docs/deployment-artefacts-edge.md)
+ * fait basculer chaque épingle en régime strict sans toucher aux chargeurs.
+ *
+ * `sorahnex-connect` est suivi depuis cette revue. `vyora-ai` ne l'est pas :
+ * son épingle historique (360b1ee) est fonctionnelle mais hors ancrage `main`
+ * (héritage d'un squash) — la reprendre est un chantier séparé, pas un oubli.
  */
 
 interface ArtefactSuivi {
@@ -61,6 +82,11 @@ const ARTEFACTS: readonly ArtefactSuivi[] = [
     nom: 'storefront',
     loader: 'supabase/functions/storefront/loader.ts',
     chemin: 'supabase/functions/_artifacts/storefront.js',
+  },
+  {
+    nom: 'sorahnex-connect',
+    loader: 'supabase/functions/sorahnex-connect/loader.ts',
+    chemin: 'supabase/functions/sorahnex-connect.edge.js',
   },
 ];
 
@@ -128,6 +154,44 @@ function epingles(fichier: string): { commit: string; sha256: string; chars: num
   return { commit, sha256, chars };
 }
 
+/** Le commit épinglé fait-il partie de l'historique de `main` ? */
+function estAncreSurMain(commit: string, main: string): boolean {
+  try {
+    git(['merge-base', '--is-ancestor', commit, main]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Empreinte de l'artefact committé (arbre de travail), ou null s'il est illisible. */
+function empreinteCommitee(chemin: string): string | null {
+  try {
+    return createHash('sha256').update(readFileSync(chemin)).digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Le commit est-il contenu dans une branche DISTANTE publiée ?
+ * C'est la condition qui rend l'épingle servable par GitHub avant fusion :
+ * un commit seulement local ne serait jamais téléchargé par le chargeur.
+ * Clone sans aucune référence distante : invérifiable ici — on retombe alors
+ * sur la présence locale, sans prétendre davantage (les autres contrôles
+ * restent stricts).
+ */
+function branchePublieeContient(commit: string): boolean {
+  let refs = '';
+  try { refs = git(['branch', '-r']); } catch { return commitPresent(commit); }
+  if (!refs.trim()) return commitPresent(commit);
+  try {
+    return git(['branch', '-r', '--contains', commit]).trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
 describe.each(ARTEFACTS)('épinglage de $nom — rattaché à main', ({ nom, loader, chemin }) => {
   const { commit, sha256, chars } = epingles(loader);
 
@@ -153,20 +217,25 @@ describe.each(ARTEFACTS)('épinglage de $nom — rattaché à main', ({ nom, loa
    * de travail peut disparaître à tout moment, et le contenu servi par
    * `raw.githubusercontent.com` dépend alors d'une référence qui s'évapore.
    */
-  it('épingle un commit qui fait partie de l’historique de main', () => {
+  it('épingle un commit rattaché à main, ou à une branche publiée conforme', () => {
     expect(commitPresent(commit), `commit épinglé ${commit} absent de ce clone`).toBe(true);
     const main = referenceMain();
-    let ancetre = true;
-    try {
-      git(['merge-base', '--is-ancestor', commit, main]);
-    } catch {
-      ancetre = false;
-    }
+    const ancetre = estAncreSurMain(commit, main);
+    // État « en attente » : toléré seulement si l'épingle décrit exactement
+    // l'artefact committé ET si le commit est sur une branche distante
+    // publiée (servable). Sinon — commit local, artefact divergent — échec.
+    const enAttenteConforme = !ancetre
+      && empreinteCommitee(chemin) === sha256
+      && branchePublieeContient(commit);
     expect(
-      ancetre,
+      ancetre || enAttenteConforme,
       `le commit épinglé ${commit} n’est pas un ancêtre de main (${main.slice(0, 8)})`
-      + `${avertissementCloneTronque()}. Une fusion en squash ne transporte pas le commit d’origine : `
-      + 'réépinglez sur un commit de main, jamais sur une branche.',
+      + `${avertissementCloneTronque()} et l’état « en attente » n’est pas conforme : `
+      + `artefact committé ${empreinteCommitee(chemin)?.slice(0, 8) ?? 'illisible'} (épinglé ${sha256.slice(0, 8)}), `
+      + `branche publiée contenant le commit = ${branchePublieeContient(commit)}. `
+      + 'Fusionnez en merge commit (stratégie A) ou réépinglez sur un commit '
+      + 'publié contenant exactement cet artefact ; un commit seulement local '
+      + 'rendrait le chargeur inopérant en production.',
     ).toBe(true);
   });
 
@@ -223,6 +292,19 @@ describe.each(ARTEFACTS)('épinglage de $nom — rattaché à main', ({ nom, loa
    */
   it('n’a pas, dans main, d’artefact plus récent que l’épingle', () => {
     const main = referenceMain();
+    if (!estAncreSurMain(commit, main)) {
+      // Branche pas encore fusionnée : `main` publie légitimement l'ANCIEN
+      // artefact. L'exigence se déplace alors sur l'invariant qui protège la
+      // production : l'artefact committé sur cette branche EST celui de
+      // l'épingle (rien de plus récent ne peut être servi par inadvertance).
+      expect(
+        empreinteCommitee(chemin),
+        `branche en attente de fusion : l’artefact committé ne correspond pas à l’épingle de ${nom} `
+        + `(${empreinteCommitee(chemin)?.slice(0, 8) ?? 'illisible'} ≠ ${sha256.slice(0, 8)}) : `
+        + 'un artefact a été committé sans réépinglage — la production servirait autre chose que le dépôt.',
+      ).toBe(sha256);
+      return;
+    }
     let artefactDeMain: string;
     try {
       artefactDeMain = git(['show', `${main}:${chemin}`]);

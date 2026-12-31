@@ -97,7 +97,7 @@ function typeMediaPour(url: string): 'image' | 'video' {
 function messageErreurEdge(res: ResultatEdge): string {
   const err = res.body.error as { message?: string } | undefined;
   if (err?.message) return err.message;
-  if (res.status === 404) return 'Le service SORAHNEX Connect n’est pas encore en ligne sur ce serveur (déploiement final). Rien n’a été envoyé.';
+  if (res.status === 404) return 'Le service SORAHNEX Connect a répondu introuvable (404) : rien n’a été envoyé. Réessayez dans un instant.';
   return `Échec (HTTP ${res.status}). Réessayez dans un instant.`;
 }
 
@@ -289,6 +289,10 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     try {
       const res = await appelerEdgeConnect('zernio.profile.ensure', { workspaceId, label: 'Réseaux sociaux' });
       if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return false; }
+      // Webhook temps réel de la plateforme : création automatique à la
+      // première activation (best-effort : un échec ici n'empêche pas la
+      // connexion — les statuts restent actualisables à la demande).
+      try { await appelerEdgeConnect('zernio.webhook.ensure', { workspaceId }); } catch { /* best-effort */ }
       const now = new Date().toISOString();
       await connexionsStore.create(connectionToData({
         provider: 'zernio', label: 'Réseaux sociaux (Zernio)', status: 'connected',
@@ -1442,15 +1446,15 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   );
 
   const renderSectionServiceAbsent = () => (
-    <Panneau titre="Service pas encore en ligne">
+    <Panneau titre="Service Connect indisponible">
       <p className="flex items-start gap-2 text-sm leading-relaxed text-amber-100">
         <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-300" />
         <span>{messageService}</span>
       </p>
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
-        Côté plateforme, ce panneau nécessite la clé API Zernio (serveur uniquement) et le service
-        `sorahnex-connect` en ligne. Tant qu’ils ne répondent pas, aucun compte social ne peut être
-        connecté ici — et rien n’est simulé en attendant. Le catalogue ci-dessous reste consultable en lecture.
+        Ce panneau nécessite le service <code>sorahnex-connect</code> et la clé API Zernio (serveur uniquement).
+        Tant qu’ils ne répondent pas, aucun compte social ne peut être connecté ici — et rien n’est simulé en attendant.
+        Le catalogue ci-dessous reste consultable en lecture.
       </p>
     </Panneau>
   );

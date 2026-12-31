@@ -9,11 +9,10 @@
  * - Les métadonnées de connexion (fournisseur, libellé, statut, jamais un
  *   secret) sont persistées dès aujourd'hui via `module_records`.
  * - Telegram : le test `getMe` est **réel** et exécuté depuis le navigateur ;
- *   le jeton n'est **pas** conservé (coffre serveur au déploiement final).
- * - WooCommerce / PrestaShop / paiements : l'adaptateur serveur existe
- *   (`sorahnex-connect`) mais n'est pas déployé tant que le déploiement final
- *   n'est pas autorisé — l'interface le dit explicitement au lieu de simuler
- *   un succès.
+ *   le jeton est ensuite conservé dans le coffre serveur (`bgc_vault_*`, via le service déployé `sorahnex-connect`).
+ * - WooCommerce / PrestaShop / Shopify / Chariow / Takealot / Jumia /
+ *   paiements : les sondes et synchronisations passent par le service
+ *   serveur déployé ; un échec s'affiche tel quel, rien n'est simulé.
  */
 import { useMemo, useState, type FormEvent } from 'react';
 import { CheckCircle2, KeyRound, Loader2, PlugZap, RefreshCw, ShieldCheck, TriangleAlert, XCircle } from 'lucide-react';
@@ -64,7 +63,7 @@ export async function appelerEdgeConnect(action: string, payload: Record<string,
   return { ok: res.status >= 200 && res.status < 300, status: res.status, body };
 }
 
-/** Test réel Telegram depuis le navigateur (getMe). Le jeton n'est pas conservé. */
+/** Test réel Telegram depuis le navigateur (getMe), puis chiffrement serveur. */
 async function testerTelegram(token: string): Promise<ResultatTest> {
   const propre = token.trim();
   if (!/^\d{5,}:[A-Za-z0-9_-]{20,}$/.test(propre)) {
@@ -143,7 +142,7 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
         if (res.ok && (res.body as { ok?: boolean }).ok) {
           detail = 'Connexion révoquée côté serveur (secrets purgés / accès coupés) et retirée de votre espace.';
         } else if (res.status === 404) {
-          detail = 'Connexion retirée de votre espace. Le service Connect n’est pas encore en ligne sur ce serveur : aucune révocation serveur n’était applicable — pensez à révoquer l’accès côté fournisseur si nécessaire.';
+          detail = 'Connexion retirée de votre espace. Le service Connect a répondu introuvable (404) : aucune révocation serveur n’était applicable — pensez à révoquer l’accès côté fournisseur si nécessaire.';
         } else {
           ok = false;
           detail = `Retirée de votre espace, mais la révocation côté serveur a échoué (HTTP ${res.status}) : révoquez l'accès chez le fournisseur ou réessayez la déconnexion depuis « Découvrir ».`;
@@ -155,7 +154,7 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
     } else if (statut === 'test_ok') {
       detail = 'Connexion retirée de votre espace. Aucun accès serveur n’était associé (test seul, jeton jamais conservé).';
     } else if (statut === 'configured') {
-      detail = 'Configuration retirée de votre espace. Les envois n’avaient jamais démarré (service au déploiement final).';
+      detail = 'Configuration retirée de votre espace. Les envois sortants n’avaient jamais démarré.';
     }
     await connexionsStore.remove(id);
     await journaliser({
@@ -228,7 +227,7 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
             {CONNECTORS.map((def) => {
               const deja = statutParFournisseur.has(def.id);
               const statutFournisseur = statutParFournisseur.get(def.id);
-              const ouvrant = def.activation === 'client_probe' || def.activation === 'backend_pending' || def.activation === 'config_only';
+              const ouvrant = def.activation === 'client_probe' || def.activation === 'backend_pending';
               return (
                 <article
                   key={def.id}
@@ -375,7 +374,7 @@ function AssistantConnexion({
   const definir = (n: string, v: string) => setValeurs((s) => ({ ...s, [n]: v }));
   const champsRemplis = def.champs.filter((c) => c.required).every((c) => valeur(c.name).trim().length > 0);
   const peutTester = def.activation === 'client_probe' || def.activation === 'backend_pending';
-  const peutEnregistrer = def.activation === 'config_only' || (peutTester && test?.ok === true);
+  const peutEnregistrer = peutTester && test?.ok === true;
 
   const lancerTest = async () => {
     setOccupe(true);
@@ -393,7 +392,7 @@ function AssistantConnexion({
             message: corps.message ?? (corps.externalLabel ? `Connexion vérifiée : ${corps.externalLabel}.` : 'Connexion vérifiée par le service.'),
           });
         } else if (res.status === 404) {
-          setTester({ ok: false, message: 'Le service SORAHNEX Connect sera activé au déploiement final : il n\'est pas encore en ligne sur ce serveur. Aucun identifiant n\'a été stocké.' });
+          setTester({ ok: false, message: 'Service Connect introuvable (404) : aucun identifiant n\'a été stocké. Réessayez dans un instant.' });
         } else {
           const msg = (res.body as { error?: { message?: string } }).error?.message;
           setTester({ ok: false, message: msg ? `Échec du test : ${msg}` : `Échec du test (HTTP ${res.status}). Vérifiez les identifiants puis réessayez.` });
@@ -413,18 +412,6 @@ function AssistantConnexion({
     setErreur(null);
     try {
       const now = new Date().toISOString();
-      if (def.activation === 'config_only') {
-        let hote = '';
-        try { hote = new URL(valeur('url')).hostname; } catch { /* URL invalide : refusée plus bas */ }
-        if (!hote) { setErreur('URL de webhook invalide.'); return; }
-        const id = await connexionsStore.create(connectionToData({
-          provider: def.id, label: libelle.trim() || def.nom, status: 'configured',
-          metadata: { hote, evenements: valeur('evenements').trim() },
-        }, now));
-        await onTermine({ provider: def.id, connectionLabel: libelle.trim() || def.nom, action: 'config', ok: true, detail: `Webhook configuré vers ${hote}. Les envois signés démarrent au déploiement final.`, at: now });
-        void id;
-        return;
-      }
       if (def.id === 'telegram') {
         const res = await testerTelegram(valeur('bot_token'));
         if (!res.ok) { setTester(res); return; }
@@ -432,9 +419,9 @@ function AssistantConnexion({
         await connexionsStore.create(connectionToData({
           provider: def.id, label: libelle.trim() || def.nom, status: 'test_ok',
           externalLabel: username ? `@${username}` : undefined,
-          metadata: { jetonConserve: 'non — coffre au déploiement final' },
+          metadata: { jetonConserve: 'oui — coffre serveur chiffré (bgc_vault_*)' },
         }, now));
-        await onTermine({ provider: def.id, connectionLabel: libelle.trim() || def.nom, action: 'connect', ok: true, detail: `${res.message} Jeton non conservé en Phase 0 : ressaisie requise pour chaque envoi tant que le coffre serveur n'est pas activé.`, at: now });
+        await onTermine({ provider: def.id, connectionLabel: libelle.trim() || def.nom, action: 'connect', ok: true, detail: `${res.message} Jeton placé dans le coffre serveur chiffré : il n'est plus à ressaisir.`, at: now });
         return;
       }
       // backend_pending : l'enregistrement réel passe par l'Edge (coffre Vault).
@@ -442,7 +429,7 @@ function AssistantConnexion({
       if (!res.ok || (res.body as { ok?: boolean }).ok !== true) {
         const motif = (res.body as { error?: { message?: string } }).error?.message;
         setErreur(res.status === 404
-          ? 'Le service SORAHNEX Connect sera activé au déploiement final. Rien n\'a été enregistré.'
+          ? 'Service Connect introuvable (404) : rien n\'a été enregistré. Réessayez dans un instant.'
           : motif ?? 'L\'enregistrement a échoué. Aucune donnée sensible n\'a été conservée côté SORAHNEX.');
         return;
       }
