@@ -166,7 +166,10 @@ export function MessagesPage({ bg }: { bg: BGCharge }) {
       <EntetePage
         titre="Modèles de messages"
         sousTitre="Des messages commerciaux prêts à copier, adaptés à chaque client et à chaque canal. Copier n’envoie rien : l’envoi reste votre geste, dans votre application."
-      />
+      aide={<>
+          Choisissez un modèle, adaptez-le au client et au canal, puis copiez-le : la copie n’envoie rien et ne contacte personne.
+          L’envoi reste votre geste, dans votre application de messagerie habituelle.
+        </>} />
       {erreur && <p className="mb-3 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-100">{erreur}</p>}
       {ok && <p className="mb-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-100">{ok}</p>}
 

@@ -67,6 +67,10 @@ export function BriefingPage({ bg, aller, demanderAgent }: {
       <EntetePage
         titre={`Briefing du ${jour}`}
         sousTitre="Ce qui s'est passé, ce qui est urgent, ce qui peut attendre — calculé depuis vos données réelles de ce matin."
+        aide={<>
+          Le briefing du matin est calculé depuis vos données enregistrées : créances en retard, tâches dues, litiges chiffrés et actions CRM en retard.
+          Ouvrez une ligne pour aller à la fiche concernée, ou demandez à l’agent de vous expliquer le détail — il prépare, vous décidez.
+        </>}
         action={(
           <button type="button" className={btnCyan} onClick={() => demanderAgent('Quels sont les trois problèmes les plus urgents de mon entreprise aujourd\'hui, et que me proposes-tu pour chacun ?')}>
             <Sparkles size={15} /> Expliquer avec l'agent
@@ -180,6 +184,10 @@ export function BiPage({ bg }: { bg: BGCharge }) {
       <EntetePage
         titre="Business Intelligence"
         sousTitre={`Pilotage réel de ${dateFr(kpis.from)} au ${dateFr(kpis.to)} — calculé depuis vos factures, encaissements et dépenses enregistrés.`}
+        aide={<>
+          Les indicateurs sont calculés sur la période choisie, depuis vos factures, encaissements et dépenses enregistrés.
+          Changez de période avec les préréglages ou les dates ; aucun chiffre ne vient de l’extérieur.
+        </>}
         action={(
           <div className="flex flex-wrap items-center gap-2">
             {PRESETS.map((p) => (

@@ -312,7 +312,10 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
       <EntetePage
         titre="Veille concurrentielle"
         sousTitre="Vos concurrents, leurs prix et leurs mouvements — uniquement depuis vos saisies et imports. Aucune collecte automatique, aucune analyse inventée : chaque fiche affiche sa source."
-      />
+      aide={<>
+          Chaque fiche concurrent affiche sa source : votre saisie ou un import. Aucune collecte automatique n’est effectuée.
+          Comparez les prix et mouvements que vous avez enregistrés — rien ne vient de l’extérieur.
+        </>} />
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
 

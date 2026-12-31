@@ -1,6 +1,7 @@
 /** Business Grow 2 — primitives d'interface partagées (direction sombre, noir/cyan/blanc). */
 
 import { useState, type ReactNode } from 'react';
+import { HelpHint } from '../components/HelpHint';
 import { cn } from '../components/ui';
 
 export const inputCls =
@@ -60,14 +61,21 @@ export function BoutonSupprimer({ onSupprimer, libelle = 'Supprimer', confirmati
   );
 }
 
-export function EntetePage({ titre, sousTitre, action }: { titre: string; sousTitre?: string; action?: ReactNode }) {
+export function EntetePage({ titre, sousTitre, action, aide }: { titre: string; sousTitre?: string; action?: ReactNode; aide?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">{titre}</h1>
-        {sousTitre && <p className="mt-1 max-w-2xl text-sm text-slate-400">{sousTitre}</p>}
+    <div className="mb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-white sm:text-2xl">{titre}</h1>
+          {sousTitre && <p className="mt-1 max-w-2xl text-sm text-slate-400">{sousTitre}</p>}
+        </div>
+        {action}
       </div>
-      {action}
+      {aide && (
+        <div className="mt-3 max-w-2xl">
+          <HelpHint title="Comprendre cette page">{aide}</HelpHint>
+        </div>
+      )}
     </div>
   );
 }

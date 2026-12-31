@@ -151,7 +151,10 @@ export function SentinellePage({ bg, aller }: { bg: BGCharge; aller: (f: Feature
     : null;
   return (
     <div>
-      <EntetePage titre="Sentinelle trésorerie" sousTitre="Le chiffre du jour, avant le trou : quand le cash risque de manquer, et les leviers chiffrés pour l'éviter — le moteur de prévision existant, enfin exécutable en un clic." />
+      <EntetePage titre="Sentinelle trésorerie" sousTitre="Le chiffre du jour, avant le trou : quand le cash risque de manquer, et les leviers chiffrés pour l'éviter — le moteur de prévision existant, enfin exécutable en un clic." aide={<>
+          La sentinelle projette votre trésorerie à partir de vos créances, charges et encaissements enregistrés. Quand un trou se profile, les leviers proposés sont chiffrés depuis vos données.
+          Depuis cette page, vous pouvez relancer une créance ou préparer un accord — rien n’est exécuté sans votre validation.
+        </>} />
       <div className="mb-5 grid gap-3 lg:grid-cols-[1.4fr_1fr]">
         <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Horizon de trésorerie</p>
@@ -316,7 +319,10 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Accords échelonnés" sousTitre="Transformez les impayés en flux planifié : échéancier clair, promesses datées, relance à chaque échéance échue." />
+      <EntetePage titre="Accords échelonnés" sousTitre="Transformez les impayés en flux planifié : échéancier clair, promesses datées, relance à chaque échéance échue." aide={<>
+          Transformez un impayé en échéancier daté : l’accord suit chaque échéance et signale les promesses non tenues.
+          Les messages de relance sont préparés pour vous ; l’envoi reste votre geste, jamais automatique.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <Panneau titre="Relances à traiter — en tête de liste" className="mb-5">
         {!dues.length && <Vide texte="Aucune relance en attente : aucune créance échue et impayée dans vos données actuelles (les créances sans montant connu restent visibles dans le panneau de litiges si elles sont contestées)." />}
@@ -496,7 +502,10 @@ export function PrixRevientPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Prix de revient réel" sousTitre="Votre vraie marge, produit par produit — sur les ventes effectivement facturées. Coût inconnu = marge affichée « — », jamais inventée." />
+      <EntetePage titre="Prix de revient réel" sousTitre="Votre vraie marge, produit par produit — sur les ventes effectivement facturées. Coût inconnu = marge affichée « — », jamais inventée." aide={<>
+          La marge est calculée sur vos ventes facturées, produit par produit. Quand le coût d’achat est inconnu, la marge affiche « — » plutôt qu’un chiffre inventé.
+          Renseignez les coûts fournisseurs pour voir la marge réelle de chaque produit.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -613,7 +622,10 @@ export function DossierPage({ bg }: { bg: BGCharge }) {
         titre="Dossier finançable"
         sousTitre="Le dossier que le prêteur peut lire, assemblé depuis vos données réelles. Plus votre historique est propre, plus il est crédible."
         action={<button type="button" className={btnCyan} onClick={() => window.print()}><Printer size={15} /> Imprimer / PDF</button>}
-      />
+      aide={<>
+          Ce dossier assemble uniquement vos données enregistrées (chiffre d’affaires tracé, encaissements tracés, mois d’activité).
+          Imprimez-le ou exportez-le en PDF pour le prêteur : plus votre historique est complet, plus il est crédible.
+        </>} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Chiffre d'affaires tracé" valeur={formatMontant(stats.ca, deviseChoisie)} sous={`${stats.nbFactures} facture(s)`} />
         <Stat label="Encaissements tracés" valeur={formatMontant(stats.encaisse, deviseChoisie)} />
@@ -713,7 +725,10 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Caisse sous contrôle" sousTitre="Chaque clôture est attribuée à un employé, chaque écart est écrit noir sur blanc. Les gestes enregistrés sont traçables ; un écart sans geste enregistré est dit inexpliqué — jamais déguisé." />
+      <EntetePage titre="Caisse sous contrôle" sousTitre="Chaque clôture est attribuée à un employé, chaque écart est écrit noir sur blanc. Les gestes enregistrés sont traçables ; un écart sans geste enregistré est dit inexpliqué — jamais déguisé." aide={<>
+          Chaque ouverture et clôture de caisse est attribuée à un employé et horodatée. L’écart entre espèces attendues et espèces comptées est écrit noir sur blanc.
+          S’il n’existe aucun geste enregistré pour l’expliquer, l’écart est dit « inexpliqué » — jamais maquillé.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Clôture du soir">
@@ -828,7 +843,10 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Coffre-fort de preuves" sousTitre="Référence, montant, expéditeur, destinataire : chaque remise et chaque encaissement laisse une trace retrouvable. La concordance des champs saisis est contrôlée ; aucune vérification bancaire opérateur n'est prétendue." />
+      <EntetePage titre="Coffre-fort de preuves" sousTitre="Référence, montant, expéditeur, destinataire : chaque remise et chaque encaissement laisse une trace retrouvable. La concordance des champs saisis est contrôlée ; aucune vérification bancaire opérateur n'est prétendue." aide={<>
+          Retrouvez chaque remise et chaque encaissement par sa référence, son montant, son expéditeur et son destinataire, avec les pièces jointes associées.
+          Le contrôle vérifie la concordance des champs que vous avez saisis — il ne prétend pas à une vérification bancaire opérateur.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
         <Panneau titre="Archiver une preuve">
@@ -1045,7 +1063,10 @@ export function LitigesPage({ bg }: { bg: BGCharge }) {
       <EntetePage
         titre="Dossiers de litige"
         sousTitre="Contestation client : montant contesté, échéance suivie, preuves réellement présentes dans vos données et brouillon de réponse à relire. Aucun envoi automatique, aucune évaluation de vos chances, aucun conseil juridique."
-      />
+      aide={<>
+          Chaque dossier suit le montant contesté, son échéance et les pièces que vous y avez réellement jointes.
+          Le brouillon de réponse est à relire et à adapter : aucun envoi automatique, aucune évaluation de vos chances, aucun conseil juridique.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Dossiers ouverts" valeur={dossiers.filter((d) => d.dispute.status === 'ouvert' || d.dispute.status === 'en_cours').length} />

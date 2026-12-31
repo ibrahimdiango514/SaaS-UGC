@@ -21,6 +21,7 @@ import type { EntreeJournal } from '../business/agent/socle/journal';
 import type { NomOutil } from '../business/agent/socle/outils';
 import { analyserQuestion, type DonneesAgent } from '../business/agent/moteurLocal';
 import { btnGhost } from './ui';
+import { HelpHint } from '../components/HelpHint';
 import { createStudioContentRequest, listStudioContentRequests, type StudioContentRequest } from '../studio/runtime/contentRequests';
 import { buildStudioLocationStateFromBrief } from '../contracts/business-grow';
 import { CRM_CATEGORIES } from '../business/records/useRecords';
@@ -1208,6 +1209,12 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg
                 <p className="pt-1 text-[11px] text-slate-500">Photos jointes : analysées par le modèle vision. Elles ne sont pas conservées dans l’historique du message.</p>
               </div>
             )}
+            <div className="mb-2">
+              <HelpHint title="Comment fonctionne l’agent">
+                <p>L’agent lit vos données Business Grow (clients, créances, stock, tâches…) pour répondre et analyser. Quand il propose une action — relance, création de fiche, document, demande vidéo Studio — elle apparaît en <strong className="text-white">proposition</strong> : rien n’est exécuté sans votre confirmation.</p>
+                <p className="mt-2">Vous pouvez joindre une photo ou un document (PDF, Word, Excel, CSV, texte) pour l’analyser avec votre demande. Les photos jointes sont analysées mais ne sont pas conservées dans l’historique du message.</p>
+              </HelpHint>
+            </div>
             <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie, imagesJointes, documentsJoints); }}
               className="flex items-end gap-2 rounded-[26px] border border-white/10 bg-white/[0.04] p-2 pl-4 focus-within:border-cyan-400/50">
               <input ref={fichierPhotoRef} type="file" accept="image/*" multiple className="hidden"

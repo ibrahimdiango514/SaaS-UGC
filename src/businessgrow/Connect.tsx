@@ -177,7 +177,10 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
       <EntetePage
         titre="SORAHNEX Connect"
         sousTitre="Connectez vos boutiques, réseaux sociaux et outils : leurs données alimentent vos fonctions Business Grow, sans ressaisie."
-      />
+      aide={<>
+          Chaque connexion alimente vos fonctions Business Grow avec les données de l’outil connecté, sans ressaisie manuelle.
+          L’état de chaque connexion est lu depuis le service concerné ; en cas d’indisponibilité, l’écran l’indique plutôt que de simuler.
+        </>} />
 
       <div className="mb-5 flex flex-wrap gap-1.5" role="tablist" aria-label="SORAHNEX Connect">
         {onglets.map((o) => (

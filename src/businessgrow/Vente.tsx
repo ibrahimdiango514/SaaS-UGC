@@ -84,7 +84,10 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Répondre d'abord" sousTitre="Capturez chaque demande entrante en deux gestes — appel manqué, message WhatsApp, passage au comptoir — et répondez avant que le client ne parte ailleurs." />
+      <EntetePage titre="Répondre d'abord" sousTitre="Capturez chaque demande entrante en deux gestes — appel manqué, message WhatsApp, passage au comptoir — et répondez avant que le client ne parte ailleurs." aide={<>
+          Capturez la demande dès qu’elle arrive (nom, téléphone, canal, message) : elle entre dans le suivi des demandes et peut devenir une fiche client.
+          L’analyse affiche le temps d’attente réel de chaque demande non traitée. Rien n’est envoyé au client automatiquement : le premier contact reste votre geste, par téléphone ou WhatsApp depuis la fiche.
+        </>} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="En attente" valeur={analyse.enAttente.length} sous="à traiter maintenant" />
         <Stat label="Délai médian de réponse" valeur={duree(analyse.delaiMedianMinutes)} sous="sur les demandes répondues" />
@@ -387,6 +390,10 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
   return (
     <div>
       <EntetePage titre="CRM intelligent" sousTitre="Vos clients et prospects : fiches, historique d'achats, pipeline, prochaines actions et clients à risque — le centre de la relation client."
+        aide={<>
+          Chaque fiche client rassemble coordonnées, historique d’achats et prochaines actions. Le score et les alertes « à risque » sont calculés depuis vos enregistrements (récence, montants, échéances).
+          Ouvrez une fiche pour voir le détail avant d’agir ; l’agent peut préparer une relance, vous confirmez avant tout envoi.
+        </>}
         action={(
           <div className="flex items-center gap-2">
             <BadgeStatut texte={bg.sync.mode === 'direct' ? 'Synchronisation directe' : 'Actualisation automatique'} ton={bg.sync.mode === 'direct' ? 'emerald' : 'cyan'} />
@@ -548,7 +555,10 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Tournée commerciale" sousTitre="Organisez les visites du jour par zone, encaissez sur place et rendez compte le soir. L'adresse se saisit en texte et repère — aucun itinéraire n'est promis." />
+      <EntetePage titre="Tournée commerciale" sousTitre="Organisez les visites du jour par zone, encaissez sur place et rendez compte le soir. L'adresse se saisit en texte et repère — aucun itinéraire n'est promis." aide={<>
+          Composez la tournée du jour, saisissez les adresses en texte libre (aucun itinéraire n’est calculé), pointez les visites et enregistrez les encaissements sur place.
+          Le compte rendu du soir s’appuie sur vos pointages réels : ce qui est fait, ce qui reste, ce qui a été encaissé.
+        </>} />
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
@@ -657,7 +667,10 @@ export function RendezVousPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Rendez-vous tenus" sousTitre="Confirmez par WhatsApp, rappelez la veille, suivez honoré ou absent. Les absents répétés sont signalés pour protéger vos créneaux." />
+      <EntetePage titre="Rendez-vous tenus" sousTitre="Confirmez par WhatsApp, rappelez la veille, suivez honoré ou absent. Les absents répétés sont signalés pour protéger vos créneaux." aide={<>
+          Créez le rendez-vous, confirmez avec le client (lien WhatsApp pré-rempli), rappelez la veille, puis marquez « honoré » ou « absent ».
+          Un client absent à plusieurs reprises est signalé pour protéger vos créneaux futurs.
+        </>} />
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
       {absents.length > 0 && (
@@ -775,7 +788,10 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Parrainage mesuré" sousTitre="Notez qui vous recommande à qui, et comptez les ventes réellement issues du bouche-à-oreille — votre canal le moins cher." />
+      <EntetePage titre="Parrainage mesuré" sousTitre="Notez qui vous recommande à qui, et comptez les ventes réellement issues du bouche-à-oreille — votre canal le moins cher." aide={<>
+          Notez le parrain et le filleul à chaque recommandation ; les ventes issues d’un parrainage sont comptées depuis vos factures réelles.
+          Aucune récompense n’est versée automatiquement : ce calcul sert à décider, pas à payer.
+        </>} />
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">

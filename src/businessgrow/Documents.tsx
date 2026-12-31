@@ -404,7 +404,10 @@ export function DocumentsPage({ bg }: { bg: BGCharge }) {
       <EntetePage
         titre="Devis & factures"
         sousTitre="Documents commerciaux de vos clients CRM : création, partage par lien sécurisé, suivi réel des consultations et des paiements."
-      />
+      aide={<>
+          Créez devis et factures depuis vos clients CRM, partagez-les par lien sécurisé et suivez réellement les consultations et les paiements.
+          Un document partagé ne déclenche aucun prélèvement automatique : le paiement reste un acte du client.
+        </>} />
 
       <div className="mb-4 flex flex-wrap gap-1.5" role="tablist" aria-label="Type de document">
         {(['devis', 'factures', 'commandes'] as Onglet[]).map((o) => (

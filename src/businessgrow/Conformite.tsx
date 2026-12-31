@@ -288,7 +288,10 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
       <EntetePage
         titre="Échéances & conformité"
         sousTitre="Vos obligations fiscales et administratives, déclarées par vous-même avec leur source. Aucune échéance légale n’est inventée ici : sans source renseignée, l’écran dit « à vérifier »."
-      />
+      aide={<>
+          Déclarez vos obligations avec leur source (intitulé, échéance réelle, référence). Sans source renseignée, l’écran affiche « à vérifier » plutôt qu’une date inventée.
+          Les alertes de retard sont calculées depuis vos déclarations et vos marquages d’accomplissement.
+        </>} />
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
 

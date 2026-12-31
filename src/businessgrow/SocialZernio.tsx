@@ -24,6 +24,7 @@
  * font que préparer des brouillons — jamais d'envoi automatique.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HelpHint } from '../components/HelpHint';
 import {
   BarChart3, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, LayoutGrid,
   Link2, Loader2, MessageSquare, PenLine, RefreshCw, Search, Send, ShieldCheck,
@@ -1462,6 +1463,11 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         Chaque entreprise a son propre profil Zernio : vos comptes sociaux ne sont visibles que par vous.
         La clé API Zernio est une clé plateforme SORAHNEX, conservée côté serveur — vous n’avez rien à installer ni à payer chez Zernio pour commencer.
       </p>
+
+      <HelpHint title="Comment utiliser vos réseaux sociaux">
+        <p>Cet espace organise vos réseaux sociaux en sections A à E : parcourez le catalogue, connectez vos comptes, puis composez vos publications en choisissant vous-même les destinations. Suivez ensuite les conversations et les résultats depuis les sections prévues à cet effet.</p>
+        <p className="mt-2">Une publication ne part que vers les comptes que vous avez choisis au moment de composer ; rien n’est publié à votre insu.</p>
+      </HelpHint>
 
       {banniere && (
         <p className={cn(

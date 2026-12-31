@@ -347,7 +347,7 @@ function AccueilFonctionnalites({ bg, aller, sentinelleJours }: { bg: BGCharge; 
       </div>
       <div className="mb-5">
         <HelpHint title="Comprendre vos espaces Business Grow">
-          <p><strong className="text-white">Agent IA</strong> pour vos questions et analyses, <strong className="text-white">Centre de pilotage</strong> pour le briefing et les indicateurs du jour, <strong className="text-white">Fonctionnalités</strong> pour le travail quotidien organisé par besoin : vendre, trésorerie &amp; marges, stock &amp; production, confiance &amp; contrôle.</p>
+          <p>Le premier espace sert aux questions et analyses en conversation ; le deuxième au briefing et aux indicateurs du jour ; le troisième au travail quotidien, organisé par besoin : vendre, trésorerie &amp; marges, stock &amp; production, confiance &amp; contrôle.</p>
           <p className="mt-2">Chaque carte indique le problème concret auquel elle répond, avec l’indicateur du jour calculé depuis vos données. L’agent prépare les actions ; vous confirmez avant exécution.</p>
         </HelpHint>
       </div>
