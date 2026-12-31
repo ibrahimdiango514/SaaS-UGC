@@ -58,10 +58,12 @@ describe('registre des connecteurs', () => {
 
   it("l'activation Phase 0 est honnête par connecteur", () => {
     expect(connecteurParId('telegram')?.activation).toBe('client_probe');
-    for (const id of ['woocommerce', 'prestashop', 'paystack', 'flutterwave', 'jumia', 'takealot', 'chariow']) {
+    for (const id of ['woocommerce', 'prestashop', 'paystack', 'flutterwave', 'jumia', 'takealot', 'chariow', 'webhooks', 'shopify']) {
       expect(connecteurParId(id)?.activation, id).toBe('backend_pending');
     }
-    expect(connecteurParId('webhooks')?.activation).toBe('config_only');
+    // Webhooks sortants : l'émetteur existe (file de livraison + relances),
+    // la configuration ET le secret de signature passent par le coffre
+    // serveur — ce n'est plus une configuration locale (`config_only`).
     expect(connecteurParId('zernio')?.activation).toBe('backend_pending');
     expect(connecteurParId('amazon')?.activation).toBe('evaluation');
   });

@@ -19,9 +19,9 @@
  *   (Identifiant historique conservé pour la stabilité du registre ; le
  *   libellé affiché est « Service en ligne — test en direct ».) Jamais
  *   simulée : sans test réussi, l'enregistrement reste refusé.
- * - `config_only` : la configuration (URL webhook) est persistée dès
- *   aujourd'hui ; l'envoi effectif arrivera avec l'émetteur de webhooks
- *   sortants (Make, n8n, Zapier…).
+ * - `config_only` : historique — les webhooks sortants sont désormais
+ *   `backend_pending` (configuration + secret de signature en coffre,
+ *   émetteur réel avec relances).
  * - `phase2` / `phase3` : catalogue visible, connexion pas encore ouverte.
  * - `evaluation` : accès long ou restreint — affiché honnêtement, sans bouton
  *   trompeur.
@@ -86,9 +86,9 @@ export const ACTIVATION_LIBELLES: Record<ConnectorActivation, string> = {
   client_probe: 'Test en direct possible',
   backend_pending: 'Test en direct disponible',
   config_only: 'Configuration enregistrée',
-  phase2: 'Phase 2 — bientôt',
-  phase3: 'Phase 3 — bientôt',
-  evaluation: 'Évaluation longue requise',
+  phase2: 'En préparation',
+  phase3: 'En préparation',
+  evaluation: 'Accès restreint',
 };
 
 export const TIER_LIBELLES: Record<ConnectorTier, string> = {
@@ -208,15 +208,16 @@ export const CONNECTORS: ConnectorDefinition[] = [
     couleur: '#64748B',
     champs: [
       { name: 'url', label: 'URL du webhook de destination', kind: 'url', required: true, placeholder: 'https://hook.eu1.make.com/…' },
-      { name: 'evenements', label: 'Événements', kind: 'text', required: false, placeholder: 'commande, stock_bas, paiement', hint: 'Séparés par des virgules. Laissez vide pour tous les événements.' },
+      { name: 'evenements', label: 'Événements', kind: 'text', required: false, placeholder: 'commande, stock_bas, paiement', hint: 'Séparés par des virgules. Laissez vide pour tous les événements pris en charge (aujourd’hui : commande).' },
+      { name: 'signing_secret', label: 'Secret de signature (optionnel)', kind: 'password', required: false, secret: true, hint: 'Si défini, chaque envoi est signé HMAC-SHA256 (en-tête X-Sorahnex-Signature) : vérifiez-le côté Make/n8n avec ce même secret. Il est conservé au coffre, jamais affiché.' },
     ],
     capacites: ['Commandes', 'Alertes de stock', 'Paiements'],
     etapes: [
       'Dans Make, n8n ou Zapier, créez un déclencheur « Webhook » et copiez son URL.',
-      'Collez l\'URL ci-dessous et enregistrez : la configuration est conservée immédiatement.',
-      'La configuration est enregistrée dès maintenant ; l’envoi signé des événements arrivera avec l’émetteur de webhooks sortants (Make, n8n, Zapier…).',
+      'Collez l\'URL ci-dessous, choisissez les événements, ajoutez un secret de signature (recommandé), puis testez et enregistrez.',
+      'Chaque nouvelle commande synchronisée est alors envoyée à votre URL ; en cas d\'échec, 5 tentatives avec délais croissants (1 min → 12 h) avant abandon consigné. Aucun envoi de test n\'est fait à votre endpoint.',
     ],
-    activation: 'config_only',
+    activation: 'backend_pending',
   },
   {
     id: 'chariow',
@@ -301,7 +302,7 @@ export const CONNECTORS: ConnectorDefinition[] = [
     accroche: 'Votre boutique Shopify : connexion par application personnalisée, guidée pas à pas.',
     categorie: 'Boutiques & marketplaces',
     tier: 2,
-    authType: 'oauth2',
+    authType: 'api_key',
     couleur: '#95BF47',
     champs: [
       { name: 'shop_domain', label: 'Domaine de la boutique', kind: 'text', required: true, placeholder: 'ma-boutique.myshopify.com' },

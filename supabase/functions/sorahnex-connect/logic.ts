@@ -520,4 +520,43 @@ export const EVENEMENTS_WEBHOOK_ZERNIO_CORE = [
   'post.published', 'post.failed', 'post.scheduled',
 ] as const;
 
+// ---------------------------------------------------------------------------
+// Webhooks SORTANTS (émetteur SORAHNEX → URL du marchand : Make, n8n…)
+//
+// Contrat d'envoi (documenté dans la fiche Connect) :
+// - corps JSON : { event, occurred_at, workspace_id, record_id, order } ;
+// - en-têtes : `X-Sorahnex-Event`, `X-Sorahnex-Delivery`, et si un secret de
+//   signature est défini pour la connexion, `X-Sorahnex-Signature:
+//   t=<secondes>,v1=<HMAC-SHA256 hex de `${t}.${corps brut}`>` (clé = octets
+//   UTF-8 du secret) — même esprit que Standard Webhooks, vérifiable par le
+//   récepteur avec sa seule copie du secret ;
+// - relances : 5 tentatives au total, délais croissants (1 min → 5 min →
+//   30 min → 2 h → 12 h), puis abandon (`dead`) consigné, jamais de boucle.
+// ---------------------------------------------------------------------------
+
+export const LIVRAISON_MAX_TENTATIVES = 5;
+
+const DELAIS_REPRISE_MS = [60_000, 300_000, 1_800_000, 7_200_000, 43_200_000];
+
+/** Délai avant la prochaine tentative après `attempts` échecs (borné). */
+export function prochainDelaiLivraisonMs(attempts: number): number {
+  const i = Math.max(0, Math.min(attempts, DELAIS_REPRISE_MS.length - 1));
+  return DELAIS_REPRISE_MS[i];
+}
+
+export async function signerWebhookSortant(secret: string, timestampSec: number, body: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${timestampSec}.${body}`));
+  return bytesToHex(new Uint8Array(sig));
+}
+
+/** Comparaison de chaînes en temps (quasi) constant — jetons système. */
+export function comparerConstantTemps(a: string, b: string): boolean {
+  const ba = new TextEncoder().encode(a);
+  const bb = new TextEncoder().encode(b);
+  return constantTimeEqual(ba, bb);
+}
+
 export { bytesToHex };

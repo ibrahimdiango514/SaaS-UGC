@@ -91,10 +91,14 @@ describe('Jumia Seller Center — signature officielle (vecteur de test Jumia)',
   // 3ceb8ed91049dfc718b0d2d176fb2ed0e5fd74f76c5971f34cdab48412476041.
   // NOTE (vérifié le 31/12/2026) : la page affiche « [email protected] » là où
   // la vraie valeur est un e-mail que la doc masque ; la signature publiée
-  // ne correspond donc à AUCUNE chaîne recalculable depuis la page. On
-  // verrouille ici la chaîne et l'algorithme (PHP rawurlencode + HMAC-SHA256,
-  // clé ASCII), et on garde la signature publiée en référence ci-dessous —
-  // NON reproduite par calcul (artefact de masquage de la doc).
+  // ne correspond donc à AUCUNE chaîne recalculable depuis la page. En
+  // revanche, l'ALGORITHME est prouvé par trois sources concordantes :
+  // le texte officiel, le snippet PHP de référence de la doc, et le SDK
+  // officiel du fournisseur (Rocket Internet SellerCenterSDK-PHP :
+  // ksort + http_build_query(..., PHP_QUERY_RFC3986) + hash_hmac sha256,
+  // clé en chaîne ASCII) — exactement l'implémentation ci-dessous. Le
+  // premier appel réel avec de vrais identifiants Seller Center restera
+  // la preuve finale (aucun identifiant n'est disponible ici).
   const PARAMS = {
     Action: 'FeedList', Format: 'XML', Timestamp: '2015-07-01T11:11:11+00:00',
     UserID: '[email protected]', Version: '1.0',
@@ -106,7 +110,7 @@ describe('Jumia Seller Center — signature officielle (vecteur de test Jumia)',
     );
   });
 
-  it('HMAC-SHA256 : la signature publiée n’est pas recalculable depuis la page (masquage)', async () => {
+  it('HMAC-SHA256 : algorithme du SDK officiel ; signature publiée non recalculable (doc masquée)', async () => {
     // La doc remplace l'e-mail réel par « [email protected] » : le HMAC calculé
     // diffère donc de la signature publiée — c'est attendu et documenté
     // ci-dessus. On verrouille l'algorithme et la forme (hex 64), pas le

@@ -46,12 +46,14 @@
  * reflétés honnêtement dans l'interface et les erreurs.
  */
 import {
-  cleEvenementZernio, construireCorpsPost, EVENEMENTS_WEBHOOK_ZERNIO, EVENEMENTS_WEBHOOK_ZERNIO_CORE,
-  extraireElementsPrestashop, extraireLignesPrestashop, grouperVentesTakealot, hoteSellerCenter,
-  horodatageSellerCenter, isZernioPlatformConnectable, isZernioPlatformSlug, mapperCommandeJumia,
-  mapperCommandeShopify, mapperLigneJumia, mapperVenteChariow, messageErreurZernio,
-  normaliserDomaineShopify, signerSellerCenter, statutCommandePrestashop, urlAdminShopify,
-  verifierSignatureZernio, type CommandeLocale, type LigneCommandeLocale, type ZernioPlatformSlug,
+  cleEvenementZernio, comparerConstantTemps, construireCorpsPost, EVENEMENTS_WEBHOOK_ZERNIO,
+  EVENEMENTS_WEBHOOK_ZERNIO_CORE, extraireElementsPrestashop, extraireLignesPrestashop,
+  grouperVentesTakealot, hoteSellerCenter, horodatageSellerCenter, isZernioPlatformConnectable,
+  isZernioPlatformSlug, LIVRAISON_MAX_TENTATIVES, mapperCommandeJumia, mapperCommandeShopify,
+  mapperLigneJumia, mapperVenteChariow, messageErreurZernio, normaliserDomaineShopify,
+  prochainDelaiLivraisonMs, signerSellerCenter, signerWebhookSortant, statutCommandePrestashop,
+  urlAdminShopify, verifierSignatureZernio, type CommandeLocale, type LigneCommandeLocale,
+  type ZernioPlatformSlug,
 } from './logic.ts';
 
 const cors: Record<string, string> = {
@@ -547,6 +549,11 @@ async function sonde(provider: string, f: Record<string, string>): Promise<Resul
           ? { ok: true, message: 'Seller Centre Jumia joignable avec ces identifiants.', externalLabel: `${hote} (${str(f.pays ?? '', 2).toUpperCase()})` }
           : { ok: false, message: r.message };
       }
+      case 'webhooks': {
+        const cible = urlFournisseur(f.url ?? '');
+        if (!cible) return { ok: false, message: 'URL de webhook invalide : adresse HTTPS publique requise (celle fournie par Make, n8n, Zapier…).' };
+        return { ok: true, message: 'URL valide. Aucun envoi de test n’est fait à votre endpoint : vos événements partiront lors des prochaines commandes.', externalLabel: cible.host };
+      }
       default:
         return { ok: false, message: `Fournisseur « ${provider} » non pris en charge par le service.` };
     }
@@ -565,6 +572,7 @@ const CHAMPS_SECRETS: Record<string, string[]> = {
   takealot: ['api_key'],
   chariow: ['api_key'],
   shopify: ['access_token'],
+  webhooks: ['signing_secret'],
 };
 
 /** Métadonnées non sensibles persistées sur la connexion (jamais un secret). */
@@ -573,6 +581,9 @@ function metadonneesConnexion(provider: string, fields: Record<string, string>):
   if (provider === 'jumia') {
     meta.pays = str(fields.pays ?? '', 2).toUpperCase();
     meta.userId = str(fields.identifiant ?? '', 200);
+  }
+  if (provider === 'webhooks') {
+    meta.evenements = str(fields.evenements ?? '', 300);
   }
   return meta;
 }
@@ -805,13 +816,27 @@ async function syncTakealot(userId: string, workspaceId: string, conn: Awaited<R
   if (!conn) throw new Error('connection not found');
   const cle = await secretCoffre(conn, 'api_key', 'Clé API Takealot absente du coffre');
   const apres = new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-  const res = await fetchTimeout(`https://marketplace-api.takealot.com/v1/sales?limit=100&order_date__gte=${apres}`, {
-    headers: { 'X-API-Key': cle, Accept: 'application/json' },
-  }, 15_000);
-  if (!res.ok) throw new Error(`Takealot a refusé la liste des ventes (HTTP ${res.status}).`);
-  const corps = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-  const items = (corps?.items ?? corps?.data ?? []) as unknown;
-  const groupes = grouperVentesTakealot(items);
+  // Pagination officielle : `limit` 1–100 sur la 1re page, puis le jeton
+  // `continuation_token` SEUL. On suit jusqu'à 5 pages (500 lignes).
+  const tousLesItems: unknown[] = [];
+  let jeton: string | null = null;
+  for (let page = 0; page < 5; page++) {
+    const qs = jeton
+      ? `continuation_token=${encodeURIComponent(jeton)}`
+      : `limit=100&order_date__gte=${apres}`;
+    const res = await fetchTimeout(`https://marketplace-api.takealot.com/v1/sales?${qs}`, {
+      headers: { 'X-API-Key': cle, Accept: 'application/json' },
+    }, 15_000);
+    if (!res.ok) throw new Error(`Takealot a refusé la liste des ventes (HTTP ${res.status}).`);
+    const corps = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const itemsBruts = corps?.items ?? corps?.data ?? [];
+    if (!Array.isArray(itemsBruts) || itemsBruts.length === 0) break;
+    tousLesItems.push(...itemsBruts);
+    const suivant = str(corps?.continuation_token ?? corps?.continuationToken ?? '', 500);
+    if (!suivant || suivant === jeton) break;
+    jeton = suivant;
+  }
+  const groupes = grouperVentesTakealot(tousLesItems);
   const records = await synchroniserCommandes(userId, workspaceId, groupes.map((g) => ({ dedupe: `takealot:${g.orderId}`, data: g.data })));
   return { records, message: `${records} commande(s) synchronisée(s) depuis Takealot (90 derniers jours).` };
 }
@@ -855,6 +880,130 @@ const SYNCHRONISATIONS: Record<string, (u: string, w: string, c: Awaited<ReturnT
   takealot: syncTakealot,
   jumia: syncJumia,
 };
+// ---------------------------------------------------------------------
+// Actions système (déclenchées par pg_cron via pg_net, jeton dédié)
+// ---------------------------------------------------------------------
+
+async function restPatch(table: string, query: string, patch: Record<string, unknown>): Promise<boolean> {
+  try {
+    const res = await fetchTimeout(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`,
+        'Content-Type': 'application/json', Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(patch),
+    }, 8_000);
+    return res.ok;
+  } catch { return false; }
+}
+
+/** Balayage planifié : synchronise chaque connexion « connected » connue.
+ *  Échec d'une connexion ≠ échec du balayage : il est journalisé (last_error
+ *  + run) et les autres continuent. Plafond de 50 connexions par passage. */
+async function synchroniserToutesLesConnexions(): Promise<{ connexions: number; synchronisees: number; echecs: number }> {
+  const rows = await restSelect<Record<string, unknown>>(
+    'bgc_connections',
+    'status=eq.connected&select=id,workspace_id,user_id,provider,label,status,metadata&limit=50',
+  );
+  let synchronisees = 0;
+  let echecs = 0;
+  for (const r of rows) {
+    const conn: ConnectionRow = {
+      id: str(r.id), workspace_id: str(r.workspace_id), user_id: str(r.user_id),
+      provider: str(r.provider), label: str(r.label), status: str(r.status),
+      metadata: (r.metadata as Record<string, unknown>) ?? {},
+    };
+    const fn = SYNCHRONISATIONS[conn.provider];
+    if (!fn || !conn.workspace_id || !conn.user_id) continue;
+    try {
+      const res = await fn(conn.user_id, conn.workspace_id, conn);
+      synchronisees++;
+      await journaliser(conn.user_id, conn.workspace_id, conn.id, conn.provider, 'sync', true, res.message, res.records);
+      await restPatch('bgc_connections', `id=eq.${encodeURIComponent(conn.id)}`, {
+        last_sync_at: new Date().toISOString(), last_error: null,
+      });
+    } catch (e) {
+      echecs++;
+      const msg = (e instanceof Error ? e.message : 'Erreur de synchronisation').slice(0, 300);
+      await journaliser(conn.user_id, conn.workspace_id, conn.id, conn.provider, 'sync', false, msg);
+      await restPatch('bgc_connections', `id=eq.${encodeURIComponent(conn.id)}`, { last_error: msg });
+    }
+  }
+  return { connexions: rows.length, synchronisees, echecs };
+}
+
+/** Émetteur de webhooks sortants : prend jusqu'à 20 livraisons dues, les
+ *  envoie (signature HMAC si secret défini), et reprogramme les échecs avec
+ *  délai croissant — abandon consigné après LIVRAISON_MAX_TENTATIVES. */
+async function dispatchWebhooksSortants(): Promise<{ traitees: number; envoyees: number; echecs: number; abandonnees: number }> {
+  const maintenant = new Date();
+  const rows = await restSelect<Record<string, unknown>>(
+    'bgc_webhook_deliveries',
+    `status=eq.pending&next_attempt_at=lte.${encodeURIComponent(maintenant.toISOString())}`
+      + '&order=created_at.asc&limit=20&select=id,connection_id,url,event_kind,payload,attempts',
+  );
+  let envoyees = 0;
+  let echecs = 0;
+  let abandonnees = 0;
+  for (const r of rows) {
+    const id = str(r.id);
+    const connectionId = str(r.connection_id);
+    const url = str(r.url);
+    const eventKind = str(r.event_kind ?? 'commande', 60) || 'commande';
+    const attempts = Number(r.attempts ?? 0) || 0;
+    const patchEchec = async (message: string) => {
+      const prochain = attempts + 1;
+      if (prochain >= LIVRAISON_MAX_TENTATIVES) {
+        abandonnees++;
+        await restPatch('bgc_webhook_deliveries', `id=eq.${encodeURIComponent(id)}`, {
+          status: 'dead', attempts: prochain, last_error: message.slice(0, 300),
+        });
+      } else {
+        echecs++;
+        await restPatch('bgc_webhook_deliveries', `id=eq.${encodeURIComponent(id)}`, {
+          attempts: prochain, last_error: message.slice(0, 300),
+          next_attempt_at: new Date(Date.now() + prochainDelaiLivraisonMs(prochain - 1)).toISOString(),
+        });
+      }
+    };
+    const conn = connectionId ? await lireConnection(connectionId) : null;
+    if (!conn || (conn.status !== 'connected' && conn.status !== 'configured')) {
+      await restPatch('bgc_webhook_deliveries', `id=eq.${encodeURIComponent(id)}`, {
+        status: 'dead', last_error: 'Connexion webhooks retirée ou inactive : livraison abandonnée.',
+      });
+      abandonnees++;
+      continue;
+    }
+    if (!url) { await patchEchec('URL de destination manquante dans la livraison.'); continue; }
+    const corpsEnvoi = JSON.stringify(r.payload ?? {});
+    const headersEnvoi: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Sorahnex-Event': eventKind,
+      'X-Sorahnex-Delivery': id,
+    };
+    const secret = await rpc<string>('bgc_vault_get', { p_connection_id: connectionId, p_kind: 'signing_secret' }).catch(() => '');
+    if (typeof secret === 'string' && secret) {
+      const ts = Math.floor(Date.now() / 1000);
+      headersEnvoi['X-Sorahnex-Signature'] = `t=${ts},v1=${await signerWebhookSortant(secret, ts, corpsEnvoi)}`;
+    }
+    try {
+      const res = await fetchTimeout(url, { method: 'POST', headers: headersEnvoi, body: corpsEnvoi }, 8_000);
+      if (res.ok) {
+        envoyees++;
+        await restPatch('bgc_webhook_deliveries', `id=eq.${encodeURIComponent(id)}`, {
+          status: 'sent', attempts: attempts + 1, sent_at: new Date().toISOString(), last_error: null,
+        });
+      } else {
+        await patchEchec(`HTTP ${res.status} de l'endpoint de destination.`);
+      }
+    } catch {
+      await patchEchec('Endpoint injoignable depuis le serveur (réseau ou adresse incorrecte).');
+    }
+  }
+  return { traitees: rows.length, envoyees, echecs, abandonnees };
+}
+
 
 
 // ---------------------------------------------------------------------
@@ -1456,9 +1605,19 @@ Deno.serve(async (req: Request) => {
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
     const isServiceRole = bearer.length > 0 && SERVICE_KEY.length > 0 && bearer === SERVICE_KEY;
 
-    if (act === 'sync.all') {
-      if (!isServiceRole) return erreur(401, 'unauthorized', 'Clé de service requise.');
-      return json(200, { ok: true, note: 'sync.all : la synchronisation à la demande par connexion est active (connector.sync) ; le balayage périodique (pg_cron) reste à brancher.' });
+    // --- Actions système (pg_cron → pg_net) : jeton dédié en en-tête OU
+    // clé de service. Ni JWT utilisateur ni session ne sont acceptés ici.
+    const jetonSysteme = env('SORAHNEX_CONNECT_SYSTEM_TOKEN');
+    const estSysteme = isServiceRole
+      || (jetonSysteme.length > 0 && comparerConstantTemps(req.headers.get('x-sorahnex-system-token') ?? '', jetonSysteme));
+    if (act === 'sync.all' || act === 'webhooks.dispatch') {
+      if (!estSysteme) return erreur(401, 'unauthorized', 'Accès système requis.');
+      if (act === 'sync.all') {
+        const r = await synchroniserToutesLesConnexions();
+        return json(200, { ok: true, ...r });
+      }
+      const d = await dispatchWebhooksSortants();
+      return json(200, { ok: true, ...d });
     }
 
     const claims = bearer ? await verifierJwt(bearer) : null;

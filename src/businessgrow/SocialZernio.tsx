@@ -289,6 +289,10 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     try {
       const res = await appelerEdgeConnect('zernio.profile.ensure', { workspaceId, label: 'Réseaux sociaux' });
       if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return false; }
+      // Webhook temps réel de la plateforme : création automatique à la
+      // première activation (best-effort : un échec ici n'empêche pas la
+      // connexion — les statuts restent actualisables à la demande).
+      try { await appelerEdgeConnect('zernio.webhook.ensure', { workspaceId }); } catch { /* best-effort */ }
       const now = new Date().toISOString();
       await connexionsStore.create(connectionToData({
         provider: 'zernio', label: 'Réseaux sociaux (Zernio)', status: 'connected',

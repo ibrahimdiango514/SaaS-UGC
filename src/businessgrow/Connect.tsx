@@ -227,7 +227,7 @@ export function ConnectPage({ bg }: { bg: BGCharge }) {
             {CONNECTORS.map((def) => {
               const deja = statutParFournisseur.has(def.id);
               const statutFournisseur = statutParFournisseur.get(def.id);
-              const ouvrant = def.activation === 'client_probe' || def.activation === 'backend_pending' || def.activation === 'config_only';
+              const ouvrant = def.activation === 'client_probe' || def.activation === 'backend_pending';
               return (
                 <article
                   key={def.id}
@@ -374,7 +374,7 @@ function AssistantConnexion({
   const definir = (n: string, v: string) => setValeurs((s) => ({ ...s, [n]: v }));
   const champsRemplis = def.champs.filter((c) => c.required).every((c) => valeur(c.name).trim().length > 0);
   const peutTester = def.activation === 'client_probe' || def.activation === 'backend_pending';
-  const peutEnregistrer = def.activation === 'config_only' || (peutTester && test?.ok === true);
+  const peutEnregistrer = peutTester && test?.ok === true;
 
   const lancerTest = async () => {
     setOccupe(true);
@@ -412,18 +412,6 @@ function AssistantConnexion({
     setErreur(null);
     try {
       const now = new Date().toISOString();
-      if (def.activation === 'config_only') {
-        let hote = '';
-        try { hote = new URL(valeur('url')).hostname; } catch { /* URL invalide : refusée plus bas */ }
-        if (!hote) { setErreur('URL de webhook invalide.'); return; }
-        const id = await connexionsStore.create(connectionToData({
-          provider: def.id, label: libelle.trim() || def.nom, status: 'configured',
-          metadata: { hote, evenements: valeur('evenements').trim() },
-        }, now));
-        await onTermine({ provider: def.id, connectionLabel: libelle.trim() || def.nom, action: 'config', ok: true, detail: `Webhook configuré vers ${hote}. Les envois signés démarrent avec l’émetteur de webhooks sortants.`, at: now });
-        void id;
-        return;
-      }
       if (def.id === 'telegram') {
         const res = await testerTelegram(valeur('bot_token'));
         if (!res.ok) { setTester(res); return; }
