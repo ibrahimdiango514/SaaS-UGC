@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Brain, Check, CircleDollarSign, Clapperboard, FileVideo, Gauge, Mail,
+  ArrowRight, Brain, Check, ChevronDown, CircleDollarSign, Clapperboard, FileVideo, Gauge, Mail,
   MessageSquareText, Radar, ShieldCheck, Sparkles, TrendingUp, Wand2,
 } from 'lucide-react';
 import { BrandLockup } from '../components/Brand';
@@ -167,6 +167,30 @@ function GrowMockup() {
   );
 }
 
+
+/** Scène du hero immersif : révélée quand elle entre dans le viewport.
+ *  Révélation unique (IntersectionObserver), désactivée si l'utilisateur a
+ *  demandé une réduction des animations. Aucun blocage du défilement. */
+function Scene({ children, className = '', delay = 0, id }: { children: ReactNode; className?: string; delay?: number; id?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver !== 'function') { setVisible(true); return; }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setVisible(true); return; }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) { setVisible(true); observer.disconnect(); }
+    }, { threshold: 0.3 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} id={id} className={`sx-scene scroll-mt-16 ${visible ? 'is-visible' : ''} ${className}`} style={{ ['--sx-delay' as string]: `${delay}ms` }}>
+      {children}
+    </div>
+  );
+}
+
 export default function LandingPublic() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -192,38 +216,104 @@ export default function LandingPublic() {
       </header>
 
       <main id="contenu" className="pt-16">
-        {/* Hero : titre, promesse honnête, CTA, visuel premium. */}
-        <section className="relative isolate">
+        {/* Hero immersif prototype : succession de scènes au défilement.
+            Les visuels actuels sont des emplacements provisoires du prototype,
+            à remplacer après validation de la direction artistique. */}
+        <section aria-label="Découverte immersive de SORAHNEX" className="relative isolate overflow-hidden">
           <div aria-hidden="true" className="absolute inset-0 -z-20 bg-[radial-gradient(circle_at_18%_8%,rgba(34,211,238,.16),transparent_38%),radial-gradient(circle_at_88%_28%,rgba(167,139,250,.12),transparent_34%),linear-gradient(#04070b,#060b10)]" />
-          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_.95fr] lg:py-20">
-            <div className="max-w-3xl">
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-400/10 px-3 py-1.5 text-[11px] font-semibold text-cyan-100 sm:mb-5 sm:text-xs"><Sparkles size={13} /> Création publicitaire et pilotage d’entreprise, dans une seule plateforme</p>
-              <h1 className="font-display text-[2.05rem] font-semibold leading-[1.02] tracking-[-.04em] sm:text-6xl sm:leading-[.98] lg:text-7xl">Vos vidéos publicitaires. <span className="bg-gradient-to-r from-cyan-200 via-cyan-300 to-teal-200 bg-clip-text text-transparent">Votre croissance.</span> Un seul endroit.</h1>
-              <p className="mt-5 max-w-2xl text-[15px] leading-7 text-white/70 sm:mt-7 sm:text-lg sm:leading-8">SORAHNEX réunit deux espaces spécialisés : <strong className="font-semibold text-white">Studio</strong>, pour créer vos vidéos publicitaires avec l’aide de l’intelligence artificielle, et <strong className="font-semibold text-white">Grow</strong>, pour piloter votre activité avec un agent IA qui connaît votre entreprise. Conçu pour les entrepreneurs, commerçants et PME qui n’ont pas le temps de jongler entre dix outils.</p>
-              <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
-                <PrimaryCta />
-                <a href="#espaces" className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/15 px-6 text-sm font-semibold text-white/85 transition hover:border-cyan-300/40 hover:text-white">Découvrir les deux espaces</a>
-              </div>
-              <p className="mt-4 flex items-center gap-2 text-[13px] text-white/60 sm:mt-5 sm:text-sm"><Check size={15} className="shrink-0 text-cyan-300" /> Devis affiché avant chaque génération, aucun coût surprise</p>
-            </div>
 
-            {/* Visuel d’ambiance : tournage en cours, sans promesse chiffrée. */}
-            <figure className="relative mx-auto w-full max-w-xl">
-              <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-cyan-400/15 blur-3xl" />
-              <div className="relative overflow-hidden rounded-[2rem] border border-white/12 bg-[#071018]">
-                <img
-                  src="/landing/visuels/equipe-tournage.webp"
-                  alt="Entrepreneure filmant un flacon de soin avec un téléphone sur trépied et une bague lumineuse, studio sombre éclairé en cyan."
-                  width={1280}
-                  height={720}
-                  loading="eager"
-                  decoding="async"
-                  className="aspect-[4/5] w-full object-cover sm:aspect-[16/11]"
-                />
-                <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent px-4 pb-2.5 pt-8 text-[10px] uppercase tracking-[0.16em] text-white/70">Illustration générée</figcaption>
+          {/* Scène 0 — la promesse */}
+          <Scene className="relative flex min-h-[100svh] items-center lg:min-h-[96svh]">
+            <div aria-hidden="true" className="sx-giant-word">SORAHNEX</div>
+            <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-24 sm:px-6 lg:grid-cols-[1.05fr_.95fr] lg:py-16">
+              <div className="max-w-3xl">
+                <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-400/10 px-3 py-1.5 text-[11px] font-semibold text-cyan-100 sm:mb-5 sm:text-xs"><Sparkles size={13} /> Créer · Développer · Piloter</p>
+                <h1 className="font-display text-[2.35rem] font-semibold leading-[1.02] tracking-[-.04em] sm:text-6xl sm:leading-[.98] lg:text-7xl">Vos vidéos publicitaires. <span className="bg-gradient-to-r from-cyan-200 via-cyan-300 to-teal-200 bg-clip-text text-transparent">Votre croissance.</span> Un seul endroit.</h1>
+                <p className="mt-5 max-w-2xl text-[15px] leading-7 text-white/70 sm:mt-7 sm:text-lg sm:leading-8">Entrez dans l’univers SORAHNEX : deux espaces spécialisés — la création de vos publicités et le pilotage de votre entreprise — réunis dans une seule plateforme pensée pour les entrepreneurs et les PME.</p>
+                <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-8">
+                  <PrimaryCta />
+                  <a href="#scene-studio" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/15 px-6 text-sm font-semibold text-white/85 transition hover:border-cyan-300/40 hover:text-white">Entrer dans la visite <ChevronDown size={15} className="animate-bounce" aria-hidden="true" /></a>
+                </div>
+                <p className="mt-4 flex items-center gap-2 text-[13px] text-white/60 sm:mt-5 sm:text-sm"><Check size={15} className="shrink-0 text-cyan-300" /> Devis affiché avant chaque génération, aucun coût surprise</p>
               </div>
-            </figure>
-          </div>
+
+              {/* Visuel d’ambiance : emplacement provisoire du prototype (à remplacer après validation). */}
+              <figure data-emplacement="hero-scene-0" className="relative mx-auto w-full max-w-xl">
+                <div aria-hidden="true" className="absolute -inset-10 rounded-full bg-cyan-400/15 blur-3xl" />
+                <div className="relative overflow-hidden rounded-[2rem] border border-white/12 bg-[#071018]">
+                  <img
+                    src="/landing/visuels/equipe-tournage.webp"
+                    alt="Entrepreneure filmant un flacon de soin avec un téléphone sur trépied et une bague lumineuse, studio sombre éclairé en cyan."
+                    width={1280}
+                    height={720}
+                    loading="eager"
+                    decoding="async"
+                    className="aspect-[4/5] w-full object-cover sm:aspect-[16/11]"
+                  />
+                  <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-4 pb-3 pt-10 text-[10px] uppercase tracking-[0.16em] text-white/70">Illustration générée · Emplacement du visuel définitif — prototype</figcaption>
+                </div>
+              </figure>
+            </div>
+            <div aria-hidden="true" className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45 sm:flex">
+              Défiler pour découvrir
+              <ChevronDown size={16} className="animate-bounce text-cyan-300/80" />
+            </div>
+          </Scene>
+
+          {/* Scène 1 — Studio */}
+          <Scene id="scene-studio" className="relative flex min-h-[100svh] items-center lg:min-h-[92svh]">
+            <div aria-hidden="true" className="sx-giant-word">Studio</div>
+            <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-24 sm:px-6 lg:grid-cols-2 lg:py-16">
+              <div className="max-w-xl">
+                <p className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-400/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-100"><Clapperboard size={13} /> Première porte · Studio</p>
+                <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.05] tracking-[-.03em] sm:text-5xl">Vos idées deviennent des <span className="text-cyan-300">vidéos publicitaires</span>.</h2>
+                <p className="mt-5 text-[15px] leading-7 text-white/70 sm:text-base sm:leading-8">Décrivez votre produit. L’IA structure votre script en scènes courtes, vous choisissez le modèle adapté, vous vérifiez le coût en crédits — puis la génération se lance, en toute connaissance de cause.</p>
+                <a href="#studio" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-cyan-200 underline decoration-cyan-300/40 underline-offset-4 transition hover:text-white">Découvrir Studio en détail <ArrowRight size={15} /></a>
+              </div>
+              <div data-emplacement="hero-scene-studio" className="relative">
+                <div aria-hidden="true" className="absolute -inset-8 rounded-full bg-cyan-400/10 blur-3xl" />
+                <div className="relative"><StudioMockup /></div>
+                <p className="mt-2 text-center text-[10px] uppercase tracking-[0.16em] text-white/35">Emplacement du visuel définitif — prototype</p>
+              </div>
+            </div>
+          </Scene>
+
+          {/* Scène 2 — Grow */}
+          <Scene className="relative flex min-h-[100svh] items-center lg:min-h-[92svh]">
+            <div aria-hidden="true" className="sx-giant-word">Grow</div>
+            <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-24 sm:px-6 lg:grid-cols-2 lg:py-16">
+              <div data-emplacement="hero-scene-grow" className="relative order-2 lg:order-1">
+                <div aria-hidden="true" className="absolute -inset-8 rounded-full bg-violet-400/10 blur-3xl" />
+                <div className="relative"><GrowMockup /></div>
+                <p className="mt-2 text-center text-[10px] uppercase tracking-[0.16em] text-white/35">Emplacement du visuel définitif — prototype</p>
+              </div>
+              <div className="max-w-xl order-1 lg:order-2">
+                <p className="inline-flex items-center gap-2 rounded-full border border-violet-300/25 bg-violet-400/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-violet-100"><Brain size={13} /> Deuxième porte · Grow</p>
+                <h2 className="mt-5 font-display text-4xl font-semibold leading-[1.05] tracking-[-.03em] sm:text-5xl">Votre entreprise, <span className="text-violet-300">pilotée au quotidien</span>.</h2>
+                <p className="mt-5 text-[15px] leading-7 text-white/70 sm:text-base sm:leading-8">Un agent IA qui connaît votre activité, un briefing clair chaque jour, vos indicateurs essentiels au même endroit. Vous gardez la main : chaque action préparée se confirme avant exécution.</p>
+                <a href="#business" className="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-violet-200 underline decoration-violet-300/40 underline-offset-4 transition hover:text-white">Découvrir Grow en détail <ArrowRight size={15} /></a>
+              </div>
+            </div>
+          </Scene>
+
+          {/* Scène 3 — convergence et invitation */}
+          <Scene className="relative flex min-h-[100svh] items-center lg:min-h-[92svh]">
+            <div aria-hidden="true" className="sx-giant-word">Ensemble</div>
+            <div className="relative mx-auto w-full max-w-4xl px-4 py-24 text-center sm:px-6 lg:py-16">
+              <p className="text-xs font-semibold uppercase tracking-[.22em] text-cyan-300">Une seule plateforme</p>
+              <h2 className="mt-4 font-display text-4xl font-semibold leading-[1.05] tracking-[-.03em] sm:text-6xl">Créez vos publicités.<br />Pilotez votre croissance.</h2>
+              <p className="mx-auto mt-5 max-w-xl text-[15px] leading-7 text-white/70 sm:text-base">Studio produit vos contenus, Grow fait grandir votre activité. Un seul compte, deux espaces séparés, une seule mémoire de votre entreprise.</p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <PrimaryCta />
+                <Link to="/connexion" className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/15 px-6 text-sm font-semibold text-white/85 transition hover:border-cyan-300/40 hover:text-white">J’ai déjà un compte</Link>
+              </div>
+              <p className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] text-white/50">
+                <span className="inline-flex items-center gap-1.5"><Check size={13} className="text-cyan-300" /> Devis vérifié avant génération</span>
+                <span className="inline-flex items-center gap-1.5"><Check size={13} className="text-cyan-300" /> Données isolées par espace</span>
+                <span className="inline-flex items-center gap-1.5"><Check size={13} className="text-cyan-300" /> Aucun engagement pour découvrir</span>
+              </p>
+            </div>
+          </Scene>
         </section>
 
         {/* Le vrai problème */}

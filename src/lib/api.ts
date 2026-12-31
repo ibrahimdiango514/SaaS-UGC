@@ -10,6 +10,7 @@ import type {
   Workspace, WorkspaceMember, MuApiParamDef, ProviderQuote, ReeloraModelStatus,
 } from './types';
 import { normalizeVariants, type ProductVariant } from '../business/importer/variants-model';
+import { parseBrandIdentity, type BrandIdentity } from './brand';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyResult = { data: any; error: any };
@@ -1109,6 +1110,18 @@ export async function adminConfirmRecharge(orderId: string, reference?: string) 
 
 export async function adminUpdateService(serviceKey: string, creditsCost: number, active: boolean) {
   return rpc<boolean>('reelora_admin_update_service', { p_service_key: serviceKey, p_credits_cost: creditsCost, p_active: active });
+}
+
+/** Identité de marque publique (couleurs) — null si non configurée : le
+ *  client conserve alors la palette centrale par défaut. Lecture seule,
+ *  filtrée serveur sur la seule clé `brand_identity`. */
+export async function publicBrandIdentity(): Promise<BrandIdentity | null> {
+  try {
+    const raw = await rpc<unknown>('sorahnex_public_brand_identity', {});
+    return parseBrandIdentity(raw);
+  } catch {
+    return null;
+  }
 }
 
 export async function adminSetSetting(key: string, value: Json) {

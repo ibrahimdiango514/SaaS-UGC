@@ -2172,3 +2172,24 @@
   .sx-help-grid dt { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-gris-400; }
   .sx-help-grid dd { @apply mt-1 text-[13px] leading-relaxed text-gris-300; }
 }
+
+/* Hero immersif (prototype refonte 2026) — scènes révélées au défilement.
+   Aucun détournement du scroll : la page défile nativement, chaque scène
+   se révèle quand elle entre dans le viewport. */
+@layer components {
+  .sx-scene {
+    opacity: 0;
+    transform: translateY(38px) scale(0.99);
+    transition: opacity 0.95s var(--vy-ease), transform 0.95s var(--vy-ease);
+    transition-delay: var(--sx-delay, 0ms);
+  }
+  .sx-scene.is-visible { opacity: 1; transform: none; }
+  .sx-giant-word {
+    @apply pointer-events-none absolute inset-x-0 top-1/2 -z-0 -translate-y-1/2 select-none text-center font-display text-[22vw] font-bold uppercase leading-none tracking-tight lg:text-[15rem];
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(255,255,255,0.06);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sx-scene { opacity: 1; transform: none; transition: none; }
+  }
+}

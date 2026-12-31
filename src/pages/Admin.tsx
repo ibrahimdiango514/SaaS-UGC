@@ -3,7 +3,10 @@ import CommercialCatalog from './admin/CommercialCatalog';
 import StudioPricingRules from './admin/StudioPricingRules';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Activity, Brain, Coins, CreditCard, FileClock, RefreshCw, Settings2, Shield, TrendingUp, Users, Video, Zap } from 'lucide-react';
-import { PageHeader, Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
+import { Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
+import { AdminShell } from './admin/AdminShell';
+import { BrandSettingsPanel } from './admin/BrandSettings';
+import { hexToRgbTriple, parseBrandIdentity, type BrandIdentity } from '../lib/brand';
 import { HelpHint, AideFonction } from '../components/HelpHint';
 import { useToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
@@ -34,37 +37,10 @@ const formatUsd = (amount: number) => new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: 6,
 }).format(amount);
 
-/**
- * Domaines de la console. Chaque onglet existe déjà et pointe vers une page
- * réelle : la navigation par domaine ne crée aucun écran fictif.
- */
-const ADMIN_DOMAINS: Array<{ id: string; label: string; tabs: Array<{ id: string; label: string }> }> = [
-  { id: 'general', label: 'Vue générale & KPI', tabs: [
-    { id: 'overview', label: 'Tableau de bord' }, { id: 'kpis', label: 'KPI & MRR' }] },
-  { id: 'finance', label: 'Revenus & finances', tabs: [
-    { id: 'revenues', label: 'Revenus' }, { id: 'recharges', label: 'Recharges & crédits' },
-    { id: 'saspay', label: 'Paiements SasPay' }] },
-  { id: 'couts', label: 'Coûts & fournisseurs', tabs: [
-    { id: 'providers', label: 'État des fournisseurs' }, { id: 'ai-core', label: 'Contrôle IA' },
-    { id: 'settings', label: 'Budgets, seuils & alertes' }] },
-  { id: 'studio', label: 'Studio', tabs: [
-    { id: 'studio-catalog', label: 'Catalogue commercial' },
-    { id: 'studio-pricing', label: 'Tarification' },
-    { id: 'models', label: 'Catalogue fournisseur' },
-    { id: 'studio-activity', label: 'Activité Studio' },
-    { id: 'video-pricing', label: 'Ancienne grille vidéo' }] },
-  { id: 'business', label: 'Business Grow', tabs: [
-    { id: 'growth-activity', label: 'Activité SORAHNEX Grow' }, { id: 'services', label: 'Catalogue des services' }] },
-  { id: 'users', label: 'Utilisateurs', tabs: [
-    { id: 'users', label: 'Utilisateurs & rôles' }] },
-  { id: 'system', label: 'Contrôle & paramètres', tabs: [
-    { id: 'audit', label: 'Journal d’audit' }, { id: 'settings', label: 'Paramètres généraux' }] },
-];
-
 export default function Admin() {
   const toast = useToast();
   const [tab, setTab] = useState('overview');
-  const [domain, setDomain] = useState('general');
+  const [brand, setBrand] = useState<BrandIdentity | null>(null);
   const [settingsSection, setSettingsSection] = useState('provider-budget');
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -129,6 +105,7 @@ export default function Admin() {
       try { setProviderBalance(await adminProviderBalance()); setProviderBalanceError(''); }
       catch (err) { setProviderBalance(null); setProviderBalanceError(asAppError(err).message); }
       setOverview(o); setUsers(Array.isArray(u) ? u : []); setRecharges(r); setServices(s); setPlans(p); setSettings(st); setLogs(l as AuditLog[]);
+      setBrand(parseBrandIdentity(st.find((setting) => setting.setting_key === 'brand_identity')?.setting_value));
       setProviderSpend(spend);
       if (spend) setProviderSpendCapDraft(String(spend.max_usd));
       const savedPricing = st.find((setting) => setting.setting_key === 'video_pricing_config')?.setting_value;
@@ -252,6 +229,22 @@ export default function Admin() {
     await run('provider-alert', () => adminAckProviderSpendAlert(alertId), 'Alerte de budget prise en compte.');
   };
 
+  const onSaveBrand = async (next: BrandIdentity) => {
+    await run('brand', () => adminSetSetting('brand_identity', { primary: next.primary, secondary: next.secondary }), 'Identité de marque enregistrée et appliquée au prochain chargement des pages.');
+    setBrand(next);
+  };
+
+  const selectSection = (id: string) => {
+    if (id === 'settings-budget') { setTab('settings'); setSettingsSection('provider-budget'); return; }
+    if (id === 'settings-general') { setTab('settings'); setSettingsSection('general'); return; }
+    setTab(id);
+  };
+  const activeShell = tab === 'settings' ? (settingsSection === 'provider-budget' ? 'settings-budget' : 'settings-general') : tab;
+  const pendingAlerts = providerSpend?.alerts.filter((a) => !a.acknowledged_at).length ?? 0;
+  const brandVars = brand
+    ? { ['--vy-accent' as string]: hexToRgbTriple(brand.primary), ['--vy-accent-2' as string]: hexToRgbTriple(brand.secondary) }
+    : undefined;
+
   const refreshVideoCatalog = async () => {
     setVideoCatalogLoading(true);
     setVideoCatalogError('');
@@ -261,19 +254,26 @@ export default function Admin() {
   };
 
   const filteredUsers = users.filter((u) => `${u.email} ${u.display_name ?? ''}`.toLowerCase().includes(search.toLowerCase()));
-  const genericSettings = settings.filter((setting) => !['video_pricing_config', 'provider_spend_cap'].includes(setting.setting_key));
+  const genericSettings = settings.filter((setting) => !['video_pricing_config', 'provider_spend_cap', 'brand_identity'].includes(setting.setting_key));
 
   if (loading && !overview) return <LoadingState label="Chargement de l’administration…" />;
   if (error) return <ErrorState message={error} onRetry={() => void load()} />;
 
   return (
-    <>
-      <PageHeader eyebrow="Administration" title="SORAHNEX Admin Control Center" description="Vue d’ensemble, revenus, coûts fournisseurs, seuils d’alerte, contrôle technique, utilisateurs et paramètres — uniquement des données réelles, avec les zones non encore mesurables signalées comme telles."
-        actions={<Button variant="ghost" size="sm" onClick={() => void load()}>Actualiser</Button>} />
-
-      {/* Bandeau de santé : synthèse immédiate, alimentée par les mêmes
-          lectures réelles que les sections détaillées ci-dessous. */}
-      {overview && (
+    <AdminShell
+      active={activeShell}
+      onSelect={selectSection}
+      badges={{ users: users.length, recharges: overview?.pending_recharges ?? 0, alerts: pendingAlerts }}
+      brandVars={brandVars}
+    >
+      {providerSpend && pendingAlerts > 0 && (
+        <div className="mb-5">
+          <Banner tone="warning" title="Alertes de budget en attente">
+            {pendingAlerts} alerte(s) fournisseur non acquittée(s). Consultez « Budgets, seuils & alertes » dans Coûts & fournisseurs pour les détails et les seuils configurables.
+          </Banner>
+        </div>
+      )}
+      {tab === 'overview' && overview && (
         <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Santé globale de la plateforme">
           <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gris-400">Utilisateurs inscrits</p>
@@ -297,37 +297,16 @@ export default function Admin() {
           </div>
         </div>
       )}
-      {providerSpend && providerSpend.alerts.some((a) => !a.acknowledged_at) && (
-        <div className="mb-5">
-          <Banner tone="warning" title="Alertes de budget en attente">
-            {providerSpend.alerts.filter((a) => !a.acknowledged_at).length} alerte(s) fournisseur non acquittée(s). Consultez « Budgets, seuils & alertes » dans Coûts & fournisseurs pour les détails et les seuils configurables.
-          </Banner>
-        </div>
-      )}
+      {tab === 'overview' && (
       <div className="mb-5"><HelpHint title="Lire ce centre de contrôle">
         <AideFonction
           utilite="Vue générale & KPI pour le pilotage, Revenus & finances pour l’argent encaissé, Coûts & fournisseurs pour les dépenses réelles, Studio et Business Grow pour l’activité de chaque espace, Utilisateurs pour les comptes et les rôles, Contrôle & paramètres pour les seuils, le journal d’audit et la configuration."
           probleme="Sans cette séparation, les montants encaissés, les montants en attente et les estimations se mélangent — et les décisions se prennent sur de mauvais chiffres."
-          usage="Commencez par la bande de santé en haut de page, puis ouvrez le domaine concerné. Les seuils d’alerte et les plafonds fournisseurs se règlent dans Coûts & fournisseurs ; toute action sensible demande une confirmation et est journalisée."
+          usage="Commencez par la bande de santé en haut de page, puis ouvrez le domaine concerné dans le menu latéral. Les seuils d’alerte et les plafonds fournisseurs se règlent dans Coûts & fournisseurs ; toute action sensible demande une confirmation et est journalisée."
           limites="Les revenus nets ne sont affichés que lorsque les frais sont réellement connus ; les soldes fournisseurs ne sont jamais simulés — quand une API ne fournit pas l’information, la zone l’indique explicitement."
         />
       </HelpHint></div>
-
-      <Tabs active={domain} onChange={(next) => {
-        setDomain(next);
-        const first = ADMIN_DOMAINS.find((d) => d.id === next)?.tabs[0];
-        if (first) {
-          setTab(first.id);
-          if (first.id === 'settings') setSettingsSection(next === 'couts' ? 'provider-budget' : 'general');
-        }
-      }} tabs={ADMIN_DOMAINS.map((d) => ({ id: d.id, label: d.label }))} />
-
-      <Tabs active={tab} onChange={(next) => {
-        setTab(next);
-        if (next === 'settings') setSettingsSection(domain === 'couts' ? 'provider-budget' : 'general');
-      }} tabs={(ADMIN_DOMAINS.find((d) => d.id === domain)?.tabs ?? []).map((t) => ({
-        id: t.id, label: t.id === 'users' ? `${t.label} (${users.length})` : t.label,
-      }))} />
+      )}
 
       {tab === 'studio-catalog' && <CommercialCatalog />}
       {tab === 'studio-pricing' && <StudioPricingRules />}
@@ -335,6 +314,20 @@ export default function Admin() {
       {tab === 'overview' && <UniversalCatalogHealth onInspect={()=>setTab('models')} />}
       {tab === 'overview' && overview && (
         <>
+          <div className="mb-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="Accès rapides du centre de contrôle">
+            {[
+              { id: 'studio-catalog', label: 'Catalogue Studio', detail: 'Modèles publiés et états réels' },
+              { id: 'settings-budget', label: 'Budgets & seuils', detail: 'Plafonds fournisseurs et alertes' },
+              { id: 'revenues', label: 'Revenus & encaissements', detail: 'Montants réellement payés' },
+              { id: 'brand', label: 'Identité de marque', detail: 'Couleurs principales du SaaS' },
+            ].map((action) => (
+              <button key={action.id} type="button" onClick={() => selectSection(action.id)}
+                className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 text-left transition hover:border-brand-300/35 hover:bg-brand-400/[0.06]">
+                <span className="block text-sm font-semibold text-white">{action.label}</span>
+                <span className="mt-0.5 block text-[11px] text-gris-400">{action.detail}</span>
+              </button>
+            ))}
+          </div>
           <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Revenus encaissés" value={metrics ? money(metrics.revenue.collected_total_minor, metrics.revenue.currency) : '—'} icon={<CreditCard size={19} />} hint={metrics ? `${metrics.revenue.collected_orders} commande(s) payée(s)` : undefined} tone="emerald" />
             <StatCard label="MRR" value={metrics ? money(metrics.mrr.current_minor, metrics.mrr.currency) : '—'} icon={<TrendingUp size={19} />} hint={metrics ? `${metrics.mrr.active_recurring_subscriptions} abonnement(s) récurrent(s)` : undefined} tone="amber" />
@@ -515,6 +508,10 @@ export default function Admin() {
         </div>
       )}
 
+      {tab === 'brand' && (
+        <BrandSettingsPanel initial={brand} busy={busy === 'brand'} onSave={(next) => void onSaveBrand(next)} />
+      )}
+
       {tab === 'settings' && (
         <div className="space-y-5">
           <Tabs active={settingsSection} onChange={setSettingsSection} tabs={[
@@ -591,6 +588,6 @@ export default function Admin() {
           <label className="field"><span className="field-label">Valeur JSON</span><textarea value={settingValue} onChange={(e) => setSettingValue(e.target.value)} className="input min-h-[180px] font-mono text-xs" /></label>
         </form>
       </Modal>
-    </>
+    </AdminShell>
   );
 }
