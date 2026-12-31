@@ -505,10 +505,20 @@ une fois) ; contrôle final exhaustif par noms à l'issue de la catégorie.
   Contrôle marge au max : 3/3, min 51,41 % (avant frais ; max 0,862 USD → 11 crédits).
   Ré-audits : 3/3 OK (variantes comprises).
 
+### IE5 — pg_net 151631–151642, ré-audit 151650–151651, migration `20261229257000` / DB `20261231025140`
+- Directs OK (10) : midjourney-remix (0,1), midjourney-reroll (0,1), midjourney-upscale (0,1),
+  midjourney-variation (0,1), midjourney-zoom (0,1), minimax-h3-image-edit (0,038),
+  minimax-h3-image-highspeed-edit (0,076), muse-image-edit (0,02),
+  nano-banana-2-1-edit (0,04 ≤ plafond 0,135), nano-banana-2-lite-edit (0,03).
+- Corrigés : minimax-image-01-subject-reference 0,01→0,04 ;
+  nano-banana-3-edit-cheap 0,03225 (15 variantes au-dessus du plafond 0,03, coût uniforme).
+  Contrôle marge au max : 2/2, min 75,20 % avant frais (plancher 1 crédit).
+  Ré-audits : 2/2 OK (variantes comprises).
+
 ## Salves à venir (même format)
 
 - `video-from-image` : **terminée** — 213 verts effectifs + 4 échecs réels = 217/217 (contrôle exhaustif par noms ci-dessus).
-- `image-editing` : salves IE1–IE4 = 48/89 verts (39 directs + 9 corrigés) ; 10 sondes initiales † déjà comptées ; 41 restants (curseur après midjourney-pan ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
+- `image-editing` : salves IE1–IE5 = 60/89 verts (49 directs + 11 corrigés) ; 10 sondes initiales † déjà comptées ; 29 restants (curseur après nano-banana-3-edit-cheap ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
 chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
