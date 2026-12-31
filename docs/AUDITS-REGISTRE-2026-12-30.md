@@ -430,10 +430,39 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - Échec réel : wan2.7-reference-to-video (`PROVIDER_REQUEST_FAILED` 18/18, retry espacé
   id 151323 idem ; aucun coût mesuré — voir Échecs réels).
 
+### VFI18 — pg_net 151347–151358, retry 429 espacé 151368–151371, ré-audit corrigé 151376, migration `20261229252000` / DB `20261231012347`
+- Salve de rattrapage : le contrôle exhaustif catalogue vs registre a révélé 15 modèles
+  jamais audités, sautés par la dérive cumulative des curseurs d'offset des salves
+  VFI11–VFI17 (les offsets SQL sur `(sort_order, provider_model_id)` ne sont pas stables
+  entre lectures). VFI18+VFI19 les couvrent par noms explicites ; contrôle final ci-dessous.
+- Directs OK : seedance-2-omni-reference, pixverse-v6-transition,
+  happywan-prime-reference-to-video, minimax-h3-reference-to-video-spicy,
+  wan3.0-spicy-reference-to-video, seedance-2-spicy-omni-reference-fast, vidu-q2-reference ;
+  après retry espacé 429 vert (aucun `COST_ABOVE_CAP`, coûts max déjà égaux au plafond) :
+  seedance-2.5-omni-reference (51), minimax-h3-max-reference-to-video (3,12),
+  vidu-q4-reference-to-video (6,24), wan3.0-reference-to-video (6).
+- Corrigé : wan3.0-image-to-video 0,1→6. Contrôle marge au max : 1/1, 50,40 % (avant frais ;
+  6 USD → 75 crédits). Ré-audit : vert.
+
+### VFI19 — pg_net 151384–151386, ré-audit 151391–151393, migration `20261229253000` / DB `20261231012815`
+- Corrigés (3/3 au-dessus du plafond) : wan3.0-prime-image-to-video 0,136→8,4 ;
+  wan3.0-prime-reference-to-video 0,136→8,4 ; wan3.0-spicy-image-to-video 0,11→6,6.
+  Contrôle marge au max : 3/3, min 50,10 % (avant frais ; max 8,4 USD → 105 crédits).
+  Ré-audits : 3/3 OK.
+
+### Contrôle final `video-from-image` (par noms, exhaustif)
+- 33 modèles sans trace `estimate_cost_2026-12-30` = 30 directs OK (9 VFI1 + hunyuan VFI4 +
+  2 VFI6 + 3 VFI8 + 2 VFI15 + 2 VFI16 + 11 VFI18) + 3 échecs réels sans trace
+  (`kling-o1-reference-to-video`, `veo-4-image-to-video`, `wan2.7-reference-to-video`).
+- 184 modèles avec trace (183 corrigés verts + `seedance-2.1-image-to-video`, échec réel
+  portant une trace antérieure de préparation, aucun coût inventé).
+- **Total catégorie : 213 verts effectifs + 4 échecs réels = 217/217 noms couverts,
+  aucune omission ni doublon.**
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 212/217 verts effectifs + 4 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`, `veo-4-image-to-video`, `wan2.7-reference-to-video`) = 216 noms traités ; 1 nom restant à identifier par contrôle exhaustif catalogue vs registre (écart d'1 relevé depuis VFI11).
-- `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
+- `video-from-image` : **terminée** — 213 verts effectifs + 4 échecs réels = 217/217 (contrôle exhaustif par noms ci-dessus).
+- `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec). Prochaine catégorie ; curseurs par offsets SQL instables entre lectures → salves composées par noms explicites + contrôle final exhaustif par noms (même méthode que VFI18/VFI19).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
 chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
