@@ -1,7 +1,18 @@
 import { useId } from 'react';
 import { cn } from './ui';
+import { useBrandLogoUrl } from '../lib/brand';
 
 export function BrandSymbol({ className, size = 36 }: { className?: string; size?: number }) {
+  // Logo téléversé par l'administrateur (panneau Identité de marque) : il
+  // remplace le monogramme intégré partout où le symbole est utilisé.
+  const logoUrl = useBrandLogoUrl();
+  if (logoUrl) {
+    return (
+      <span className={cn('relative grid shrink-0 place-items-center overflow-hidden', className)} style={{ width: size, height: size }} aria-hidden="true">
+        <img src={logoUrl} alt="" className="h-full w-full object-contain" width={size} height={size} decoding="async" />
+      </span>
+    );
+  }
   // Un dégradé SVG partagé par plusieurs instances porte le même `id` : le
   // navigateur ne résout alors que la première, et les symboles suivants
   // s'affichent vides. L'identifiant est donc unique par instance.

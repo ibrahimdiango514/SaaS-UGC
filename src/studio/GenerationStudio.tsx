@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, ArrowRight, Clapperboard, Info, RefreshCw, Scissors, Square,
+  AlertCircle, ArrowRight, Clapperboard, Info, RefreshCw, Scissors, Send, Square,
 } from 'lucide-react';
 import { Banner, Button, ErrorState, LoadingState, Modal } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
+import { envoyerVersReseauxSociaux } from './socialHandoff';
 import { useToast } from '../context/ToastContext';
 import {
   cancelGeneration, createProject, estimateVideo, generateScript, getJob, getVideoProviderQuote,
@@ -908,7 +909,16 @@ export default function GenerationStudio() {
           onRegenerate={resetRun}
           onEditScript={() => { resetRun(); patch({ mode: 'script', script: form.script || form.prompt }); toast.info('Modifiez le script puis confirmez le nouveau devis.'); }}
           onVariant={() => { resetRun(); toast.info('Ajustez votre instruction ou la qualité, puis confirmez le nouveau devis.'); }}
-          onEditor={() => openEditor(true)} /></div>
+          onEditor={() => openEditor(true)} />
+          {result.preview_url?.startsWith('https://') && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button variant="ghost" onClick={() => envoyerVersReseauxSociaux('', result.preview_url as string)}>
+                <Send size={13} /> Publier sur les réseaux
+              </Button>
+              <span className="text-xs text-gris-600">Envoie la vidéo au compositeur SORAHNEX Connect — rien n’est publié sans votre confirmation.</span>
+            </div>
+          )}
+        </div>
       )}
 
       <PromptBar state={form} onPatch={patch} model={model} services={services} estimate={estimate}

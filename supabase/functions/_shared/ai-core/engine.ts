@@ -11,7 +11,7 @@
 import { resolveAiAdapter } from './adapters.ts';
 import { AiRegistrySnapshot } from './registry.ts';
 import { buildAiChain, estimateCostUsd, estimatePromptTokens, AiChainStep } from './router.ts';
-import { AiCallOptions, AiChatMessage, AiCredentials, AiProviderError } from './types.ts';
+import { AiCallOptions, AiChatMessage, AiCredentials, AiProviderError, AiToolCall } from './types.ts';
 
 export interface AiAttemptRecord {
   attempt: number;
@@ -73,6 +73,8 @@ export interface AiCallOutcome {
   attempts: AiAttemptRecord[];
   /** Vrai si l'appel a été refusé par le verrou d'idempotence (aucune dépense). */
   duplicate?: boolean;
+  /** Appels d'outils natifs émis par le modèle, quand la demande en proposait. */
+  toolCalls?: AiToolCall[] | null;
 }
 
 export interface AiCallLogEntry {
@@ -464,7 +466,7 @@ export async function runAiCall(deps: AiEngineDeps, request: AiCallRequest): Pro
       }
 
       return {
-        ok: true, code: null, content: parsed.content,
+        ok: true, code: null, content: parsed.content, toolCalls: parsed.toolCalls ?? null,
         providerKey: step.providerKey, modelKey: step.modelKey, providerModelKey: step.providerModelKey,
         inputTokens: parsed.inputTokens, outputTokens: parsed.outputTokens,
         estimatedCostUsd: total, latencyMs: Date.now() - startedAt, attempts,

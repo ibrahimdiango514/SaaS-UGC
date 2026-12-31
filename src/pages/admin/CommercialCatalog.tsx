@@ -19,7 +19,7 @@ import { formatDate } from '../../lib/format';
 import {
   adminCatalogAutoselect, adminCatalogBulk, adminCatalogHistory, adminCatalogList, adminCatalogSave,
   adminRefreshCatalog, adminRefreshDetails, adminRefreshIntegrations, adminRefreshRuntime,
-  type AdminCatalogItem, type AdminCatalogResponse, type AvailabilityState,
+  type AdminCatalogItem, type AdminCatalogResponse, type AdminDeclaredCapabilities, type AvailabilityState,
 } from '../../lib/api';
 
 const VISIBILITY: Record<AdminCatalogItem['visibility'], { label: string; tone: 'success' | 'warning' | 'neutral' | 'danger' | 'info' }> = {
@@ -41,6 +41,55 @@ const STATE_LABEL: Record<AvailabilityState, { label: string; tone: 'success' | 
 };
 
 const TIER_LABEL: Record<string, string> = { economy: 'Économique', standard: 'Standard', premium: 'Premium' };
+
+const BLOCKER_LABEL: Record<string, string> = {
+  RESPONSE_CONTRACT_UNSUPPORTED: 'contrat de sortie non déclaré par le fournisseur',
+  OUTPUT_FORMAT_UNSUPPORTED: 'format de sortie non déclaré',
+  OPENAPI_OPERATION_UNCONFIRMED: 'opération OpenAPI non confirmée',
+  SCHEMA_UNSUPPORTED: 'schéma non supporté',
+  UPLOAD_FORMAT_UNSUPPORTED: 'format de téléversement non supporté',
+  EXTERNAL_ACTION_REQUIRED: 'action externe de publication (compte lié requis)',
+  PROVIDER_ACCOUNT_LINK_MISSING: 'compte fournisseur non lié',
+};
+const TRANSVERSE_BLOCKERS = new Set(['REAL_TEST_PENDING', 'CONSTRAINT_REVIEW_REQUIRED']);
+
+/** Statut précis exhibé à l'administrateur : jamais « opérationnel » sans validation réelle. */
+function preciseStatus(m: AdminCatalogItem): { label: string; tone: 'success' | 'info' | 'danger'; detail?: string } {
+  if (m.operational) return { label: 'Opérationnel', tone: 'success', detail: m.generation_tested ? 'Génération de validation réussie' : undefined };
+  const ready = m.ready_runtime ?? (m.integration_prepared && m.api_available && m.technical_available && m.pricing_available && m.configured);
+  if (ready) return { label: 'Prêt techniquement · validation réelle en attente', tone: 'info' };
+  const motifs = (m.integration_blockers ?? []).filter((b) => !TRANSVERSE_BLOCKERS.has(b));
+  const principal = motifs[0] ? (BLOCKER_LABEL[motifs[0]] ?? motifs[0]) : (m.integration_status === 'blocked' ? 'intégration bloquée' : 'préparation incomplète');
+  return { label: 'Bloqué', tone: 'danger', detail: `Motif principal : ${principal}${motifs.length > 1 ? ` (+${motifs.length - 1} autre(s))` : ''}` };
+}
+
+function creditsLabel(m: AdminCatalogItem): string {
+  if (m.billing === 'free') return 'Gratuit';
+  if (!m.priced) return 'Non tarifé';
+  if (m.billing === 'metered') {
+    const parts: string[] = [];
+    if (m.credits != null) parts.push(`dès ${m.credits} cr.`);
+    if (m.credits_from != null && m.credits_from !== m.credits) parts.push(`plafond ${m.credits_from} cr.`);
+    return parts.length ? parts.join(' · ') : 'Devis selon paramètres';
+  }
+  const v = m.credits_from ?? m.credits;
+  return v != null ? `${v} cr.` : '—';
+}
+
+function capacityLines(c: AdminDeclaredCapabilities | null | undefined): string[] {
+  if (!c) return ['Capacités non résolues (fiche illisible)'];
+  const inputs = [c.image_input ? 'Image' : '', c.video_input ? 'Vidéo' : '', c.audio_input ? 'Audio' : '', c.text_input ? 'Texte' : ''].filter(Boolean);
+  const lines: string[] = [`Entrées déclarées : ${inputs.length ? inputs.join(', ') : 'aucun média/texte typé'}`];
+  if (c.durations && c.durations.length) {
+    const min = Math.min(...c.durations), max = Math.max(...c.durations);
+    lines.push(`Durées déclarées : ${c.durations.length <= 8 ? c.durations.join(', ') : `${min}–${max}`} s`);
+  }
+  if (c.resolutions && c.resolutions.length) {
+    lines.push(`Résolutions déclarées : ${c.resolutions.length <= 4 ? c.resolutions.join(', ') : `${c.resolutions.slice(0, 3).join(', ')}… (+${c.resolutions.length - 3})`}`);
+  }
+  lines.push(`Paramètres déclarés : ${c.parameters}${c.required_parameters.length ? ` (requis : ${c.required_parameters.join(', ')})` : ''}`);
+  return lines;
+}
 
 export default function CommercialCatalog() {
   const toast = useToast();
@@ -159,6 +208,18 @@ export default function CommercialCatalog() {
         <div className="rounded-xl border border-line bg-white/[0.03] p-3"><p className="text-[11px] text-gris-500">Non tarifables</p><p className="mt-1 text-xl font-bold text-amber-200">{counts?.pricing_unavailable ?? 0}</p></div>
       </div>
 
+      {data?.category_counts && data.category_counts.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {data.category_counts.map((c) => (
+            <button key={c.category_key} type="button" onClick={() => setCategory(category === c.category_key ? '' : c.category_key)}
+              className={`rounded-lg border px-2.5 py-1.5 text-left text-[11px] ${category === c.category_key ? 'border-brand-400/60 bg-brand-400/10 text-white' : 'border-line bg-white/[0.03] text-gris-300'} ${c.open ? '' : 'opacity-50'}`}>
+              <span className="font-medium">{c.label}</span>{!c.open && <span className="text-gris-500"> · fermée</span>}
+              <span className="block text-gris-400">{c.ready_runtime}/{c.total} prêts techniquement{c.operational > 0 ? ` · ${c.operational} opérationnel(s)` : ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <Banner tone="info" title="Publication réservée aux modèles réellement vérifiés">
         Accès API ({counts?.total ?? 0} inventoriés) · technique ({counts?.technical_ready ?? 0} prêts) · tarif fournisseur + devis ({counts?.pricing_available ?? 0} prêts) ·
         vérifiés ({counts?.generation_tested ?? 0} testés avec succès). Un modèle non vérifié reste bloqué : il peut être listé « bientôt », mais jamais publié pour la génération. Les {counts?.total ?? 0} modèles fournisseur restent privés ; seul le catalogue publié est visible des clients.
@@ -218,33 +279,38 @@ export default function CommercialCatalog() {
           <EmptyState icon={<Search size={22} />} title="Aucun modèle ne correspond" description="Modifiez les filtres ou actualisez le catalogue fournisseur." />
         ) : (
           <div className="table-wrap"><table className="table">
-            <thead><tr><th></th><th>Modèle</th><th>Catégorie</th><th>Niveau</th><th>État</th><th>Dimensions</th><th>Visibilité</th><th>Actions</th></tr></thead>
+            <thead><tr><th></th><th>Modèle</th><th>Catégorie</th><th>Statut précis</th><th>Capacités déclarées</th><th>Crédits estimés</th><th>Visibilité</th><th>Actions</th></tr></thead>
             <tbody>{data.items.map((m) => {
-              const stateKey = (m.availability_state ?? 'discovered') as AvailabilityState;
-              const state = STATE_LABEL[stateKey] ?? STATE_LABEL.discovered;
+              const status = preciseStatus(m);
               return (
               <tr key={m.provider_model_id}>
                 <td><input type="checkbox" className="accent-brand-400" checked={selected.includes(m.provider_model_id)}
                   onChange={(e) => setSelected((s) => e.target.checked ? [...s, m.provider_model_id] : s.filter((x) => x !== m.provider_model_id))} /></td>
-                <td><p className="font-medium text-white">{m.display_name}</p><p className="font-mono text-[10.5px] text-gris-500">{m.provider_model_id}</p></td>
+                <td><p className="font-medium text-white">{m.display_name}</p><p className="font-mono text-[10.5px] text-gris-500">{m.provider_model_id}</p>
+                  <p className="text-[11px] text-gris-400">{m.provider_name ?? 'MuAPI'} · {m.provider_category}</p>
+                  <p className="text-[11px] text-gris-500">{TIER_LABEL[m.tier] ?? m.tier} · sortie {m.output_kind ?? 'non déclarée'}</p></td>
                 <td className="text-xs">{data.categories.find((c) => c.category_key === m.category_key)?.label ?? m.category_key}</td>
-                <td className="text-xs">{TIER_LABEL[m.tier] ?? m.tier}</td>
-                <td><Badge tone={state.tone}>{state.label}</Badge></td>
-                <td><div className="flex flex-wrap gap-1">
-                  <Badge tone={m.api_available ? 'success' : 'danger'}>API</Badge>
-                  <Badge tone={m.technical_available ? 'success' : 'warning'}>Technique</Badge>
-                  <Badge tone={m.pricing_available ? 'success' : 'warning'}>Tarif</Badge>
-                  <Badge tone={m.verified ? 'success' : 'danger'}>{m.verified ? 'Vérifié' : 'Non vérifié'}</Badge>
-                  {m.generation_tested && <Badge tone="info">Test réel OK</Badge>}
-                  {m.extendable && <Badge tone="info">Extend</Badge>}
-                </div></td>
+                <td><Badge tone={status.tone}>{status.label}</Badge>
+                  {status.detail && <p className="mt-1 text-[11px] text-gris-400">{status.detail}</p>}
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    <Badge tone={m.api_available ? 'success' : 'danger'}>API</Badge>
+                    <Badge tone={m.technical_available ? 'success' : 'warning'}>Technique</Badge>
+                    <Badge tone={m.pricing_available ? 'success' : 'warning'}>Tarif</Badge>
+                    <Badge tone={m.verified ? 'success' : 'danger'}>{m.verified ? 'Vérifié' : 'Non vérifié'}</Badge>
+                    {m.generation_tested && <Badge tone="info">Test réel OK</Badge>}
+                    {m.extendable && <Badge tone="info">Extend</Badge>}
+                  </div></td>
+                <td><div className="space-y-0.5">{capacityLines(m.capabilities).map((l, i) => <p key={i} className="whitespace-nowrap text-[11px] text-gris-300">{l}</p>)}</div></td>
+                <td className="whitespace-nowrap text-xs">{creditsLabel(m)}
+                  {m.billing === 'metered' && m.priced && <p className="text-[10.5px] text-gris-500">Devis exact calculé serveur selon paramètres</p>}</td>
                 <td><Badge tone={VISIBILITY[m.visibility].tone}>{VISIBILITY[m.visibility].label}</Badge></td>
                 <td><div className="flex gap-1">
                   <Button size="sm" variant="outline" onClick={() => openEditor(m)}>Modifier</Button>
                   <Button size="sm" variant="ghost" onClick={() => void showHistory(m)} icon={<FileClock size={12} />}>Historique</Button>
                 </div></td>
               </tr>
-            );})}</tbody>
+            );
+            })}</tbody>
           </table></div>
         )}
 
@@ -287,7 +353,14 @@ export default function CommercialCatalog() {
               </span>
             )}
             <span className="text-[11px] text-gris-500">
-              Coût maximum fournisseur : {editing.max_cost_usd === null ? 'inconnu' : `${editing.max_cost_usd} USD`} · marge cible {(Number(editing.margin_target) * 100).toFixed(0)} % · état {STATE_LABEL[(editing.availability_state ?? 'discovered') as AvailabilityState]?.label ?? editing.availability_state}
+              Coût maximum fournisseur : {editing.max_cost_usd === null ? 'inconnu' : `${editing.max_cost_usd} USD`} · marge cible {(Number(editing.margin_target) * 100).toFixed(0)} % ·
+              crédits estimés : {creditsLabel(editing)} · statut précis : {preciseStatus(editing).label} ·
+              intégration : {editing.integration_status ?? 'non évaluée'} ·
+              état catalogue : {STATE_LABEL[(editing.availability_state ?? 'discovered') as AvailabilityState]?.label ?? editing.availability_state}
+              {editing.integration_blockers && editing.integration_blockers.length > 0 && (
+                <span className="block">Blocages d'intégration : {editing.integration_blockers.join(' · ')}</span>
+              )}
+              <span className="block">Capacités déclarées : {capacityLines(editing.capabilities).join(' · ')}</span>
             </span>
           </div>
 

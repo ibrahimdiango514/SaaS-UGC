@@ -1494,3 +1494,271 @@ describe('SORAHNEX Grow — Import & Connect exige un abonnement actif', () => {
     }
   });
 });
+
+
+const workspaceA = '13131313-1313-4131-8131-131313131313';
+
+function fixtureAvecLectures() {
+  const fixtureBase = fixture();
+  const { store } = fixtureBase;
+  vi.mocked(store.selectRoute).mockResolvedValue({
+    attemptId: '99999999-9999-4999-8999-999999999999',
+    providerKey: 'groq',
+    modelKey: 'groq-logical-key',
+    providerModelKey: 'verified-groq-model',
+  });
+  Object.assign(store, {
+    getConversationScope: vi.fn(async () => ({ workspaceId: workspaceA })),
+    listScopedModuleRecords: vi.fn(async (_u: string, _w: string, categorie: string) =>
+      categorie === 'bg_module_crm_contacts'
+        ? [{ id: 'c1', data: { firstName: 'Aïcha', lastName: 'Diarra', email: 'aicha@exemple.ml' } }]
+        : []),
+    createToolExecution: vi.fn(async () => '77777777-7777-4777-8777-777777777777'),
+  });
+  return fixtureBase;
+}
+
+describe('Boucle d’outils natifs (Lot 1)', () => {
+  it('lit un contact via l’outil natif, remet le résultat au modèle, puis conclut', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    const complete = vi.mocked(dependencies.complete);
+    complete
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'call-1', name: 'rechercher_contact', arguments: { requete: 'Aïcha' } }],
+      })
+      .mockResolvedValueOnce({ content: 'Aïcha Diarra est bien votre cliente.', inputTokens: 4, outputTokens: 6 });
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Qui est ma cliente Aïcha ?',
+      idempotencyKey,
+      workspaceId: workspaceA,
+    }));
+    const body = await response.json() as { data: { status: string; assistantReply: string } };
+
+    expect(response.status).toBe(200);
+    expect(body.data.status).toBe('succeeded');
+    expect(body.data.assistantReply).toContain('Aïcha Diarra');
+    expect(store.listScopedModuleRecords).toHaveBeenCalledWith(userA, workspaceA, 'bg_module_crm_contacts');
+    expect(complete).toHaveBeenCalledTimes(2);
+    const premiereMeta = complete.mock.calls[0][3] as { tools?: { name: string }[] };
+    expect(premiereMeta.tools?.map((t) => t.name)).toContain('lire_enregistrements');
+    const deuxiemeMessages = complete.mock.calls[1][2] as { role: string; content: string }[];
+    const messageOutil = deuxiemeMessages.find((m) => m.role === 'tool');
+    expect(messageOutil?.content).toContain('Diarra');
+  });
+
+  it('une proposition native seule devient une proposition persistée à approuver', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    const complete = vi.mocked(dependencies.complete);
+    complete.mockResolvedValueOnce({
+      content: '', inputTokens: 2, outputTokens: 2,
+      toolCalls: [{
+        id: 'call-2', name: 'propose_business_action',
+        arguments: { outil: 'creer_devis', resume: 'Créer le devis pour Aïcha Diarra', donnees: { contactId: 'c1' } },
+      }],
+    });
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Crée un devis pour Aïcha.',
+      idempotencyKey,
+      workspaceId: workspaceA,
+    }));
+    const body = await response.json() as {
+      data: {
+        assistantReply: string;
+        toolProposals?: { toolName: string; arguments: Record<string, unknown> }[];
+      };
+    };
+
+    expect(response.status).toBe(200);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(body.data.toolProposals).toHaveLength(1);
+    expect(body.data.toolProposals?.[0].toolName).toBe('propose_business_action');
+    expect(body.data.toolProposals?.[0].arguments).toMatchObject({ outil: 'creer_devis', categorie: 'bg_module_sales_quotes' });
+    expect(body.data.assistantReply).toContain('à valider');
+    expect(store.createToolExecution).toHaveBeenCalled();
+  });
+});
+
+describe('Documents joints et transcription vocale (Lot 2)', () => {
+  it('transmet le texte des documents joints au modèle, sans l’écrire dans le message conservé', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    const complete = vi.mocked(dependencies.complete);
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Analyse ce relevé',
+      idempotencyKey,
+      workspaceId: workspaceA,
+      documents: [
+        { nom: 'releve.csv', mimeType: 'text/csv', texte: 'Date;Montant\n2026-12-01;42 500' },
+        { nom: 'vide.txt', mimeType: 'text/plain', texte: '   ' },
+      ],
+    }));
+    const body = await response.json() as { data: { status: string; documentsIgnores?: string[] } };
+
+    expect(response.status).toBe(200);
+    expect(body.data.status).toBe('succeeded');
+    expect(body.data.documentsIgnores).toEqual(['vide.txt']);
+    const messagesModele = complete.mock.calls[0][2] as { role: string; content: string }[];
+    const messageUtilisateur = messagesModele.find((m) => m.role === 'user');
+    expect(messageUtilisateur?.content).toContain('Analyse ce relevé');
+    expect(messageUtilisateur?.content).toContain('releve.csv');
+    expect(messageUtilisateur?.content).toContain('42 500');
+    // Le message conservé ne contient que le texte saisi (comme les images).
+    const appelSoumission = vi.mocked(store.submitUserMessage).mock.calls[0] as unknown[];
+    expect(appelSoumission[2]).toBe('Analyse ce relevé');
+    expect(String(appelSoumission[2])).not.toContain('42 500');
+  });
+
+  it('transcription sans service branché : 503 explicite, aucun texte fabriqué', async () => {
+    const { handler } = fixture();
+    const response = await handler(request({
+      action: 'messages.transcribe',
+      audioBase64: 'AAAA',
+      mimeType: 'audio/webm',
+    }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'TRANSCRIPTION_UNAVAILABLE' },
+    });
+  });
+
+  it('transcription avec service : renvoie le texte réel du fournisseur', async () => {
+    const base = fixture();
+    const transcribeAudio = vi.fn(async () => ({
+      text: 'Relance Moussa demain matin',
+      provider: 'groq',
+      model: 'whisper-large-v3-turbo',
+    }));
+    base.dependencies.transcribeAudio = transcribeAudio;
+    const handler = createBusinessGrowHandler(base.dependencies);
+
+    const response = await handler(request({
+      action: 'messages.transcribe',
+      audioBase64: 'AAAA',
+      mimeType: 'audio/webm;codecs=opus',
+      language: 'fr',
+    }));
+    const body = await response.json() as { data: { text: string; model: string } };
+
+    expect(response.status).toBe(200);
+    expect(body.data.text).toBe('Relance Moussa demain matin');
+    expect(body.data.model).toBe('whisper-large-v3-turbo');
+    expect(transcribeAudio).toHaveBeenCalledWith({
+      audioBase64: 'AAAA', mimeType: 'audio/webm', language: 'fr',
+    });
+  });
+
+  it('transcription : format audio refusé avant tout appel fournisseur', async () => {
+    const base = fixture();
+    const transcribeAudio = vi.fn(async () => ({ text: 'x', provider: 'groq', model: 'whisper-large-v3-turbo' }));
+    base.dependencies.transcribeAudio = transcribeAudio;
+    const handler = createBusinessGrowHandler(base.dependencies);
+
+    const response = await handler(request({
+      action: 'messages.transcribe',
+      audioBase64: 'AAAA',
+      mimeType: 'video/mp4',
+    }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: 'INVALID_AUDIO' } });
+    expect(transcribeAudio).not.toHaveBeenCalled();
+  });
+
+  it('transcription : aucun modèle adapté chez les fournisseurs ⇒ 503 intelligible', async () => {
+    const base = fixture();
+    base.dependencies.transcribeAudio = vi.fn(async () => {
+      throw new ProviderCallError('TRANSCRIPTION_MODEL_NOT_FOUND', false);
+    });
+    const handler = createBusinessGrowHandler(base.dependencies);
+
+    const response = await handler(request({
+      action: 'messages.transcribe',
+      audioBase64: 'AAAA',
+      mimeType: 'audio/webm',
+    }));
+    expect(response.status).toBe(503);
+    const body = await response.json() as { error: { code: string; message: string } };
+    expect(body.error.code).toBe('TRANSCRIPTION_MODEL_NOT_FOUND');
+    expect(body.error.message).toContain('Aucun modèle de transcription');
+  });
+});
+
+describe('Lecture agent d’un module bg2 (Lot 4)', () => {
+  it('l’outil natif lit les visites de tournée scopées et remet le résultat au modèle', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    vi.mocked(store.listScopedModuleRecords!).mockImplementation(async (_u: string, _w: string, categorie: string) =>
+      categorie === 'bg2_tour_visits'
+        ? [{ id: 'v1', data: { contact: 'Aïcha Diarra', zone: 'Bamako', statut: 'planifiee', date: '2026-12-29' } }]
+        : []);
+    const complete = vi.mocked(dependencies.complete);
+    complete
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'call-tour', name: 'lire_enregistrements', arguments: { categorie: 'bg2_tour_visits', limite: 5 } }],
+      })
+      .mockResolvedValueOnce({ content: 'Vous avez 1 visite de tournée prévue : Aïcha Diarra (Bamako).', inputTokens: 4, outputTokens: 6 });
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Quelles sont mes visites de tournée aujourd’hui ?',
+      idempotencyKey,
+      workspaceId: workspaceA,
+    }));
+    const body = await response.json() as { data: { status: string; assistantReply: string } };
+
+    expect(response.status).toBe(200);
+    expect(body.data.status).toBe('succeeded');
+    expect(body.data.assistantReply).toContain('Aïcha Diarra');
+    expect(store.listScopedModuleRecords).toHaveBeenCalledWith(userA, workspaceA, 'bg2_tour_visits');
+    const deuxiemeMessages = (complete.mock.calls[1]?.[2] ?? []) as { role: string; content: string }[];
+    const messageOutil = deuxiemeMessages.find((m) => m.role === 'tool');
+    expect(messageOutil?.content).toContain('Bamako');
+  });
+});
+
+describe('Journal de tâches des lectures (Lot 5)', () => {
+  it('chaque lecture native devient une exécution durable résolue « executed »', async () => {
+    const { handler, dependencies, store } = fixtureAvecLectures();
+    const resolveToolExecution = vi.fn(async () => true);
+    Object.assign(store, { resolveToolExecution });
+    vi.mocked(store.listScopedModuleRecords!).mockImplementation(async (_u: string, _w: string, categorie: string) =>
+      categorie === 'bg2_tour_visits'
+        ? [{ id: 'v1', data: { contact: 'Aïcha Diarra', zone: 'Bamako' } }]
+        : []);
+    const complete = vi.mocked(dependencies.complete);
+    complete
+      .mockResolvedValueOnce({
+        content: '', inputTokens: 3, outputTokens: 2,
+        toolCalls: [{ id: 'call-journal', name: 'lire_enregistrements', arguments: { categorie: 'bg2_tour_visits', limite: 5 } }],
+      })
+      .mockResolvedValueOnce({ content: '1 visite : Aïcha Diarra.', inputTokens: 4, outputTokens: 6 });
+
+    const response = await handler(request({
+      action: 'messages.send',
+      conversationId: conversationA,
+      content: 'Mes tournées du jour ?',
+      idempotencyKey,
+      workspaceId: workspaceA,
+    }));
+
+    expect(response.status).toBe(200);
+    const creation = vi.mocked(store.createToolExecution!).mock.calls.find(
+      (appel) => (appel[3] as { toolName?: string }).toolName === 'lire_enregistrements',
+    );
+    expect(creation).toBeTruthy();
+    expect((creation![3] as { riskLevel?: string }).riskLevel).toBe('read_only');
+    expect((creation![3] as { summary?: string }).summary).toContain('bg2_tour_visits');
+    expect(resolveToolExecution).toHaveBeenCalledWith(
+      userA, '77777777-7777-4777-8777-777777777777', 'executed', expect.objectContaining({ outil: 'lire_enregistrements' }),
+    );
+  });
+});

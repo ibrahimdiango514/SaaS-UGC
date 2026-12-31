@@ -40,9 +40,9 @@ export const ESPACES: EspacePresentation[] = [
       alt: 'Panneaux de montage translucides, miniatures de plans produit et ligne de temps magenta dans une scène sombre.',
     },
     entree: { to: '/app/studio', label: 'Entrer dans Studio' },
-    accent: 'text-[#FFB3D6]',
-    halo: 'bg-[radial-gradient(ellipse_at_30%_0%,rgba(240,56,158,.20),transparent_60%),#0B0410]',
-    bouton: 'bg-gradient-to-r from-[#F0389E] via-[#FB7185] to-[#FF8A3D] text-[#1A0510]',
+    accent: 'text-cyan-200',
+    halo: 'bg-[radial-gradient(ellipse_at_30%_0%,rgba(34,211,238,.16),transparent_60%),#050b11]',
+    bouton: 'bg-gradient-to-r from-cyan-300 via-cyan-400 to-teal-300 text-[#03202b] shadow-[0_14px_40px_rgba(34,211,238,.25)]',
   },
   {
     id: 'grow',
@@ -54,7 +54,7 @@ export const ESPACES: EspacePresentation[] = [
     },
     entree: { to: '/app/business', label: 'Entrer dans Grow' },
     accent: 'text-[#CDB6FF]',
-    halo: 'bg-[radial-gradient(ellipse_at_70%_0%,rgba(139,43,255,.20),transparent_60%),#080611]',
+    halo: 'bg-[radial-gradient(ellipse_at_70%_0%,rgba(167,139,250,.16),transparent_60%),#0a0812]',
     bouton: 'border border-[#8b2bff]/45 bg-[#8b2bff]/15 text-white',
   },
 ];

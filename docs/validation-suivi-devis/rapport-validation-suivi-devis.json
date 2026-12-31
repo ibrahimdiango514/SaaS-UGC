@@ -1,0 +1,107 @@
+{
+  "genereLe": "2026-12-29T17:33:29.265Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 17,
+  "passes": 17,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Devis & factures ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "panneau « Suivi des devis envoyés » visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "compteurs par filtre affichés (à relancer 1, expirés 1)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "brouillon honnêtement hors suivi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "devis ancien : 6 j sans réponse, client et montant exacts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "aucun statut « consulté le » fabriqué",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "filtre Expirés : DEV-2026-0006 visible, DEV-2026-0003 masqué",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "aperçu pré-rempli : numéro, montant et client exacts",
+      "ok": true,
+      "detail": "Bonjour Aïcha Diarra, avez-vous pu consulter notre devis DEV-2026-0003 (37 000 XOF) ? Il e"
+    },
+    {
+      "nom": "variable lien signalée manquante (jamais inventée)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "événement relance écrit au magasin (type + devis + date)",
+      "ok": true,
+      "detail": "[{\"documentId\":\"d-vieux\",\"numero\":\"DEV-2026-0003\",\"detail\":\"Relance copiée via WhatsApp pour DEV-2026-0003 (Aïcha Diarra) — aucun envoi automatique ; aucune consultation ni réponse du client n’est enregistrée.\",\"date\":\"2026-12-29T17:33:19.535Z\"}]"
+    },
+    {
+      "nom": "détail honnête : copie, aucun envoi ni consultation inventés",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "historique du devis : « Relance préparée » visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "après rechargement : panneau toujours présent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "après rechargement : événement relance toujours au magasin",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "magasin : devis passé en accepté",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "panneau : « À relancer » vidé après acceptation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "evenementsRelance": [
+    {
+      "documentId": "d-vieux",
+      "numero": "DEV-2026-0003",
+      "detail": "Relance copiée via WhatsApp pour DEV-2026-0003 (Aïcha Diarra) — aucun envoi automatique ; aucune consultation ni réponse du client n’est enregistrée.",
+      "date": "2026-12-29T17:33:19.535Z"
+    }
+  ]
+}

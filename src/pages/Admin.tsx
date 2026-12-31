@@ -3,7 +3,13 @@ import CommercialCatalog from './admin/CommercialCatalog';
 import StudioPricingRules from './admin/StudioPricingRules';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Activity, Brain, Coins, CreditCard, FileClock, RefreshCw, Settings2, Shield, TrendingUp, Users, Video, Zap } from 'lucide-react';
-import { PageHeader, Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
+import { Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
+import { AdminShell } from './admin/AdminShell';
+import { BrandSettingsPanel } from './admin/BrandSettings';
+import { PlansManager } from './admin/PlansManager';
+import { CreditPacksManager } from './admin/CreditPacksManager';
+import { hexToRgbTriple, parseBrandIdentity, parseBrandHistory, type BrandHistoryEntry, type BrandIdentity } from '../lib/brand';
+import { HelpHint, AideFonction } from '../components/HelpHint';
 import { useToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
 import { formatDate, formatMoney, statusLabel, truncate } from '../lib/format';
@@ -33,36 +39,11 @@ const formatUsd = (amount: number) => new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: 6,
 }).format(amount);
 
-/**
- * Domaines de la console. Chaque onglet existe déjà et pointe vers une page
- * réelle : la navigation par domaine ne crée aucun écran fictif.
- */
-const ADMIN_DOMAINS: Array<{ id: string; label: string; tabs: Array<{ id: string; label: string }> }> = [
-  { id: 'general', label: 'Vue générale', tabs: [
-    { id: 'overview', label: 'Tableau de bord' }, { id: 'kpis', label: 'KPI & MRR' }] },
-  { id: 'users', label: 'Utilisateurs', tabs: [
-    { id: 'users', label: 'Utilisateurs & rôles' }] },
-  { id: 'studio', label: 'Studio', tabs: [
-    { id: 'studio-catalog', label: 'Catalogue commercial' },
-    { id: 'studio-pricing', label: 'Tarification' },
-    { id: 'models', label: 'Catalogue fournisseur' },
-    { id: 'studio-activity', label: 'Activité Studio' },
-    { id: 'video-pricing', label: 'Ancienne grille vidéo' }] },
-  { id: 'finance', label: 'Finances', tabs: [
-    { id: 'revenues', label: 'Revenus' }, { id: 'recharges', label: 'Recharges' },
-    { id: 'saspay', label: 'Paiements SasPay' }] },
-  { id: 'offers', label: 'Abonnements & offres', tabs: [
-    { id: 'growth-activity', label: 'Activité SORAHNEX Grow' }, { id: 'services', label: 'Services' }] },
-  { id: 'providers', label: 'Fournisseurs IA', tabs: [
-    { id: 'providers', label: 'État des fournisseurs' }, { id: 'ai-core', label: 'Contrôle IA' }] },
-  { id: 'system', label: 'Système', tabs: [
-    { id: 'settings', label: 'Paramètres' }, { id: 'audit', label: 'Journal d’audit' }] },
-];
-
 export default function Admin() {
   const toast = useToast();
   const [tab, setTab] = useState('overview');
-  const [domain, setDomain] = useState('general');
+  const [brand, setBrand] = useState<BrandIdentity | null>(null);
+  const [brandHistory, setBrandHistory] = useState<BrandHistoryEntry[]>([]);
   const [settingsSection, setSettingsSection] = useState('provider-budget');
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -127,6 +108,9 @@ export default function Admin() {
       try { setProviderBalance(await adminProviderBalance()); setProviderBalanceError(''); }
       catch (err) { setProviderBalance(null); setProviderBalanceError(asAppError(err).message); }
       setOverview(o); setUsers(Array.isArray(u) ? u : []); setRecharges(r); setServices(s); setPlans(p); setSettings(st); setLogs(l as AuditLog[]);
+      const brandRaw = st.find((setting) => setting.setting_key === 'brand_identity')?.setting_value;
+      setBrand(parseBrandIdentity(brandRaw));
+      setBrandHistory(parseBrandHistory(brandRaw));
       setProviderSpend(spend);
       if (spend) setProviderSpendCapDraft(String(spend.max_usd));
       const savedPricing = st.find((setting) => setting.setting_key === 'video_pricing_config')?.setting_value;
@@ -250,6 +234,34 @@ export default function Admin() {
     await run('provider-alert', () => adminAckProviderSpendAlert(alertId), 'Alerte de budget prise en compte.');
   };
 
+  const onSaveBrand = async (next: BrandIdentity) => {
+    // L'historique (5 dernières identités) voyage dans la même clé : restaurer
+    // une identité précédente reste possible depuis le panneau, sans code.
+    const previous: BrandHistoryEntry[] = brand
+      ? [{ ...brand, at: new Date().toISOString() }, ...brandHistory].slice(0, 5)
+      : brandHistory;
+    await run('brand', () => adminSetSetting('brand_identity', {
+      primary: next.primary,
+      secondary: next.secondary,
+      logo_url: next.logoUrl ?? null,
+      favicon_url: next.faviconUrl ?? null,
+      history: previous,
+    }), 'Identité de marque enregistrée et appliquée au prochain chargement des pages.');
+    setBrand(next);
+    setBrandHistory(previous);
+  };
+
+  const selectSection = (id: string) => {
+    if (id === 'settings-budget') { setTab('settings'); setSettingsSection('provider-budget'); return; }
+    if (id === 'settings-general') { setTab('settings'); setSettingsSection('general'); return; }
+    setTab(id);
+  };
+  const activeShell = tab === 'settings' ? (settingsSection === 'provider-budget' ? 'settings-budget' : 'settings-general') : tab;
+  const pendingAlerts = providerSpend?.alerts.filter((a) => !a.acknowledged_at).length ?? 0;
+  const brandVars = brand
+    ? { ['--vy-accent' as string]: hexToRgbTriple(brand.primary), ['--vy-accent-2' as string]: hexToRgbTriple(brand.secondary) }
+    : undefined;
+
   const refreshVideoCatalog = async () => {
     setVideoCatalogLoading(true);
     setVideoCatalogError('');
@@ -259,24 +271,59 @@ export default function Admin() {
   };
 
   const filteredUsers = users.filter((u) => `${u.email} ${u.display_name ?? ''}`.toLowerCase().includes(search.toLowerCase()));
-  const genericSettings = settings.filter((setting) => !['video_pricing_config', 'provider_spend_cap'].includes(setting.setting_key));
+  const genericSettings = settings.filter((setting) => !['video_pricing_config', 'provider_spend_cap', 'brand_identity'].includes(setting.setting_key));
 
   if (loading && !overview) return <LoadingState label="Chargement de l’administration…" />;
   if (error) return <ErrorState message={error} onRetry={() => void load()} />;
 
   return (
-    <>
-      <PageHeader eyebrow="Administration" title="Console d’administration" description="Utilisateurs, rôles, formules, crédits, services et journal d’audit."
-        actions={<Button variant="ghost" size="sm" onClick={() => void load()}>Actualiser</Button>} />
-      <Tabs active={domain} onChange={(next) => {
-        setDomain(next);
-        const first = ADMIN_DOMAINS.find((d) => d.id === next)?.tabs[0];
-        if (first) setTab(first.id);
-      }} tabs={ADMIN_DOMAINS.map((d) => ({ id: d.id, label: d.label }))} />
-
-      <Tabs active={tab} onChange={setTab} tabs={(ADMIN_DOMAINS.find((d) => d.id === domain)?.tabs ?? []).map((t) => ({
-        id: t.id, label: t.id === 'users' ? `${t.label} (${users.length})` : t.label,
-      }))} />
+    <AdminShell
+      active={activeShell}
+      onSelect={selectSection}
+      badges={{ users: users.length, recharges: overview?.pending_recharges ?? 0, alerts: pendingAlerts }}
+      brandVars={brandVars}
+    >
+      {providerSpend && pendingAlerts > 0 && (
+        <div className="mb-5">
+          <Banner tone="warning" title="Alertes de budget en attente">
+            {pendingAlerts} alerte(s) fournisseur non acquittée(s). Consultez « Budgets, seuils & alertes » dans Coûts & fournisseurs pour les détails et les seuils configurables.
+          </Banner>
+        </div>
+      )}
+      {tab === 'overview' && overview && (
+        <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Santé globale de la plateforme">
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gris-400">Utilisateurs inscrits</p>
+            <p className="mt-1 text-xl font-semibold text-white">{overview.users}</p>
+            <p className="mt-0.5 text-[11px] text-gris-500">{users.filter((u) => u.roles.includes('admin')).length} administrateur(s) dans la liste chargée</p>
+          </div>
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gris-400">Revenus encaissés</p>
+            <p className="mt-1 text-xl font-semibold text-emerald-200">{metrics ? money(metrics.revenue.collected_total_minor, metrics.revenue.currency) : '—'}</p>
+            <p className="mt-0.5 text-[11px] text-gris-500">{metrics ? `${metrics.revenue.collected_orders} commande(s) payée(s) · détail dans Revenus & finances` : 'Métriques en cours de chargement ou indisponibles'}</p>
+          </div>
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gris-400">Recharges en attente</p>
+            <p className="mt-1 text-xl font-semibold text-amber-200">{overview.pending_recharges}</p>
+            <p className="mt-0.5 text-[11px] text-gris-500">À traiter dans Revenus & finances</p>
+          </div>
+          <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gris-400">Dépenses fournisseurs suivies</p>
+            <p className="mt-1 text-xl font-semibold text-white">{providerSpend ? formatUsd(providerSpend.actual_spent_usd) : '—'}</p>
+            <p className="mt-0.5 text-[11px] text-gris-500">{providerSpend ? `Plafond global ${formatUsd(providerSpend.max_usd)} · coûts réels uniquement` : 'Suivi indisponible — aucune estimation affichée'}</p>
+          </div>
+        </div>
+      )}
+      {tab === 'overview' && (
+      <div className="mb-5"><HelpHint title="Lire ce centre de contrôle">
+        <AideFonction
+          utilite="Vue générale & KPI pour le pilotage, Revenus & finances pour l’argent encaissé, Coûts & fournisseurs pour les dépenses réelles, Studio et Business Grow pour l’activité de chaque espace, Utilisateurs pour les comptes et les rôles, Contrôle & paramètres pour les seuils, le journal d’audit et la configuration."
+          probleme="Sans cette séparation, les montants encaissés, les montants en attente et les estimations se mélangent — et les décisions se prennent sur de mauvais chiffres."
+          usage="Commencez par la bande de santé en haut de page, puis ouvrez le domaine concerné dans le menu latéral. Les seuils d’alerte et les plafonds fournisseurs se règlent dans Coûts & fournisseurs ; toute action sensible demande une confirmation et est journalisée."
+          limites="Les revenus nets ne sont affichés que lorsque les frais sont réellement connus ; les soldes fournisseurs ne sont jamais simulés — quand une API ne fournit pas l’information, la zone l’indique explicitement."
+        />
+      </HelpHint></div>
+      )}
 
       {tab === 'studio-catalog' && <CommercialCatalog />}
       {tab === 'studio-pricing' && <StudioPricingRules />}
@@ -284,6 +331,20 @@ export default function Admin() {
       {tab === 'overview' && <UniversalCatalogHealth onInspect={()=>setTab('models')} />}
       {tab === 'overview' && overview && (
         <>
+          <div className="mb-5 grid gap-2 sm:grid-cols-2 xl:grid-cols-4" aria-label="Accès rapides du centre de contrôle">
+            {[
+              { id: 'studio-catalog', label: 'Catalogue Studio', detail: 'Modèles publiés et états réels' },
+              { id: 'settings-budget', label: 'Budgets & seuils', detail: 'Plafonds fournisseurs et alertes' },
+              { id: 'revenues', label: 'Revenus & encaissements', detail: 'Montants réellement payés' },
+              { id: 'brand', label: 'Identité de marque', detail: 'Couleurs principales du SaaS' },
+            ].map((action) => (
+              <button key={action.id} type="button" onClick={() => selectSection(action.id)}
+                className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4 text-left transition hover:border-brand-300/35 hover:bg-brand-400/[0.06]">
+                <span className="block text-sm font-semibold text-white">{action.label}</span>
+                <span className="mt-0.5 block text-[11px] text-gris-400">{action.detail}</span>
+              </button>
+            ))}
+          </div>
           <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Revenus encaissés" value={metrics ? money(metrics.revenue.collected_total_minor, metrics.revenue.currency) : '—'} icon={<CreditCard size={19} />} hint={metrics ? `${metrics.revenue.collected_orders} commande(s) payée(s)` : undefined} tone="emerald" />
             <StatCard label="MRR" value={metrics ? money(metrics.mrr.current_minor, metrics.mrr.currency) : '—'} icon={<TrendingUp size={19} />} hint={metrics ? `${metrics.mrr.active_recurring_subscriptions} abonnement(s) récurrent(s)` : undefined} tone="amber" />
@@ -464,6 +525,14 @@ export default function Admin() {
         </div>
       )}
 
+      {tab === 'plans' && <PlansManager />}
+
+      {tab === 'credit-packs' && <CreditPacksManager />}
+
+      {tab === 'brand' && (
+        <BrandSettingsPanel initial={brand} history={brandHistory} busy={busy === 'brand'} onSave={(next) => void onSaveBrand(next)} />
+      )}
+
       {tab === 'settings' && (
         <div className="space-y-5">
           <Tabs active={settingsSection} onChange={setSettingsSection} tabs={[
@@ -540,6 +609,6 @@ export default function Admin() {
           <label className="field"><span className="field-label">Valeur JSON</span><textarea value={settingValue} onChange={(e) => setSettingValue(e.target.value)} className="input min-h-[180px] font-mono text-xs" /></label>
         </form>
       </Modal>
-    </>
+    </AdminShell>
   );
 }

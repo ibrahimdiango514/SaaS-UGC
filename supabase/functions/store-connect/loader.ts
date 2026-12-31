@@ -75,7 +75,7 @@ if (CODE) {
   const body = JSON.stringify({
     error: {
       code: "STORE_CONNECT_ARTIFACT_UNAVAILABLE",
-      message: "Le service Business Grow n'a pas pu charger son code.",
+      message: "Le service store-connect n'a pas pu charger son code.",
     },
   });
   Deno.serve((request: Request) =>

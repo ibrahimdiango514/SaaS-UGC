@@ -65,7 +65,10 @@ export function RupturePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Rupture zéro" sousTitre="Les produits sous leur seuil de sécurité, calculés depuis vos mouvements réels. Validez une commande fournisseur pré-remplie en un geste." />
+      <EntetePage titre="Rupture zéro" sousTitre="Les produits sous leur seuil de sécurité, calculés depuis vos mouvements réels. Validez une commande fournisseur pré-remplie en un geste." aide={<>
+          Les produits sous leur seuil de sécurité apparaissent avec la quantité à commander, calculée depuis vos mouvements réels.
+          La commande fournisseur est pré-remplie : relisez-la, puis validez — c’est vous qui déclenchez l’achat.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Stat label="En rupture" valeur={sousSeuil.filter((s) => s.niveau === 'rupture').length} />
@@ -123,7 +126,10 @@ export function DestockagePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Déstockage des dormants" sousTitre="Ce qui ne s'est pas vendu depuis 60 jours, calculé depuis vos factures réelles — l'argent qui dort sur vos étagères, avec le geste pour le remettre en mouvement." />
+      <EntetePage titre="Déstockage des dormants" sousTitre="Ce qui ne s'est pas vendu depuis 60 jours, calculé depuis vos factures réelles — l'argent qui dort sur vos étagères, avec le geste pour le remettre en mouvement." aide={<>
+          La liste est calculée depuis vos factures : les produits sans vente depuis 60 jours ou plus, avec la valeur qui dort sur vos étagères.
+          Choisissez le geste commercial (promotion, lot, relance client…) : les montants affichés viennent de vos prix enregistrés.
+        </>} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Stat label="Produits dormants" valeur={dormants.length} />
         <Stat label="Valeur immobilisée" valeur={dormants.some((d) => d.valeurImmobilisee !== null) ? formatMontant(Math.round(valeurTotale)) : '—'} sous="aux coûts connus" />
@@ -199,7 +205,10 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Production du jour & pertes" sousTitre="Une saisie courte en fin de journée — atelier ou cuisine — pour voir ce qui a été produit… et ce qui a été perdu." />
+      <EntetePage titre="Production du jour & pertes" sousTitre="Une saisie courte en fin de journée — atelier ou cuisine — pour voir ce qui a été produit… et ce qui a été perdu." aide={<>
+          Saisie courte en fin de journée : quantités produites et quantités perdues, atelier ou cuisine.
+          Les pertes sont suivies dans le temps et valorisées à partir de vos coûts enregistrés.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Stat label="Journées saisies" valeur={bg.production.length} />
@@ -328,7 +337,10 @@ export function FournisseursPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Fiabilité fournisseurs" sousTitre="Délais réels contre délais annoncés, livraisons partielles, retards : vos achats racontent quels fournisseurs tiennent parole." />
+      <EntetePage titre="Fiabilité fournisseurs" sousTitre="Délais réels contre délais annoncés, livraisons partielles, retards : vos achats racontent quels fournisseurs tiennent parole." aide={<>
+          Délais annoncés contre délais réels, livraisons partielles et retards sont calculés depuis vos réceptions enregistrées.
+          La fiabilité affichée ne repose sur aucune donnée externe : uniquement votre historique d’achats.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Nouveau fournisseur">
@@ -434,7 +446,10 @@ export function CarnetPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Carnet véhicule" sousTitre="Chaque trajet, chaque litre : les consommations anormales deviennent visibles, et le coût réel de vos tournées devient calculable." />
+      <EntetePage titre="Carnet véhicule" sousTitre="Chaque trajet, chaque litre : les consommations anormales deviennent visibles, et le coût réel de vos tournées devient calculable." aide={<>
+          Consignez chaque trajet et chaque plein de carburant. Les consommations anormales sont signalées par comparaison à vos propres historiques.
+          Le coût réel de vos tournées devient alors calculable, à partir de vos saisies.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Nouveau trajet">

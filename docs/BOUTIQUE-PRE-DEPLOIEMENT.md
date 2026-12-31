@@ -1,6 +1,6 @@
 # Revue pré-déploiement — Boutique persistante (SORAHNEX)
 
-**Date** : 2026-12-25 (revue 1), 2026-12-28 (revue 2) et 2026-12-28 (revue 3 — correction mcp-client). **Branche** : `arena/e59c6467-saas-ugc`. **PR** : #97.
+**Date** : 2026-12-25 (revue 1), 2026-12-28 (revue 2), 2026-12-28 (revue 3 — correction mcp-client) et 2026-12-29 (revue 4 — statut PR). **Branche** : `arena/e59c6467-saas-ugc`. **PR** : #97 (fusionnée le 28/12/2026).
 **Statut** : revue technique finale — **aucune migration n'est appliquée, aucune Edge Function n'est déployée, aucun déploiement Netlify n'est effectué**.
 
 Revue 2 (2026-12-28) : artefact Edge `storefront` construit et vérifié (parité, exécution, secrets), captures visuelles réelles desktop/mobile (Chromium local), contrôle de dépôt complet (`git fetch --unshallow` → épinglages vérifiés). Les sections marquées **revue 2** portent ces résultats.
@@ -256,7 +256,7 @@ npx vitest run tests/edge-pin-reachable.test.ts   # post-fusion uniquement
 
 ## 6bis. Post-merge — re-pin, re-deploy, validation (liste exacte)
 
-Exécuter UNIQUEMENT après la fusion de PR #97 (jamais avant). Toutes les commandes ci-dessous sont à lancer depuis la racine du dépôt, sur `main`.
+La fusion de PR #97 est effectuée depuis le 28/12/2026 : les commandes ci-dessous se lancent depuis la racine du dépôt, sur `main` — toujours sous autorisation explicite du propriétaire (aucune n'a été exécutée dans le cadre de cette revue).
 
 ### 6 bis.1 — Re-pin des chargeurs (4 fonctions)
 
@@ -380,5 +380,5 @@ Restant AVANT la mise en service (action séparée, par le propriétaire) :
 ## 9. Ce qui n'est PAS fait ici (par contrainte)
 
 - Pas de migration appliquée (pré-requis : autorisation explicite du propriétaire), pas de Edge Function déployée, pas de Netlify deploy, pas de paiement/credits/données financières, pas de modification des 4 fichiers `artifacts/*.html`.
-- Pas de PR fusionnée (PR #97 reste ouverte).
+- PR #97 fusionnée le 28/12/2026 ; toute autre fusion reste soumise à autorisation explicite du propriétaire.
 - Pas de ré-épinglage du loader storefront (cycle post-fusion) ; les chargeurs store-import/store-connect restent épinglés sur leur commit existant — **les 4 chargeurs ré-épinglés et redéployés APRES la fusion** (§ post-merge).

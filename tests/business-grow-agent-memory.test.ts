@@ -143,6 +143,21 @@ describe('injection de la mémoire dans le prompt', () => {
     });
     expect(prompt).toBe('BASE.');
   });
+
+  it('impose la recherche web réelle avec sources citées (Lot 7, remplace le garde-fou Lot 5)', () => {
+    const prompt = buildBusinessSystemInstruction({
+      baseSystemMessage: 'BASE.',
+      roleKey: 'business_advisor',
+      agentMemories: [],
+      workspaceContext: { workspace: { name: 'Traoré Distribution' }, brands: [], products: [] } as never,
+    });
+    // L'accès web existe désormais (outil rechercher_web) : le garde-fou est
+    // devenu « cherche avant d’affirmer, cite le lien exact, n’invente rien »…
+    expect(prompt).toContain('rechercher_web');
+    expect(prompt).toContain('cite tes sources');
+    // …et l’ancien interdit absolu a disparu avec la capacité réelle.
+    expect(prompt).not.toContain('pas d’accès à Internet en temps réel');
+  });
 });
 
 // ---------------------------------------------------------------------------

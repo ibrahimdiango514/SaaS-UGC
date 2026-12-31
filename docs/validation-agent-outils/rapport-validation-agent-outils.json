@@ -1,0 +1,74 @@
+{
+  "genereLe": "2026-12-29T23:16:28.418Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 11,
+  "passes": 11,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Agent IA ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "bouton photo présent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "fichier non-image rejeté avec message explicite",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "aperçu de la photo jointe affiché",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "carte « Progression de la tâche » visible pendant l’envoi",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "réponse de l’agent relue et affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "payload : 1 image transmise au modèle (JPEG compressé)",
+      "ok": true,
+      "detail": "[\"image/jpeg\"]"
+    },
+    {
+      "nom": "carte de proposition en attente de validation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "panneau « Exécutions d’outils » alimenté par tools.list",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "statuts réels affichés (en attente + exécutée)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "imagesTransmises": [
+    {
+      "mimeType": "image/jpeg",
+      "longueurBase64": 1012
+    }
+  ]
+}

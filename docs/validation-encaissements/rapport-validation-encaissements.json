@@ -1,0 +1,87 @@
+{
+  "genereLe": "2026-12-29T17:09:50.094Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 12,
+  "passes": 12,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Sentinelle ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "panneau « Créances ouvertes — encaisser » visible",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "créance en retard affichée avec solde 120 000",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "bouton Encaisser présent avec le solde restant",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "encaissement partiel enregistré (message honnête)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "nouveau solde affiché (70 000)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "dépassement du solde rejeté proprement",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "encaissement du solde confirmé ou créance clôturée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "créance clôturée : panneau sans créance ouverte",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "magasin : 2 paiements réels écrits (50 000 + 70 000)",
+      "ok": true,
+      "detail": "[{\"montant\":50000,\"reference\":\"REC-VALID-1\",\"receivableId\":\"r1\",\"statut\":\"valide\"},{\"montant\":70000,\"reference\":\"\",\"receivableId\":\"r1\",\"statut\":\"valide\"}]"
+    },
+    {
+      "nom": "magasin : paiements rattachés à la créance r1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "preuvesPaiements": [
+    {
+      "montant": 50000,
+      "reference": "REC-VALID-1",
+      "receivableId": "r1",
+      "statut": "valide"
+    },
+    {
+      "montant": 70000,
+      "reference": "",
+      "receivableId": "r1",
+      "statut": "valide"
+    }
+  ]
+}

@@ -75,7 +75,7 @@ if (CODE) {
   const body = JSON.stringify({
     error: {
       code: "MCP_CLIENT_ARTIFACT_UNAVAILABLE",
-      message: "Le service Business Grow n'a pas pu charger son code.",
+      message: "Le service mcp-client n'a pas pu charger son code.",
     },
   });
   Deno.serve((request: Request) =>

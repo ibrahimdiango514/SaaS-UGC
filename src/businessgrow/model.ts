@@ -9,8 +9,8 @@
 
 import { dateOnly, daysBetween, todayIso } from '../business/crm/model';
 import type { Contact, CrmTask, Opportunity } from '../business/crm/model';
-import type { Invoice, SalesOrder } from '../business/sales/model';
-import { computeTotals } from '../business/sales/model';
+import type { Invoice, Quote, SalesOrder } from '../business/sales/model';
+import { computeTotals, quoteIsExpired } from '../business/sales/model';
 import type { Payment, PaymentPromise, Receivable } from '../business/finance/model';
 import { computeReceivableView } from '../business/finance/model';
 import type { Product, StockMovement } from '../business/catalog/model';
@@ -18,6 +18,8 @@ import { stockLevel, stockOf } from '../business/catalog/model';
 import type { Expense } from '../business/cash/model';
 import type { Prevision } from '../business/cash/prevision';
 import { actionsContreTrouDeCash, type ActionChiffree, type EntreePrevision } from '../business/cash/prevision';
+import type { CanalMessage, ModelePersonnalise, ScenarioMessage } from '../business/growth/messages';
+import { SCENARIOS_MESSAGE, CANAUX_MESSAGE } from '../business/growth/messages';
 import { lignesFacturees, rapportRentabilite, type RapportRentabilite } from '../business/catalog/rentabilite';
 import type { GoodsReceipt, PurchaseOrder, Supplier } from '../business/suppliers/model';
 
@@ -26,7 +28,9 @@ export type FeatureKey =
   | 'repondre' | 'sentinelle' | 'caisse' | 'preuves' | 'tournee'
   | 'rupture' | 'accords' | 'prix-revient' | 'dossier' | 'rendez-vous'
   | 'destockage' | 'production' | 'carnet' | 'parrainage' | 'fournisseurs'
-  | 'crm' | 'briefing' | 'bi';
+  | 'crm' | 'briefing' | 'bi' | 'litiges' | 'veille' | 'conformite' | 'documents' | 'messages';
+
+import type { ActionConformite, Cadence, ObligationReglementaire, StatutAction } from '../business/finance/conformite';
 
 export const BG2_CATEGORIES = {
   demandes: 'bg2_incoming_requests',
@@ -38,6 +42,16 @@ export const BG2_CATEGORIES = {
   carnet: 'bg2_vehicle_logs',
   parrainages: 'bg2_referrals',
   accords: 'bg2_payment_schedules',
+  socialPosts: 'bg2_social_posts',
+  concurrents: 'bg2_competitors',
+  signaux: 'bg2_competitor_signals',
+  referenceVeille: 'bg2_competitor_reference',
+  profilConformite: 'bg2_compliance_profile',
+  obligations: 'bg2_compliance_obligations',
+  actionsConformite: 'bg2_compliance_actions',
+  documentEvents: 'bg2_document_events',
+  documentShares: 'bg2_document_shares',
+  messageTemplates: 'bg2_message_templates',
 } as const;
 
 export function formatMontant(montant: number | null | undefined, devise = ''): string {
@@ -351,6 +365,88 @@ export function accordFromRecord(r: { id: string; data: Record<string, unknown> 
 export function soldeAccord(accord: AccordEchelonne): number {
   const paye = accord.echeances.filter((e) => e.statut === 'payee').reduce((s, e) => s + e.montant, 0);
   return Math.round((accord.montantTotal - paye) * 100) / 100;
+}
+
+/* ------------------------------------------------------------------ */
+/* Veille concurrentielle                                              */
+/* ------------------------------------------------------------------ */
+
+export type SourceVeille = 'manuel' | 'import_csv';
+
+export interface VeilleConcurrent {
+  id: string;
+  name: string; url: string; positioning: string; strengths: string; weaknesses: string; notes: string;
+  /** Dernier prix relevé (manuel ou import CSV), `null` si inconnu — jamais inventé. */
+  prix: number | null;
+  devise: string;
+  releveLe: string;
+  source: SourceVeille;
+  updatedAt: string;
+}
+
+export interface VeilleSignal {
+  id: string;
+  /** Concurrent concerné ; `''` = signal de marché général (sans concurrent rattaché). */
+  competitorId: string;
+  title: string;
+  kind: 'tendance' | 'contenu' | 'produit' | 'publicite';
+  platform: string; url: string;
+  metricLabel: string; metricValue: number | null;
+  observedAt: string; notes: string;
+  source: SourceVeille;
+  updatedAt: string;
+}
+
+export function concurrentFromRecord(r: { id: string; data: Record<string, unknown> }): VeilleConcurrent {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    name: str(d.name, 160), url: str(d.url, 500), positioning: str(d.positioning, 500),
+    strengths: str(d.strengths, 800), weaknesses: str(d.weaknesses, 800), notes: str(d.notes, 1000),
+    prix: numOrNull(d.prix), devise: str(d.devise, 10), releveLe: dateOnly(d.releveLe),
+    source: oneOf<SourceVeille>(d.source, ['manuel', 'import_csv'], 'manuel'),
+    updatedAt: str(d.updatedAt, 40),
+  };
+}
+
+export function signalVeilleFromRecord(r: { id: string; data: Record<string, unknown> }): VeilleSignal {
+  const d = r.data ?? {};
+  return {
+    id: r.id, competitorId: str(d.competitorId, 80),
+    title: str(d.title, 200),
+    kind: oneOf<VeilleSignal['kind']>(d.kind, ['tendance', 'contenu', 'produit', 'publicite'], 'produit'),
+    platform: str(d.platform, 80), url: str(d.url, 500),
+    metricLabel: str(d.metricLabel, 80), metricValue: numOrNull(d.metricValue),
+    observedAt: dateOnly(d.observedAt), notes: str(d.notes, 1000),
+    source: oneOf<SourceVeille>(d.source, ['manuel', 'import_csv'], 'manuel'),
+    updatedAt: str(d.updatedAt, 40),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Échéances et conformité                                             */
+/* ------------------------------------------------------------------ */
+
+export function obligationFromRecord(r: { id: string; data: Record<string, unknown> }): ObligationReglementaire {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    libelle: str(d.libelle, 200), organisme: str(d.organisme, 160), pays: str(d.pays, 120),
+    cadence: oneOf<Cadence>(d.cadence, ['ponctuelle', 'mensuelle', 'trimestrielle', 'annuelle'], 'ponctuelle'),
+    jourDuMois: numOrNull(d.jourDuMois), moisDepart: numOrNull(d.moisDepart), moisAnnuel: numOrNull(d.moisAnnuel),
+    dateUnique: dateOnly(d.dateUnique), source: str(d.source, 500), verifieLe: dateOnly(d.verifieLe),
+    suspendue: d.suspendue === true, notes: str(d.notes, 1000), updatedAt: str(d.updatedAt, 40),
+  };
+}
+
+export function actionConformiteFromRecord(r: { id: string; data: Record<string, unknown> }): ActionConformite {
+  const d = r.data ?? {};
+  return {
+    id: r.id, obligationId: str(d.obligationId, 80), datePrevue: dateOnly(d.datePrevue),
+    statut: oneOf<StatutAction>(d.statut, ['effectue', 'en_cours', 'annule'], 'en_cours'),
+    dateRealisation: dateOnly(d.dateRealisation), reference: str(d.reference, 120),
+    notes: str(d.notes, 1000), piecesJointes: listePiecesJointes(d.piecesJointes), updatedAt: str(d.updatedAt, 40),
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -705,6 +801,249 @@ export function calculerKpis(data: BGData, from: string, to: string, devisePrefe
     facturesEnRetard: enRetard.length,
     montantEnRetard: Math.round(enRetard.reduce((s, v) => s + v.balance, 0) * 100) / 100,
     derniereMaj: nowIso,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Documents commerciaux : historique et partages                      */
+/* ------------------------------------------------------------------ */
+
+export type TypeEvenementDocument =
+  | 'cree' | 'modifie' | 'emis' | 'envoye' | 'lien_partage' | 'consulte'
+  | 'accepte' | 'refuse' | 'paiement' | 'converti' | 'statut' | 'relance';
+
+export interface EvenementDocument {
+  id: string;
+  documentKind: 'devis' | 'facture' | 'commande';
+  documentId: string;
+  documentNumber: string;
+  type: TypeEvenementDocument;
+  detail: string;
+  date: string;
+  auteur: string;
+}
+
+const TYPES_EVENEMENT_DOCUMENT: readonly TypeEvenementDocument[] = [
+  'cree', 'modifie', 'emis', 'envoye', 'lien_partage', 'consulte',
+  'accepte', 'refuse', 'paiement', 'converti', 'statut', 'relance',
+];
+
+export const LIBELLES_EVENEMENT_DOCUMENT: Record<TypeEvenementDocument, string> = {
+  cree: 'Créé', modifie: 'Modifié', emis: 'Émis', envoye: 'Marqué envoyé',
+  lien_partage: 'Lien de partage créé', consulte: 'Consulté par le client',
+  accepte: 'Accepté', refuse: 'Refusé', paiement: 'Paiement enregistré',
+  converti: 'Converti', statut: 'Statut mis à jour', relance: 'Relance préparée',
+};
+
+export function evenementDocumentFromRecord(r: { id: string; data: Record<string, unknown> }): EvenementDocument {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    documentKind: oneOf<EvenementDocument['documentKind']>(d.documentKind, ['devis', 'facture', 'commande'], 'devis'),
+    documentId: str(d.documentId, 80),
+    documentNumber: str(d.documentNumber, 60),
+    type: oneOf<TypeEvenementDocument>(d.type, TYPES_EVENEMENT_DOCUMENT, 'statut'),
+    detail: str(d.detail, 500),
+    date: str(d.date, 40),
+    auteur: str(d.auteur, 120),
+  };
+}
+
+export function evenementDocumentToData(e: Omit<EvenementDocument, 'id'>): Record<string, unknown> {
+  return {
+    documentKind: e.documentKind, documentId: e.documentId, documentNumber: e.documentNumber,
+    type: e.type, detail: e.detail, date: e.date, auteur: e.auteur,
+  };
+}
+
+/**
+ * Enregistrement de partage côté vendeur (miroir). Le mode « securise »
+ * repose sur la migration `bg_document_shares` (RPC) : ses statistiques de
+ * consultation sont réelles. Le mode « fragment » est l'ancien lien stateless :
+ * il est journalisé mais ne prouve AUCUNE consultation.
+ */
+export interface EnregistrementPartage {
+  id: string;
+  documentKind: 'devis' | 'facture' | 'commande';
+  documentId: string;
+  documentNumber: string;
+  mode: 'securise' | 'fragment';
+  /** Identifiant du partage sécurisé côté serveur (mode securise uniquement). */
+  shareId: string;
+  creeLe: string;
+  vues: number | null;
+  premierApercuLe: string;
+  dernierApercuLe: string;
+  reponse: 'accepte' | 'refuse' | '';
+  reponduLe: string;
+}
+
+export function partageFromRecord(r: { id: string; data: Record<string, unknown> }): EnregistrementPartage {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    documentKind: oneOf<EnregistrementPartage['documentKind']>(d.documentKind, ['devis', 'facture', 'commande'], 'devis'),
+    documentId: str(d.documentId, 80),
+    documentNumber: str(d.documentNumber, 60),
+    mode: oneOf<EnregistrementPartage['mode']>(d.mode, ['securise', 'fragment'], 'fragment'),
+    shareId: str(d.shareId, 80),
+    creeLe: str(d.creeLe, 40),
+    vues: numOrNull(d.vues),
+    premierApercuLe: str(d.premierApercuLe, 40),
+    dernierApercuLe: str(d.dernierApercuLe, 40),
+    reponse: oneOf<EnregistrementPartage['reponse']>(d.reponse, ['accepte', 'refuse', ''], ''),
+    reponduLe: str(d.reponduLe, 40),
+  };
+}
+
+export function partageToData(p: Omit<EnregistrementPartage, 'id'>): Record<string, unknown> {
+  return {
+    documentKind: p.documentKind, documentId: p.documentId, documentNumber: p.documentNumber,
+    mode: p.mode, shareId: p.shareId, creeLe: p.creeLe, vues: p.vues,
+    premierApercuLe: p.premierApercuLe, dernierApercuLe: p.dernierApercuLe,
+    reponse: p.reponse, reponduLe: p.reponduLe,
+  };
+}
+
+export function evenementsPourDocument(
+  evenements: readonly EvenementDocument[],
+  documentKind: EvenementDocument['documentKind'],
+  documentId: string,
+): EvenementDocument[] {
+  return evenements
+    .filter((e) => e.documentKind === documentKind && e.documentId === documentId)
+    .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+}
+
+export function partagesPourDocument(
+  partages: readonly EnregistrementPartage[],
+  documentKind: EnregistrementPartage['documentKind'],
+  documentId: string,
+): EnregistrementPartage[] {
+  return partages
+    .filter((p) => p.documentKind === documentKind && p.documentId === documentId)
+    .sort((a, b) => (b.creeLe || '').localeCompare(a.creeLe || ''));
+}
+
+/* ------------------------------------------------------------------ */
+/* Suivi des devis envoyés sans réponse                               */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Seuil (en jours) au-delà duquel un devis envoyé sans réponse est proposé
+ * en relance prioritaire. En dessous, il reste simplement « en attente ».
+ */
+export const SEUIL_RELANCE_DEVIS_JOURS = 3;
+
+export type CategorieSuiviDevis =
+  | 'brouillon' | 'en_attente' | 'a_relancer' | 'accepte' | 'refuse' | 'expire';
+
+export const LIBELLES_SUIVI_DEVIS: Record<Exclude<CategorieSuiviDevis, 'brouillon'>, string> = {
+  en_attente: 'En attente de réponse',
+  a_relancer: 'À relancer',
+  accepte: 'Accepté',
+  refuse: 'Refusé',
+  expire: 'Expiré',
+};
+
+/**
+ * Jours écoulés depuis le marquage « envoyé » du devis. La date de référence
+ * est `updatedAt` (le marquage envoyé le met à jour), repli sur `issuedAt`.
+ * C'est une mesure d'ancienneté du statut, jamais une preuve de consultation.
+ */
+export function joursSansReponseDevis(quote: Quote, today = todayIso()): number | null {
+  const base = dateOnly(quote.updatedAt) || dateOnly(quote.issuedAt);
+  if (!base) return null;
+  const jours = daysBetween(base, today);
+  return jours === null ? null : Math.max(0, jours);
+}
+
+/**
+ * Catégorie de suivi d'un devis, déduite de SON statut réel et de sa date de
+ * validité uniquement. Un devis converti a nécessairement été accepté avant
+ * conversion : il est rangé avec les acceptés. L'expiration reprend la règle
+ * du modèle ventes (`quoteIsExpired` : envoyé et date de validité dépassée).
+ */
+export function categorieSuiviDevis(quote: Quote, today = todayIso()): CategorieSuiviDevis {
+  if (quote.status === 'brouillon') return 'brouillon';
+  if (quote.status === 'expire' || quoteIsExpired(quote, today)) return 'expire';
+  if (quote.status === 'accepte' || quote.status === 'converti') return 'accepte';
+  if (quote.status === 'refuse') return 'refuse';
+  const jours = joursSansReponseDevis(quote, today) ?? 0;
+  return jours >= SEUIL_RELANCE_DEVIS_JOURS ? 'a_relancer' : 'en_attente';
+}
+
+export interface LigneSuiviDevis {
+  quote: Quote;
+  /** Total TTC du devis, calculé depuis ses lignes réelles. */
+  total: number;
+  joursSansReponse: number | null;
+  categorie: CategorieSuiviDevis;
+}
+
+/**
+ * Lignes du panneau de suivi : tous les devis, brouillons inclus (le panneau
+ * les écarte de l'affichage suivi mais peut les compter honnêtement), triés
+ * pour la relance : à relancer d'abord (plus anciens en tête), puis en
+ * attente, expirés, acceptés, refusés, brouillons.
+ */
+export function lignesSuiviDevis(quotes: readonly Quote[], today = todayIso()): LigneSuiviDevis[] {
+  const ordre: Record<CategorieSuiviDevis, number> = {
+    a_relancer: 0, en_attente: 1, expire: 2, accepte: 3, refuse: 4, brouillon: 5,
+  };
+  return quotes
+    .map((quote) => ({
+      quote,
+      total: computeTotals(quote.lines).total,
+      joursSansReponse: joursSansReponseDevis(quote, today),
+      categorie: categorieSuiviDevis(quote, today),
+    }))
+    .sort((a, b) =>
+      ordre[a.categorie] - ordre[b.categorie]
+      || (b.joursSansReponse ?? -1) - (a.joursSansReponse ?? -1)
+      || (b.quote.updatedAt || '').localeCompare(a.quote.updatedAt || ''));
+}
+
+/**
+ * Consultation RÉELLE : seulement un partage sécurisé avec premier aperçu
+ * horodaté côté serveur. Un lien fragment ne produit jamais ce statut.
+ */
+export function consultationReelle(
+  partages: readonly EnregistrementPartage[],
+  documentKind: EnregistrementPartage['documentKind'],
+  documentId: string,
+): { consulte: boolean; dernierApercuLe: string; vues: number } {
+  const securises = partagesPourDocument(partages, documentKind, documentId)
+    .filter((p) => p.mode === 'securise' && p.premierApercuLe);
+  if (!securises.length) return { consulte: false, dernierApercuLe: '', vues: 0 };
+  return {
+    consulte: true,
+    dernierApercuLe: securises.map((p) => p.dernierApercuLe || p.premierApercuLe).sort().pop() ?? '',
+    vues: securises.reduce((s, p) => s + (p.vues ?? 0), 0),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Modèles de messages commerciaux personnalisés                       */
+/* ------------------------------------------------------------------ */
+
+export function modeleMessageFromRecord(r: { id: string; data: Record<string, unknown> }): ModelePersonnalise {
+  const d = r.data ?? {};
+  return {
+    id: r.id,
+    scenario: oneOf<ScenarioMessage>(d.scenario, SCENARIOS_MESSAGE.map((s) => s.value), 'premier_contact'),
+    canal: oneOf<CanalMessage>(d.canal, CANAUX_MESSAGE.map((c) => c.value), 'whatsapp'),
+    nom: str(d.nom, 120),
+    objet: str(d.objet, 200),
+    texte: str(d.texte, 4000),
+    updatedAt: str(d.updatedAt, 40),
+  };
+}
+
+export function modeleMessageToData(m: Omit<ModelePersonnalise, 'id'>): Record<string, unknown> {
+  return {
+    scenario: m.scenario, canal: m.canal, nom: m.nom, objet: m.objet,
+    texte: m.texte, updatedAt: m.updatedAt,
   };
 }
 

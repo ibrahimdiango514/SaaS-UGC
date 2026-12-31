@@ -152,7 +152,7 @@ export default function StudioPricingRules() {
             ))}</tbody>
           </table></div>
         )}
-        <p className="mt-3 flex items-center gap-2 text-[11px] text-gris-500"><Coins size={12} /> Les packs de crédits (5 000 / 15 000 / 35 000 FCFA) ne sont pas modifiés par cet écran.</p>
+        <p className="mt-3 flex items-center gap-2 text-[11px] text-gris-500"><Coins size={12} /> Les packs de crédits se gèrent dans la section « Packs de crédits » du domaine Studio.</p>
         <p className="mt-1 flex items-center gap-2 text-[11px] text-gris-500"><History size={12} /> Une modification de règle ne change pas les achats déjà effectués.</p>
         </div>
       </Card>

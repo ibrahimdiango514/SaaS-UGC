@@ -10,6 +10,7 @@ import type {
   Workspace, WorkspaceMember, MuApiParamDef, ProviderQuote, ReeloraModelStatus,
 } from './types';
 import { normalizeVariants, type ProductVariant } from '../business/importer/variants-model';
+import { parseBrandIdentity, type BrandIdentity } from './brand';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyResult = { data: any; error: any };
@@ -1111,6 +1112,69 @@ export async function adminUpdateService(serviceKey: string, creditsCost: number
   return rpc<boolean>('reelora_admin_update_service', { p_service_key: serviceKey, p_credits_cost: creditsCost, p_active: active });
 }
 
+/** Identité de marque publique (couleurs) — null si non configurée : le
+ *  client conserve alors la palette centrale par défaut. Lecture seule,
+ *  filtrée serveur sur la seule clé `brand_identity`. */
+export async function publicBrandIdentity(): Promise<BrandIdentity | null> {
+  try {
+    const raw = await rpc<unknown>('sorahnex_public_brand_identity', {});
+    return parseBrandIdentity(raw);
+  } catch {
+    return null;
+  }
+}
+
+export interface AdminPlan extends Plan {
+  active_subscriptions: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+/** Toutes les formules, actives et inactives, avec le nombre d'abonnements
+ *  actifs par formule (RPC admin, journalisation côté serveur). */
+export async function adminListPlans(): Promise<AdminPlan[]> {
+  return rpc<AdminPlan[]>('reelora_admin_list_plans', {});
+}
+
+export async function adminCreatePlan(plan: Omit<Plan, 'active'>): Promise<string> {
+  return rpc<string>('reelora_admin_create_plan', { p_plan: plan });
+}
+
+export async function adminUpdatePlan(
+  planKey: string,
+  patch: Partial<Omit<Plan, 'plan_key' | 'active'>>,
+): Promise<boolean> {
+  return rpc<boolean>('reelora_admin_update_plan', { p_plan_key: planKey, p_patch: patch });
+}
+
+export async function adminSetPlanActive(planKey: string, active: boolean): Promise<boolean> {
+  return rpc<boolean>('reelora_admin_set_plan_active', { p_plan_key: planKey, p_active: active });
+}
+
+export interface CreditPackInput {
+  pack_key: string;
+  label: string;
+  price_xof: number;
+  recommended: boolean;
+}
+
+/** Met à jour les packs de crédits Studio (RPC admin validée et journalisée).
+ *  Les crédits sont recalculés côté serveur depuis la valeur du crédit. */
+export async function adminSetCreditPacks(packs: CreditPackInput[]): Promise<boolean> {
+  return rpc<boolean>('reelora_admin_set_credit_packs', { p_packs: packs });
+}
+
+/** Téléverse un asset de marque (logo, favicon) dans le bucket public
+ *  `brand-assets` (écriture réservée aux administrateurs par policies RLS)
+ *  et retourne son URL publique. */
+export async function uploadBrandAsset(file: File, path: string): Promise<string> {
+  const { error } = await supabase.storage.from('brand-assets').upload(path, file, {
+    contentType: file.type, upsert: false,
+  });
+  if (error) throw new AppError(humanizeError(error.message), (error as { code?: string }).code ?? 'UPLOAD_ERROR');
+  return supabase.storage.from('brand-assets').getPublicUrl(path).data.publicUrl;
+}
+
 export async function adminSetSetting(key: string, value: Json) {
   return rpc<boolean>('reelora_admin_set_setting', { p_key: key, p_value: value });
 }
@@ -1424,13 +1488,20 @@ export async function studioShopModels(input:{category?:string;tier?:string;quer
   return {items:Array.isArray(data.items)?data.items:[],total:Number(data.total)||0,credits:Number(data.credits)||0};
 }
 export type AvailabilityState='discovered'|'available'|'configured'|'priced'|'published'|'unavailable'|'pricing_unavailable'|'configuration_error';
+export interface AdminDeclaredCapabilities {
+  image_input:boolean;video_input:boolean;audio_input:boolean;text_input:boolean;
+  durations:number[]|null;resolutions:string[]|null;
+  parameters:number;required_parameters:string[];
+}
 export interface AdminCatalogItem {
   provider_model_id:string;display_name:string;provider_name:string;provider_category:string;
   category_key:string;tier:'economy'|'standard'|'premium';
   visibility:'draft'|'listed'|'published'|'hidden';description:string|null;
   priced:boolean;verified:boolean;enabled:boolean;integration_prepared:boolean;
   api_available?:boolean;technical_available?:boolean;pricing_available?:boolean;configured?:boolean;
-  operational?:boolean;availability_state?:AvailabilityState;generation_tested?:boolean;
+  operational?:boolean;ready_runtime?:boolean;availability_state?:AvailabilityState;generation_tested?:boolean;
+  integration_status?:string|null;integration_blockers?:string[];
+  capabilities?:AdminDeclaredCapabilities|null;
   credits?:number|null;credits_from?:number|null;extendable?:boolean;
   output_kind:string|null;billing:string|null;max_cost_usd:number|null;margin_target:number;
 }
@@ -1441,6 +1512,7 @@ export interface AdminCatalogResponse {
     unavailable:number;pricing_unavailable:number;configuration_error:number;generation_tested:number};
   pricing:{margin_target:number;usd_to_xof:number;credit_value_xof:number;processing_cost_usd:number;updated_at:string};
   categories:Array<{category_key:string;label:string;open:boolean}>;
+  category_counts?:Array<{category_key:string;label:string;open:boolean;total:number;prepared:number;ready_runtime:number;operational:number}>;
 }
 export interface AdminRefreshResult {
   total?:number;added?:number;changed?:number;missing?:number;pages?:number;fetched?:number;

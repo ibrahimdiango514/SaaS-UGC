@@ -65,16 +65,30 @@ describe('Registre d’outils — schémas fermés', () => {
       'bg_module_sales_invoices', 'bg_module_sales_quotes', 'bg_module_receivable_reminders',
       'bg_module_crm_tasks', 'bg_module_crm_contacts', 'bg_module_receivable_disputes',
       'bg_module_receivable_payments',
+      // Lot 7 : catégories réelles des modules CRM/catalogue/BG2 déjà lues par les écrans.
+      'bg_module_crm_activities', 'bg_module_crm_opportunities',
+      'bg2_appointments', 'bg_module_stock_movements',
     ]);
     for (const definition of OUTILS) {
+      if (definition.categorieDynamique) {
+        // Outils génériques (Lot 8) : catégorie choisie dans la liste
+        // blanche fermée du champ `categorie`, jamais une catégorie libre.
+        const champCat = definition.champs.find((c) => c.nom === 'categorie');
+        expect(champCat?.valeurs?.length, definition.nom).toBeGreaterThan(10);
+        continue;
+      }
       expect(connues.has(definition.categorie)).toBe(true);
     }
   });
 
-  it('couvre les neuf outils attendus', () => {
+  it('couvre les dix-huit outils attendus (Lot 8 : + outils génériques de modules)', () => {
     expect(OUTILS.map((o) => o.nom).sort()).toEqual([
-      'ajouter_contact', 'creer_devis', 'creer_facture', 'creer_tache', 'enregistrer_paiement',
-      'modifier_facture', 'ouvrir_litige', 'planifier_relance', 'preparer_message',
+      'ajouter_contact', 'creer_devis', 'creer_enregistrement_module', 'creer_facture',
+      'creer_opportunite', 'creer_tache',
+      'enregistrer_interaction', 'enregistrer_mouvement_stock', 'enregistrer_paiement',
+      'modifier_contact', 'modifier_devis', 'modifier_enregistrement_module',
+      'modifier_facture', 'modifier_tache',
+      'ouvrir_litige', 'planifier_relance', 'planifier_rendez_vous', 'preparer_message',
     ]);
   });
 
@@ -93,7 +107,9 @@ describe('Registre d’outils — schémas fermés', () => {
   it('exige les champs obligatoires', () => {
     const resultat = validerArguments('creer_facture', { reference: 'F-1' });
     expect(resultat.valide).toBe(false);
-    expect(resultat.erreurs.map((e) => e.champ).sort()).toEqual(['contactId', 'montant']);
+    // Lot 7 : un devis/facture exige un contact et des lignes ; `reference`
+    // n'est plus un champ libre (le numéro est attribué à l'exécution).
+    expect(resultat.erreurs.map((e) => e.champ).sort()).toEqual(['contactId', 'lignes', 'reference']);
   });
 
   it('rejette un montant non numérique, négatif ou hors bornes', () => {
@@ -120,7 +136,10 @@ describe('Registre d’outils — schémas fermés', () => {
   });
 
   it('prépare une action SANS l’exécuter, et demande validation sur l’argent', () => {
-    const resultat = preparerAction('creer_facture', { contactId: 'c1', montant: 150000, devise: 'XOF' });
+    const resultat = preparerAction('creer_facture', {
+      contactId: 'c1', devise: 'XOF',
+      lignes: [{ description: 'Prestation', quantity: 1, unitPrice: 150000 }],
+    });
     expect(resultat.ok).toBe(true);
     if (!resultat.ok) return;
     expect(resultat.proposition.decision.executionSansValidation).toBe(false);

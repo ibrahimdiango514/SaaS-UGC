@@ -2,14 +2,20 @@ import { buildBusinessReport, defaultPeriod, isReportType, reportForModel, valid
 import {
   buildBusinessSystemInstruction,
   BUSINESS_ROLE_SPECS,
+  completerAvecLecturesOutils,
   extractToolProposals,
   extractUserStatement,
   normalizeRoleKey,
   normalizeToolProposalArguments,
+  contexteDocuments,
+  OUTILS_MODELE,
+  parseDocumentInputs,
+  rechercherWebDuckDuckGo,
   type AgentMemoryItem,
   type BusinessRoleKey,
   type ExtractedToolProposal,
   type MemorySnapshot,
+  type MessageBoucleOutils,
   type WorkspaceCompanyContext,
 } from './intelligence.ts';
 import { parseImageInputs } from '../_shared/ai-core/images.ts';
@@ -33,6 +39,7 @@ export type BusinessAction =
   | 'conversations.delete'
   | 'messages.list'
   | 'messages.send'
+  | 'messages.transcribe'
   | 'memory.get'
   | 'memory.consent'
   | 'memory.profile.save'
@@ -90,14 +97,20 @@ const WORKSPACE_ACTIONS = new Set<string>([
  * liste, la suite échoue. C'est la seule façon d'éviter deux vérités.
  */
 export const NOMS_OUTILS_AGENT: readonly string[] = [
-  'creer_facture', 'modifier_facture', 'creer_devis', 'planifier_relance', 'creer_tache',
-  'ajouter_contact', 'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
+  'creer_facture', 'modifier_facture', 'creer_devis', 'modifier_devis', 'planifier_relance',
+  'creer_tache', 'modifier_tache',
+  'ajouter_contact', 'modifier_contact', 'enregistrer_interaction', 'planifier_rendez_vous',
+  'creer_opportunite', 'enregistrer_mouvement_stock',
+  'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
+  'creer_enregistrement_module', 'modifier_enregistrement_module',
 ];
 
 /** Outils dont la sensibilité est protégée (argent, client, envoi). */
 export const OUTILS_A_SENSIBILITE_PROTEGEE: readonly string[] = [
-  'creer_facture', 'modifier_facture', 'creer_devis', 'planifier_relance',
-  'ajouter_contact', 'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
+  'creer_facture', 'modifier_facture', 'creer_devis', 'modifier_devis', 'planifier_relance',
+  'ajouter_contact', 'modifier_contact', 'enregistrer_interaction', 'planifier_rendez_vous',
+  'creer_opportunite', 'creer_enregistrement_module', 'modifier_enregistrement_module',
+  'ouvrir_litige', 'enregistrer_paiement', 'preparer_message',
 ];
 
 export const STATUTS_JOURNAL: readonly string[] = ['proposee', 'validee', 'refusee', 'executee', 'echouee', 'annulee'];
@@ -339,13 +352,32 @@ export interface BusinessGrowDependencies {
   ) => Promise<ProviderReply>;
   probe?: (provider: BusinessProvider, config: ProviderConfig) => Promise<ProviderProbeResult>;
   discoverModels?: (provider: BusinessProvider, config: ProviderConfig) => Promise<string[]>;
+  /**
+   * Transcription vocale (Lot 2) : convertit un enregistrement de
+   * l’utilisateur en texte via un modèle de transcription réellement
+   * configuré chez un fournisseur. Absente ou sans modèle adapté ⇒
+   * `messages.transcribe` répond 503 explicite ; aucun texte inventé.
+   */
+  transcribeAudio?: (input: { audioBase64: string; mimeType: string; language?: string }) => Promise<{ text: string; provider: string; model: string }>;
+  /**
+   * Découverte du catalogue Studio et devis réel (Lot 8), exécutées avec le
+   * jeton de l'utilisateur appelant vers le moteur `studio-runtime`. Le
+   * Studio reste seul responsable des tarifs, contrôles et débits : ces
+   * appels sont en lecture (aucun crédit consommé). Absents ⇒ l'agent
+   * répond une indisponibilité explicite, jamais un catalogue inventé.
+   */
+  decouvrirStudio?: (authorization: string, requete: { categorie?: string; recherche?: string; limite?: number }) => Promise<unknown>;
+  devisStudio?: (authorization: string, requete: { modeleId: string; parametres: Record<string, unknown> }) => Promise<unknown>;
 }
 
 const jsonHeaders = { 'Content-Type': 'application/json; charset=utf-8' };
 const maxMessageLength = 12_000;
+/** Plafond du base64 audio envoyé pour transcription (~6 Mio d’audio). */
+const maxAudioBase64Chars = 8_000_000;
+const mimeTypesAudioAutorises = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/ogg', 'audio/vorbis', 'audio/x-m4a'];
 const maxHistoryMessages = 40;
 const maxHistoryCharacters = 60_000;
-const systemMessage = 'Vous êtes le copilote Grow de SORAHNEX. Répondez en français, sauf demande contraire. Distinguez les faits connus des hypothèses et n’inventez pas les données métier absentes.';
+const systemMessage = 'Vous êtes le copilote Grow de SORAHNEX. Répondez en français, sauf demande contraire. Distinguez les faits connus des hypothèses et n’inventez pas les données métier absentes. Vous disposez de l’outil rechercher_web pour vérifier une information externe : appelez-le avant d’affirmer un fait du web, citez vos sources avec leurs liens exacts, et ne prétendez jamais avoir consulté une page que l’outil ne vous a pas montrée.';
 
 function isOriginAllowed(origin: string | null, allowedOrigins: string[]): boolean {
   if (!origin) return false;
@@ -1216,6 +1248,32 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
           data = { messages: await dependencies.store.listMessages(userId, conversationId) };
           break;
         }
+        case 'messages.transcribe': {
+          const mimeType = string(body.mimeType, 80).split(';')[0].trim().toLowerCase();
+          const audioBase64 = typeof body.audioBase64 === 'string' ? body.audioBase64 : '';
+          const languageBrute = string(body.language, 16);
+          const language = languageBrute || undefined;
+          if (!mimeTypesAudioAutorises.includes(mimeType)) {
+            return response(failure('INVALID_AUDIO', 'Format audio non pris en charge pour la transcription (webm, mp4, mp3, wav, ogg).'), 400, origin, dependencies.allowedOrigins);
+          }
+          if (!audioBase64 || audioBase64.length > maxAudioBase64Chars) {
+            return response(failure('INVALID_AUDIO', 'Enregistrement invalide ou trop volumineux pour la transcription.'), 400, origin, dependencies.allowedOrigins);
+          }
+          if (!dependencies.transcribeAudio) {
+            return response(failure('TRANSCRIPTION_UNAVAILABLE', 'La transcription vocale n’est pas configurée sur ce serveur : aucun service de voix n’est branché.'), 503, origin, dependencies.allowedOrigins);
+          }
+          try {
+            const resultatTranscription = await dependencies.transcribeAudio({ audioBase64, mimeType, language });
+            data = { ok: true, text: resultatTranscription.text, provider: resultatTranscription.provider, model: resultatTranscription.model };
+          } catch (error) {
+            const code = error instanceof ProviderCallError ? error.code : 'TRANSCRIPTION_FAILED';
+            const messageTranscription = code === 'TRANSCRIPTION_NOT_CONFIGURED' || code === 'TRANSCRIPTION_MODEL_NOT_FOUND'
+              ? 'Aucun modèle de transcription vocale n’est disponible chez les fournisseurs configurés.'
+              : 'La transcription a échoué chez le fournisseur. Réessayez, ou saisissez votre message au clavier.';
+            return response(failure(code, messageTranscription), 503, origin, dependencies.allowedOrigins);
+          }
+          break;
+        }
         case 'messages.send': {
           const conversationId = uuid(body.conversationId);
           const content = string(body.content, maxMessageLength);
@@ -1227,6 +1285,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
           if (!parsedImages.ok) {
             return response(failure('INVALID_IMAGE', parsedImages.error), 400, origin, dependencies.allowedOrigins);
           }
+          const parsedDocuments = parseDocumentInputs(body.documents);
           const roleKey = normalizeRoleKey(body.roleKey);
           const explicitRouting = body.routing && typeof body.routing === 'object' && !Array.isArray(body.routing)
             ? body.routing
@@ -1263,7 +1322,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
             workspaceId = scope.workspaceId;
           }
 
-          const requestHash = await sha256(`${conversationId}\n${roleKey}\n${content}`);
+          const requestHash = await sha256(`${conversationId}\n${roleKey}\n${content}\nDOCS:${parsedDocuments.documents.map((d) => `${d.nom}:${d.texte}`).join('\n')}`);
 
           // Mémoire du périmètre actif : mémoire scopée à l'entreprise quand le
           // store l'expose (Phase 3), sinon repli sur la mémoire utilisateur
@@ -1321,7 +1380,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
           );
           history.push({
             role: 'user',
-            content,
+            content: `${content}${contexteDocuments(parsedDocuments.documents)}`,
             ...(parsedImages.images.length ? { images: parsedImages.images } : {}),
           });
 
@@ -1485,14 +1544,86 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
 
             const startedAt = Date.now();
             let result: ProviderReply;
+            // Propositions issues d'appels d'outils natifs (function calling),
+            // fusionnées plus bas avec celles des blocs texte historiques.
+            let propositionsNatives: ExtractedToolProposal[] = [];
             try {
               // Le route choisi par le registre (modèle + rôle) part avec
               // l'appel : le moteur central l'exécute en tête de chaîne et
               // peut basculer sur un secours compatible (SORAHNEX AI CORE).
-              result = await dependencies.complete(provider, effectiveConfig, history, {
-                model: selectedModel,
-                roleKey,
-              });
+              if (workspaceId && dependencies.store.listScopedModuleRecords) {
+                const storeScopé = dependencies.store.listScopedModuleRecords;
+                const boucle = await completerAvecLecturesOutils(history as MessageBoucleOutils[], {
+                  appeler: (messages) => dependencies.complete(provider, effectiveConfig, messages as ChatMessage[], {
+                    model: selectedModel,
+                    roleKey,
+                    tools: OUTILS_MODELE,
+                  }),
+                  lireEnregistrements: async (categorie, limite) => {
+                    const lignes = await storeScopé(userId, workspaceId, categorie);
+                    return lignes.slice(0, limite);
+                  },
+                  rechercherContact: async (requete) => {
+                    const lignes = await storeScopé(userId, workspaceId, 'bg_module_crm_contacts');
+                    const cible = requete.toLowerCase();
+                    return lignes.filter((ligne) => {
+                      const data = (ligne as { data?: Record<string, unknown> }).data ?? {};
+                      const champs = [data.firstName, data.lastName, data.company, data.phone, data.whatsapp, data.email]
+                        .filter((v): v is string => typeof v === 'string')
+                        .join(' ')
+                        .toLowerCase();
+                      return champs.includes(cible);
+                    });
+                  },
+                  // Lot 7 : recherche web réelle (DuckDuckGo, sans clé) —
+                  // le modèle reçoit titre/lien/extrait et doit citer ses sources.
+                  rechercherWeb: (requete, limite) => rechercherWebDuckDuckGo(requete, limite),
+                  // Lot 8 : découverte Studio dynamique + devis réel, avec le
+                  // jeton de l'utilisateur (le Studio applique ses propres
+                  // contrôles catalogue, plan et crédits).
+                  ...(dependencies.decouvrirStudio
+                    ? { decouvrirStudio: (requete: { categorie?: string; recherche?: string; limite?: number }) => dependencies.decouvrirStudio!(authorization, requete) }
+                    : {}),
+                  ...(dependencies.devisStudio
+                    ? { devisStudio: (requete: { modeleId: string; parametres: Record<string, unknown> }) => dependencies.devisStudio!(authorization, requete) }
+                    : {}),
+                  maxTours: 3,
+                  // Lot 5 : chaque lecture devient une étape durable du
+                  // journal de tâches (exécutions), relue ensuite dans
+                  // l’interface même si la requête HTTP est terminée.
+                  journaliserEtape: async (etape) => {
+                    if (!dependencies.store.createToolExecution) return;
+                    const cible = etape.categorie ?? etape.requete ?? 'données';
+                    const cree = await dependencies.store.createToolExecution(userId, conversationId, submitted.requestId, {
+                      // Nom d’outil de lecture hors union des propositions :
+                      // l’exécution partagée porte le risque read_only.
+                      toolName: etape.outil as ExtractedToolProposal['toolName'],
+                      riskLevel: 'read_only',
+                      summary: etape.ok
+                        ? `Lecture ${cible} effectuée par l’agent`
+                        : `Lecture ${cible} en échec`,
+                      arguments: {
+                        ...(etape.categorie ? { categorie: etape.categorie } : {}),
+                        ...(etape.requete ? { requete: etape.requete } : {}),
+                        ...(etape.ok ? {} : { erreur: etape.erreur ?? 'Lecture impossible' }),
+                      },
+                    });
+                    if (dependencies.store.resolveToolExecution) {
+                      await dependencies.store.resolveToolExecution(
+                        userId, cree, etape.ok ? 'executed' : 'failed',
+                        { outil: etape.outil },
+                      );
+                    }
+                  },
+                });
+                result = boucle.reponse;
+                propositionsNatives = boucle.propositions;
+              } else {
+                result = await dependencies.complete(provider, effectiveConfig, history, {
+                  model: selectedModel,
+                  roleKey,
+                });
+              }
             } catch (error) {
               const providerError = error instanceof ProviderCallError
                 ? error
@@ -1535,7 +1666,9 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
               continue;
             }
 
-            const { cleanText, proposals } = extractToolProposals(result.content);
+            const extraites = extractToolProposals(result.content);
+            const cleanText = extraites.cleanText;
+            const proposals = [...propositionsNatives, ...extraites.proposals].slice(0, 8);
             const successLatencyMs = Date.now() - startedAt;
             await dependencies.store.finalizeAttempt(userId, submitted.requestId, route.attemptId, {
               status: 'succeeded',
@@ -1621,6 +1754,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
               ...submitted,
               status: 'succeeded',
               providerAvailable: true,
+              ...(parsedDocuments.ignores.length ? { documentsIgnores: parsedDocuments.ignores } : {}),
               provider: {
                 key: result.provider && result.provider !== provider ? result.provider : provider,
                 model: result.model ?? route.providerModelKey,
@@ -1629,7 +1763,7 @@ export function createBusinessGrowHandler(dependencies: BusinessGrowDependencies
               roleKey,
               fallbackUsed: attemptNumber > 1,
               attemptsCount: attemptNumber,
-              assistantReply: cleanText,
+              assistantReply: cleanText || (createdTools.length ? 'Je vous propose les actions ci-dessous, à valider dans l’historique.' : cleanText),
               usage: {
                 inputTokens: result.inputTokens,
                 outputTokens: result.outputTokens,

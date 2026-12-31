@@ -170,7 +170,7 @@ isolation, quotas IA, persistence, permissions.
 - **Tests** : 327 fichiers / 4729 tests — 0 échec (2 skipped).
 - **Typecheck** : vert (`tsc -b --pretty false`).
 - **Build** : vert (`npm run build`).
-- **PR** : PR #97 ouverte depuis la branche `arena/e59c6467-saas-ugc`.
+- **PR** : PR #97 fusionnée le 28/12/2026 (16:43 UTC) depuis la branche `arena/e59c6467-saas-ugc`.
 - **Tests boutique** : 35 nouveaux (handler 15 + page 7 + publication 7 + client).
   Suite complète : 4729 passés / 0 échec (2 skipped).
 - **Non vérifié** : captures Chromium (binaire absent, libs système manquantes) ;

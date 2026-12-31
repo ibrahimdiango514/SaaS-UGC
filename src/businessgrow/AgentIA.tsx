@@ -8,13 +8,24 @@
  * (aucun outil financier n'écrit depuis l'agent).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Loader2, MessageSquarePlus, Sparkles, Trash2, X } from 'lucide-react';
-import { businessGrowApi, type BusinessConversation, type BusinessMessage } from '../business/api';
-import { construireFiche, OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowUp, Check, FileText, Film, ImagePlus, Loader2, MessageSquarePlus, Mic, Paperclip, RefreshCw, Sparkles, Square, Trash2, X } from 'lucide-react';
+import { businessGrowApi, type BusinessConversation, type BusinessMessage, type BusinessToolExecution } from '../business/api';
+import { extraireTexteDocument, type DocumentJoint } from './documentsJointes';
+import { AssistantVideoStudio } from './AssistantVideo';
+import { OUTILS_ACCEPTATION_SEULE, OUTILS_FICHE } from '../business/agent/executer';
+import { executerPropositionOutil } from '../business/agent/execution';
 import { lireJournal } from '../business/agent/journalApi';
 import type { EntreeJournal } from '../business/agent/socle/journal';
 import type { NomOutil } from '../business/agent/socle/outils';
+import { analyserQuestion, type DonneesAgent } from '../business/agent/moteurLocal';
+import { btnGhost } from './ui';
+import { HelpHint } from '../components/HelpHint';
+import { createStudioContentRequest, listStudioContentRequests, type StudioContentRequest } from '../studio/runtime/contentRequests';
+import { buildStudioLocationStateFromBrief } from '../contracts/business-grow';
+import { CRM_CATEGORIES } from '../business/records/useRecords';
+import type { BGCharge } from './data';
 import { todayIso } from '../business/crm/model';
 import { BG2_CATEGORIES, normaliserTelephone } from './model';
 import { cn } from '../components/ui';
@@ -25,7 +36,7 @@ interface Proposition {
   outil: string;
   resume: string;
   arguments: Record<string, unknown>;
-  statut: 'en_attente' | 'executee' | 'acceptee' | 'rejetee';
+  statut: 'en_attente' | 'executee' | 'acceptee' | 'rejetee' | 'echouee';
   message?: string;
 }
 
@@ -72,11 +83,45 @@ const HANDLERS_BG2: Record<string, (a: Record<string, unknown>) => FicheBg2> = {
     vehicule: argStr(a, 'vehicule'), conducteur: argStr(a, 'conducteur'), date: argStr(a, 'date') || todayIso(),
     kmDepart: argNum(a, 'kmDepart'), kmArrivee: argNum(a, 'kmArrivee'), carburantLitres: argNum(a, 'carburantLitres', 'litres', 'carburant'),
     carburantCout: argNum(a, 'carburantCout', 'cout'), motif: argStr(a, 'motif'), note: '' } }),
+  // Préparation uniquement : l'agent ne publie JAMAIS. Le brouillon est
+  // relisé et confirmé par l'utilisateur dans Connect → Réseaux sociaux.
+  preparer_publication_sociale: (a) => ({ categorie: BG2_CATEGORIES.socialPosts, message: 'Publication préparée en brouillon : confirmez l’envoi dans SORAHNEX Connect → Réseaux sociaux.', data: {
+    texte: argStr(a, 'texte', 'contenu', 'message'), plateformes: argStr(a, 'plateformes', 'reseaux'),
+    dateSouhaitee: argStr(a, 'date', 'dateSouhaitee'), mediaUrl: argStr(a, 'mediaUrl', 'media', 'lien'),
+    statut: 'brouillon', status: 'brouillon', source: 'agent', creeLe: new Date().toISOString() } }),
+  enregistrer_observation_veille: (a) => {
+    const kinds = ['produit', 'publicite', 'contenu', 'tendance'];
+    const kind = argStr(a, 'kind', 'type');
+    return { categorie: BG2_CATEGORIES.signaux, message: 'Observation enregistrée dans la veille concurrentielle.', data: {
+      competitorId: argStr(a, 'competitorId', 'concurrentId'), title: argStr(a, 'titre', 'title'),
+      kind: kinds.includes(kind) ? kind : 'produit', platform: 'Agent IA', url: '',
+      metricLabel: 'Prix relevé', metricValue: argNum(a, 'metricValue', 'montant', 'prix'),
+      observedAt: argStr(a, 'date', 'observedAt') || todayIso(),
+      notes: 'Observation préparée par l’agent, confirmée par l’utilisateur.', source: 'manuel',
+      updatedAt: new Date().toISOString() } };
+  },
   noter_parrainage: (a) => ({ categorie: BG2_CATEGORIES.parrainages, message: 'Parrainage enregistré.', data: {
     prescripteurId: argStr(a, 'prescripteurId'), prescripteurNom: argStr(a, 'prescripteur', 'prescripteurNom'),
     filleulId: argStr(a, 'filleulId'), filleulNom: argStr(a, 'filleul', 'filleulNom'), statut: 'nouveau',
     montant: argNum(a, 'montant'), devise: argStr(a, 'devise') || 'XOF', date: argStr(a, 'date') || todayIso() } }),
 };
+
+/**
+ * Dépose le brouillon préparé par l'agent dans le compositeur Connect
+ * (même clé `localStorage` que le handoff Studio) : à l'ouverture de
+ * Connect → Réseaux sociaux, le texte (et le média HTTPS éventuel) est
+ * prérempli et l'utilisateur confirme — l'agent n'envoie jamais rien.
+ * Le brouillon reste aussi dans le sélecteur de brouillons du panneau.
+ */
+function deposerBrouillonCompositeur(data: Record<string, unknown>): void {
+  try {
+    const texte = typeof data.texte === 'string' ? data.texte : '';
+    const mediaUrl = typeof data.mediaUrl === 'string' && data.mediaUrl ? data.mediaUrl : undefined;
+    localStorage.setItem('sorahnex.socialDraft', JSON.stringify({
+      texte: texte.slice(0, 5000), mediaUrl, source: 'agent', at: Date.now(),
+    }));
+  } catch { /* stockage indisponible : le brouillon reste accessible dans le panneau */ }
+}
 
 /**
  * Outils que l'Edge déployé accepte dans le journal (`NOMS_OUTILS_AGENT`).
@@ -114,7 +159,7 @@ const LIBELLES_STATUT_JOURNAL: Record<string, string> = {
 };
 
 const OPS_RAPIDES: Array<{
-  cle: string; label: string; outil: keyof typeof HANDLERS_BG2;
+  cle: string; label: string; outil: keyof typeof HANDLERS_BG2 | 'analyser_reseaux_sociaux';
   champs: Array<{ cle: string; label: string; type?: string; requis?: boolean }>;
 }> = [
   { cle: 'demande', label: 'Capturer une demande entrante', outil: 'capturer_demande', champs: [
@@ -125,6 +170,9 @@ const OPS_RAPIDES: Array<{
     { cle: 'produit', label: 'Produit fabriqué', requis: true }, { cle: 'fabriquee', label: 'Quantité fabriquée' }, { cle: 'pertes', label: 'Pertes / invendus' }, { cle: 'motifPertes', label: 'Motif des pertes' }] },
   { cle: 'preuve', label: 'Archiver une preuve', outil: 'archiver_preuve', champs: [
     { cle: 'reference', label: 'Référence (transaction, reçu)', requis: true }, { cle: 'montant', label: 'Montant' }, { cle: 'expediteur', label: 'Expéditeur (qui a payé)' }, { cle: 'destinataire', label: 'Destinataire (qui a reçu)' }] },
+  { cle: 'publication', label: 'Préparer une publication sociale', outil: 'preparer_publication_sociale', champs: [
+    { cle: 'texte', label: 'Texte de la publication', requis: true }, { cle: 'plateformes', label: 'Réseaux souhaités (ex. Instagram, TikTok)' }, { cle: 'date', label: 'Date souhaitée', type: 'date' }, { cle: 'mediaUrl', label: 'Lien du média (optionnel)' }] },
+  { cle: 'analyse-sociale', label: 'Analyser mes réseaux sociaux (lecture seule)', outil: 'analyser_reseaux_sociaux', champs: [] },
   { cle: 'cloture', label: 'Clôturer la caisse du jour', outil: 'cloturer_caisse', champs: [
     { cle: 'employe', label: 'Employé de caisse', requis: true }, { cle: 'attendu', label: 'Attendu (théorique)' }, { cle: 'declare', label: 'Déclaré (compté)' }] },
 ];
@@ -139,8 +187,32 @@ function OperationsRapides({ workspaceId, apresAction }: { workspaceId: string; 
   const executer = async () => {
     setEnCours(true); setRetour('');
     try {
+      if (op.outil === 'analyser_reseaux_sociaux') {
+        // Lecture seule (Phase 4) : aucun enregistrement créé, aucune
+        // publication envoyée — l'agent résume vos publications sociales
+        // enregistrées (brouillons préparés + publications liées via le
+        // miroir SORAHNEX), jamais de métriques inventées.
+        const liste = await businessGrowApi.listModuleRecords(BG2_CATEGORIES.socialPosts, workspaceId);
+        const lignes = (liste.records ?? []) as Array<{ data?: Record<string, unknown> }>;
+        const statuts = new Map<string, number>();
+        let avecMedia = 0;
+        for (const l of lignes) {
+          const d = (l.data ?? {}) as Record<string, unknown>;
+          const st = String(d.statut ?? d.status ?? 'brouillon');
+          statuts.set(st, (statuts.get(st) ?? 0) + 1);
+          if (d.mediaUrl) avecMedia++;
+        }
+        const detail = [...statuts.entries()].map(([s, n]) => `${s} : ${n}`).join(', ') || 'aucun';
+        setRetour(lignes.length === 0
+          ? 'Aucune publication sociale enregistrée pour le moment. Préparez un brouillon avec « Préparer une publication sociale », puis les publications liées apparaîtront ici et en section D de Connect → Réseaux sociaux.'
+          : `Analyse de vos enregistrements réseaux sociaux : ${lignes.length} publication(s) au total (${detail}), dont ${avecMedia} avec média. Détail par compte et métriques Zernio : Connect → Réseaux sociaux (section D). L’agent ne publie jamais : chaque envoi reste confirmé par vous.`);
+        await journaliser(workspaceId, { statut: 'validee', resume: 'Analyse réseaux sociaux (lecture seule)', source: 'operations-rapides-agent' });
+        apresAction?.();
+        return;
+      }
       const fiche = HANDLERS_BG2[op.outil](valeurs);
       const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
+      if (op.outil === 'preparer_publication_sociale') deposerBrouillonCompositeur(fiche.data);
       await journaliser(workspaceId, { statut: 'executee', enregistrementId: cree.recordId, resume: op.label, categorie: fiche.categorie, source: 'operations-rapides-agent' });
       setRetour(fiche.message);
       setValeurs({});
@@ -189,22 +261,330 @@ const COMMANDES_RAPIDES = [
   'Prépare mon programme commercial de demain.',
   'Quels sont les trois problèmes les plus urgents de mon entreprise ?',
   'Prépare une relance pour mes clients qui n\'ont pas payé.',
+  'Analyse mes marges et les ventes à perte.',
+  'Quels produits risquent une rupture de stock ?',
+  'Quelles échéances et obligations sont en retard ?',
+  'Que disent mes observations sur mes concurrents ?',
+  'Quels clients risquent de devenir inactifs ?',
+  'Prépare une vidéo Studio pour mon produit le plus vendu.',
+  'Prépare un rapport de situation.',
 ];
 
-export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: {
+export function libelleStatutDemandeStudio(status: string): string {
+  switch (status) {
+    case 'submitted': return 'Envoyée à Studio';
+    case 'accepted': return 'Acceptée par Studio';
+    case 'in_progress': return 'Génération en cours dans Studio';
+    case 'completed': return 'Vidéo terminée dans Studio';
+    case 'cancelled': return 'Annulée';
+    default: return status;
+  }
+}
+
+/** Premier média exploitable d'une demande terminée ; jamais d'URL inventée. */
+export function mediaDepuisDemande(demande: StudioContentRequest): { url: string; nom: string } {
+  const sorties = Array.isArray(demande.linked_outputs) ? demande.linked_outputs : [];
+  for (const sortie of sorties) {
+    if (sortie && typeof sortie === 'object') {
+      const r = sortie as Record<string, unknown>;
+      const url = [r.url, r.file_url, r.mediaUrl, r.signedUrl, r.publicUrl]
+        .find((v) => typeof v === 'string' && v.trim().length > 0);
+      if (url) return { url: String(url), nom: String(r.name ?? r.file_name ?? r.filename ?? r.id ?? 'vidéo Studio') };
+    }
+  }
+  const premierFichier = demande.linked_file_ids?.[0];
+  return { url: '', nom: premierFichier ? `fichier Studio ${premierFichier}` : '' };
+}
+
+function texteCampagneDepuisBrief(brief: Record<string, unknown>): string {
+  const parties = [brief.hook, brief.angle, brief.cta]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .map((v) => v.trim());
+  return parties.join('\n');
+}
+
+/**
+ * Suivi des demandes vidéo Studio depuis Business Grow : statuts réels lus
+ * par RPC, et pour les créations terminées, rattachement à un brouillon de
+ * campagne (bg2_social_posts, relu dans Connect) ou à un modèle de message.
+ * Aucune génération n'est lancée depuis ce panneau.
+ */
+function SuiviStudio({ workspaceId, apresAction }: { workspaceId: string | null; apresAction: () => void }) {
+  const navigate = useNavigate();
+  const [demandes, setDemandes] = useState<StudioContentRequest[]>([]);
+  const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const [message, setMessage] = useState('');
+
+  const recharger = useCallback(async () => {
+    setChargement(true);
+    try {
+      setDemandes(await listStudioContentRequests(20));
+    } catch {
+      setErreur('Suivi Studio indisponible pour le moment (connexion).');
+    } finally { setChargement(false); }
+  }, []);
+  useEffect(() => { void recharger(); }, [recharger]);
+
+  const preparerCampagne = async (demande: StudioContentRequest) => {
+    if (!workspaceId) return;
+    setErreur(''); setMessage('');
+    const brief = (demande.brief ?? {}) as Record<string, unknown>;
+    const media = mediaDepuisDemande(demande);
+    const texte = texteCampagneDepuisBrief(brief) || String(brief.summary ?? '') || 'Vidéo Studio terminée';
+    try {
+      const cree = await businessGrowApi.createModuleRecord(BG2_CATEGORIES.socialPosts, {
+        texte, plateformes: '', dateSouhaitee: '', mediaUrl: media.url,
+        statut: 'brouillon', status: 'brouillon', source: 'studio-handoff',
+        creeLe: new Date().toISOString(),
+        note: `Création Studio récupérée (demande ${demande.id.slice(0, 8)}${media.nom ? `, ${media.nom}` : ''}). Relisez et confirmez l’envoi dans Connect.`,
+      }, null, workspaceId);
+      await journaliser(workspaceId, {
+        outil: 'preparer_publication_sociale', resume: `Campagne préparée depuis la vidéo Studio « ${String(brief.product ?? 'terminée')} »`,
+        source: 'suivi-studio', statut: 'executee', enregistrementId: cree.recordId, categorie: BG2_CATEGORIES.socialPosts,
+      });
+      apresAction();
+      setMessage('Brouillon de campagne créé avec la vidéo Studio : relisez-le dans SORAHNEX Connect → Réseaux sociaux avant tout envoi.');
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Création du brouillon de campagne impossible.');
+    }
+  };
+
+  if (!chargement && !demandes.length && !erreur) {
+    return (
+      <p className="pb-2 text-center text-[11px] text-slate-600">
+        Aucune demande vidéo Studio pour le moment — ouvrez « Créer une vidéo Studio » ci-dessus (brief, coût réel en crédits, confirmation explicite), ou demandez-moi : « Prépare une vidéo Studio pour mon produit le plus vendu ».
+      </p>
+    );
+  }
+
+  return (
+    <div className="mb-2 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <Film size={13} className="text-cyan-300" /> Vidéos Studio — suivi des demandes
+        </p>
+        <button type="button" className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300"
+          onClick={() => void recharger()} disabled={chargement}>
+          <RefreshCw size={12} className={chargement ? 'animate-spin' : ''} /> Actualiser
+        </button>
+      </div>
+      {erreur && <p className="mt-1.5 text-xs text-rose-300">{erreur}</p>}
+      {message && <p className="mt-1.5 text-xs text-emerald-300">{message}</p>}
+      <ul className="mt-2 space-y-2">
+        {demandes.map((d) => {
+          const brief = (d.brief ?? {}) as Record<string, unknown>;
+          const produit = typeof brief.product === 'string' && brief.product.trim() ? brief.product : 'Produit (voir le brief dans Studio)';
+          const media = mediaDepuisDemande(d);
+          return (
+            <li key={d.id} className="rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-white">{produit}</span>
+                <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                  d.status === 'completed' ? 'bg-emerald-400/15 text-emerald-200'
+                  : d.status === 'cancelled' ? 'bg-rose-400/15 text-rose-200'
+                  : 'bg-cyan-400/15 text-cyan-200')}>
+                  {libelleStatutDemandeStudio(d.status)}{d.linked_job_status ? ` · ${d.linked_job_status}` : ''}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Demande du {dateFr(d.created_at)} · source {d.source}{typeof brief.modeleNom === 'string' && brief.modeleNom ? ` · ${brief.modeleNom}` : ''}
+                {d.status === 'completed' ? ` · ${d.linked_file_ids?.length ?? 0} fichier(s) produit(s)` : ''}
+              </p>
+              {d.status === 'completed' && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button type="button" className={btnGhost} onClick={() => void preparerCampagne(d)}>
+                    Préparer une campagne avec cette vidéo
+                  </button>
+                  <button type="button" className={btnGhost}
+                    onClick={() => navigate('/app/business/messages', { state: { produit: typeof brief.product === 'string' ? brief.product : '' } })}>
+                    Utiliser dans un message
+                  </button>
+                </div>
+              )}
+              {d.status === 'completed' && media.url && (
+                <div className="mt-2.5 space-y-2">
+                  <video controls preload="metadata" src={media.url} className="max-h-64 w-full rounded-xl bg-black" />
+                  <div className="flex flex-wrap gap-1.5">
+                    <a href={media.url} download className={btnGhost}>Télécharger la vidéo</a>
+                    <a href={media.url} target="_blank" rel="noreferrer" className={btnGhost}>Ouvrir le fichier vidéo</a>
+                  </div>
+                </div>
+              )}
+              {d.status === 'completed' && !media.url && (
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Vidéo produite dans Studio{media.nom ? ` (${media.nom})` : ''} : l’aperçu direct n’est pas disponible ici — retrouvez-la dans Studio.
+                </p>
+              )}
+              {d.status !== 'completed' && d.status !== 'cancelled' && (
+                <p className="mt-1 text-[11px] text-slate-500">La génération et son devis en crédits se confirment dans Studio — rien n’est débité depuis Grow.</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Rendu structuré sûr (aucun HTML injecté) : titres `##`, puces `-`, **gras**, liens cliquables (sources web citées par l'agent). */
+function RenduTexte({ texte }: { texte: string }) {
+  const lignes = texte.split('\n');
+  const liens = (morceau: string, cle: string) => morceau.split(/(https?:\/\/[^\s)]+)/g).map((part, i) => (
+    /^https?:\/\//.test(part)
+      ? <a key={`${cle}-${i}`} href={part} target="_blank" rel="noreferrer noopener" className="text-cyan-300 underline decoration-cyan-300/40 hover:text-cyan-200">{part}</a>
+      : <span key={`${cle}-${i}`}>{part}</span>
+  ));
+  const gras = (ligne: string, cle: string) => ligne.split('**').map((morceau, i) => (
+    i % 2 === 1
+      ? <strong key={`${cle}-${i}`} className="font-semibold text-white">{liens(morceau, `${cle}g${i}`)}</strong>
+      : <span key={`${cle}-${i}`}>{liens(morceau, `${cle}s${i}`)}</span>
+  ));
+  return (
+    <div className="space-y-1.5">
+      {lignes.map((ligne, i) => {
+        const t = ligne.trim();
+        if (!t) return null;
+        if (t.startsWith('## ')) return <h3 key={i} className="pt-2 text-sm font-bold text-white first:pt-0">{gras(t.slice(3), `h${i}`)}</h3>;
+        if (t.startsWith('- ')) {
+          return (
+            <p key={i} className="flex gap-2">
+              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-300" />
+              <span className="min-w-0">{gras(t.slice(2), `b${i}`)}</span>
+            </p>
+          );
+        }
+        return <p key={i}>{gras(t, `p${i}`)}</p>;
+      })}
+    </div>
+  );
+}
+
+/**
+ * Étapes visibles de la tâche en cours (Lot 1). Chaque transition est pilotée
+ * par un événement réel (envoi, réponse du fournisseur, réponse relue) —
+ * jamais une animation décorative qui simulerait un travail absent.
+ */
+const ETAPES_AGENT = ['Demande envoyée à l’agent', 'Réflexion du modèle', 'Réception et vérification de la réponse'] as const;
+
+interface ImageJointe {
+  nom: string;
+  apercu: string;
+  mimeType: string;
+  dataBase64: string;
+}
+
+/**
+ * Compresse une photo choisie (max 1024 px, JPEG) pour le modèle vision :
+ * limites serveur connues (5 images, ~1M de caractères base64 chacune).
+ * L'aperçu local sert à l'affichage immédiat ; il n'est pas conservé dans
+ * l'historique du message côté serveur.
+ */
+function compresserImage(fichier: File): Promise<ImageJointe> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(fichier);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const max = 1024;
+        const echelle = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * echelle));
+        canvas.height = Math.max(1, Math.round(img.height * echelle));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Impossible de préparer l’image dans ce navigateur.');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+        const dataBase64 = dataUrl.split(',')[1] ?? '';
+        if (!dataBase64 || dataBase64.length > 950_000) {
+          throw new Error('Image trop volumineuse après compression pour le modèle vision (limite serveur).');
+        }
+        resolve({ nom: fichier.name, apercu: dataUrl, mimeType: 'image/jpeg', dataBase64 });
+      } catch (e) {
+        reject(e instanceof Error ? e : new Error('Image illisible.'));
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Image illisible dans ce navigateur.'));
+    };
+    img.src = url;
+  });
+}
+
+function libelleExecution(e: BusinessToolExecution): { texte: string; ton: string } {
+  switch (e.status) {
+    case 'pending_approval': return { texte: 'En attente de validation', ton: 'border-amber-400/30 bg-amber-400/10 text-amber-200' };
+    case 'approved': return { texte: 'Approuvée', ton: 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200' };
+    case 'executed': return { texte: 'Exécutée', ton: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' };
+    case 'rejected': return { texte: 'Refusée', ton: 'border-white/10 bg-white/[0.04] text-slate-400' };
+    case 'failed': return { texte: 'Échec', ton: 'border-rose-400/30 bg-rose-400/10 text-rose-200' };
+    default: return { texte: e.status, ton: 'border-white/10 bg-white/[0.04] text-slate-300' };
+  }
+}
+
+export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee, bg }: {
   workspaceId: string | null;
   questionInitiale?: string;
   onQuestionConsommee?: () => void;
+  /** Données réelles des modules (même workspace) pour le moteur local. */
+  bg?: BGCharge | null;
 }) {
+  const navigate = useNavigate();
   const [conversations, setConversations] = useState<BusinessConversation[]>([]);
   const [selectionnee, setSelectionnee] = useState<string | null>(null);
   const [messages, setMessages] = useState<BusinessMessage[]>([]);
+  const [messagesLocaux, setMessagesLocaux] = useState<BusinessMessage[]>([]);
+  const [modeLocal, setModeLocal] = useState(false);
+  const [convLocaleId, setConvLocaleId] = useState<string | null>(null);
   const [saisie, setSaisie] = useState('');
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState('');
   const [propositions, setPropositions] = useState<Proposition[]>([]);
+  const [etape, setEtape] = useState(0);
+  const [imagesJointes, setImagesJointes] = useState<ImageJointe[]>([]);
+  const [documentsJoints, setDocumentsJoints] = useState<DocumentJoint[]>([]);
+  const fichierDocRef = useRef<HTMLInputElement | null>(null);
+  const docsParMessage = useRef<Map<string, string[]>>(new Map());
+  const [etatVocal, setEtatVocal] = useState<'inactif' | 'enregistrement' | 'transcription'>('inactif');
+  const [dureeVocale, setDureeVocale] = useState(0);
+  const [noteVocale, setNoteVocale] = useState('');
+  const enregistreurRef = useRef<MediaRecorder | null>(null);
+  const fluxVocalRef = useRef<MediaStream | null>(null);
+  const morceauxVocalRef = useRef<Blob[]>([]);
+  const minuteurVocalRef = useRef<number | null>(null);
+  const [executions, setExecutions] = useState<BusinessToolExecution[]>([]);
+  const aperusParMessage = useRef<Map<string, string[]>>(new Map());
+  const fichierPhotoRef = useRef<HTMLInputElement | null>(null);
   const [journal, setJournal] = useState<EntreeJournal[]>([]);
   const filRef = useRef<HTMLDivElement>(null);
+
+  const donneesAgent = useMemo<DonneesAgent | null>(() => {
+    if (!bg || bg.loading) return null;
+    const aujourd = todayIso();
+    const deviseDefaut = bg.invoices[0]?.currency || 'XOF';
+    const brutLitiges = new Map((bg.storesCommuns.disputes?.records ?? []).map((r) => [r.id, r.data]));
+    return {
+      aujourdHui: aujourd,
+      contacts: bg.contacts, taches: bg.tasks, opportunites: bg.opportunities,
+      factures: bg.invoices, produits: bg.products, mouvements: bg.movements,
+      creances: bg.receivables, paiements: bg.payments, relances: bg.reminders,
+      litigesChiffres: (bg.disputes ?? []).flatMap((d) => {
+        const data = brutLitiges.get(d.id) ?? {};
+        const montant = typeof data.montant === 'number' ? data.montant : null;
+        if (montant === null) return [];
+        return [{
+          id: d.id, creanceId: d.receivableId, montant,
+          devise: typeof data.devise === 'string' ? data.devise : deviseDefaut,
+          echeance: typeof data.echeance === 'string' ? data.echeance : '', statut: d.status,
+        }];
+      }),
+      depenses: bg.expenses, obligations: bg.obligations ?? [], actionsConformite: bg.actionsConformite ?? [],
+      concurrents: bg.competitors ?? [], signaux: bg.signals ?? [], prevision: bg.prevision,
+    };
+  }, [bg]);
 
   const chargerConversations = useCallback(async () => {
     if (!workspaceId) return;
@@ -231,8 +611,149 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
 
   useEffect(() => { void chargerConversations(); }, [chargerConversations]);
   useEffect(() => { void chargerJournal(); }, [chargerJournal]);
+
+  const chargerExecutions = useCallback(async (conversationId?: string | null) => {
+    const cible = conversationId ?? selectionnee;
+    if (!cible) { setExecutions([]); return; }
+    try {
+      const resultat = await businessGrowApi.listTools(cible, workspaceId ?? undefined);
+      setExecutions(resultat.tools ?? []);
+    } catch { /* le journal d'exécutions ne bloque jamais la conversation */ }
+  }, [selectionnee, workspaceId]);
+
+  useEffect(() => { void chargerExecutions(); }, [chargerExecutions]);
+
+  // Lot 5 : pendant qu’une tâche attend une décision, le journal se
+  // rafraîchit seul — la progression reste visible sans rechargement.
+  useEffect(() => {
+    if (!executions.some((e) => e.status === 'pending_approval')) return;
+    const minuteur = window.setInterval(() => { void chargerExecutions(); }, 6000);
+    return () => window.clearInterval(minuteur);
+  }, [executions, chargerExecutions]);
+
+  const [refusArme, setRefusArme] = useState<string | null>(null);
+  /** Interrompre une tâche en attente : refus enregistré côté serveur. */
+  const refuserExecution = async (e: BusinessToolExecution) => {
+    try {
+      await businessGrowApi.resolveTool(e.id, 'rejected', workspaceId ?? undefined);
+      setPropositions((ps) => ps.map((x) => (x.id === e.id ? { ...x, statut: 'rejetee' as const } : x)));
+      setRefusArme(null);
+      await chargerExecutions();
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : 'Refus de la tâche impossible.');
+    }
+  };
+  useEffect(() => { void chargerExecutions(); }, [propositions, chargerExecutions]);
+
+  const joindrePhotos = async (fichiers: FileList | null) => {
+    if (!fichiers?.length) return;
+    setErreur('');
+    for (const fichier of Array.from(fichiers).slice(0, 3)) {
+      if (!fichier.type.startsWith('image/')) {
+        setErreur(`« ${fichier.name} » n’est pas une image : seuls les formats image sont admis ici pour le moment.`);
+        continue;
+      }
+      try {
+        const compressee = await compresserImage(fichier);
+        setImagesJointes((courantes) => (courantes.length >= 3 ? courantes : [...courantes, compressee]));
+      } catch (e) {
+        setErreur(e instanceof Error ? e.message : 'Image illisible.');
+      }
+    }
+  };
+  const joindreDocuments = async (fichiers: FileList | null) => {
+    if (!fichiers?.length) return;
+    setErreur('');
+    let places = documentsJoints.length;
+    for (const fichier of Array.from(fichiers)) {
+      if (places >= 3) {
+        setErreur('Au plus 3 documents joints par message : retirez-en un pour en joindre un autre.');
+        break;
+      }
+      const extrait = await extraireTexteDocument(fichier);
+      if (extrait.erreur || !extrait.document) {
+        setErreur(extrait.erreur ?? `« ${fichier.name} » n’a pas pu être joint.`);
+        continue;
+      }
+      setDocumentsJoints((courants) => (courants.length >= 3 ? courants : [...courants, extrait.document as DocumentJoint]));
+      places += 1;
+    }
+  };
+
+  const arreterFluxVocal = () => {
+    if (minuteurVocalRef.current) { window.clearInterval(minuteurVocalRef.current); minuteurVocalRef.current = null; }
+    fluxVocalRef.current?.getTracks().forEach((piste) => piste.stop());
+    fluxVocalRef.current = null;
+  };
+
+  const terminerVocal = async (mimeTypeRecu: string) => {
+    arreterFluxVocal();
+    enregistreurRef.current = null;
+    setEtatVocal('transcription');
+    const typeAudio = mimeTypeRecu.split(';')[0] || 'audio/webm';
+    const blob = new Blob(morceauxVocalRef.current, { type: typeAudio });
+    morceauxVocalRef.current = [];
+    if (!blob.size) {
+      setEtatVocal('inactif');
+      setErreur('Enregistrement vide : aucune parole n’a été captée. Parlez après le départ de l’enregistrement, puis arrêtez-le.');
+      return;
+    }
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => resolve(String(lecteur.result).split(',', 2)[1] ?? '');
+        lecteur.onerror = () => reject(new Error('Lecture de l’enregistrement impossible.'));
+        lecteur.readAsDataURL(blob);
+      });
+      const res = await businessGrowApi.transcribeAudio(base64, typeAudio, 'fr');
+      const texte = (res.text ?? '').trim();
+      if (!texte) {
+        setErreur('La transcription n’a produit aucun texte (parole inaudible ou silence ?). Réessayez, ou saisissez votre message au clavier.');
+        return;
+      }
+      setSaisie((courante) => (courante.trim() ? `${courante.trim()} ${texte}` : texte));
+      setNoteVocale(`Transcription reçue (${res.model}) : elle est dans la zone de saisie — vérifiez-la, puis envoyez.`);
+    } catch (e) {
+      setErreur(e instanceof Error ? e.message : 'Transcription impossible.');
+    } finally {
+      setEtatVocal('inactif');
+    }
+  };
+
+  const demarrerVocal = async () => {
+    setErreur('');
+    setNoteVocale('');
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setErreur('Microphone non pris en charge par ce navigateur : saisissez votre message au clavier.');
+      return;
+    }
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      const mimeType = types.find((t) => MediaRecorder.isTypeSupported(t)) ?? '';
+      const recorder = mimeType ? new MediaRecorder(flux, { mimeType }) : new MediaRecorder(flux);
+      morceauxVocalRef.current = [];
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) morceauxVocalRef.current.push(e.data); };
+      recorder.onstop = () => { void terminerVocal(recorder.mimeType); };
+      enregistreurRef.current = recorder;
+      fluxVocalRef.current = flux;
+      recorder.start();
+      setEtatVocal('enregistrement');
+      setDureeVocale(0);
+      minuteurVocalRef.current = window.setInterval(() => setDureeVocale((d) => d + 1), 1000);
+    } catch {
+      setErreur('Accès au microphone refusé ou indisponible. Autorisez le micro dans votre navigateur, ou saisissez votre message au clavier.');
+    }
+  };
+
+  const arreterVocal = () => {
+    const recorder = enregistreurRef.current;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
+    else { arreterFluxVocal(); setEtatVocal('inactif'); }
+  };
+
   useEffect(() => { if (selectionnee) void chargerMessages(selectionnee); }, [selectionnee, chargerMessages]);
-  useEffect(() => { const el = filRef.current; if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }, [messages, propositions]);
+  useEffect(() => { const el = filRef.current; if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); }, [messages, messagesLocaux, propositions]);
 
   const nouvelleConversation = async () => {
     if (!workspaceId) return;
@@ -240,27 +761,66 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       const res = await businessGrowApi.createConversation('Nouvelle conversation', workspaceId);
       setSelectionnee(res.conversationId);
       setMessages([]);
+      setMessagesLocaux([]);
+      setPropositions([]);
       await chargerConversations();
     } catch (e) { setErreur(e instanceof Error ? e.message : 'Impossible de créer la conversation.'); }
   };
 
-  const envoyer = async (texte: string) => {
-    const contenu = texte.trim();
-    if (!contenu || envoi) return;
-    setErreur(''); setSaisie(''); setEnvoi(true);
+  /**
+   * Repli local déterministe : quand le fournisseur distant est indisponible
+   * (ou l'envoi échoue), l'agent répond depuis les données réelles déjà
+   * chargées des modules — jamais une réponse inventée, jamais un blocage.
+   */
+  const repondreLocal = (contenu: string, optimiste: BusinessMessage, conversationId: string): boolean => {
+    if (!donneesAgent) return false;
+    const rep = analyserQuestion(contenu, donneesAgent);
+    const assistant: BusinessMessage = {
+      id: `locale-assist-${Date.now()}`, author_role: 'assistant', content: rep.texte, created_at: new Date().toISOString(),
+    };
+    setMessagesLocaux((m) => [...m, optimiste, assistant]);
+    setConvLocaleId(conversationId);
+    setModeLocal(true);
+    if (rep.propositions.length) {
+      setPropositions((ps) => [...ps, ...rep.propositions.map((p) => ({
+        id: p.id, outil: p.outil, resume: p.resume, arguments: p.arguments, statut: 'en_attente' as const,
+      }))]);
+    }
+    return true;
+  };
+
+  const envoyer = async (texte: string, imagesEnvoyees?: ImageJointe[], documentsEnvoyes?: DocumentJoint[]) => {
+    const contenuSaisi = texte.trim();
+    const avecPieces = Boolean(imagesEnvoyees?.length || documentsEnvoyes?.length);
+    if ((!contenuSaisi && !avecPieces) || envoi) return;
+    const contenu = contenuSaisi || 'Analysez les pièces jointes.';
+    setErreur(''); setSaisie(''); setEnvoi(true); setEtape(1);
+    if (imagesEnvoyees?.length) setImagesJointes([]);
+    if (documentsEnvoyes?.length) setDocumentsJoints([]);
+    setNoteVocale('');
     const optimiste: BusinessMessage = {
       id: `local-${Date.now()}`, author_role: 'user', content: contenu, created_at: new Date().toISOString(),
     };
     setMessages((m) => [...m, optimiste]);
+    if (imagesEnvoyees?.length) aperusParMessage.current.set(optimiste.id, imagesEnvoyees.map((i) => i.apercu));
+    if (documentsEnvoyes?.length) docsParMessage.current.set(optimiste.id, documentsEnvoyes.map((d) => d.nom));
+    let conversationId: string | null = selectionnee;
     try {
-      let conversationId = selectionnee;
       if (!conversationId) {
         if (!workspaceId) throw new Error('Aucune entreprise active.');
         const creee = await businessGrowApi.createConversation(contenu.slice(0, 60), workspaceId);
         conversationId = creee.conversationId;
         setSelectionnee(conversationId);
       }
-      const reponse = await businessGrowApi.sendMessage(conversationId!, contenu, `bg2-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, { workspaceId: workspaceId ?? undefined });
+      const reponse = await businessGrowApi.sendMessage(conversationId!, contenu, `bg2-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, {
+        workspaceId: workspaceId ?? undefined,
+        ...(imagesEnvoyees?.length ? { images: imagesEnvoyees.map((i) => ({ mimeType: i.mimeType, dataBase64: i.dataBase64 })) } : {}),
+        ...(documentsEnvoyes?.length ? { documents: documentsEnvoyes.map((d) => ({ nom: d.nom, mimeType: d.mimeType, texte: d.texte })) } : {}),
+      });
+      if (reponse.providerAvailable) setEtape(2);
+      if (reponse.documentsIgnores?.length) {
+        setErreur(`Documents ignorés par le serveur (vides ou au-delà des plafonds) : ${reponse.documentsIgnores.join(', ')}.`);
+      }
       if (reponse.toolProposals?.length) {
         setPropositions(reponse.toolProposals.map((p, i) => ({
           id: p.id ?? `prop-${Date.now()}-${i}`, outil: p.toolName, resume: p.summary,
@@ -273,12 +833,22 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
         await chargerMessages(conversationId!);
         if (tentative === 3) await chargerConversations();
       }
-      if (!reponse.providerAvailable) {
+      if (reponse.providerAvailable) {
+        setModeLocal(false);
+        setEtape(3);
+      } else if (!repondreLocal(contenu, optimiste, conversationId!)) {
         setErreur('Aucun fournisseur IA n\'est actuellement disponible : votre message est enregistré, l\'agent répondra dès sa reconnexion.');
       }
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Échec de l\'envoi.');
-    } finally { setEnvoi(false); }
+      if (!(conversationId && repondreLocal(contenu, optimiste, conversationId))) {
+        setErreur(e instanceof Error ? e.message : 'Échec de l\'envoi.');
+      }
+    } finally {
+      setEnvoi(false);
+      if (etape > 0) { setEtape(3); }
+      void chargerExecutions(conversationId);
+      window.setTimeout(() => setEtape(0), 3000);
+    }
   };
 
   useEffect(() => {
@@ -299,24 +869,56 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       if (handlerBg2) {
         const ficheBg2 = handlerBg2(p.arguments);
         const cree = await businessGrowApi.createModuleRecord(ficheBg2.categorie, ficheBg2.data, null, workspaceId);
+        if (p.outil === 'preparer_publication_sociale') deposerBrouillonCompositeur(ficheBg2.data);
         enregistrementId = cree.recordId; categorieJournal = ficheBg2.categorie;
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: ficheBg2.message } : x)));
+      } else if (p.outil === 'preparer_video_studio') {
+        // « Du chiffre à la vidéo » : on prépare la DEMANDE dans Studio.
+        // Aucune génération payante n'est lancée ici — le devis et la
+        // confirmation restent dans Studio, comme le handoff existant.
+        const brief = (p.arguments.brief ?? {}) as Record<string, unknown>;
+        const requete = await createStudioContentRequest('business_grow', brief);
+        enregistrementId = requete?.id ?? null;
+        setPropositions((ps) => ps.map((x) => (x.id === p.id
+          ? { ...x, statut: 'executee', message: 'Demande de création vidéo préparée dans Studio (aucune génération lancée — choisissez le devis dans Studio).' }
+          : x)));
+        navigate('/app/studio', { state: buildStudioLocationStateFromBrief(brief) ?? { fromBusinessGrow: true } });
+      } else if (p.outil === 'planifier_action_crm') {
+        const contactId = String(p.arguments.contactId ?? '');
+        if (!contactId) throw new Error('Contact introuvable pour cette action.');
+        await businessGrowApi.updateModuleRecord(CRM_CATEGORIES.contacts, contactId, {
+          nextAction: String(p.arguments.action ?? 'Rappeler le client'),
+          nextActionAt: String(p.arguments.date ?? todayIso()),
+        }, workspaceId);
+        enregistrementId = contactId; categorieJournal = CRM_CATEGORIES.contacts;
+        setPropositions((ps) => ps.map((x) => (x.id === p.id
+          ? { ...x, statut: 'executee', message: 'Prochaine action inscrite sur la fiche du contact (aucun message envoyé).' }
+          : x)));
+      } else if (p.outil === 'preparer_rapport') {
+        // Le rapport vit dans le fil + le journal de l'agent ; rien d'autre
+        // n'est écrit — le statut « validee » (sans enregistrement) le dit.
+        setPropositions((ps) => ps.map((x) => (x.id === p.id
+          ? { ...x, statut: 'acceptee', message: 'Rapport de situation enregistré dans l\'historique de l\'agent.' }
+          : x)));
       } else if ((OUTILS_FICHE as readonly string[]).includes(p.outil)) {
-        const fiche = construireFiche(p.outil as NomOutil, p.arguments, todayIso());
-        if (fiche) {
-          const cree = await businessGrowApi.createModuleRecord(fiche.categorie, fiche.data, null, workspaceId);
-          enregistrementId = cree.recordId; categorieJournal = fiche.categorie;
-          setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: fiche.message } : x)));
-        } else {
-          setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Confirmé — aucune fiche automatique pour cet outil.' } : x)));
-        }
+        // Exécution réelle et vérifiée (Lot 7) : les garde-fous métier sont
+        // appliqués au moment de l'écriture ; un refus lève une erreur et
+        // n'écrit rien. Le statut « executee » n'est posé qu'avec la preuve
+        // (enregistrement réellement écrit ou modifié).
+        const resultat = await executerPropositionOutil(p.outil as NomOutil, p.arguments, workspaceId, { today: todayIso() });
+        enregistrementId = resultat.recordId; categorieJournal = resultat.categorie;
+        setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'executee', message: resultat.message } : x)));
       } else if ((OUTILS_ACCEPTATION_SEULE as readonly string[]).includes(p.outil)) {
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Accepté — réalisez cette action dans l\'écran dédié (facture, message, paiement).' } : x)));
       } else {
         setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'acceptee', message: 'Proposition enregistrée.' } : x)));
       }
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : 'Échec de l\'exécution.');
+      const messageErreur = e instanceof Error ? e.message : 'Échec de l\'exécution.';
+      setErreur(messageErreur);
+      setPropositions((ps) => ps.map((x) => (x.id === p.id ? { ...x, statut: 'echouee', message: messageErreur } : x)));
+      await journaliser(workspaceId, { outil: p.outil, resume: p.resume, source: 'espace-agent-ia', statut: 'echouee' });
+      void chargerJournal();
       return;
     }
     // « executee » seulement si un enregistrement a réellement été écrit ;
@@ -354,6 +956,9 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       </div>
     );
   }
+
+  const filLocalActif = modeLocal && convLocaleId !== null && convLocaleId === selectionnee;
+  const filAffiche = filLocalActif ? messagesLocaux : messages;
 
   return (
     <div className="flex h-full min-h-0">
@@ -402,7 +1007,7 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
       <div className="flex min-w-0 flex-1 flex-col">
         <div ref={filRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           <div className="mx-auto max-w-3xl space-y-5">
-            {!messages.length && !envoi && (
+            {!filAffiche.length && !envoi && (
               <div className="pt-10 text-center">
                 <Sparkles size={28} className="mx-auto text-cyan-300" />
                 <h2 className="mt-3 text-xl font-bold text-white">Que puis-je faire pour votre entreprise ?</h2>
@@ -419,16 +1024,34 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
                 </div>
               </div>
             )}
-            {messages.map((m) => (
+            {filAffiche.map((m) => (
               m.author_role === 'user' ? (
                 <div key={m.id} className="flex justify-end">
-                  <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl bg-cyan-400 px-4 py-3 text-sm font-medium text-slate-950">{m.content}</div>
+                  <div className="max-w-[85%] rounded-3xl bg-cyan-400 px-4 py-3 text-sm font-medium text-slate-950">
+                    {m.content && <div className="whitespace-pre-wrap">{m.content}</div>}
+                    {(docsParMessage.current.get(m.id) ?? []).length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {(docsParMessage.current.get(m.id) ?? []).map((nom, i) => (
+                          <span key={`${nom}-${i}`} className="inline-flex items-center gap-1 rounded-lg bg-slate-950/15 px-2 py-1 text-[11px] font-semibold">
+                            <FileText size={11} /> {nom}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {(aperusParMessage.current.get(m.id) ?? []).length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {(aperusParMessage.current.get(m.id) ?? []).map((src, i) => (
+                          <img key={i} src={src} alt="Photo jointe" className="h-16 w-16 rounded-xl border border-slate-950/20 object-cover" />
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div key={m.id} className="flex gap-3">
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-400/15 text-cyan-300"><Sparkles size={14} /></span>
-                  <div className="min-w-0 whitespace-pre-wrap text-sm leading-relaxed text-slate-200">
-                    {m.content}
+                  <div className="min-w-0 text-sm leading-relaxed text-slate-200">
+                    <RenduTexte texte={m.content} />
                     <span className="block pt-1 text-[11px] text-slate-600">{dateFr(m.created_at)}</span>
                   </div>
                 </div>
@@ -448,12 +1071,36 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
             ))}
             {propositions.filter((p) => p.statut !== 'en_attente').map((p) => (
               <p key={p.id} className={cn('rounded-xl border px-3 py-2 text-xs',
-                p.statut === 'rejetee' ? 'border-rose-400/20 bg-rose-400/[0.05] text-rose-200' : 'border-emerald-400/20 bg-emerald-400/[0.05] text-emerald-200')}>
-                {p.statut === 'rejetee' ? 'Refusé : ' : 'Fait : '}{p.resume}{p.message ? ` — ${p.message}` : ''}
+                p.statut === 'rejetee' || p.statut === 'echouee' ? 'border-rose-400/20 bg-rose-400/[0.05] text-rose-200' : 'border-emerald-400/20 bg-emerald-400/[0.05] text-emerald-200')}>
+                {p.statut === 'rejetee' ? 'Refusé : ' : p.statut === 'echouee' ? 'Échec : ' : 'Fait : '}{p.resume}{p.message ? ` — ${p.message}` : ''}
               </p>
             ))}
-            {envoi && (
-              <p className="flex items-center gap-2 text-sm text-slate-400"><Loader2 size={15} className="animate-spin text-cyan-300" /> L'agent consulte vos données…</p>
+            {etape > 0 && (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5" aria-live="polite">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Progression de la tâche</p>
+                <ol className="space-y-1.5">
+                  {ETAPES_AGENT.map((libelle, i) => {
+                    const numero = i + 1;
+                    const fait = etape > numero;
+                    const actif = etape === numero;
+                    return (
+                      <li key={libelle} className={`flex items-center gap-2 text-sm ${fait ? 'text-emerald-300' : actif ? 'text-slate-100' : 'text-slate-500'}`}>
+                        {fait
+                          ? <Check size={14} className="shrink-0" />
+                          : actif
+                            ? <Loader2 size={14} className="shrink-0 animate-spin text-cyan-300" />
+                            : <span className="h-[14px] w-[14px] shrink-0 rounded-full border border-white/20" />}
+                        {libelle}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
+            {filLocalActif && (
+              <p className="rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-4 py-2 text-xs text-cyan-100">
+                Mode local actif : le fournisseur IA est indisponible, ces réponses sont calculées directement depuis vos données Business Grow (modules réels, datées du jour). Les actions préparées restent soumises à votre confirmation.
+              </p>
             )}
             {erreur && <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-sm text-amber-100">{erreur}</p>}
           </div>
@@ -462,17 +1109,151 @@ export function AgentIA({ workspaceId, questionInitiale, onQuestionConsommee }: 
         <div className="shrink-0 px-4 pb-4 sm:px-8">
           <div className="mx-auto max-w-3xl">
             <OperationsRapides workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
-            <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie); }}
+            <AssistantVideoStudio
+              invoices={bg && !bg.loading ? bg.invoices : []}
+              produits={bg && !bg.loading ? bg.products : []}
+              apresAction={() => void chargerJournal()}
+              journaliserAction={(resume, enregistrementId) => {
+                if (!workspaceId) return;
+                void journaliser(workspaceId, {
+                  resume, source: 'assistant-video-studio',
+                  statut: enregistrementId ? 'executee' : 'proposee',
+                  ...(enregistrementId ? { enregistrementId } : {}),
+                });
+              }}
+            />
+            <SuiviStudio workspaceId={workspaceId} apresAction={() => void chargerJournal()} />
+            {executions.length > 0 && (
+              <div className="mb-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Tâches et exécutions de l’agent</p>
+                  <button type="button" onClick={() => void chargerExecutions()} aria-label="Actualiser les exécutions"
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/10 px-2 py-1 text-[11px] text-slate-300 hover:border-cyan-400/40">
+                    <RefreshCw size={11} /> Actualiser
+                  </button>
+                </div>
+                <ul className="space-y-2">
+                  {executions.slice(0, 8).map((e) => {
+                    const lib = libelleExecution(e);
+                    const resume = typeof e.input_args?.summary === 'string' && e.input_args.summary.trim()
+                      ? e.input_args.summary.trim()
+                      : e.tool_name;
+                    return (
+                      <li key={e.id} className="text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium text-slate-200">{resume}</span>
+                            <span className="text-[11px] text-slate-500">{e.tool_name} · {dateFr(e.created_at)}</span>
+                          </span>
+                          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${lib.ton}`}>{lib.texte}</span>
+                        </div>
+                        {e.status === 'failed' && e.error_message && (
+                          <p className="pt-0.5 text-[11px] text-rose-300">{e.error_message}</p>
+                        )}
+                        {e.status === 'pending_approval' && (
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                            <span className="text-[11px] text-slate-500">En attente : confirmez ou refusez dans la carte de la conversation.</span>
+                            {refusArme === e.id ? (
+                              <button type="button" onClick={() => void refuserExecution(e)}
+                                className="rounded-lg border border-rose-400/40 px-2 py-0.5 text-[11px] font-semibold text-rose-200 hover:bg-rose-400/10">
+                                Confirmer le refus
+                              </button>
+                            ) : (
+                              <button type="button" onClick={() => setRefusArme(e.id)}
+                                className="rounded-lg border border-white/15 px-2 py-0.5 text-[11px] font-semibold text-slate-300 hover:border-rose-400/40 hover:text-rose-200">
+                                Refuser (interrompre)
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="mt-1.5 text-[11px] text-slate-500">Journal réel et durable des lectures et propositions de l’agent sur cette conversation : les lectures s’exécutent seules, les écritures attendent votre validation dans les cartes. Le journal se ré-actualise seul tant qu’une tâche attend votre décision.</p>
+              </div>
+            )}
+            {documentsJoints.length > 0 && (
+              <div className="mb-2">
+                <div className="flex flex-wrap gap-2">
+                  {documentsJoints.map((doc, i) => (
+                    <span key={`${doc.nom}-${i}`} className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-2.5 py-1.5 text-xs text-slate-200">
+                      <FileText size={13} className="text-cyan-300" />
+                      <span className="max-w-[180px] truncate">{doc.nom}</span>
+                      <span className="text-slate-500">{doc.texte.length.toLocaleString('fr-FR')} car.</span>
+                      <button type="button" aria-label={`Retirer ${doc.nom}`}
+                        onClick={() => setDocumentsJoints((courants) => courants.filter((_, j) => j !== i))}
+                        className="flex h-4 w-4 items-center justify-center rounded-full bg-white/10 text-white">
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <p className="pt-1 text-[11px] text-slate-500">Le texte extrait de ces documents est transmis à l’agent avec votre message. Les fichiers eux-mêmes ne sont pas conservés dans l’historique.</p>
+              </div>
+            )}
+            {imagesJointes.length > 0 && (
+              <div className="mb-2">
+                <div className="flex flex-wrap gap-2">
+                  {imagesJointes.map((im, i) => (
+                    <span key={`${im.nom}-${i}`} className="relative h-14 w-14 overflow-hidden rounded-xl border border-white/15">
+                      <img src={im.apercu} alt={im.nom} className="h-full w-full object-cover" />
+                      <button type="button" aria-label={`Retirer ${im.nom}`}
+                        onClick={() => setImagesJointes((courantes) => courantes.filter((_, j) => j !== i))}
+                        className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-slate-950/70 text-white">
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <p className="pt-1 text-[11px] text-slate-500">Photos jointes : analysées par le modèle vision. Elles ne sont pas conservées dans l’historique du message.</p>
+              </div>
+            )}
+            <div className="mb-2">
+              <HelpHint title="Comment fonctionne l’agent">
+                <p>L’agent lit vos données Business Grow (clients, créances, stock, tâches…) pour répondre et analyser. Quand il propose une action — relance, création de fiche, document, demande vidéo Studio — elle apparaît en <strong className="text-white">proposition</strong> : rien n’est exécuté sans votre confirmation.</p>
+                <p className="mt-2">Vous pouvez joindre une photo ou un document (PDF, Word, Excel, CSV, texte) pour l’analyser avec votre demande. Les photos jointes sont analysées mais ne sont pas conservées dans l’historique du message.</p>
+              </HelpHint>
+            </div>
+            <form onSubmit={(e) => { e.preventDefault(); void envoyer(saisie, imagesJointes, documentsJoints); }}
               className="flex items-end gap-2 rounded-[26px] border border-white/10 bg-white/[0.04] p-2 pl-4 focus-within:border-cyan-400/50">
+              <input ref={fichierPhotoRef} type="file" accept="image/*" multiple className="hidden"
+                onChange={(e) => { void joindrePhotos(e.target.files); e.target.value = ''; }} />
+              <button type="button" onClick={() => fichierPhotoRef.current?.click()} aria-label="Joindre une photo"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">
+                <ImagePlus size={17} />
+              </button>
+              <input ref={fichierDocRef} type="file" accept=".pdf,.docx,.xlsx,.csv,.tsv,.txt,.md,.json" multiple className="hidden"
+                onChange={(e) => { void joindreDocuments(e.target.files); e.target.value = ''; }} />
+              <button type="button" onClick={() => fichierDocRef.current?.click()} aria-label="Joindre un document (PDF, Word, Excel, CSV ou texte)"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200">
+                <Paperclip size={17} />
+              </button>
               <textarea value={saisie} onChange={(e) => setSaisie(e.target.value)} rows={1}
                 placeholder="Demandez à votre agent… (relances, analyse, programme de demain)"
                 className="max-h-28 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm text-white outline-none placeholder:text-slate-500"
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void envoyer(saisie); } }} />
-              <button type="submit" disabled={envoi || !saisie.trim()} aria-label="Envoyer"
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void envoyer(saisie, imagesJointes, documentsJoints); } }} />
+              {etatVocal === 'enregistrement' && (
+                <span className="shrink-0 text-xs font-semibold text-red-300" aria-live="polite">
+                  {Math.floor(dureeVocale / 60)}:{String(dureeVocale % 60).padStart(2, '0')}
+                </span>
+              )}
+              <button type="button" onClick={() => (etatVocal === 'enregistrement' ? arreterVocal() : void demarrerVocal())}
+                disabled={etatVocal === 'transcription' || envoi}
+                aria-label={etatVocal === 'enregistrement' ? 'Arrêter l’enregistrement et transcrire' : 'Enregistrer un message vocal (dictée)'}
+                className={etatVocal === 'enregistrement'
+                  ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500 text-white transition hover:bg-red-400'
+                  : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200 disabled:opacity-40'}>
+                {etatVocal === 'transcription'
+                  ? <Loader2 size={17} className="animate-spin" />
+                  : etatVocal === 'enregistrement' ? <Square size={14} /> : <Mic size={17} />}
+              </button>
+              <button type="submit" disabled={envoi || (!saisie.trim() && !imagesJointes.length && !documentsJoints.length)} aria-label="Envoyer"
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-400 text-slate-950 transition hover:bg-cyan-300 disabled:opacity-40">
                 <ArrowUp size={17} />
               </button>
             </form>
+            {noteVocale && <p className="pt-1.5 text-center text-[11px] text-cyan-300" aria-live="polite">{noteVocale}</p>}
             <p className="pt-2 text-center text-[11px] text-slate-600">
               L'agent travaille sur les données de votre entreprise, avec vos permissions. Vérifiez les montants avant de confirmer une action.
             </p>

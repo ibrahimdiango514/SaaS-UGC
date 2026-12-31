@@ -11,7 +11,7 @@
 // l'implémentation (`_shared/ai-core`).
 export type BusinessProvider = string;
 export type ExtensibleProviderId = string;
-export type ChatRole = 'system' | 'user' | 'assistant';
+export type ChatRole = 'system' | 'user' | 'assistant' | 'tool';
 
 export interface ChatImage {
   mimeType: string;
@@ -23,6 +23,10 @@ export interface ChatMessage {
   content: string;
   /** Images jointes au message, transmises au modèle vision choisi par le registre. */
   images?: ChatImage[];
+  /** Réponse d'outil (`tool_call_id`) dans une boucle d'appels du modèle. */
+  toolCallId?: string;
+  /** Appels d'outils émis par le modèle sur un message assistant (boucle). */
+  toolCalls?: AiToolCall[];
 }
 
 export interface ProviderConfig {
@@ -43,12 +47,16 @@ export interface ProviderConfig {
 export interface ProviderCompletionOptions {
   temperature?: number;
   maxOutputTokens?: number;
+  /** Outils natifs proposés au modèle (function calling), quand l'appelant en déclare. */
+  tools?: readonly AiToolDefinition[];
 }
 
 export interface ProviderReply {
   content: string;
   inputTokens: number | null;
   outputTokens: number | null;
+  /** Appels d'outils natifs émis par le modèle, quand la demande en proposait. */
+  toolCalls?: AiToolCall[];
   /** Fournisseur qui a réellement répondu (le moteur central peut basculer). */
   provider?: ExtensibleProviderId;
   /** Modèle réellement utilisé côté moteur central. */
@@ -286,7 +294,7 @@ function adapterFor(providerId: string, config?: ProviderConfig | null): AiProvi
 import {
   resolveAiAdapter,
 } from '../_shared/ai-core/adapters.ts';
-import type { AiProviderAdapter } from '../_shared/ai-core/types.ts';
+import type { AiProviderAdapter, AiToolCall, AiToolDefinition } from '../_shared/ai-core/types.ts';
 import type { AiAdapterKind, AiProviderDescriptor } from '../_shared/ai-core/types.ts';
 
 function mapAiCoreError(error: unknown): ProviderCallError {
@@ -363,6 +371,7 @@ async function aiCoreComplete(
     const parsed = adapter.parse(payload);
     return {
       content: parsed.content,
+      ...(parsed.toolCalls?.length ? { toolCalls: parsed.toolCalls } : {}),
       inputTokens: parsed.inputTokens,
       outputTokens: parsed.outputTokens,
     };
@@ -484,6 +493,8 @@ function centralEngineUrl(): string {
 export interface CentralRouteMeta {
   model?: string | null;
   roleKey?: string | null;
+  /** Outils natifs à déclarer au moteur central pour cet appel (boucle Grow). */
+  tools?: readonly AiToolDefinition[];
 }
 
 export function buildCentralRequest(
@@ -495,12 +506,17 @@ export function buildCentralRequest(
   return {
     action: 'complete',
     prefer: provider,
-    messages: messages.map(({ role, content, images }) => ({
-      role,
-      content,
-      ...(images?.length ? { images } : {}),
+    messages: messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+      ...(m.images?.length ? { images: m.images } : {}),
+      ...(m.toolCallId ? { tool_call_id: m.toolCallId } : {}),
+      ...(m.toolCalls?.length
+        ? { tool_calls: m.toolCalls.map((t) => ({ id: t.id, type: 'function', function: { name: t.name, arguments: JSON.stringify(t.arguments ?? {}) } })) }
+        : {}),
     })),
     ...(meta?.model ? { model: meta.model } : {}),
+    ...(meta?.tools?.length ? { tools: meta.tools } : {}),
     ...(meta?.roleKey ? { role_key: meta.roleKey } : {}),
     ...(typeof options?.temperature === 'number' ? { temperature: options.temperature } : {}),
     ...(typeof options?.maxOutputTokens === 'number' ? { max_tokens: options.maxOutputTokens } : {}),
@@ -537,11 +553,32 @@ async function callCentralEngine(
     throw new ProviderCallError(code === 'AI_TIMEOUT' ? 'PROVIDER_TIMEOUT' : code, true);
   }
   const content = typeof payload.content === 'string' ? payload.content.trim() : '';
-  if (!content) throw new ProviderCallError('PROVIDER_EMPTY_RESPONSE', true);
+  const appelsBruts = Array.isArray(payload.tool_calls) ? payload.tool_calls : [];
+  const toolCallsCentral: AiToolCall[] = [];
+  for (const brut of appelsBruts.slice(0, 16)) {
+    const appel = asRecord(brut);
+    const fn = asRecord(appel.function);
+    const name = typeof fn.name === 'string' ? fn.name.trim().slice(0, 64) : '';
+    if (!name) continue;
+    let args: Record<string, unknown> = {};
+    if (typeof fn.arguments === 'string' && fn.arguments.trim()) {
+      try {
+        const parsed: unknown = JSON.parse(fn.arguments);
+        if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) args = parsed as Record<string, unknown>;
+      } catch { args = {}; }
+    }
+    toolCallsCentral.push({
+      id: typeof appel.id === 'string' && appel.id ? appel.id.slice(0, 128) : `call-${toolCallsCentral.length}`,
+      name,
+      arguments: args,
+    });
+  }
+  if (!content && !toolCallsCentral.length) throw new ProviderCallError('PROVIDER_EMPTY_RESPONSE', true);
   const tokenUsage = asRecord(payload.token_usage);
   const usage = asRecord(payload.usage);
   return {
     content,
+    ...(toolCallsCentral.length ? { toolCalls: toolCallsCentral } : {}),
     inputTokens: tokenCount(tokenUsage.input_tokens ?? usage.input_tokens ?? usage.prompt_tokens),
     outputTokens: tokenCount(tokenUsage.output_tokens ?? usage.output_tokens ?? usage.completion_tokens),
     provider: typeof payload.provider === 'string' ? payload.provider as ExtensibleProviderId : provider,
@@ -575,7 +612,10 @@ export async function callProvider(
   }
   const effective = providerConfigFor(provider, config);
   if (!effective) throw new ProviderCallError('PROVIDER_NOT_CONFIGURED', false);
-  return await adapter.complete(effective, messages, fetcher, options);
+  const avecOutils = options?.tools?.length || meta?.tools?.length
+    ? { ...options, tools: options?.tools ?? meta?.tools }
+    : options;
+  return await adapter.complete(effective, messages, fetcher, avecOutils);
 }
 
 export async function probeProvider(
@@ -653,4 +693,123 @@ export function providerOrder(value: string): BusinessProvider[] {
     .map((item) => item.trim().toLowerCase())
     .filter((item) => /^[a-z][a-z0-9_-]{1,39}$/.test(item));
   return [...new Set(parsed)];
+}
+
+// ---------------------------------------------------------------------------
+// Transcription vocale (Lot 2) — POST multipart vers l’endpoint standard
+// `/audio/transcriptions` d’un fournisseur réellement configuré, sur un
+// modèle de transcription découvert dans SON catalogue (whisper, voxtral…).
+// Aucun modèle adapté ⇒ ProviderCallError explicite : le handler répond 503
+// et l’interface dit la vérité. Aucun texte n’est jamais fabriqué ici.
+// ---------------------------------------------------------------------------
+
+export interface TranscriptionInput {
+  audioBase64: string;
+  mimeType: string;
+  language?: string;
+}
+
+export interface TranscriptionResult {
+  text: string;
+  provider: string;
+  model: string;
+}
+
+/** Un modèle « peut transcrire » si son nom relève des familles speech-to-text connues. */
+export function isTranscriptionModelName(name: string): boolean {
+  return /whisper|voxtral|transcri|speech-to-text|s2t/i.test(name);
+}
+
+function extensionAudio(mimeType: string): string {
+  switch (mimeType) {
+    case 'audio/webm': return 'webm';
+    case 'audio/mp4': return 'mp4';
+    case 'audio/mpeg': return 'mp3';
+    case 'audio/wav': case 'audio/x-wav': return 'wav';
+    case 'audio/ogg': return 'ogg';
+    default: return 'webm';
+  }
+}
+
+function decoderBase64Audio(base64: string): Uint8Array<ArrayBuffer> {
+  const binaire = atob(base64.replace(/\s/g, ''));
+  const octets = new Uint8Array(binaire.length);
+  for (let i = 0; i < binaire.length; i += 1) octets[i] = binaire.charCodeAt(i);
+  return octets;
+}
+
+/**
+ * Transcrit avec UN fournisseur donné : liste ses modèles, choisit le premier
+ * modèle de transcription de son catalogue, puis appelle l’endpoint standard.
+ * L’URL de transcription se déduit de l’URL des modèles du même fournisseur
+ * (même base, convention `/models` → `/audio/transcriptions`).
+ */
+export async function transcribeWithConfig(
+  providerId: string,
+  config: ProviderConfig,
+  input: TranscriptionInput,
+  fetcher: typeof fetch = fetch,
+): Promise<TranscriptionResult> {
+  const adapter = adapterFor(providerId, config);
+  if (!adapter) throw new ProviderCallError('PROVIDER_ADAPTER_NOT_IMPLEMENTED', false);
+  const modelsUrl = adapter.modelsUrl({ apiKey: config.apiKey || null, accountId: config.accountId ?? null });
+  if (!modelsUrl) throw new ProviderCallError('PROVIDER_NOT_CONFIGURED', false);
+  const models = await aiCoreListModels(providerId, config, fetcher);
+  const model = models.find(isTranscriptionModelName);
+  if (!model) throw new ProviderCallError('TRANSCRIPTION_MODEL_NOT_FOUND', false);
+  const url = modelsUrl.replace(/\/models\/?(\?.*)?$/, '/audio/transcriptions');
+  if (url === modelsUrl) throw new ProviderCallError('PROVIDER_ADAPTER_NOT_IMPLEMENTED', false);
+  const formulaire = new FormData();
+  formulaire.append('file', new Blob([decoderBase64Audio(input.audioBase64)], { type: input.mimeType }), `audio.${extensionAudio(input.mimeType)}`);
+  formulaire.append('model', model);
+  if (input.language) formulaire.append('language', input.language);
+  let response: Response;
+  try {
+    response = await fetcher(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.apiKey}` },
+      body: formulaire,
+      signal: AbortSignal.timeout(requestTimeoutMs),
+    });
+  } catch (error) {
+    const name = error instanceof Error ? error.name : '';
+    throw new ProviderCallError(name === 'TimeoutError' || name === 'AbortError' ? 'PROVIDER_TIMEOUT' : 'PROVIDER_NETWORK_ERROR', true);
+  }
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    if (!response.ok) throw providerError(response.status);
+    throw new ProviderCallError('PROVIDER_INVALID_RESPONSE', true);
+  }
+  if (!response.ok) throw providerError(response.status);
+  const texte = (payload as { text?: unknown } | null)?.text;
+  if (typeof texte !== 'string') throw new ProviderCallError('PROVIDER_INVALID_RESPONSE', true);
+  return { text: texte, provider: providerId, model };
+}
+
+/**
+ * Essaie chaque fournisseur configuré du registre (clé présente) jusqu’à ce
+ * qu’un modèle de transcription réponde. Aucun fournisseur configuré ⇒
+ * TRANSCRIPTION_NOT_CONFIGURED ; configurés mais aucun modèle adapté ou tous
+ * en échec ⇒ la dernière erreur explicite est remontée.
+ */
+export async function transcribeWithProviders(
+  input: TranscriptionInput,
+  fetcher: typeof fetch = fetch,
+): Promise<TranscriptionResult> {
+  let derniereErreur: ProviderCallError | null = null;
+  let fournisseurConfigure = false;
+  for (const cle of registeredProviderKeys()) {
+    const config = providerConfigFor(cle);
+    if (!config?.apiKey) continue;
+    fournisseurConfigure = true;
+    try {
+      return await transcribeWithConfig(cle, config, input, fetcher);
+    } catch (error) {
+      derniereErreur = error instanceof ProviderCallError ? error : new ProviderCallError('PROVIDER_UNAVAILABLE', true);
+    }
+  }
+  if (!fournisseurConfigure) throw new ProviderCallError('TRANSCRIPTION_NOT_CONFIGURED', false);
+  throw derniereErreur ?? new ProviderCallError('TRANSCRIPTION_NOT_CONFIGURED', false);
 }

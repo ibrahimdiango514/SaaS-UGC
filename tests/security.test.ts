@@ -66,7 +66,7 @@ describe('configuration des Edge Functions', () => {
   });
   it('les endpoints sans JWT vérifient eux-mêmes leur authentification', () => {
     expect(config).not.toContain('--no-verify-jwt');
-    expect(config.match(/verify_jwt\s*=\s*false/g)?.length).toBe(9);
+    expect(config.match(/verify_jwt\s*=\s*false/g)?.length).toBe(10);
     expect(config).toMatch(/\[functions\.vyora-provider-discovery\][\s\S]*?verify_jwt\s*=\s*false/);
     expect(config).toMatch(/\[functions\.studio-runtime\][\s\S]*?verify_jwt\s*=\s*false/);
     const runtime = read('supabase/functions/studio-runtime/handler.ts');
@@ -143,6 +143,20 @@ describe('configuration des Edge Functions', () => {
     const storefrontMigration = read('supabase/migrations/20261227000000_storefront_tables.sql');
     expect(storefrontMigration).toContain('bg_assert_workspace_access');
     expect(storefrontMigration).toContain('storefront-assets');
+    // SORAHNEX Connect : deux entrées — navigateur (JWT vérifié DANS la
+    // fonction via JWKS : signature + expiration) et webhooks fournisseurs
+    // signés HMAC (aucun JWT possible). Les secrets ne vivent que dans Vault,
+    // lus par bgc_vault_get (service_role uniquement, voir la migration).
+    expect(config).toMatch(/\[functions\.sorahnex-connect\][\s\S]*?verify_jwt\s*=\s*false/);
+    const connectEdge = read('supabase/functions/sorahnex-connect/index.ts');
+    expect(connectEdge).toContain('.well-known/jwks.json');
+    expect(connectEdge).toContain('crypto.subtle.verify(');
+    expect(connectEdge).toContain('x-paystack-signature');
+    expect(connectEdge).toContain('verif-hash');
+    expect(connectEdge).toContain('bgc_vault_get');
+    const connectMigration = read('supabase/migrations/20261228230000_sorahnex_connect_phase0.sql');
+    expect(connectMigration).toContain('bgc_vault_set');
+    expect(connectMigration).toContain('REVOKE ALL ON FUNCTION saas_business.bgc_vault_get');
     const ownerBootstrap = read('supabase/functions/reelora-owner-bootstrap/index.ts');
     expect(ownerBootstrap).toContain('/auth/v1/user');
     expect(ownerBootstrap).toContain('VYORA_OWNER_ADMIN_EMAIL');

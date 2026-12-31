@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -8,6 +8,8 @@ import { ProtectedRoute, AdminRoute } from './components/Routes';
 import Landing from './pages/LandingPublic';
 import Legal from './pages/Legal';
 import NotFound from './pages/NotFound';
+import { publicBrandIdentity } from './lib/api';
+import { applyBrandIdentity } from './lib/brand';
 
 const AgentSpace = lazy(() => import('./agent/AgentSpace').then((m) => ({ default: m.AgentSpace })));
 const Login = lazy(() => import('./pages/Login'));
@@ -62,6 +64,17 @@ function BusinessLegacyRedirect() {
 }
 
 export default function App() {
+  // Identité de marque configurée par l'administrateur : appliquée aux
+  // variables CSS du design system dès le chargement (défauts centraux si
+  // aucune configuration n'existe encore). Échec silencieux par conception :
+  // la marque ne doit jamais bloquer l'accès à la plateforme.
+  useEffect(() => {
+    let cancelled = false;
+    void publicBrandIdentity().then((brand) => {
+      if (!cancelled && brand) applyBrandIdentity(brand);
+    });
+    return () => { cancelled = true; };
+  }, []);
   return (
     <ErrorBoundary>
       <BrowserRouter>

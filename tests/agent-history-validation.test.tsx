@@ -164,19 +164,21 @@ describe('Historique de l’agent — sécurisation', () => {
     expect(api.createModuleRecord).toHaveBeenCalledTimes(1);
   });
 
-  it('exécute une proposition d’argent sans écrire une fiche — un paiement validé relève de Finance', async () => {
+  it('refuse un paiement supérieur au solde — l’agent ne contourne pas validatePayment (Lot 7)', async () => {
+    // La créance r0 vaut 1000 ; le paiement proposé (1200) dépasse le solde.
+    // L'exécution réelle applique la même validation que l'écran Finance :
+    // refus lisible, aucune fiche écrite, entrée jamais marquée exécutée.
     mockStore([{
       outil: 'enregistrer_paiement',
       apres: { creanceId: 'r0', montant: 1_200, date: '2026-12-10', moyen: 'mobile_money' },
     }], 1);
     renderDash();
-    fireEvent.click(await screen.findByRole('button', { name: /Accepter/ }));
-    // Aucune création de fiche paiement : aucune validation de paiement par l’agent.
-    await waitFor(() => expect(api.updateModuleRecord).toHaveBeenCalledWith(
-      'bg_module_agent_journal', 'j0', expect.objectContaining({ statut: 'validee' }), WS,
-    ));
+    fireEvent.click(await screen.findByRole('button', { name: /Valider et créer/ }));
+    await screen.findByText(/Paiement refusé/);
     expect(api.createModuleRecord).not.toHaveBeenCalled();
-    expect(await screen.findByText(/Vérifiez l’action dans l’écran dédié/)).toBeTruthy();
+    expect(api.updateModuleRecord).not.toHaveBeenCalledWith(
+      'bg_module_agent_journal', 'j0', expect.objectContaining({ statut: 'executee' }), WS,
+    );
   });
 
   it('affiche l’annulation en deux étapes : clic puis confirmation avant suppression', async () => {

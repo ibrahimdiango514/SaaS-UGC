@@ -16,7 +16,7 @@
 
 import { deciderAutonomie, type DecisionAutonomie, type SensibiliteAction, type ReglageAutonomie } from './niveaux';
 
-export type TypeChamp = 'texte' | 'nombre' | 'date' | 'identifiant' | 'liste';
+export type TypeChamp = 'texte' | 'nombre' | 'date' | 'identifiant' | 'liste' | 'objet';
 
 export interface ChampSchema {
   nom: string;
@@ -24,19 +24,37 @@ export interface ChampSchema {
   obligatoire?: boolean;
   /** Longueur maximale pour un texte, ou valeur maximale pour un nombre. */
   max?: number;
+  /** Valeur minimale pour un nombre (défaut 0). */
+  min?: number;
+  /** Autoriser une valeur négative (ajustement de stock signé). */
+  signe?: boolean;
   /** Valeurs autorisées, quand le champ est fermé. */
   valeurs?: readonly string[];
+  /**
+   * Sous-schémas d'une liste d'objets (lignes d'un devis/facture). Les clés
+   * hors de cette liste sont refusées, comme au niveau supérieur.
+   */
+  sousChamps?: readonly ChampSchema[];
 }
 
 export type NomOutil =
   | 'creer_facture'
   | 'modifier_facture'
   | 'creer_devis'
+  | 'modifier_devis'
   | 'planifier_relance'
   | 'creer_tache'
+  | 'modifier_tache'
   | 'ajouter_contact'
+  | 'modifier_contact'
+  | 'enregistrer_interaction'
+  | 'planifier_rendez_vous'
+  | 'creer_opportunite'
+  | 'enregistrer_mouvement_stock'
   | 'ouvrir_litige'
   | 'enregistrer_paiement'
+  | 'creer_enregistrement_module'
+  | 'modifier_enregistrement_module'
   | 'preparer_message';
 
 export interface Outil {
@@ -44,8 +62,15 @@ export interface Outil {
   label: string;
   description: string;
   sensibilite: SensibiliteAction;
-  /** Catégorie `bg_module_*` réellement utilisée par les écrans métier. */
+  /**
+   * Catégorie `bg_module_*` réellement utilisée par les écrans métier.
+   * Vide pour les outils génériques : la catégorie est alors choisie dans
+   * `champs[categorie].valeurs` (liste blanche fermée, parité vérifiée
+   * avec l'Edge — voir CATEGORIES_ECRIVABLES).
+   */
   categorie: string;
+  /** La catégorie est fournie par l'appelant dans les limites de la liste blanche. */
+  categorieDynamique?: boolean;
   champs: readonly ChampSchema[];
   /** L'outil peut-il être annulé après exécution ? */
   annulable: boolean;
@@ -61,11 +86,74 @@ const CATEGORIES = {
   relances: 'bg_module_receivable_reminders',
   taches: 'bg_module_crm_tasks',
   contacts: 'bg_module_crm_contacts',
+  interactions: 'bg_module_crm_activities',
+  opportunites: 'bg_module_crm_opportunities',
+  rendezVous: 'bg2_appointments',
+  mouvementsStock: 'bg_module_stock_movements',
   litiges: 'bg_module_receivable_disputes',
   paiements: 'bg_module_receivable_payments',
 } as const;
 
-export const OUTILS: readonly Outil[] = [
+/** Sous-schama des lignes d'un document de vente (devis/facture). */
+const SOUS_CHAMPS_LIGNE: readonly ChampSchema[] = [
+  { nom: 'productId', type: 'identifiant', max: 64 },
+  { nom: 'description', type: 'texte', max: 300 },
+  { nom: 'quantity', type: 'nombre', min: 0.01, max: 1_000_000 },
+  { nom: 'unitPrice', type: 'nombre', min: 0, max: 1_000_000_000 },
+  { nom: 'discountPct', type: 'nombre', min: 0, max: 100 },
+  { nom: 'taxPct', type: 'nombre', min: 0, max: 100 },
+];
+
+/** Outils génériques (Lot 8) : accès dynamique à tout module inscriptible. */
+export const CATEGORIES_ECRIVABLES: readonly string[] = [
+  'bg_module_sales_invoices', 'bg_module_sales_quotes',
+  'bg_module_receivable_reminders', 'bg_module_crm_tasks', 'bg_module_crm_contacts',
+  'bg_module_crm_activities', 'bg_module_crm_opportunities', 'bg_module_crm_segments',
+  'bg_module_catalog_products', 'bg_module_catalog_movements', 'bg_module_stock_movements',
+  'bg_module_suppliers', 'bg_module_purchase_orders', 'bg_module_goods_receipts',
+  'bg_module_sales_orders', 'bg_module_receivables', 'bg_module_receivable_payments',
+  'bg_module_cash_expenses', 'bg_module_payment_promises', 'bg_module_marketing_campaigns',
+  'bg_module_automation_runs', 'bg_module_storefront_requests', 'bg_module_receivable_disputes',
+  'bg2_tour_visits', 'bg2_appointments', 'bg2_referrals', 'bg2_incoming_requests',
+  'bg2_production_days', 'bg2_cash_closings', 'bg2_proofs', 'bg2_vehicle_logs',
+  'bg2_payment_schedules', 'bg2_social_posts', 'bg2_message_templates',
+  'bg2_document_events', 'bg2_competitors', 'bg2_competitor_signals',
+  'bg2_competitor_reference', 'bg2_compliance_profile', 'bg2_compliance_obligations',
+  'bg2_compliance_actions',
+];
+
+const OUTILS_GENERIQUES: readonly Outil[] = [
+  {
+    nom: 'creer_enregistrement_module',
+    label: 'Créer un enregistrement dans un module',
+    description: 'Crée une fiche dans le module choisi (CRM, ventes, stock, tournée, conformité…), dans les champs du modèle de cet écran. La catégorie doit appartenir à la liste blanche des modules inscriptibles.',
+    sensibilite: 'client',
+    categorie: '',
+    categorieDynamique: true,
+    annulable: true,
+    champs: [
+      { nom: 'categorie', type: 'texte', obligatoire: true, valeurs: CATEGORIES_ECRIVABLES },
+      { nom: 'donnees', type: 'objet', obligatoire: true },
+    ],
+  },
+  {
+    nom: 'modifier_enregistrement_module',
+    label: 'Modifier un enregistrement dans un module',
+    description: 'Met à jour une fiche existante d’un module : les champs fournis sont fusionnés avec la fiche courante, les autres sont conservés.',
+    sensibilite: 'client',
+    categorie: '',
+    categorieDynamique: true,
+    annulable: false,
+    champs: [
+      { nom: 'categorie', type: 'texte', obligatoire: true, valeurs: CATEGORIES_ECRIVABLES },
+      { nom: 'enregistrementId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'donnees', type: 'objet', obligatoire: true },
+    ],
+  },
+];
+
+
+const OUTILS_SPECIFIQUES: readonly Outil[] = [
   {
     nom: 'creer_facture',
     label: 'Créer une facture',
@@ -75,10 +163,10 @@ export const OUTILS: readonly Outil[] = [
     annulable: true,
     champs: [
       { nom: 'contactId', type: 'identifiant', obligatoire: true, max: 64 },
-      { nom: 'reference', type: 'texte', max: 60 },
-      { nom: 'montant', type: 'nombre', obligatoire: true, max: 1_000_000_000 },
+      { nom: 'lignes', type: 'liste', obligatoire: true, sousChamps: SOUS_CHAMPS_LIGNE },
       { nom: 'devise', type: 'texte', max: 8 },
       { nom: 'echeance', type: 'date' },
+      { nom: 'notes', type: 'texte', max: 2000 },
     ],
   },
   {
@@ -103,10 +191,25 @@ export const OUTILS: readonly Outil[] = [
     annulable: true,
     champs: [
       { nom: 'contactId', type: 'identifiant', obligatoire: true, max: 64 },
-      { nom: 'reference', type: 'texte', max: 60 },
-      { nom: 'montant', type: 'nombre', obligatoire: true, max: 1_000_000_000 },
+      { nom: 'lignes', type: 'liste', obligatoire: true, sousChamps: SOUS_CHAMPS_LIGNE },
       { nom: 'devise', type: 'texte', max: 8 },
       { nom: 'validite', type: 'date' },
+      { nom: 'notes', type: 'texte', max: 2000 },
+    ],
+  },
+  {
+    nom: 'modifier_devis',
+    label: 'Modifier un devis',
+    description: 'Met à jour un devis existant (statut brouillon/envoyé, validité, notes). Jamais un devis converti ou expiré.',
+    sensibilite: 'argent',
+    categorie: CATEGORIES.devis,
+    // Annulation interdite : « annuler » supprimerait le devis lui-même.
+    annulable: false,
+    champs: [
+      { nom: 'devisId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'statut', type: 'texte', valeurs: ['brouillon', 'envoye'] },
+      { nom: 'validite', type: 'date' },
+      { nom: 'notes', type: 'texte', max: 2000 },
     ],
   },
   {
@@ -136,6 +239,21 @@ export const OUTILS: readonly Outil[] = [
     ],
   },
   {
+    nom: 'modifier_tache',
+    label: 'Modifier une tâche',
+    description: 'Met à jour une tâche existante : statut (à faire/terminée/annulée), priorité, échéance, résultat.',
+    sensibilite: 'interne',
+    categorie: CATEGORIES.taches,
+    annulable: false,
+    champs: [
+      { nom: 'tacheId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'statut', type: 'texte', valeurs: ['a_faire', 'termine', 'annule'] },
+      { nom: 'priorite', type: 'texte', valeurs: ['faible', 'normale', 'elevee', 'urgente'] },
+      { nom: 'echeance', type: 'date' },
+      { nom: 'resultat', type: 'texte', max: 1000 },
+    ],
+  },
+  {
     nom: 'ajouter_contact',
     label: 'Ajouter un contact',
     description: 'Prépare la création d’une fiche contact.',
@@ -147,6 +265,88 @@ export const OUTILS: readonly Outil[] = [
       { nom: 'entreprise', type: 'texte', max: 160 },
       { nom: 'email', type: 'texte', max: 200 },
       { nom: 'telephone', type: 'texte', max: 40 },
+    ],
+  },
+  {
+    nom: 'modifier_contact',
+    label: 'Modifier un contact',
+    description: 'Met à jour une fiche contact existante (coordonnées, type, statut, prochaine action).',
+    sensibilite: 'client',
+    categorie: CATEGORIES.contacts,
+    annulable: false,
+    champs: [
+      { nom: 'contactId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'nom', type: 'texte', max: 120 },
+      { nom: 'entreprise', type: 'texte', max: 160 },
+      { nom: 'email', type: 'texte', max: 200 },
+      { nom: 'telephone', type: 'texte', max: 40 },
+      { nom: 'type', type: 'texte', valeurs: ['prospect', 'client', 'partenaire', 'fournisseur', 'autre'] },
+      { nom: 'statut', type: 'texte', valeurs: ['actif', 'inactif', 'archive'] },
+      { nom: 'notes', type: 'texte', max: 2000 },
+      { nom: 'prochaineAction', type: 'texte', max: 240 },
+      { nom: 'dateProchaineAction', type: 'date' },
+    ],
+  },
+  {
+    nom: 'enregistrer_interaction',
+    label: 'Enregistrer une interaction',
+    description: 'Consigne un échange réel avec un contact (appel, e-mail, réunion, visite, note…) dans l’historique CRM.',
+    sensibilite: 'client',
+    categorie: CATEGORIES.interactions,
+    annulable: true,
+    champs: [
+      { nom: 'contactId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'type', type: 'texte', valeurs: ['appel', 'email', 'reunion', 'note', 'message', 'visite', 'autre'] },
+      { nom: 'resume', type: 'texte', obligatoire: true, max: 1000 },
+      { nom: 'date', type: 'date' },
+    ],
+  },
+  {
+    nom: 'planifier_rendez_vous',
+    label: 'Planifier un rendez-vous',
+    description: 'Crée un rendez-vous avec un contact (date, heure et motif).',
+    sensibilite: 'client',
+    categorie: CATEGORIES.rendezVous,
+    annulable: true,
+    champs: [
+      { nom: 'contactId', type: 'identifiant', max: 64 },
+      { nom: 'nom', type: 'texte', max: 120 },
+      { nom: 'date', type: 'date', obligatoire: true },
+      { nom: 'heure', type: 'texte', max: 5 },
+      { nom: 'motif', type: 'texte', max: 240 },
+    ],
+  },
+  {
+    nom: 'creer_opportunite',
+    label: 'Créer une opportunité',
+    description: 'Ouvre une opportunité commerciale rattachée à un contact, avec montant et clôture prévue.',
+    sensibilite: 'client',
+    categorie: CATEGORIES.opportunites,
+    annulable: true,
+    champs: [
+      { nom: 'titre', type: 'texte', obligatoire: true, max: 200 },
+      { nom: 'contactId', type: 'identifiant', max: 64 },
+      { nom: 'montant', type: 'nombre', max: 1_000_000_000 },
+      { nom: 'devise', type: 'texte', max: 8 },
+      { nom: 'dateCloturePrevue', type: 'date' },
+      { nom: 'produit', type: 'texte', max: 200 },
+      { nom: 'notes', type: 'texte', max: 1000 },
+    ],
+  },
+  {
+    nom: 'enregistrer_mouvement_stock',
+    label: 'Enregistrer un mouvement de stock',
+    description: 'Consigne une entrée, une sortie ou un ajustement de stock sur un produit suivi. Une sortie supérieure au stock disponible est refusée.',
+    sensibilite: 'interne',
+    categorie: CATEGORIES.mouvementsStock,
+    annulable: true,
+    champs: [
+      { nom: 'produitId', type: 'identifiant', obligatoire: true, max: 64 },
+      { nom: 'type', type: 'texte', obligatoire: true, valeurs: ['entree', 'sortie', 'ajustement'] },
+      { nom: 'quantite', type: 'nombre', obligatoire: true, signe: true, max: 1_000_000 },
+      { nom: 'motif', type: 'texte', max: 300 },
+      { nom: 'reference', type: 'texte', max: 120 },
+      { nom: 'date', type: 'date' },
     ],
   },
   {
@@ -175,6 +375,8 @@ export const OUTILS: readonly Outil[] = [
       { nom: 'montant', type: 'nombre', obligatoire: true, max: 1_000_000_000 },
       { nom: 'date', type: 'date', obligatoire: true },
       { nom: 'moyen', type: 'texte', max: 30, valeurs: ['especes', 'mobile_money', 'virement', 'carte', 'cheque', 'autre'] },
+      { nom: 'reference', type: 'texte', max: 120 },
+      { nom: 'note', type: 'texte', max: 500 },
     ],
   },
   {
@@ -191,6 +393,9 @@ export const OUTILS: readonly Outil[] = [
     ],
   },
 ];
+
+/** Registre complet : outils spécifiques métier + outils génériques de modules. */
+export const OUTILS: readonly Outil[] = [...OUTILS_SPECIFIQUES, ...OUTILS_GENERIQUES];
 
 const PAR_NOM = new Map(OUTILS.map((outil) => [outil.nom, outil]));
 
@@ -209,6 +414,124 @@ export interface ResultatValidation {
 }
 
 const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Valide une liste d'objets (lignes de document) : taille bornée, clés
+ * limitées au sous-schama déclaré, valeurs primitives nettoyées. Retourne
+ * `null` (avec erreurs) si la forme est invalide.
+ */
+function validerListe(
+  champ: ChampSchema,
+  valeur: unknown,
+  erreurs: ResultatValidation['erreurs'],
+): Record<string, unknown>[] | null {
+  if (!Array.isArray(valeur) || valeur.length === 0 || valeur.length > 20) {
+    erreurs.push({ champ: champ.nom, raison: 'Liste attendue : de 1 à 20 éléments.' });
+    return null;
+  }
+  const sousChamps = champ.sousChamps ?? [];
+  const declares = new Set(sousChamps.map((sous) => sous.nom));
+  const resultat: Record<string, unknown>[] = [];
+  valeur.forEach((entree, index) => {
+    if (!entree || typeof entree !== 'object' || Array.isArray(entree)) {
+      erreurs.push({ champ: `${champ.nom}[${index}]`, raison: 'Élément attendu : un objet.' });
+      return;
+    }
+    const brut = entree as Record<string, unknown>;
+    const propre: Record<string, unknown> = {};
+    for (const cle of Object.keys(brut)) {
+      if (!declares.has(cle)) {
+        erreurs.push({ champ: `${champ.nom}[${index}].${cle}`, raison: 'Champ non prévu par le schéma.' });
+      }
+    }
+    for (const sous of sousChamps) {
+      const v = brut[sous.nom];
+      if (v === undefined || v === null || v === '') continue;
+      if (sous.type === 'nombre') {
+        if (typeof v !== 'number' || !Number.isFinite(v)) {
+          erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: 'Un nombre fini est attendu.' });
+          continue;
+        }
+        if (v < (sous.min ?? 0)) {
+          erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: `Valeur inférieure au minimum autorisé (${sous.min ?? 0}).` });
+          continue;
+        }
+        if (sous.max !== undefined && v > sous.max) {
+          erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: `Valeur supérieure au maximum autorisé (${sous.max}).` });
+          continue;
+        }
+        propre[sous.nom] = v;
+      } else if (typeof v === 'string') {
+        const texte = v.trim();
+        if (sous.max !== undefined && texte.length > sous.max) {
+          erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: `Texte trop long (maximum ${sous.max} caractères).` });
+          continue;
+        }
+        if (texte) propre[sous.nom] = texte;
+      } else {
+        erreurs.push({ champ: `${champ.nom}[${index}].${sous.nom}`, raison: 'Un texte est attendu.' });
+      }
+    }
+    resultat.push(propre);
+  });
+  return erreurs.length ? null : resultat;
+}
+
+const CLES_INTERDITES = new Set(['__proto__', 'constructor', 'prototype']);
+
+/**
+ * Valide un objet de données libres borné (outils génériques de modules) :
+ * profondeur, taille et clés dangereuses contrôlées ; les valeurs sont
+ * recopiées nettoyées. L'exécution revérifie en plus la catégorie et charge
+ * la fiche courante avant toute fusion.
+ */
+function validerObjet(
+  champ: ChampSchema,
+  valeur: unknown,
+  erreurs: ResultatValidation['erreurs'],
+): Record<string, unknown> | null {
+  if (!valeur || typeof valeur !== 'object' || Array.isArray(valeur)) {
+    erreurs.push({ champ: champ.nom, raison: 'Un objet de données est attendu.' });
+    return null;
+  }
+  let budget = 8000;
+  const nettoyer = (v: unknown, profondeur: number, chemin: string): unknown => {
+    if (profondeur > 4) throw new Error('trop profond');
+    if (typeof v === 'string') {
+      budget -= v.length;
+      if (budget < 0) throw new Error('trop gros');
+      return v.trim().slice(0, 2000);
+    }
+    if (typeof v === 'number') {
+      if (!Number.isFinite(v)) throw new Error('nombre invalide');
+      budget -= 24;
+      return v;
+    }
+    if (typeof v === 'boolean' || v === null) return v;
+    if (Array.isArray(v)) {
+      if (v.length > 60) throw new Error('liste trop longue');
+      return v.map((entree, i) => nettoyer(entree, profondeur + 1, `${chemin}[${i}]`));
+    }
+    if (typeof v === 'object') {
+      const entree = v as Record<string, unknown>;
+      const cles = Object.keys(entree);
+      if (cles.length > 40) throw new Error('trop de champs');
+      for (const cle of cles) {
+        if (CLES_INTERDITES.has(cle)) throw new Error(`clé interdite : ${cle}`);
+      }
+      const sortie: Record<string, unknown> = {};
+      for (const cle of cles) sortie[cle] = nettoyer(entree[cle], profondeur + 1, `${chemin}.${cle}`);
+      return sortie;
+    }
+    throw new Error('valeur non admise');
+  };
+  try {
+    return nettoyer(valeur, 0, champ.nom) as Record<string, unknown>;
+  } catch (cause) {
+    erreurs.push({ champ: champ.nom, raison: `Données invalides (${cause instanceof Error ? cause.message : 'erreur'}).` });
+    return null;
+  }
+}
 
 /**
  * Vérifie qu'une date ISO existe réellement.
@@ -262,7 +585,12 @@ export function validerArguments(nom: NomOutil, args: unknown): ResultatValidati
         erreurs.push({ champ: champ.nom, raison: 'Un nombre fini est attendu.' });
         continue;
       }
-      if (valeur < 0) {
+      const borneMin = champ.min ?? 0;
+      if (valeur < borneMin && !(champ.signe && valeur < 0)) {
+        erreurs.push({ champ: champ.nom, raison: `Valeur inférieure au minimum autorisé (${borneMin}).` });
+        continue;
+      }
+      if (valeur < 0 && !champ.signe) {
         erreurs.push({ champ: champ.nom, raison: 'Une valeur négative n’est pas acceptée.' });
         continue;
       }
@@ -271,6 +599,18 @@ export function validerArguments(nom: NomOutil, args: unknown): ResultatValidati
         continue;
       }
       donnees[champ.nom] = valeur;
+      continue;
+    }
+
+    if (champ.type === 'objet') {
+      const nettoye = validerObjet(champ, valeur, erreurs);
+      if (nettoye !== null) donnees[champ.nom] = nettoye;
+      continue;
+    }
+
+    if (champ.type === 'liste') {
+      const nettoye = validerListe(champ, valeur, erreurs);
+      if (nettoye !== null) donnees[champ.nom] = nettoye;
       continue;
     }
 

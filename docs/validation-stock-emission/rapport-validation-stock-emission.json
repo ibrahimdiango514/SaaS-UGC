@@ -1,0 +1,71 @@
+{
+  "genereLe": "2026-12-29T17:19:54.329Z",
+  "base": "http://127.0.0.1:5176",
+  "total": 10,
+  "passes": 10,
+  "echecs": [],
+  "resultats": [
+    {
+      "nom": "écran Devis & factures ouvert",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "facture émise : confirmation affichée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "magasin : 1 sortie de stock réelle pour le riz (qté 2)",
+      "ok": true,
+      "detail": "[{\"productId\":\"p1\",\"quantity\":2,\"orderId\":\"val-bg-module-sales-invoices-7\",\"reference\":\"FAC-2026-0001\"}]"
+    },
+    {
+      "nom": "historique : sortie de stock mentionnée à l’émission",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "détail : aucune alerte de rupture pour le riz",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "rupture signalée dans le détail après émission",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "historique : insuffisance mentionnée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "magasin : toujours 1 seule sortie (aucune pour l’huile)",
+      "ok": true,
+      "detail": "[{\"productId\":\"p1\",\"quantity\":2,\"orderId\":\"val-bg-module-sales-invoices-7\",\"reference\":\"FAC-2026-0001\"}]"
+    },
+    {
+      "nom": "magasin : aucune quantité négative inventée",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "nom": "pas de débordement horizontal mobile",
+      "ok": true,
+      "detail": "0px"
+    }
+  ],
+  "erreursConsoleHorsReseau": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "sortiesMagasin": [
+    {
+      "productId": "p1",
+      "quantity": 2,
+      "orderId": "val-bg-module-sales-invoices-7",
+      "reference": "FAC-2026-0001"
+    }
+  ]
+}

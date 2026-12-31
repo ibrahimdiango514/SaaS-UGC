@@ -1,62 +1,72 @@
-// vyora-ai — chargeur de production (seule source déployée).
-// Généré par scripts/build-edge-loader.mjs : ne pas éditer.
+// vyora-ai — chargeur épinglé sur un commit du dépôt public.
 //
-// Le canal de déploiement altère les sources longues : ce fichier reste court.
-// Le code métier est lu dans public._edge_function_artifact_slices (nom + SHA-256), recomposé,
-// puis vérifié AVANT exécution : un artefact absent ou modifié n'est jamais exécuté.
-const NAME = "vyora-ai";
-const SHA256 = "e7a65561d085aa02c8b77b5ae5055e9352e54dfed001fa80a48afda79a1b31fc";
-const CHARS = 33948;
+// Le code métier est le bundle du dépôt, lu à un commit PRÉCIS (jamais `main`
+// ni une branche mouvante) : une URL contenant un SHA de commit ne peut pas
+// changer de contenu, et la taille + l'empreinte SHA-256 sont vérifiées avant
+// toute exécution. Un bundle absent, tronqué, reformaté ou modifié n'est
+// JAMAIS exécuté.
+//
+// Épinglé sur vyora-ai.edge.js (35990 caractères).
+//
+// Généré par scripts/edge-github-loader.mjs : ne pas éditer à la main.
+import postgres from "npm:postgres@3.4.5";
 
-function env(name: string): string {
-  const g = globalThis as unknown as {
-    Deno?: { env?: { get(k: string): string | undefined } };
-    process?: { env?: Record<string, string | undefined> };
-  };
-  return g.Deno?.env?.get?.(name) ?? g.process?.env?.[name] ?? "";
+const REPO = "ibrahimdiango514/SaaS-UGC";
+const COMMIT = "360b1eeb0fedb9cd137067d4ce908b2c4d8b4d1a";
+const PATH = "supabase/functions/vyora-ai.edge.js";
+const ARTIFACT_SHA256 = "782e49b89774fe98cff7ed66b48d39d5cde5a117817b872a8c72ca890866aea0";
+const ARTIFACT_CHARS = 35990;
+
+// Le fichier est comparé TEL QUEL, saut de ligne final compris : l'empreinte
+// porte sur le fichier tel qu'il est committé.
+async function charger(): Promise<string> {
+  const urls = [
+    "https://raw.githubusercontent.com/" + REPO + "/" + COMMIT + "/" + PATH,
+    "https://api.github.com/repos/" + REPO + "/contents/" + PATH + "?ref=" + COMMIT,
+  ];
+  const echecs: string[] = [];
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {
+        headers: url.startsWith("https://api.github.com/")
+          ? { accept: "application/vnd.github.raw+json" }
+          : {},
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) { echecs.push("http_" + res.status); continue; }
+      const source = await res.text();
+      if (source.length !== ARTIFACT_CHARS) { echecs.push("taille_" + source.length); continue; }
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+      const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      if (hex !== ARTIFACT_SHA256) { echecs.push("empreinte_" + hex.slice(0, 8)); continue; }
+      return source;
+    } catch (error) {
+      echecs.push(error instanceof Error ? error.name : "reseau");
+    }
+  }
+  throw new Error(echecs.join(","));
 }
 
-async function readArtifact(): Promise<string> {
-  const base = env("SUPABASE_URL");
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
-  if (!base || !key) throw new Error("runtime_env_missing");
-  const res = await fetch(
-    base + "/rest/v1/_edge_function_artifact_slices?select=part,chunk&name=eq." + NAME + "&order=part.asc",
-    { headers: { apikey: key, Authorization: "Bearer " + key }, signal: AbortSignal.timeout(15000) },
-  );
-  if (!res.ok) throw new Error("artifact_read_failed:" + res.status);
-  const rows = (await res.json()) as Array<{ part?: unknown; chunk?: unknown }>;
-  const base64 = rows.map((row) => (typeof row.chunk === "string" ? row.chunk : "")).join("");
-  if (!base64) throw new Error("artifact_missing");
-  const binary = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  const stream = new Blob([binary]).stream().pipeThrough(new DecompressionStream("gzip"));
-  const source = await new Response(stream).text();
-  if (source.length !== CHARS) throw new Error("artifact_size_mismatch:" + source.length);
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
-  const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-  if (hex !== SHA256) throw new Error("artifact_digest_mismatch");
-  return source;
-}
-
-const failures: string[] = [];
 let CODE = "";
-// Trois essais : une lecture ratée à froid ne doit pas figer l'instance.
-for (let attempt = 1; attempt <= 3 && !CODE; attempt += 1) {
+let failure = "";
+// Trois tentatives : une lecture ratée à froid ne doit pas figer l'instance.
+for (let essai = 1; essai <= 3 && !CODE; essai++) {
   try {
-    CODE = await readArtifact();
+    CODE = await charger();
+    failure = "";
   } catch (error) {
-    failures.push(error instanceof Error ? error.message : String(error));
-    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+    failure = error instanceof Error ? error.message : String(error);
+    if (essai < 3) await new Promise((r) => setTimeout(r, 400 * essai));
   }
 }
 
 if (CODE) {
-  // Le bundle s'exécute hors module : il enregistre lui-même Deno.serve.
+  (globalThis as { __edgePostgres?: typeof postgres }).__edgePostgres = postgres;
   new Function(CODE)();
 } else {
-  const failure = failures[failures.length - 1] ?? "unknown";
-  console.error(NAME + " artifact load failed: " + failure);
-  const headers: Record<string, string> = {
+  // Panne explicite et lisible, jamais un accès ouvert ni un 500 opaque.
+  console.error("vyora-ai artifact load failed: " + failure);
+  const headers = {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -64,12 +74,13 @@ if (CODE) {
   };
   const body = JSON.stringify({
     error: {
-      code: "EDGE_ARTIFACT_UNAVAILABLE",
-      message: "Le service " + NAME + " n'a pas pu charger son code (" + failure + ").",
+      code: "VYORA_AI_ARTIFACT_UNAVAILABLE",
+      message: "Le service vyora-ai n'a pas pu charger son code.",
     },
   });
-  const runtime = globalThis as unknown as { Deno?: { serve?: (fn: (r: Request) => Response) => void } };
-  runtime.Deno?.serve?.((request: Request) =>
-    request.method === "OPTIONS" ? new Response("ok", { headers }) : new Response(body, { status: 503, headers }),
+  Deno.serve((request: Request) =>
+    request.method === "OPTIONS"
+      ? new Response("ok", { headers })
+      : new Response(body, { status: 503, headers })
   );
 }

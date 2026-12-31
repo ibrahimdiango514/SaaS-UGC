@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowRight, CheckCircle2, Clapperboard, Clock3, Coins, Download, Film,
-  FolderKanban, Image as ImageIcon, Layers3, Play, Plus, RefreshCw, Scissors, Sparkles, Square,
+  FolderKanban, Image as ImageIcon, Layers3, Play, Plus, RefreshCw, Scissors, Send, Sparkles, Square,
 } from 'lucide-react';
 import {
   Badge, Banner, Button, Card, ErrorState, Input, LoadingState, Modal, Select, cn,
@@ -21,6 +21,7 @@ import type {
   VideoActionResult, VideoCostEstimate,
 } from '../lib/types';
 import { CostConfirm, CostSummary } from './components/CostConfirm';
+import { envoyerVersReseauxSociaux } from './socialHandoff';
 import { DynamicParams, ReferenceUploader } from './components/DynamicParams';
 import { ModelCatalog } from './components/ModelCatalog';
 import { PreviewStage, TrackingPanel } from './components/PreviewStage';
@@ -444,6 +445,7 @@ export default function VideoStudio() {
                       <p className="mt-2 text-[11px] text-gris-500">Paramètres : {paramsSummary(paramValues)}</p>
                       <div className="mt-4 flex flex-wrap gap-2">
                         {previewUrl && <a href={previewUrl} download={`vyora-${jobId.slice(0, 8)}.mp4`} className="btn btn-primary btn-sm"><Download size={13} /> Télécharger</a>}
+                        {previewUrl && <button type="button" className="btn btn-outline btn-sm" onClick={() => envoyerVersReseauxSociaux('', previewUrl)}><Send size={13} /> Publier sur les réseaux</button>}
                         <Link to="/app/bibliotheque" className="btn btn-outline btn-sm"><Film size={13} /> Mes créations enregistrées</Link>
                         <Button variant="ghost" size="sm" icon={<RefreshCw size={13} />} onClick={resetForNew}>Relancer avec ces paramètres</Button>
                         <Link to="/app/historique" className="btn btn-ghost btn-sm">Détails des crédits</Link>

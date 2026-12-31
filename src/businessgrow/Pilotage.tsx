@@ -6,7 +6,8 @@ import type { BGCharge } from './data';
 import { calculerKpis, construireBriefing, formatMontant, periodePreset, type FeatureKey } from './model';
 import { BadgeStatut, Barres, btnCyan, btnGhost, Champ, dateFr, EntetePage, horodatage, inputCls, Panneau, Stat, Vide } from './ui';
 import { cn } from '../components/ui';
-import { todayIso, type Contact } from '../business/crm/model';
+import { daysBetween, todayIso, type Contact } from '../business/crm/model';
+import { construireBriefing as construireBriefingAgent, totalEnJeu, type Priorite } from '../business/agent/socle/briefing';
 
 const PRIORITE_TON = { 1: 'rose', 2: 'amber', 3: 'cyan' } as const;
 const PRIORITE_LABEL = { 1: 'Urgent', 2: 'Aujourd\'hui', 3: 'À surveiller' } as const;
@@ -21,12 +22,55 @@ export function BriefingPage({ bg, aller, demanderAgent }: {
   demanderAgent: (question: string) => void;
 }) {
   const items = useMemo(() => construireBriefing(bg.data, bg.prevision), [bg.data, bg.prevision]);
+  const deviseDefaut = bg.invoices[0]?.currency || 'XOF';
+  // Priorités du socle agent (3 maximum, déterministes) — alimentées par les
+  // mêmes collections réelles : créances soldées des paiements, tâches, litiges
+  // chiffrés et actions CRM dues. Aucun montant n'est inventé.
+  const agentPriorites = useMemo<Priorite[]>(() => {
+    const aujourd = todayIso();
+    const brutLitiges = new Map((bg.storesCommuns.disputes?.records ?? []).map((r) => [r.id, r.data]));
+    return construireBriefingAgent({
+      aujourdhui: aujourd,
+      creances: bg.receivables.map((r) => ({
+        id: r.id, reference: r.reference,
+        solde: Math.max(0, (r.initialAmount ?? 0) - bg.payments.filter((p) => p.receivableId === r.id && !p.cancelled).reduce((s, p) => s + p.amount, 0)),
+        devise: deviseDefaut,
+        joursDeRetard: r.dueDate ? Math.max(0, daysBetween(r.dueDate, aujourd) ?? 0) : 0,
+        statut: r.status, contactId: r.contactId,
+      })),
+      taches: bg.tasks.map((t) => ({
+        id: t.id, titre: t.title, echeance: t.dueDate ?? '',
+        fait: t.status === 'termine', contactId: t.contactId,
+      })),
+      litiges: (bg.disputes ?? []).flatMap((d) => {
+        const data = brutLitiges.get(d.id) ?? {};
+        const montant = typeof data.montant === 'number' ? data.montant : null;
+        if (montant === null) return [];
+        return [{
+          id: d.id, creanceId: d.receivableId, montant,
+          devise: typeof data.devise === 'string' ? data.devise : deviseDefaut,
+          echeance: typeof data.echeance === 'string' ? data.echeance : '',
+          statut: d.status,
+        }];
+      }),
+      contacts: bg.contacts.map((c) => ({
+        id: c.id, nom: `${c.firstName} ${c.lastName}`.trim() || c.company,
+        prochaineAction: c.nextAction ?? '', prochaineActionAt: c.nextActionAt ?? '',
+      })),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bg]);
+  const totalAgent = useMemo(() => totalEnJeu(agentPriorites), [agentPriorites]);
   const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   return (
     <div>
       <EntetePage
         titre={`Briefing du ${jour}`}
         sousTitre="Ce qui s'est passé, ce qui est urgent, ce qui peut attendre — calculé depuis vos données réelles de ce matin."
+        aide={<>
+          Le briefing du matin est calculé depuis vos données enregistrées : créances en retard, tâches dues, litiges chiffrés et actions CRM en retard.
+          Ouvrez une ligne pour aller à la fiche concernée, ou demandez à l’agent de vous expliquer le détail — il prépare, vous décidez.
+        </>}
         action={(
           <button type="button" className={btnCyan} onClick={() => demanderAgent('Quels sont les trois problèmes les plus urgents de mon entreprise aujourd\'hui, et que me proposes-tu pour chacun ?')}>
             <Sparkles size={15} /> Expliquer avec l'agent
@@ -48,6 +92,39 @@ export function BriefingPage({ bg, aller, demanderAgent }: {
           </article>
         ))}
       </div>
+      <Panneau titre="Priorités de l’agent — 3 maximum" className="mt-5">
+        {!agentPriorites.length && (
+          <Vide texte="Aucune priorité détectée dans vos données du moment : pas de créance en retard, pas d’échéance de litige proche, pas de tâche ni d’action CRM due." />
+        )}
+        <ul className="divide-y divide-white/[0.06]">
+          {agentPriorites.map((p) => (
+            <li key={p.cle} className="flex flex-wrap items-center gap-3 py-3">
+              <BadgeStatut
+                texte={p.gravite === 'critique' ? 'Critique' : p.gravite === 'haute' ? 'Haute' : 'Moyenne'}
+                ton={p.gravite === 'critique' ? 'rose' : p.gravite === 'haute' ? 'amber' : 'cyan'}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-white">{p.titre}</p>
+                <p className="text-xs text-slate-400">{p.justification}</p>
+              </div>
+              {p.montantEnJeu !== null && (
+                <span className="text-sm font-bold text-cyan-200">{formatMontant(p.montantEnJeu, p.devise ?? deviseDefaut)}</span>
+              )}
+              <button
+                type="button" className={btnGhost}
+                onClick={() => demanderAgent(`Agis sur cette priorité du briefing : ${p.titre}. ${p.justification} Propose-moi une action concrète, sans rien envoyer sans ma confirmation.`)}
+              >
+                Demander à l’agent
+              </button>
+            </li>
+          ))}
+        </ul>
+        {totalAgent.devise && (
+          <p className="mt-3 text-xs text-slate-500">
+            Montant total en jeu sur ces priorités : {formatMontant(totalAgent.montant, totalAgent.devise)} — une seule devise est additionnée, jamais plusieurs mélangées.
+          </p>
+        )}
+      </Panneau>
       <Panneau titre="Le jour en un coup d'œil" className="mt-5">
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div><p className="text-slate-500">Demandes en attente</p><p className="text-lg font-bold text-white">{bg.demandes.filter((d) => d.statut === 'en_attente' || d.statut === 'en_traitement').length}</p></div>
@@ -107,6 +184,10 @@ export function BiPage({ bg }: { bg: BGCharge }) {
       <EntetePage
         titre="Business Intelligence"
         sousTitre={`Pilotage réel de ${dateFr(kpis.from)} au ${dateFr(kpis.to)} — calculé depuis vos factures, encaissements et dépenses enregistrés.`}
+        aide={<>
+          Les indicateurs sont calculés sur la période choisie, depuis vos factures, encaissements et dépenses enregistrés.
+          Changez de période avec les préréglages ou les dates ; aucun chiffre ne vient de l’extérieur.
+        </>}
         action={(
           <div className="flex flex-wrap items-center gap-2">
             {PRESETS.map((p) => (

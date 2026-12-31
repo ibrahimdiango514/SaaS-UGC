@@ -43,24 +43,31 @@ describe('vitrine SORAHNEX (B3)', () => {
     render(<App />);
     await screen.findByRole('heading', { level: 1 });
     /*
-     * La vitrine actuelle n’a plus les ancres de l’ancienne page : elle garde le
-     * conteneur principal, la section « problème » et les deux cartes d’espace.
-     * Chaque section vérifiée ici est réellement rendue.
+     * Refonte immersive (2026-12-31) : la narration tient en six temps —
+     * hero plein écran, Studio, Grow, complémentarité, bénéfices, puis
+     * questions fréquentes et appel à l'action final. Chaque section est
+     * réellement rendue, avec son visuel et son entrée vers l'inscription.
      */
     expect(document.getElementById('contenu')).toBeTruthy();
-    expect(screen.getByText('Le vrai problème')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /Votre énergie doit servir votre croissance/ })).toBeTruthy();
-    // Les deux espaces sont nommés une seule fois, sans titre qui se chevauche.
-    expect(screen.getAllByRole('heading', { name: 'Studio', level: 3 })).toHaveLength(1);
-    expect(screen.getAllByRole('heading', { name: 'Grow', level: 3 })).toHaveLength(1);
-    // Chaque bloc d'espace porte son visuel et son entrée unique.
-    for (const id of ['studio', 'grow']) {
-      const carte = screen.getByTestId(`espace-${id}`);
-      expect(carte.querySelectorAll('h2, h3')).toHaveLength(1);
-      expect(carte.querySelectorAll('p')).toHaveLength(1);
-      expect(carte.querySelectorAll('a')).toHaveLength(1);
-      expect(carte.querySelector('img')).toBeTruthy();
-      expect(carte.querySelector('ul, ol')).toBeNull();
+    for (const id of ['studio', 'business', 'ensemble', 'benefices', 'faq', 'contact']) {
+      expect(document.getElementById(id), `section #${id} absente`).toBeTruthy();
+    }
+    expect(screen.getByRole('heading', { name: /De votre produit à sa publicité/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Votre entreprise, pilotée chaque jour/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Studio crée\. Grow pilote/ })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Vérifiable dès le premier usage/ })).toBeTruthy();
+    // Les six visuels de la landing sont rendus, avec un alt descriptif.
+    for (const src of ['hero-immersif', 'studio-tournage', 'produit-publicite', 'grow-pilotage', 'grow-agent', 'vision-afrique']) {
+      const img = document.querySelector(`img[src$="/landing/visuels/${src}.webp"]`);
+      expect(img, `${src} absent de la vitrine`).toBeTruthy();
+      expect((img?.getAttribute('alt') ?? '').length).toBeGreaterThan(40);
+    }
+    // Chaque espace porte son entrée vers la création de compte.
+    for (const id of ['studio', 'business', 'ensemble']) {
+      const section = document.getElementById(id);
+      const entrees = [...(section?.querySelectorAll('a') ?? [])]
+        .filter((a) => a.getAttribute('href') === '/inscription');
+      expect(entrees.length, `#${id} sans entrée vers l’inscription`).toBeGreaterThanOrEqual(1);
     }
   });
 

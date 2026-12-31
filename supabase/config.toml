@@ -41,6 +41,16 @@ verify_jwt = true
 [functions.business-grow]
 verify_jwt = true
 
+# SORAHNEX Connect — DEUX entrées : navigateur (JWT utilisateur, vérifié
+# DANS la fonction via JWKS : signature + expiration, jamais fait confiance
+# au seul en-tête) et webhooks fournisseurs signés HMAC (Paystack /
+# Flutterwave, aucun JWT possible). verify_jwt = true bloquerait les
+# webhooks ; la fonction refuse toute action navigateur sans JWT valide.
+# FONCTION PRÉPARÉE PHASE 0 — non déployée tant que la migration
+# 20261228230000 n'est pas appliquée avec autorisation explicite.
+[functions.sorahnex-connect]
+verify_jwt = false
+
 # La boutique sert des actions PUBLIQUES (lecture catalogue, création d'ordre)
 # sans session : le passerelle ne peut pas exiger de Bearer ici. C'est la
 # fonction elle-même qui vérifie JWT + membership workspace pour les actions

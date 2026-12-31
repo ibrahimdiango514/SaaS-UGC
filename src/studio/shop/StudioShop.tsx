@@ -13,6 +13,7 @@ import {
   Sparkles, Type, UserRound, Video, Wand2,
 } from 'lucide-react';
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, ErrorState, Input, LoadingState, Select } from '../../components/ui';
+import { HelpHint, AideFonction } from '../../components/HelpHint';
 import { asAppError } from '../../lib/errors';
 import { categoryLabel } from '../catalogue/categories';
 import { studioShopCategories, studioShopModels, type ShopAvailability, type ShopCapabilities, type ShopCategory, type ShopModel } from '../../lib/api';
@@ -104,6 +105,15 @@ export default function StudioShop() {
           <Link to="/app/studio/bibliotheque"><Button variant="ghost" size="sm">Bibliothèque</Button></Link>
         </div>
       </div>
+
+      <HelpHint title="Comprendre le catalogue Studio">
+        <AideFonction
+          utilite="Ici, vous choisissez le modèle qui produira votre image ou votre vidéo : photo produit, publicité verticale, voix off, avatar, etc. Chaque modèle publié par l’administration apparaît avec ses formats, durées et résolutions possibles."
+          probleme="Sans ce repère, on lance une génération au hasard — mauvais format, durée inadaptée ou coût découvert trop tard. Le catalogue affiche d’abord ce que chaque modèle sait réellement faire."
+          usage="Filtrez par catégorie, ouvrez un modèle pour lire ses capacités, puis lancez la création depuis Studio : le devis exact en crédits vous sera présenté et vérifié avant tout lancement. « Disponible » signifie que le modèle est réellement prêt ; « Configuration en cours » signale un modèle encore en préparation."
+          limites="Le coût affiché au catalogue est une estimation pour les paramètres de référence : seul le devis de votre configuration exacte fait foi, avant la génération. Aucun modèle n’est présenté comme disponible tant qu’il n’est pas réellement opérationnel."
+        />
+      </HelpHint>
 
       {totalPublished === 0 && (
         <Banner tone="info" title="Le catalogue commercial est en préparation">

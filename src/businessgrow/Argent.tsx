@@ -1,7 +1,7 @@
 /** Business Grow 2 — Argent : Sentinelle, Accords échelonnés, Prix de revient, Dossier finançable, Caisse, Preuves. */
 
-import { useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, FileText, HandCoins, Lock, Printer, ShieldCheck } from 'lucide-react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { AlertTriangle, Copy, FileText, HandCoins, Lock, Printer, ShieldCheck, CircleCheck } from 'lucide-react';
 import type { BGCharge } from './data';
 import { nomContact } from './data';
 import {
@@ -11,9 +11,14 @@ import {
 import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
-import { computeReceivableView } from '../business/finance/model';
-import { etapePour, messageRelanceImpaye } from '../business/finance/relances';
-import { lignesFacturees, rapportRentabilite } from '../business/catalog/rentabilite';
+import { computeReceivableView, paymentToData, validatePayment, type Receivable } from '../business/finance/model';
+import { etapePour, messageRelanceImpaye, relancesDues, totalRelancable, type RelanceDue } from '../business/finance/relances';
+import { fuitesDetectees, lignesFacturees, rapportRentabilite } from '../business/catalog/rentabilite';
+import {
+  alerteEcheance, brouillonReponse, dossierFrom, dossierToData, dossiersAQctiver,
+  inventorierPreuves, preuvesManquantes, type DossierLitige, type SourcePreuves,
+} from '../business/finance/litiges';
+import { DISPUTE_STATUSES, type DisputeStatus, type ReceivableDispute } from '../business/finance/model';
 import { productToData } from '../business/catalog/model';
 import { contactDisplayName, todayIso } from '../business/crm/model';
 import { StudioHandoffLink } from '../business/growth/StudioHandoffLink';
@@ -39,16 +44,117 @@ function Bandeaux({ erreur, ok }: { erreur: string; ok: string }) {
 /* 2. Sentinelle trésorerie                                           */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Encaissement direct d'une créance réelle (même validation métier que l'écran
+ * Documents : montant strictement positif, aucun dépassement du solde, aucun
+ * doublon par référence/montant/date, aucune anticipation dans le futur,
+ * créance soldée/annulée/en litige non encaissable). L'écriture passe par le
+ * magasin `payments` (catégorie finance partagée avec le module Finances).
+ */
+export function EncaissementDirect({ bg, receivable, devise }: { bg: BGCharge; receivable: Receivable; devise?: string }) {
+  const deviseAffichee = devise || 'XOF';
+  const form = useForm();
+  const [ouvert, setOuvert] = useState(false);
+  const [montant, setMontant] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [methode, setMethode] = useState('especes');
+  const [reference, setReference] = useState('');
+  const [confirme, setConfirme] = useState('');
+  const vue = computeReceivableView(receivable, bg.payments);
+  const solde = vue.balance;
+  if (solde <= 0 || vue.effectiveStatus === 'annulee') return null;
+
+  const enregistrer = async (e: FormEvent) => {
+    e.preventDefault();
+    await form.lancer(async () => {
+      const montantNum = Number(montant.replace(',', '.'));
+      const validation = validatePayment(
+        { receivableId: receivable.id, amount: Number.isFinite(montantNum) ? montantNum : null, paidAt: date, reference: reference.trim() || undefined },
+        vue,
+        bg.payments,
+      );
+      if (!validation.ok) throw new Error(validation.errors.join(' '));
+      await bg.storesCommuns.payments.create(paymentToData({
+        id: '', receivableId: receivable.id, amount: montantNum, paidAt: date,
+        method: methode as never, reference: reference.trim(), note: 'Encaissement depuis la Sentinelle',
+        author: '', clientRequestId: `sentinelle-${receivable.id}-${Date.now()}`,
+        cancelled: false, cancellationReason: '', cancelledAt: '', createdAt: '',
+      }));
+      const nouveauSolde = Math.max(0, solde - montantNum);
+      setConfirme(`Encaissement enregistré — nouveau solde restant : ${formatMontant(nouveauSolde, deviseAffichee)}.`);
+      setMontant(''); setReference(''); setOuvert(false);
+    }, 'Encaissement enregistré.');
+  };
+
+  if (!ouvert) {
+    return (
+      <div className="mt-2">
+        <button type="button" className={btnGhost} onClick={() => setOuvert(true)}>
+          <CircleCheck size={15} /> Encaisser (solde restant : {formatMontant(solde, deviseAffichee)})
+        </button>
+        {confirme && <p className="mt-1.5 text-xs text-emerald-300">{confirme}</p>}
+        {form.erreur && <p className="mt-1.5 text-xs text-rose-300">{form.erreur}</p>}
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={enregistrer} className="mt-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-left">
+      <p className="mb-2 text-xs font-semibold text-slate-300">Encaisser la créance {receivable.description || receivable.reference} — solde restant {formatMontant(solde, deviseAffichee)}</p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Champ label="Montant reçu">
+          <input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} required placeholder={String(solde)} aria-label="Montant reçu" />
+        </Champ>
+        <Champ label="Date du paiement">
+          <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} required aria-label="Date du paiement" />
+        </Champ>
+        <Champ label="Moyen">
+          <select className={inputCls} value={methode} onChange={(e) => setMethode(e.target.value)} aria-label="Moyen de paiement">
+            <option value="especes">Espèces</option>
+            <option value="transfer">Virement</option>
+            <option value="mobile_money">Mobile Money</option>
+            <option value="cheque">Chèque</option>
+            <option value="carte">Carte</option>
+            <option value="autre">Autre</option>
+          </select>
+        </Champ>
+        <Champ label="Référence (reçu, transaction…)">
+          <input className={inputCls} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Optionnel" aria-label="Référence du paiement" />
+        </Champ>
+      </div>
+      {form.erreur && <p className="mt-2 text-xs text-rose-300">{form.erreur}</p>}
+      {form.ok && <p className="mt-2 text-xs text-emerald-300">{form.ok}</p>}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="submit" className={btnCyan}>Confirmer l’encaissement</button>
+        <button type="button" className={btnGhost} onClick={() => setOuvert(false)}>Annuler</button>
+      </div>
+    </form>
+  );
+}
+
 export function SentinellePage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) => void }) {
   const s = useMemo(() => (bg.prevision && bg.entreePrevision ? calculerSentinelle(bg.prevision, bg.entreePrevision) : null), [bg.prevision, bg.entreePrevision]);
   if (!s) return <Vide texte="Chargement de la trésorerie…" />;
   const ton = s.niveau === 'critique' ? 'text-rose-300' : s.niveau === 'alerte' ? 'text-amber-300' : s.niveau === 'ok' ? 'text-emerald-300' : 'text-slate-300';
+  const creancesOuvertes = useMemo(
+    () => bg.receivables
+      .map((r) => {
+        const vue = computeReceivableView(r, bg.payments);
+        return { receivable: r, balance: vue.balance, montantRecu: vue.paid, montantTotal: vue.paid + vue.balance, joursDeRetard: vue.daysOverdue };
+      })
+      .filter((r) => r.balance > 0)
+      .sort((a, b) => b.joursDeRetard - a.joursDeRetard),
+    [bg.receivables, bg.payments],
+  );
+  const deviseSentinelle = bg.invoices[0]?.currency || 'XOF';
   const sortiesConnues = bg.entreePrevision && bg.entreePrevision.depenses.length
     ? Math.round((bg.entreePrevision.depenses.filter((d) => d.date).length / bg.entreePrevision.depenses.length) * 100)
     : null;
   return (
     <div>
-      <EntetePage titre="Sentinelle trésorerie" sousTitre="Le chiffre du jour, avant le trou : quand le cash risque de manquer, et les leviers chiffrés pour l'éviter — le moteur de prévision existant, enfin exécutable en un clic." />
+      <EntetePage titre="Sentinelle trésorerie" sousTitre="Le chiffre du jour, avant le trou : quand le cash risque de manquer, et les leviers chiffrés pour l'éviter — le moteur de prévision existant, enfin exécutable en un clic." aide={<>
+          La sentinelle projette votre trésorerie à partir de vos créances, charges et encaissements enregistrés. Quand un trou se profile, les leviers proposés sont chiffrés depuis vos données.
+          Depuis cette page, vous pouvez relancer une créance ou préparer un accord — rien n’est exécuté sans votre validation.
+        </>} />
       <div className="mb-5 grid gap-3 lg:grid-cols-[1.4fr_1fr]">
         <div className="rounded-3xl border border-white/[0.08] bg-white/[0.02] p-6">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Horizon de trésorerie</p>
@@ -66,6 +172,7 @@ export function SentinellePage({ bg, aller }: { bg: BGCharge; aller: (f: Feature
           {!s.actions.length && <p className="text-sm text-slate-400">Aucun levier nécessaire sur l'horizon — la trajectoire est tenable.</p>}
           <ul className="space-y-3">
             {s.actions.map((a, i) => (
+
               <li key={i} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
                 <p className="text-sm font-semibold text-white">{a.label}</p>
                 <p className="text-xs text-slate-400">{a.fondement}</p>
@@ -77,6 +184,29 @@ export function SentinellePage({ bg, aller }: { bg: BGCharge; aller: (f: Feature
             <button type="button" className={btnCyan} onClick={() => aller('accords')}>Mettre en place des accords</button>
             <button type="button" className={btnGhost} onClick={() => aller('repondre')}>Relancer les demandes</button>
           </div>
+        </Panneau>
+      </div>
+      <div className="mb-5">
+        <Panneau titre="Créances ouvertes — encaisser">
+          {creancesOuvertes.length === 0 ? (
+            <p className="text-sm text-slate-400">Aucune créance ouverte : rien à encaisser pour l’instant.</p>
+          ) : (
+            <ul className="space-y-3">
+              {creancesOuvertes.map((cr) => (
+                <li key={cr.receivable.id} className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3">
+                  <p className="text-sm font-semibold text-white">
+                    {cr.receivable.description || cr.receivable.reference || 'Créance'} — {formatMontant(cr.balance, deviseSentinelle)}
+                    {cr.joursDeRetard > 0 ? <span className="ml-2 text-xs font-bold text-rose-300">en retard de {cr.joursDeRetard} j</span> : null}
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {cr.receivable.dueDate ? `Échéance ${dateFr(cr.receivable.dueDate)}` : 'Sans échéance fixée'}
+                    {` · déjà encaissé ${formatMontant(cr.montantRecu, deviseSentinelle)} sur ${formatMontant(cr.montantTotal, deviseSentinelle)}`}
+                  </p>
+                  <EncaissementDirect bg={bg} receivable={cr.receivable} devise={deviseSentinelle} />
+                </li>
+              ))}
+            </ul>
+          )}
         </Panneau>
       </div>
       <Panneau titre={`Projection semaine par semaine (${s.prevision.horizon} semaines)`}>
@@ -119,6 +249,28 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
     .map((r) => computeReceivableView(r, bg.payments))
     .filter((v) => v.balance > 0 && v.daysOverdue > 0)
     .sort((a, b) => b.daysOverdue - a.daysOverdue), [bg.receivables, bg.payments]);
+  // Relances dues (étape commerciale, statut, prochaine étape) — triées par retard.
+  const dues = useMemo(
+    () => relancesDues(bg.receivables, bg.payments, bg.reminders ?? [], bg.contacts, { aujourdHui: todayIso() }),
+    [bg.receivables, bg.payments, bg.reminders, bg.contacts],
+  );
+  const deviseDefautAccords = bg.invoices[0]?.currency || 'XOF';
+  const totalDu = useMemo(() => totalRelancable(dues, deviseDefautAccords), [dues, deviseDefautAccords]);
+  const prochainePlanifiee = (receivableId: string): string | null => {
+    const futures = (bg.reminders ?? [])
+      .filter((r) => r.receivableId === receivableId && r.status === 'a_faire' && r.dueDate)
+      .sort((a, b) => (a.dueDate < b.dueDate ? -1 : 1));
+    return futures[0]?.dueDate ?? null;
+  };
+  const copierRelance = async (due: RelanceDue) => {
+    await form.lancer(async () => {
+      try {
+        await navigator.clipboard.writeText(due.message);
+      } catch {
+        throw new Error('Copie impossible dans ce navigateur : ouvrez l’aperçu du message et copiez le texte manuellement.');
+      }
+    }, 'Message de relance copié — relisez-le avant envoi, rien n’est parti automatiquement.');
+  };
 
   const genererEcheances = (montantTotal: number, n: number, debutIso: string): EcheanceAccord[] => {
     const base = Math.floor((montantTotal / n) * 100) / 100;
@@ -167,8 +319,78 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Accords échelonnés" sousTitre="Transformez les impayés en flux planifié : échéancier clair, promesses datées, relance à chaque échéance échue." />
+      <EntetePage titre="Accords échelonnés" sousTitre="Transformez les impayés en flux planifié : échéancier clair, promesses datées, relance à chaque échéance échue." aide={<>
+          Transformez un impayé en échéancier daté : l’accord suit chaque échéance et signale les promesses non tenues.
+          Les messages de relance sont préparés pour vous ; l’envoi reste votre geste, jamais automatique.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
+      <Panneau titre="Relances à traiter — en tête de liste" className="mb-5">
+        {!dues.length && <Vide texte="Aucune relance en attente : aucune créance échue et impayée dans vos données actuelles (les créances sans montant connu restent visibles dans le panneau de litiges si elles sont contestées)." />}
+        {totalDu !== null && (
+          <p className="mb-3 text-sm text-slate-400">
+            <span className="font-bold text-cyan-200">{dues.length} créance(s)</span> à relancer ·{' '}
+            <span className="font-bold text-cyan-200">{formatMontant(totalDu, deviseDefautAccords)}</span> réellement dû
+            (les montants d’origine inconnus sont exclus du total, jamais estimés).
+          </p>
+        )}
+        <ul className="divide-y divide-white/[0.06]">
+          {dues.slice(0, 12).map((due) => {
+            const planifiee = prochainePlanifiee(due.receivable.id);
+            const tonEtape = due.ton === 'cordial' ? 'cyan' : due.ton === 'ferme' ? 'amber' : 'rose';
+            const wa = due.contact ? lienWhatsApp(due.contact.whatsapp || due.contact.phone, due.message) : null;
+            return (
+              <li key={due.receivable.id} className="py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* min-w délibéré : en mobile, les badges passent sous le texte
+                      au lieu d’écraser la colonne de lecture */}
+                  <span className="min-w-[210px] flex-1">
+                    <span className="block text-sm font-semibold text-white">
+                      {due.contact ? contactDisplayName(due.contact) : '—'} · {due.receivable.reference}
+                    </span>
+                    <span className="block text-xs text-slate-400">
+                      Échéance {dateFr(due.receivable.dueDate)} · {due.joursDeRetard} j de retard
+                      {' · '}{due.montantDu !== null
+                        ? `${formatMontant(due.montantDu, deviseDefautAccords)} restant dû`
+                        : 'montant d’origine inconnu'}
+                    </span>
+                    <span className="block text-xs text-slate-500">
+                      {planifiee
+                        ? `Prochaine relance planifiée : le ${dateFr(planifiee)}${planifiee < todayIso() ? ' — date dépassée, à traiter maintenant' : ''}`
+                        : 'Aucune relance planifiée pour cette créance'}
+                      {' · '}{due.prochaine}
+                    </span>
+                  </span>
+                  <BadgeStatut texte={due.etapeLabel} ton={tonEtape} />
+                  <BadgeStatut
+                    texte={due.dejaFaite ? 'Étape déjà relancée' : 'À relancer'}
+                    ton={due.dejaFaite ? 'emerald' : 'amber'}
+                  />
+                  {due.decisionRequise && <BadgeStatut texte="Décision requise" ton="rose" />}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button type="button" className={btnGhost} onClick={() => void copierRelance(due)}>
+                    <Copy size={13} /> Copier le message
+                  </button>
+                  {wa && (
+                    <a href={wa} target="_blank" rel="noreferrer" className={btnGhost}>
+                      Relancer (WhatsApp)
+                    </a>
+                  )}
+                  <details className="text-xs text-slate-500">
+                    <summary className="cursor-pointer hover:text-slate-300">Aperçu du message</summary>
+                    <pre className="mt-2 max-w-xl whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-black/30 p-3 text-xs leading-relaxed text-slate-300">
+                      {due.message}
+                    </pre>
+                  </details>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {dues.length > 12 && (
+          <p className="mt-2 text-xs text-slate-500">…et {dues.length - 12} autre(s) créance(s) en retard, traitées après celles-ci (triées par retard décroissant).</p>
+        )}
+      </Panneau>
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Nouvel accord">
           <form onSubmit={creer} className="space-y-3">
@@ -265,6 +487,10 @@ export function PrixRevientPage({ bg }: { bg: BGCharge }) {
   const deviseChoisie = devises.includes(devise) ? devise : devises[0] ?? 'XOF';
   const [couts, setCouts] = useState<Record<string, string>>({});
   const rapport = useMemo(() => rapportRentabilite(bg.products, lignesFacturees(bg.invoices, deviseChoisie), deviseChoisie), [bg.products, bg.invoices, deviseChoisie]);
+  const fuites = useMemo(
+    () => fuitesDetectees(rapport, bg.expenses.map((e) => ({ id: e.id, label: e.label, amount: e.amount, recurrence: e.recurrence, status: e.status }))),
+    [rapport, bg.expenses],
+  );
   const produitsSansCout = bg.products.filter((p) => rapport.produitsSansCout.includes(p.name) || rapport.produitsSansCout.includes(p.id));
 
   const saisirCout = async (produitId: string) => {
@@ -276,7 +502,10 @@ export function PrixRevientPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Prix de revient réel" sousTitre="Votre vraie marge, produit par produit — sur les ventes effectivement facturées. Coût inconnu = marge affichée « — », jamais inventée." />
+      <EntetePage titre="Prix de revient réel" sousTitre="Votre vraie marge, produit par produit — sur les ventes effectivement facturées. Coût inconnu = marge affichée « — », jamais inventée." aide={<>
+          La marge est calculée sur vos ventes facturées, produit par produit. Quand le coût d’achat est inconnu, la marge affiche « — » plutôt qu’un chiffre inventé.
+          Renseignez les coûts fournisseurs pour voir la marge réelle de chaque produit.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -317,6 +546,23 @@ export function PrixRevientPage({ bg }: { bg: BGCharge }) {
             </tbody>
           </table>
         </div>
+      </Panneau>
+      <Panneau titre="Fuites détectées" className="mt-5">
+        {!fuites.length && <Vide texte="Aucune fuite détectée sur vos données : pas de vente à perte, pas de produit vendu sans coût, pas de dépense récurrente en double apparente." />}
+        <ul className="divide-y divide-white/[0.06]">
+          {fuites.map((f, i) => (
+            <li key={`${f.type}-${i}`} className="flex flex-wrap items-center gap-2 py-2.5">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-white">{f.label}</span>
+                <span className="block text-xs text-slate-400">{f.detail}</span>
+              </span>
+              <BadgeStatut
+                texte={f.montant === null ? 'Non chiffrée' : formatMontant(f.montant, deviseChoisie)}
+                ton={f.montant !== null && f.montant < 0 ? 'rose' : 'amber'}
+              />
+            </li>
+          ))}
+        </ul>
       </Panneau>
       {produitsSansCout.length > 0 && (
         <Panneau titre="Complétez les coûts pour débloquer la marge" className="mt-5">
@@ -376,7 +622,10 @@ export function DossierPage({ bg }: { bg: BGCharge }) {
         titre="Dossier finançable"
         sousTitre="Le dossier que le prêteur peut lire, assemblé depuis vos données réelles. Plus votre historique est propre, plus il est crédible."
         action={<button type="button" className={btnCyan} onClick={() => window.print()}><Printer size={15} /> Imprimer / PDF</button>}
-      />
+      aide={<>
+          Ce dossier assemble uniquement vos données enregistrées (chiffre d’affaires tracé, encaissements tracés, mois d’activité).
+          Imprimez-le ou exportez-le en PDF pour le prêteur : plus votre historique est complet, plus il est crédible.
+        </>} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Chiffre d'affaires tracé" valeur={formatMontant(stats.ca, deviseChoisie)} sous={`${stats.nbFactures} facture(s)`} />
         <Stat label="Encaissements tracés" valeur={formatMontant(stats.encaisse, deviseChoisie)} />
@@ -476,7 +725,10 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Caisse sous contrôle" sousTitre="Chaque clôture est attribuée à un employé, chaque écart est écrit noir sur blanc. Les gestes enregistrés sont traçables ; un écart sans geste enregistré est dit inexpliqué — jamais déguisé." />
+      <EntetePage titre="Caisse sous contrôle" sousTitre="Chaque clôture est attribuée à un employé, chaque écart est écrit noir sur blanc. Les gestes enregistrés sont traçables ; un écart sans geste enregistré est dit inexpliqué — jamais déguisé." aide={<>
+          Chaque ouverture et clôture de caisse est attribuée à un employé et horodatée. L’écart entre espèces attendues et espèces comptées est écrit noir sur blanc.
+          S’il n’existe aucun geste enregistré pour l’expliquer, l’écart est dit « inexpliqué » — jamais maquillé.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Clôture du soir">
@@ -591,7 +843,10 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Coffre-fort de preuves" sousTitre="Référence, montant, expéditeur, destinataire : chaque remise et chaque encaissement laisse une trace retrouvable. La concordance des champs saisis est contrôlée ; aucune vérification bancaire opérateur n'est prétendue." />
+      <EntetePage titre="Coffre-fort de preuves" sousTitre="Référence, montant, expéditeur, destinataire : chaque remise et chaque encaissement laisse une trace retrouvable. La concordance des champs saisis est contrôlée ; aucune vérification bancaire opérateur n'est prétendue." aide={<>
+          Retrouvez chaque remise et chaque encaissement par sa référence, son montant, son expéditeur et son destinataire, avec les pièces jointes associées.
+          Le contrôle vérifie la concordance des champs que vous avez saisis — il ne prétend pas à une vérification bancaire opérateur.
+        </>} />
       <Bandeaux erreur={form.erreur} ok={form.ok} />
       <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
         <Panneau titre="Archiver une preuve">
@@ -652,6 +907,332 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
           <p className="mt-3 text-xs text-slate-500">« Concordance vérifiée » signifie que référence, montant, expéditeur et destinataire saisis se recoupent dans le dossier. Seuls les contrats marchands directs avec chaque opérateur permettraient une vérification bancaire en temps réel.</p>
         </Panneau>
       </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Dossiers de litige — contestation client                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Sources réelles d'un dossier, lues dans les collections déjà chargées.
+ * `commande` vaut toujours `null` : une créance n'est pas rattachée à une
+ * commande dans les données actuelles — on ne fabrique pas le lien.
+ */
+function sourcesPourDossier(bg: BGCharge, dossier: DossierLitige): SourcePreuves {
+  const rec = bg.receivables.find((r) => r.id === dossier.dispute.receivableId) ?? null;
+  const deviseDefaut = bg.invoices[0]?.currency || 'XOF';
+  return {
+    creance: rec ? {
+      reference: rec.reference,
+      montantInitial: rec.initialAmount,
+      devise: dossier.devise ?? deviseDefaut,
+      dueDate: rec.dueDate,
+      conditions: rec.terms,
+    } : null,
+    relances: (bg.reminders ?? []).filter((r) => r.receivableId === dossier.dispute.receivableId).length,
+    paiements: bg.payments.filter((p) => p.receivableId === dossier.dispute.receivableId && !p.cancelled).length,
+    commande: null,
+    echanges: bg.activities.filter((a) => a.contactId === dossier.dispute.contactId).length,
+  };
+}
+
+const TON_STATUT_LITIGE: Record<DisputeStatus, 'amber' | 'cyan' | 'emerald' | 'rose'> = {
+  ouvert: 'amber', en_cours: 'cyan', resolu: 'emerald', annule: 'rose',
+};
+const LABEL_STATUT_LITIGE: Record<DisputeStatus, string> = Object.fromEntries(
+  DISPUTE_STATUSES.map((s) => [s.value, s.label]),
+) as Record<DisputeStatus, string>;
+
+export function LitigesPage({ bg }: { bg: BGCharge }) {
+  const form = useForm();
+  const aujourdhui = todayIso();
+  const deviseDefaut = bg.invoices[0]?.currency || 'XOF';
+  const [selectionne, setSelectionne] = useState<string | null>(null);
+  const [montant, setMontant] = useState('');
+  const [devise, setDevise] = useState('');
+  const [echeance, setEcheance] = useState('');
+  const [statut, setStatut] = useState<DisputeStatus>('ouvert');
+  const [creanceId, setCreanceId] = useState('');
+  const [motif, setMotif] = useState('');
+  const [descriptionLitige, setDescriptionLitige] = useState('');
+  const [montantNouveau, setMontantNouveau] = useState('');
+  const [echeanceNouvelle, setEcheanceNouvelle] = useState('');
+
+  const dossiers = useMemo<DossierLitige[]>(() => {
+    const brut = new Map((bg.storesCommuns.disputes?.records ?? []).map((r) => [r.id, r.data]));
+    return (bg.disputes ?? []).map((d) => dossierFrom(d, brut.get(d.id) ?? {}, aujourdhui));
+  }, [bg.storesCommuns.disputes.records, bg.disputes, aujourdhui]);
+
+  const aTraiter = useMemo(() => dossiersAQctiver(dossiers), [dossiers]);
+  const dossier = dossiers.find((d) => d.dispute.id === selectionne) ?? aTraiter[0] ?? dossiers[0];
+
+  useEffect(() => {
+    if (!dossier) return;
+    setMontant(dossier.montant === null ? '' : String(dossier.montant));
+    setDevise(dossier.devise ?? '');
+    setEcheance(dossier.echeance);
+    setStatut(dossier.dispute.status);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dossier?.dispute.id]);
+
+  const preuves = useMemo(
+    () => (dossier ? inventorierPreuves(sourcesPourDossier(bg, dossier)) : []),
+    [bg, dossier],
+  );
+  const brouillon = useMemo(
+    () => (dossier ? brouillonReponse(dossier, preuves) : null),
+    [dossier, preuves],
+  );
+  const manquantesTotal = useMemo(
+    () => dossiers
+      .filter((d) => d.dispute.status === 'ouvert' || d.dispute.status === 'en_cours')
+      .reduce((somme, d) => somme + preuvesManquantes(inventorierPreuves(sourcesPourDossier(bg, d))).length, 0),
+    [bg, dossiers],
+  );
+  const depassees = dossiers.filter(
+    (d) => (d.dispute.status === 'ouvert' || d.dispute.status === 'en_cours') && alerteEcheance(d).niveau === 'depassee',
+  ).length;
+
+  const enregistrer = async () => {
+    if (!dossier) return;
+    await form.lancer(async () => {
+      const m = montant.trim() === '' ? null : Number(montant.replace(',', '.'));
+      if (m !== null && (!Number.isFinite(m) || m < 0)) throw new Error('Montant contesté invalide : saisissez un nombre positif ou laissez le champ vide.');
+      const dev = devise.trim().toUpperCase().slice(0, 8);
+      await bg.storesCommuns.disputes.update(dossier.dispute.id, dossierToData({
+        ...dossier,
+        montant: m,
+        devise: dev || null,
+        echeance: /^\d{4}-\d{2}-\d{2}$/.test(echeance) ? echeance : '',
+        dispute: { ...dossier.dispute, status: statut },
+      }));
+    }, 'Dossier mis à jour.');
+  };
+
+  const copierBrouillon = async () => {
+    if (!brouillon) return;
+    await form.lancer(async () => {
+      try {
+        await navigator.clipboard.writeText(brouillon.corps);
+      } catch {
+        throw new Error('Copie impossible dans ce navigateur : sélectionnez le texte du brouillon et copiez-le manuellement.');
+      }
+    }, 'Brouillon copié — relisez-le attentivement avant envoi : aucun envoi automatique n’existe.');
+  };
+
+  const supprimerDossier = async () => {
+    if (!dossier) return;
+    const id = dossier.dispute.id;
+    await form.lancer(async () => {
+      await bg.storesCommuns.disputes.remove(id);
+      setSelectionne(null);
+    }, 'Dossier de litige supprimé.');
+  };
+
+  const creerDossier = async (e: FormEvent) => {
+    e.preventDefault();
+    await form.lancer(async () => {
+      const rec = bg.receivables.find((r) => r.id === creanceId);
+      if (!rec) throw new Error('Choisissez d’abord la créance contestée.');
+      if (!motif.trim()) throw new Error('Indiquez le motif de la contestation tel que le client l’a exprimé.');
+      const m = montantNouveau.trim() === '' ? null : Number(montantNouveau.replace(',', '.'));
+      if (m !== null && (!Number.isFinite(m) || m < 0)) throw new Error('Montant contesté invalide : nombre positif ou champ vide.');
+      const dispute: ReceivableDispute = {
+        id: '', receivableId: rec.id, contactId: rec.contactId,
+        reason: motif.trim(), description: descriptionLitige.trim(),
+        openedAt: aujourdhui, owner: '', status: 'ouvert', resolution: '',
+        createdAt: aujourdhui,
+      };
+      const nouveau = dossierFrom(dispute, {
+        montant: m, devise: deviseDefaut,
+        echeance: /^\d{4}-\d{2}-\d{2}$/.test(echeanceNouvelle) ? echeanceNouvelle : '',
+      }, aujourdhui);
+      const recordId = await bg.storesCommuns.disputes.create(dossierToData(nouveau));
+      setSelectionne(recordId);
+      setMotif(''); setDescriptionLitige(''); setMontantNouveau(''); setEcheanceNouvelle(''); setCreanceId('');
+    }, 'Dossier de litige créé — vérifiez les preuves manquantes ci-dessous.');
+  };
+
+  const alerteTon = (niveau: string): 'rose' | 'amber' | 'cyan' =>
+    (niveau === 'depassee' ? 'rose' : niveau === 'aujourdhui' || niveau === 'proche' ? 'amber' : 'cyan');
+
+  return (
+    <div>
+      <EntetePage
+        titre="Dossiers de litige"
+        sousTitre="Contestation client : montant contesté, échéance suivie, preuves réellement présentes dans vos données et brouillon de réponse à relire. Aucun envoi automatique, aucune évaluation de vos chances, aucun conseil juridique."
+      aide={<>
+          Chaque dossier suit le montant contesté, son échéance et les pièces que vous y avez réellement jointes.
+          Le brouillon de réponse est à relire et à adapter : aucun envoi automatique, aucune évaluation de vos chances, aucun conseil juridique.
+        </>} />
+      <Bandeaux erreur={form.erreur} ok={form.ok} />
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Dossiers ouverts" valeur={dossiers.filter((d) => d.dispute.status === 'ouvert' || d.dispute.status === 'en_cours').length} />
+        <Stat label="Échéances dépassées" valeur={depassees} sous="à traiter en premier" />
+        <Stat label="Preuves manquantes" valeur={manquantesTotal} sous="sur les dossiers ouverts" />
+        <Stat label="Tous les dossiers" valeur={dossiers.length} />
+      </div>
+
+      {!dossiers.length && (
+        <Panneau titre="Aucun dossier pour le moment" className="mb-5">
+          <Vide texte="Aucune contestation n’est enregistrée. Ouvrez un dossier ci-dessous dès qu’un client conteste une créance : les preuves présentes dans vos données seront inventoriées honnêtement, les absentes signalées." />
+        </Panneau>
+      )}
+
+      {aTraiter.length > 0 && (
+        <Panneau titre="À traiter" className="mb-5">
+          <ul className="divide-y divide-white/[0.06]">
+            {aTraiter.map((d) => {
+              const alerte = alerteEcheance(d);
+              const rec = bg.receivables.find((r) => r.id === d.dispute.receivableId);
+              return (
+                <li key={d.dispute.id}>
+                  <button type="button" onClick={() => setSelectionne(d.dispute.id)}
+                    className={cn('flex w-full flex-wrap items-center gap-2 py-2.5 text-left text-sm', dossier?.dispute.id === d.dispute.id && 'text-cyan-200')}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium text-white">{d.dispute.reason || 'Contestation'} — {nomContact(bg.contacts, d.dispute.contactId)}{rec ? ` · créance ${rec.reference}` : ''}</span>
+                      <span className="block text-xs text-slate-400">
+                        {d.montant !== null ? `Contesté : ${formatMontant(d.montant, d.devise ?? deviseDefaut)} · ` : ''}
+                        {alerte.label}
+                      </span>
+                    </span>
+                    <BadgeStatut texte={alerte.label} ton={alerteTon(alerte.niveau)} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Panneau>
+      )}
+
+      {dossier && (
+        <>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Panneau titre="Dossier">
+              <div className="space-y-3 text-sm">
+                <p className="text-slate-300">
+                  <span className="font-medium text-white">{dossier.dispute.reason || 'Contestation sans motif précisé'}</span>
+                  {' · '}{nomContact(bg.contacts, dossier.dispute.contactId)}
+                  {dossier.dispute.description ? <span className="block text-slate-400">{dossier.dispute.description}</span> : null}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <BadgeStatut texte={LABEL_STATUT_LITIGE[dossier.dispute.status]} ton={TON_STATUT_LITIGE[dossier.dispute.status]} />
+                  <BadgeStatut texte={alerteEcheance(dossier).label} ton={alerteTon(alerteEcheance(dossier).niveau)} />
+                  <BoutonSupprimer onSupprimer={() => supprimerDossier()} confirmation="Supprimer définitivement ce dossier de litige ?" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Champ label="Montant contesté (vide = inconnu)">
+                    <input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="Ex. 150000" />
+                  </Champ>
+                  <Champ label="Devise">
+                    <input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value)} placeholder={deviseDefaut} maxLength={8} />
+                  </Champ>
+                  <Champ label="Échéance à surveiller">
+                    <input type="date" className={inputCls} value={echeance} onChange={(e) => setEcheance(e.target.value)} />
+                  </Champ>
+                  <Champ label="Statut">
+                    <select className={inputCls} value={statut} onChange={(e) => setStatut(e.target.value as DisputeStatus)}>
+                      {DISPUTE_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                    </select>
+                  </Champ>
+                </div>
+                <button type="button" className={btnCyan} onClick={() => void enregistrer()}>Enregistrer le dossier</button>
+                <p className="text-xs text-slate-500">L’échéance est un rappel calculé depuis la date saisie — jamais un conseil juridique ni une promesse de résultat.</p>
+              </div>
+            </Panneau>
+
+            <Panneau titre="Preuves réellement présentes">
+              <ul className="divide-y divide-white/[0.06] text-sm">
+                {preuves.map((p) => (
+                  <li key={p.type} className="flex flex-wrap items-center gap-2 py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium text-white">{p.label}</span>
+                      <span className="block text-xs text-slate-400">
+                        {p.disponible ? p.detail : 'Absente de vos données'} · source : {p.source}
+                      </span>
+                    </span>
+                    <BadgeStatut texte={p.disponible ? 'Disponible' : 'Manquante'} ton={p.disponible ? 'emerald' : 'amber'} />
+                  </li>
+                ))}
+              </ul>
+              {preuvesManquantes(preuves).length > 0 && (
+                <p className="mt-3 text-xs text-slate-500">
+                  {preuvesManquantes(preuves).length} élément(s) manquant(s) : réclamez-les au client ou saisissez-les dans les écrans indiqués — ils ne seront jamais fabriqués.
+                </p>
+              )}
+            </Panneau>
+          </div>
+
+          {brouillon && (
+            <Panneau titre="Brouillon de réponse (à relire avant envoi)" className="mt-5">
+              <p className="mb-2 text-sm font-medium text-white">{brouillon.objet}</p>
+              <pre className="whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-black/30 p-4 text-sm leading-relaxed text-slate-200">{brouillon.corps}</pre>
+              <ul className="mt-3 space-y-1 text-xs text-slate-500">
+                {brouillon.avertissements.map((a) => <li key={a}>• {a}</li>)}
+              </ul>
+              <button type="button" className={`${btnGhost} mt-3`} onClick={() => void copierBrouillon()}>
+                <Copy size={14} /> Copier le brouillon
+              </button>
+            </Panneau>
+          )}
+        </>
+      )}
+
+      <Panneau titre="Tous les dossiers" className="mt-5">
+        {!dossiers.length && <Vide texte="Aucun dossier enregistré." />}
+        <ul className="divide-y divide-white/[0.06] text-sm">
+          {dossiers.map((d) => {
+            const rec = bg.receivables.find((r) => r.id === d.dispute.receivableId);
+            return (
+              <li key={d.dispute.id}>
+                <button type="button" onClick={() => setSelectionne(d.dispute.id)}
+                  className={cn('flex w-full flex-wrap items-center gap-2 py-2.5 text-left', dossier?.dispute.id === d.dispute.id && 'text-cyan-200')}>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium text-white">{d.dispute.reason || 'Contestation'} — {nomContact(bg.contacts, d.dispute.contactId)}</span>
+                    <span className="block text-xs text-slate-400">
+                      {rec ? `Créance ${rec.reference}` : 'Créance introuvable'} · ouvert le {dateFr(d.dispute.openedAt)}
+                      {d.montant !== null ? ` · contesté ${formatMontant(d.montant, d.devise ?? deviseDefaut)}` : ''}
+                    </span>
+                  </span>
+                  <BadgeStatut texte={LABEL_STATUT_LITIGE[d.dispute.status]} ton={TON_STATUT_LITIGE[d.dispute.status]} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Panneau>
+
+      <Panneau titre="Ouvrir un dossier de litige" className="mt-5">
+        <form onSubmit={(e) => void creerDossier(e)} className="grid gap-3 sm:grid-cols-2">
+          <Champ label="Créance contestée">
+            <select className={inputCls} value={creanceId} onChange={(e) => setCreanceId(e.target.value)} required>
+              <option value="">Choisir une créance…</option>
+              {bg.receivables.map((r) => (
+                <option key={r.id} value={r.id}>{r.reference} — {nomContact(bg.contacts, r.contactId)}{r.initialAmount !== null ? ` (${formatMontant(r.initialAmount, deviseDefaut)})` : ''}</option>
+              ))}
+            </select>
+          </Champ>
+          <Champ label="Motif exprimé par le client">
+            <input className={inputCls} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex. Marchandise non conforme" required />
+          </Champ>
+          <Champ label="Description (optionnel)">
+            <input className={inputCls} value={descriptionLitige} onChange={(e) => setDescriptionLitige(e.target.value)} placeholder="Ce que le client a précisément contesté…" />
+          </Champ>
+          <div className="grid grid-cols-2 gap-3">
+            <Champ label="Montant contesté">
+              <input className={inputCls} inputMode="decimal" value={montantNouveau} onChange={(e) => setMontantNouveau(e.target.value)} placeholder="Vide si inconnu" />
+            </Champ>
+            <Champ label="Échéance à surveiller">
+              <input type="date" className={inputCls} value={echeanceNouvelle} onChange={(e) => setEcheanceNouvelle(e.target.value)} />
+            </Champ>
+          </div>
+          <div className="sm:col-span-2">
+            <button type="submit" className={btnCyan}>Créer le dossier</button>
+          </div>
+        </form>
+      </Panneau>
     </div>
   );
 }

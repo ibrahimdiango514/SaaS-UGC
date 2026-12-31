@@ -1,7 +1,7 @@
 /** Business Grow 2 — Vendre : Répondre d'abord, CRM intelligent, Tournée, Rendez-vous, Parrainage. */
 
 import { useMemo, useState, type FormEvent } from 'react';
-import { CalendarCheck, Clock3, Inbox, MapPin, Phone, Trash2, Users } from 'lucide-react';
+import { CalendarCheck, Clock3, Copy, Inbox, MapPin, Phone, Target, Trash2, Users } from 'lucide-react';
 import type { BGCharge } from './data';
 import { nomContact } from './data';
 import {
@@ -12,7 +12,11 @@ import {
 import { BadgeStatut, BoutonSupprimer, btnCyan, btnDanger, btnGhost, Champ, dateFr, duree, EntetePage, horodatage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
-import { contactDisplayName, contactToData, OPPORTUNITY_STAGES, opportunityToData, taskToData, todayIso, type Contact, type OpportunityStage } from '../business/crm/model';
+import { contactDisplayName, contactToData, OPPORTUNITY_STAGES, opportunityToData, scoreContact, taskToData, todayIso, type Contact, type OpportunityStage } from '../business/crm/model';
+import {
+  CHAMPS_CAPTURE, joursDepuisContact, messageRelance, montantEnJeu, prospectsAPiloter,
+  validerCapture, type ProspectPrioritaire,
+} from '../business/crm/pilote';
 
 const CANAUX = ['Appel manqué', 'WhatsApp', 'Passage en boutique', 'Appel entrant', 'Réseaux sociaux', 'Recommandation'] as const;
 
@@ -80,7 +84,10 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Répondre d'abord" sousTitre="Capturez chaque demande entrante en deux gestes — appel manqué, message WhatsApp, passage au comptoir — et répondez avant que le client ne parte ailleurs." />
+      <EntetePage titre="Répondre d'abord" sousTitre="Capturez chaque demande entrante en deux gestes — appel manqué, message WhatsApp, passage au comptoir — et répondez avant que le client ne parte ailleurs." aide={<>
+          Capturez la demande dès qu’elle arrive (nom, téléphone, canal, message) : elle entre dans le suivi des demandes et peut devenir une fiche client.
+          L’analyse affiche le temps d’attente réel de chaque demande non traitée. Rien n’est envoyé au client automatiquement : le premier contact reste votre geste, par téléphone ou WhatsApp depuis la fiche.
+        </>} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="En attente" valeur={analyse.enAttente.length} sous="à traiter maintenant" />
         <Stat label="Délai médian de réponse" valeur={duree(analyse.delaiMedianMinutes)} sous="sur les demandes répondues" />
@@ -155,6 +162,155 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
 /* ------------------------------------------------------------------ */
 
 const STAGE_LABELS: Record<string, string> = Object.fromEntries(OPPORTUNITY_STAGES.map((s) => [s.value, s.label]));
+
+/**
+ * Pilote CRM — prospects à traiter aujourd'hui, prochaine action obligatoire
+ * (planifiée par l'utilisateur ou proposée, jamais confondues), message de
+ * relance prêt à copier (aucun envoi) et capture rapide validée.
+ */
+function PilotePanel({ bg, form }: { bg: BGCharge; form: ReturnType<typeof useForm> }) {
+  const [capture, setCapture] = useState<Record<string, string>>({});
+  const [copieId, setCopieId] = useState<string | null>(null);
+
+  const prospects = useMemo<ProspectPrioritaire[]>(() => {
+    const retardsParContact = new Map<string, number>();
+    for (const r of bg.receivables) {
+      if (r.dueDate && r.dueDate < todayIso() && !['payee', 'annulee'].includes(r.status)) {
+        retardsParContact.set(r.contactId, (retardsParContact.get(r.contactId) ?? 0) + 1);
+      }
+    }
+    return prospectsAPiloter(bg.contacts, {
+      scoreDe: (c) => scoreContact(c, {
+        opportunities: bg.opportunities, tasks: bg.tasks,
+        overdueReceivables: retardsParContact.get(c.id) ?? 0,
+      }).score,
+      montantDe: (c) => montantEnJeu(c, bg.opportunities),
+      daysSinceContactDe: (c) => joursDepuisContact(c),
+    }, 5);
+  }, [bg.contacts, bg.opportunities, bg.tasks, bg.receivables]);
+
+  const planifier = async (p: ProspectPrioritaire) => {
+    await form.lancer(async () => {
+      await bg.storesCommuns.contacts.update(
+        p.contact.id,
+        contactToData({ ...p.contact, nextAction: p.action.libelle, nextActionAt: p.action.quand }),
+      );
+    }, `Action planifiée pour ${contactDisplayName(p.contact)} le ${dateFr(p.action.quand)}.`);
+  };
+
+  const copierMessage = async (p: ProspectPrioritaire) => {
+    try {
+      await navigator.clipboard.writeText(messageRelance(p.contact, p.action, p.contact.company));
+      setCopieId(p.contact.id);
+      form.setOk('Message copié — relisez-le : l’envoi reste manuel, rien n’est parti.');
+    } catch {
+      form.setErreur('Copie impossible dans ce navigateur : ouvrez l’aperçu du message et copiez le texte manuellement.');
+    }
+  };
+
+  const enregistrerCapture = async (e: FormEvent) => {
+    e.preventDefault();
+    const resultat = validerCapture(capture);
+    if (!resultat.valide) {
+      form.setErreur(resultat.erreurs.join(' '));
+      return;
+    }
+    const telephone = normaliserTelephone(resultat.donnees.telephone);
+    if (telephone && !telephoneValide(telephone)) {
+      form.setErreur('Numéro de téléphone invalide : 8 à 15 chiffres, avec l’indicatif pays de préférence (ex. +223 …).');
+      return;
+    }
+    await form.lancer(async () => {
+      const parties = resultat.donnees.nom.split(/\s+/);
+      await bg.storesCommuns.contacts.create(contactToData({
+        id: '', firstName: parties[0] ?? '', lastName: parties.slice(1).join(' '),
+        company: resultat.donnees.entreprise, jobTitle: '',
+        phone: telephone, whatsapp: telephone, email: resultat.donnees.email,
+        address: '', city: '', country: '', source: 'capture-pilote',
+        type: 'prospect', tags: [], notes: resultat.donnees.besoin, owner: '',
+        lastContactAt: '', nextAction: '', nextActionAt: '', status: 'actif',
+        createdAt: '', updatedAt: '',
+      }));
+      setCapture({});
+    }, 'Prospect enregistré — il apparaîtra dans le pilote ci-dessus dès qu’un classement le retiendra.');
+  };
+
+  return (
+    <Panneau
+      titre="Pilote du jour — prochaines actions obligatoires"
+      className="mb-5"
+    >
+      <p className="mb-3 flex items-center gap-2 text-xs text-slate-500">
+        <Target size={13} className="text-cyan-300" />
+        Classés par action due, montant encore en jeu puis score du CRM. « Planifier » écrit l’action proposée sur la fiche — vous gardez la main sur chaque envoi.
+      </p>
+      {!prospects.length && <Vide texte="Aucun prospect à piloter : tous vos contacts récents ont une action datée, ou aucun contact n’est encore enregistré." />}
+      <ul className="divide-y divide-white/[0.06]">
+        {prospects.map((p) => (
+          <li key={p.contact.id} className="py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-white">
+                  {contactDisplayName(p.contact)}
+                  {p.contact.company ? <span className="font-normal text-slate-400"> · {p.contact.company}</span> : null}
+                </span>
+                <span className="block text-xs text-slate-400">
+                  <strong className="font-medium text-cyan-200">{p.action.libelle}</strong>
+                  {' — '}{p.action.dejaPlanifiee ? `prévue le ${dateFr(p.action.quand)}` : `à planifier pour le ${dateFr(p.action.quand)}`}
+                  {' · '}{p.action.pourquoi}
+                </span>
+              </span>
+              {p.montantEnJeu !== null && (
+                <span className="text-sm font-bold text-cyan-200">{formatMontant(p.montantEnJeu, bg.invoices[0]?.currency || 'XOF')}</span>
+              )}
+              <BadgeStatut
+                texte={p.action.dejaPlanifiee ? 'Action planifiée' : 'Action à planifier'}
+                ton={p.action.dejaPlanifiee ? 'emerald' : p.action.quand <= todayIso() ? 'rose' : 'amber'}
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {!p.action.dejaPlanifiee && (
+                <button type="button" className={btnCyan} onClick={() => void planifier(p)}>Planifier cette action</button>
+              )}
+              <button type="button" className={btnGhost} onClick={() => void copierMessage(p)}>
+                <Copy size={13} /> {copieId === p.contact.id ? 'Copié ✓' : 'Copier le message de relance'}
+              </button>
+              <details className="text-xs text-slate-500">
+                <summary className="cursor-pointer hover:text-slate-300">Aperçu du message</summary>
+                <pre className="mt-2 max-w-xl whitespace-pre-wrap rounded-xl border border-white/[0.06] bg-black/30 p-3 text-xs leading-relaxed text-slate-300">
+                  {messageRelance(p.contact, p.action, p.contact.company)}
+                </pre>
+              </details>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <form onSubmit={(e) => void enregistrerCapture(e)} className="mt-4 border-t border-white/[0.06] pt-4">
+        <h4 className="mb-2 text-sm font-semibold text-white">Capture rapide d’un prospect</h4>
+        <p className="mb-3 text-xs text-slate-500">Le nom suffit ; le reste est optionnel. Rien n’est enregistré sans votre clic — et l’e-mail, s’il est saisi, est seulement vérifié en forme.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {CHAMPS_CAPTURE.map((champ) => (
+            <Champ key={champ.nom} label={champ.label + (champ.obligatoire ? ' *' : '')}>
+              {champ.type === 'textarea' ? (
+                <textarea className={cn(inputCls, 'min-h-16')} rows={2}
+                  value={capture[champ.nom] ?? ''}
+                  onChange={(e) => setCapture({ ...capture, [champ.nom]: e.target.value })}
+                  placeholder={champ.nom === 'besoin' ? 'Ce que la personne recherche…' : undefined} />
+              ) : (
+                <input className={inputCls} type={champ.type}
+                  value={capture[champ.nom] ?? ''}
+                  onChange={(e) => setCapture({ ...capture, [champ.nom]: e.target.value })}
+                  placeholder={champ.nom === 'telephone' ? '+223 …' : undefined} />
+              )}
+            </Champ>
+          ))}
+        </div>
+        <button type="submit" className={`${btnCyan} mt-3`}>Enregistrer le prospect</button>
+      </form>
+    </Panneau>
+  );
+}
 
 export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) => void }) {
   const form = useForm();
@@ -234,6 +390,10 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
   return (
     <div>
       <EntetePage titre="CRM intelligent" sousTitre="Vos clients et prospects : fiches, historique d'achats, pipeline, prochaines actions et clients à risque — le centre de la relation client."
+        aide={<>
+          Chaque fiche client rassemble coordonnées, historique d’achats et prochaines actions. Le score et les alertes « à risque » sont calculés depuis vos enregistrements (récence, montants, échéances).
+          Ouvrez une fiche pour voir le détail avant d’agir ; l’agent peut préparer une relance, vous confirmez avant tout envoi.
+        </>}
         action={(
           <div className="flex items-center gap-2">
             <BadgeStatut texte={bg.sync.mode === 'direct' ? 'Synchronisation directe' : 'Actualisation automatique'} ton={bg.sync.mode === 'direct' ? 'emerald' : 'cyan'} />
@@ -248,6 +408,7 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
       </div>
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
+      <PilotePanel bg={bg} form={form} />
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         <div className="space-y-5">
           <Panneau>
@@ -394,7 +555,10 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Tournée commerciale" sousTitre="Organisez les visites du jour par zone, encaissez sur place et rendez compte le soir. L'adresse se saisit en texte et repère — aucun itinéraire n'est promis." />
+      <EntetePage titre="Tournée commerciale" sousTitre="Organisez les visites du jour par zone, encaissez sur place et rendez compte le soir. L'adresse se saisit en texte et repère — aucun itinéraire n'est promis." aide={<>
+          Composez la tournée du jour, saisissez les adresses en texte libre (aucun itinéraire n’est calculé), pointez les visites et enregistrez les encaissements sur place.
+          Le compte rendu du soir s’appuie sur vos pointages réels : ce qui est fait, ce qui reste, ce qui a été encaissé.
+        </>} />
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
@@ -503,7 +667,10 @@ export function RendezVousPage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Rendez-vous tenus" sousTitre="Confirmez par WhatsApp, rappelez la veille, suivez honoré ou absent. Les absents répétés sont signalés pour protéger vos créneaux." />
+      <EntetePage titre="Rendez-vous tenus" sousTitre="Confirmez par WhatsApp, rappelez la veille, suivez honoré ou absent. Les absents répétés sont signalés pour protéger vos créneaux." aide={<>
+          Créez le rendez-vous, confirmez avec le client (lien WhatsApp pré-rempli), rappelez la veille, puis marquez « honoré » ou « absent ».
+          Un client absent à plusieurs reprises est signalé pour protéger vos créneaux futurs.
+        </>} />
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
       {absents.length > 0 && (
@@ -621,7 +788,10 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
 
   return (
     <div>
-      <EntetePage titre="Parrainage mesuré" sousTitre="Notez qui vous recommande à qui, et comptez les ventes réellement issues du bouche-à-oreille — votre canal le moins cher." />
+      <EntetePage titre="Parrainage mesuré" sousTitre="Notez qui vous recommande à qui, et comptez les ventes réellement issues du bouche-à-oreille — votre canal le moins cher." aide={<>
+          Notez le parrain et le filleul à chaque recommandation ; les ventes issues d’un parrainage sont comptées depuis vos factures réelles.
+          Aucune récompense n’est versée automatiquement : ce calcul sert à décider, pas à payer.
+        </>} />
       {form.erreur && <p className="mb-4 rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-2 text-sm text-rose-200">{form.erreur}</p>}
       {form.ok && <p className="mb-4 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-200">{form.ok}</p>}
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">

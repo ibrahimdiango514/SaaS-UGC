@@ -56,23 +56,23 @@ CSV/Excel, les liens, l'e-mail et les rappels internes.
 
 | # | Ce qui a été livré | Où | Branché dans l'interface ? |
 |---|---|---|---|
-| 1 | Dossier de litige : montant, devise, échéance, alerte, inventaire de preuves, brouillon de réponse | `finance/litiges.ts` | **Non** — module testé, écran à brancher |
+| 1 | Dossier de litige : montant, devise, échéance, alerte, inventaire de preuves, brouillon de réponse | `finance/litiges.ts` | **Oui** — écran « Dossiers de litige » (Trésorerie & marges), branché le 29/12/2026 |
+| 2 | Relances progressives : prochaine relance planifiée visible, statut par créance en tête de liste | `finance/relances.ts` | **Oui** — panneau « Relances à traiter » en tête d'Accords échelonnés (étape, statut, planification, message copiable) |
 | 3 | Prévision de trésorerie 4/8/12 semaines, actions chiffrées en cas de trou | `cash/prevision.ts` | **Oui** — écran Trésorerie |
-| 5 | Marge réelle par produit, ventes à perte, doublons d'abonnement, couverture du coût | `catalog/rentabilite.ts` | **Non** — module testé, écran à brancher |
-| 6 | Prochaine action obligatoire, classement des prospects, capture validée, message à copier | `crm/pilote.ts` | **Non** — module testé, écran à brancher |
-| 8 | Briefing : 3 priorités maximum, tri déterministe | `agent/socle/briefing.ts` | **Non** — module testé, écran à brancher |
+| 5 | Marge réelle par produit, ventes à perte, doublons d'abonnement, couverture du coût | `catalog/rentabilite.ts` | **Oui** — écran « Prix de revient réel » + panneau « Fuites détectées » |
+| 6 | Prochaine action obligatoire, classement des prospects, capture validée, message à copier | `crm/pilote.ts` | **Oui** — panneau « Pilote du jour » dans le CRM (planification sur fiche + capture rapide) |
+| 8 | Briefing : 3 priorités maximum, tri déterministe | `agent/socle/briefing.ts` | **Oui** — panneau « Priorités de l'agent » dans le Briefing quotidien |
 | 9 | Phrase → règle structurée, test à blanc sur données réelles | `automation/phrase.ts` | **Oui** — formulaire Automatisations |
-| Socle | Autonomie fermée par défaut, 9 outils à schéma fermé, journal annulable, contenu externe = donnée | `agent/socle/` | **Non** — briques prêtes |
+| 10 | Échéances et conformité : profil réglementaire, obligations déclarées et sourcées, agenda, statuts, historique, justificatifs | `finance/conformite.ts` | **Oui** — écran « Échéances & conformité » (aucune obligation inventée : tout est déclaré avec source + date de vérification) |
+| 11 | Veille concurrence : fiches concurrents, signaux, comparatif de prix, synthèse | `growth/veille.ts` | **Oui** — écran « Veille concurrentielle » (saisie manuelle + import CSV, sources affichées) |
+| Socle | Autonomie fermée par défaut, 9 outils à schéma fermé, journal annulable, contenu externe = donnée | `agent/socle/` | **Partiel** — briefing branché ; le reste demeure des briques prêtes |
 
 ### Fonctionnalités non commencées (à dire clairement)
 
 | # | Reste à faire |
 |---|---|
-| 2 | Relances progressives : l'existant (modèles, promesses, statuts) est complet ; manquent la prochaine relance planifiée visible et le statut par créance en tête de liste |
 | 4 | Lien partageable, statut « vu », langue du document |
 | 7 | Modèles hors recouvrement (situations commerciales, SAV) |
-| 10 | Échéances et conformité : rien n'existe |
-| 11 | Veille concurrence : modèle présent, aucune interface, aucune écriture |
 | 12 | Déclencheur « du chiffre à la vidéo » depuis une donnée Grow |
 
 ### Suite explicitement non faite

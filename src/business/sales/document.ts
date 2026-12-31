@@ -160,6 +160,24 @@ ${document.terms ? `<p class="pied">${echapper(document.terms)}</p>` : ''}
 </body></html>`;
 }
 
+/**
+ * Ouvre un document imprimable (HTML prêt pour « Enregistrer en PDF ») dans un
+ * nouvel onglet, via une URL Blob — fiable là où `document.write` échoue
+ * silencieusement (navigateurs stricts). Retourne `false` si le popup est
+ * bloqué : l'appelant doit alors expliquer comment débloquer.
+ */
+export function ouvrirImprimable(html: string): boolean {
+  if (typeof window === 'undefined') return false;
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+  const fenetre = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!fenetre) {
+    URL.revokeObjectURL(url);
+    return false;
+  }
+  fenetre.focus();
+  return true;
+}
+
 /* -------------------------------------------------------------- partage */
 
 const VERSION_PARTAGE = 1;

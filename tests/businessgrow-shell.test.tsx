@@ -104,7 +104,7 @@ function rendre(chemin: string) {
 }
 
 describe('Business Grow 2 — coquille trois espaces', () => {
-  it('affiche les trois espaces et les catégories avec les 18 fonctions', async () => {
+  it('affiche les trois espaces et les catégories de fonctions', async () => {
     rendre('/app/business');
     expect(await screen.findByText('Agent IA')).toBeTruthy();
     expect(screen.getByText('Centre de pilotage')).toBeTruthy();
@@ -112,6 +112,30 @@ describe('Business Grow 2 — coquille trois espaces', () => {
     expect(screen.getAllByText('Sentinelle trésorerie').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Caisse sous contrôle').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Rupture zéro').length).toBeGreaterThan(0);
+  });
+
+  it('ouvre les dossiers de litige depuis leur carte', async () => {
+    rendre('/app/business');
+    const cartes = await screen.findAllByText('Dossiers de litige');
+    fireEvent.click(cartes[cartes.length - 1]);
+    expect(await screen.findByText(/preuves réellement présentes dans vos données/)).toBeTruthy();
+    expect(screen.getByText('Ouvrir un dossier de litige')).toBeTruthy();
+  });
+
+  it('ouvre la veille concurrentielle depuis sa carte (états vides)', async () => {
+    rendre('/app/business');
+    const cartes = await screen.findAllByText('Veille concurrentielle');
+    fireEvent.click(cartes[cartes.length - 1]);
+    expect(await screen.findByText(/Aucune donnée de veille pour le moment/)).toBeTruthy();
+    expect(screen.getByText('Comparatif des concurrents')).toBeTruthy();
+  });
+
+  it('ouvre les échéances et la conformité depuis sa carte (état vide)', async () => {
+    rendre('/app/business');
+    const cartes = await screen.findAllByText('Échéances & conformité');
+    fireEvent.click(cartes[cartes.length - 1]);
+    expect(await screen.findByText(/Aucune échéance calculée/)).toBeTruthy();
+    expect(screen.getByText('Profil réglementaire de l’entreprise')).toBeTruthy();
   });
 
   it('ouvre le CRM depuis sa carte', async () => {

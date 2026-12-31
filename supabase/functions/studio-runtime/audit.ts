@@ -6,7 +6,7 @@
  * Les exemples d'URL ci-dessous viennent des fiches MuAPI (documents publics)
  * et servent seulement à mesurer un coût fournisseur.
  */
-import { declaredExternalLink, enumChoices, muapiDefaults, validateMuapiInput } from '../universal-catalog/schema.ts';
+import { declaredExternalLink, enumChoices, muapiDefaults, muapiFormFields, validateMuapiInput } from '../universal-catalog/schema.ts';
 import type { Json } from './core.ts';
 
 const SAMPLE_URLS: Record<string, string> = {
@@ -155,6 +155,55 @@ export function resolutionChoices(model: Json): string[] {
   return ['default'];
 }
 
+export interface DeclaredCapabilities {
+  image_input: boolean; video_input: boolean; audio_input: boolean; text_input: boolean;
+  durations: number[] | null; resolutions: string[] | null;
+  parameters: number; required_parameters: string[];
+}
+/**
+ * Capacités déclarées d'un modèle, lues uniquement dans sa fiche officielle
+ * (aperçu administratif, jamais un formulaire client) : emplacements de
+ * téléversement déclarés (`field`), chaîne de texte déclarée sans format
+ * d'URL, et contraintes `duration`/`resolution` déclarées. Aucun nom de champ
+ * ne déduit une capacité : sans déclaration, la valeur reste `false`/`null`.
+ */
+export function declaredCapabilities(model: Json): DeclaredCapabilities | null {
+  const fields = muapiFormFields(model.input_schema);
+  if (!fields) return null;
+  const media = new Set<string>();
+  let textInput = false;
+  const walk = (node: unknown, depth: number): void => {
+    if (depth > 8 || !node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { for (const x of node) walk(x, depth + 1); return; }
+    const def = node as Json;
+    if (typeof def.field === 'string') media.add(def.field);
+    if (def.type === 'string' && def.format !== 'uri' && def.format !== 'url') textInput = true;
+    for (const v of Object.values(def)) walk(v, depth + 1);
+  };
+  for (const f of fields) walk(f.definition, 0);
+  const has = (...kinds: string[]) => kinds.some((k) => media.has(k));
+  const durations = durationChoices(model);
+  const props = (model.input_schema as Json | undefined)?.schemas?.input_data?.properties as Json | undefined;
+  const resDef = props?.resolution && typeof props.resolution === 'object' ? props.resolution as Json : null;
+  let resolutions: string[] | null = null;
+  if (resDef) {
+    if (Array.isArray(resDef.enum)) {
+      const values = [...new Set((enumChoices(resDef) ?? []).map((x) => x.value).filter((v): v is string => typeof v === 'string' && v.length > 0))];
+      if (values.length) resolutions = values;
+    }
+    if (!resolutions && typeof resDef.default === 'string' && resDef.default) resolutions = [resDef.default];
+  }
+  return {
+    image_input: has('image', 'images_list'),
+    video_input: has('video', 'videos_list'),
+    audio_input: has('audio', 'audios_list'),
+    text_input: textInput,
+    durations: durations.length ? durations : null,
+    resolutions,
+    parameters: fields.length,
+    required_parameters: fields.filter((f) => f.required).map((f) => f.key),
+  };
+}
 export function applyDurationResolution(base: Json, duration: number | null, resolution: string | null): Json {
   const params: Json = { ...base };
   if (duration !== null) params.duration = duration;

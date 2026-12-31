@@ -18,14 +18,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle, ArrowUpRight, Check, ChevronDown, Clock3, Coins, Download,
-  ExternalLink, Film, Loader2, Play, RefreshCw, RotateCcw, Scissors, Search,
+  ExternalLink, Film, Loader2, Play, RefreshCw, RotateCcw, Scissors, Search, Send,
   ShieldCheck, SlidersHorizontal, Sparkles, Wand2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useOptionalToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
 import { cn } from '../components/ui';
+import { HelpHint } from '../components/HelpHint';
 import { FileField } from './FileField';
+import { envoyerVersReseauxSociaux } from './socialHandoff';
 import type { CatalogueFile, CatalogueModel, SelectionFile } from './catalogue/types';
 import type { DraftValues, FieldValue } from './catalogue/payload';
 import {
@@ -1096,6 +1098,15 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                 </div>
               </header>
 
+              <div className="mt-4">
+                <HelpHint title="Comment créer une vidéo avec le Studio">
+                  <p><strong className="text-white">1. Choisissez une catégorie</strong> dans la bibliothèque (à gauche sur ordinateur, bouton « Catégories » sur mobile), puis <strong className="text-white">un modèle</strong> : seuls les modèles validés techniquement sont marqués « opérationnels » et utilisables.</p>
+                  <p className="mt-2"><strong className="text-white">2. Décrivez votre création</strong> et réglez les paramètres proposés (format, durée, fichiers de référence…). Le <strong className="text-white">devis en crédits</strong> s’affiche avant tout lancement : aucun crédit n’est débité sans votre confirmation.</p>
+                  <p className="mt-2"><strong className="text-white">3. Confirmez</strong>, puis suivez l’avancement ici même. Le résultat terminé se retrouve dans <strong className="text-white">Projets → Créations enregistrées</strong>, où vous pourrez le lire, le télécharger et le continuer.</p>
+                  <p className="mt-2">Si un modèle n’est pas encore vérifié, il reste visible dans le catalogue mais ne peut pas être lancé : c’est une protection, pas un blocage — votre solde n’est jamais débité pour une génération impossible.</p>
+                </HelpHint>
+              </div>
+
               {pendingRequest && (
                 <section
                   data-testid="studio-content-request"
@@ -1655,6 +1666,11 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                                   <a href={signedUrl} target="_blank" rel="noreferrer" className="stx-btn-ghost">
                                     <ExternalLink size={12} /> Ouvrir
                                   </a>
+                                )}
+                                {signedUrl && (
+                                  <button type="button" className="stx-btn-ghost" onClick={() => envoyerVersReseauxSociaux('', signedUrl)}>
+                                    <Send size={12} /> Publier sur les réseaux
+                                  </button>
                                 )}
                               </>
                             )}

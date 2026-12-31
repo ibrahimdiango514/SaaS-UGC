@@ -16,8 +16,11 @@ const config = read('supabase/config.toml');
 describe('Une seule intégration MuAPI, de bout en bout', () => {
   it('déclare les quatre fonctions Studio, SORAHNEX Grow, le bootstrap propriétaire et les trois fonctions de paiement', () => {
     const declared = [...config.matchAll(/^\[functions\.([a-z0-9-]+)\]/gm)].map((m) => m[1]);
-    expect(declared.sort()).toEqual(['business-grow', 'reelora-health', 'reelora-owner-bootstrap', 'reelora-video', 'reelora-video-worker', 'storefront', 'studio-runtime', 'universal-catalog', 'vyora-ai', 'vyora-payments', 'vyora-payments-reconcile', 'vyora-provider-discovery', 'vyora-provider-health', 'vyora-saspay-webhook']);
+    expect(declared.sort()).toEqual(['business-grow', 'reelora-health', 'reelora-owner-bootstrap', 'reelora-video', 'reelora-video-worker', 'sorahnex-connect', 'storefront', 'studio-runtime', 'universal-catalog', 'vyora-ai', 'vyora-payments', 'vyora-payments-reconcile', 'vyora-provider-discovery', 'vyora-provider-health', 'vyora-saspay-webhook']);
     expect(config).toMatch(/\[functions\.business-grow\]\r?\nverify_jwt = true/);
+    // SORAHNEX Connect (Phase 0 préparée) : JWT navigateur vérifié dans la
+    // fonction via JWKS + webhooks signés — pas de JWT plateforme exigé.
+    expect(config).toMatch(/\[functions\.sorahnex-connect\][\s\S]*?verify_jwt\s*=\s*false/);
     // Paiement : la fonction appelée par le navigateur exige un JWT.
     expect(config).toMatch(/\[functions\.vyora-payments\]\r?\nverify_jwt = true/);
     // Boutique : publique sans session (JWT vérifié par la fonction elle-même).
