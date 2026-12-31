@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  AlertCircle, AudioLines, ChevronDown, Coins, Database, Film, ImagePlus, Info, Play,
-  RefreshCw, Settings2, Sparkles, Subtitles, X,
+  AlertCircle, AudioLines, ChevronDown, Coins, Database, Film, ImagePlus, Play,
+  Settings2, Subtitles, X,
 } from 'lucide-react';
-import { Button, Select, Toggle, cn } from '../../components/ui';
+import { Select, Toggle, cn } from '../../components/ui';
 import type { Avatar, MuApiModel, ServiceCatalogItem, VideoCostEstimate } from '../../lib/types';
 import { MODE_LABELS, modelModes, normalizeParamValue, paramLabel } from '../model';
 import { creditSummary } from '../catalog';
@@ -56,14 +56,7 @@ interface Props {
   busy: boolean;
   generateLabel?: string;
   onGenerate: () => void;
-  health: Record<string, boolean> | null;
   avatars: Avatar[];
-  onAiPlan: () => void;
-  aiBusy: boolean;
-  aiMessage: string;
-  healthBusy: boolean;
-  healthError: string;
-  onRetryHealth: () => void;
   catalogOpen: boolean;
   onOpenCatalog: () => void;
 }
@@ -84,8 +77,7 @@ const SHORT_MODES: Record<CreationModeId, string> = {
  */
 export function PromptBar({
   state, onPatch, model, services, estimate, balance, blockedReason, busy,
-  generateLabel, onGenerate, health, avatars, onAiPlan, aiBusy, aiMessage,
-  healthBusy, healthError, onRetryHealth,
+  generateLabel, onGenerate, avatars,
   catalogOpen, onOpenCatalog,
 }: Props) {
   const [advanced, setAdvanced] = useState(false);
@@ -508,40 +500,6 @@ export function PromptBar({
               )}
             </div>
 
-            <div className="rounded-xl border border-brand-400/20 bg-brand-400/[0.05] p-3 sm:col-span-2 lg:col-span-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-100">
-                  <Sparkles size={12} /> Plan de production & assistance IA
-                </p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  loading={aiBusy}
-                  disabled={health?.ai !== true}
-                  onClick={() => void onAiPlan()}
-                  icon={<Sparkles size={11} />}
-                >
-                  Proposer un plan avec l’IA
-                </Button>
-              </div>
-              {health?.ai === false && (
-                <p className="mt-2 text-[11px] leading-relaxed text-amber-200">
-                  <Info size={10} className="mr-1 inline" /> Assistance IA indisponible pour le moment.
-                  Aucune réponse IA n’est simulée. Le plan local déterministe reste disponible et construit vos scènes à partir de votre seule instruction.
-                </p>
-              )}
-              {health?.ai !== true && health?.ai !== false && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-amber-200" role={healthError ? 'alert' : 'status'}>
-                  <span>{healthBusy ? 'Vérification de la disponibilité de l’aide IA…' : 'Aide IA indisponible. Réessayez plus tard.'}</span>
-                  {!healthBusy && (
-                    <Button size="sm" variant="ghost" icon={<RefreshCw size={11} />} onClick={onRetryHealth}>
-                      Réessayer
-                    </Button>
-                  )}
-                </div>
-              )}
-              {aiMessage && <p className="mt-2 text-[11px] text-gris-300">{aiMessage}</p>}
-            </div>
           </div>
         )}
 

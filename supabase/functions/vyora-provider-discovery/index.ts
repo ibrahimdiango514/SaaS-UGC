@@ -1,11 +1,9 @@
 /**
  * Read-only provider catalog diagnostics.
  *
- * Toutes les cibles IA viennent du REGISTRE central
- * (`vyora_ai_provider_descriptors()`), protocole OpenAI-compatible uniquement.
- * Aucun fournisseur LLM n'est écrit en dur. MuAPI (génération vidéo) reste
- * sondé localement : ce n'est pas un fournisseur de langage et il n'est pas
- * décrit par le registre IA.
+ * Seule cible : MuAPI (génération vidéo Studio), sondé localement.
+ * L'ancien volet « registre des fournisseurs de langage » a été supprimé
+ * avec les fournisseurs LLM : aucun modèle de langage n'est décrit ici.
  *
  * No model completion, DB writes or prices.
  */
@@ -20,7 +18,6 @@ const env = (name: string): string =>
   ?? "";
 
 const rec = (v: unknown): Json => (v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : {});
-const str = (v: unknown, max = 400): string => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const json = (v: unknown, status = 200) =>
   new Response(JSON.stringify(v), { status, headers: { "Content-Type": "application/json" } });
 const equal = (a: string, b: string): boolean => {
@@ -36,32 +33,6 @@ function localDescriptors(): Descriptor[] {
     { name: "muapi", url: "https://api.muapi.ai/api/v1/models", key: null },
     { name: "muapi_account", url: "https://api.muapi.ai/api/v1/models", key: "MUAPI_API_KEY", header: "x-api-key" },
   ];
-}
-
-/** Cibles IA : descripteurs du registre central, jamais une liste figée. */
-async function registryDescriptors(base: string, service: string): Promise<Descriptor[]> {
-  const res = await fetch(`${base}/rest/v1/rpc/vyora_ai_provider_descriptors`, {
-    method: "POST",
-    headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" },
-    body: "{}",
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) return [];
-  const rows = (await res.json()) as unknown;
-  if (!Array.isArray(rows)) return [];
-  const out: Descriptor[] = [];
-  for (const raw of rows) {
-    const row = rec(raw);
-    const name = str(row.key, 40).toLowerCase();
-    if (!name) continue;
-    const baseUrlEnv = str(row.base_url_env, 80);
-    const baseUrl = ((baseUrlEnv ? env(baseUrlEnv) : "") || str(row.base_url, 300)).replace(/\/+$/, "");
-    const modelsUrl = str(row.models_url, 300);
-    const url = modelsUrl || (baseUrl ? `${baseUrl}/models` : "");
-    if (!url) continue;
-    out.push({ name, url, key: str(row.api_key_env, 80) || null });
-  }
-  return out;
 }
 
 async function read(d: Descriptor) {
@@ -107,7 +78,7 @@ export async function handler(req: Request): Promise<Response> {
     const token: unknown = tokenResponse.ok ? await tokenResponse.json() : null;
     if (typeof token !== "string" || token.length < 32 || !equal(supplied, token)) return json({ error: "FORBIDDEN" }, 403);
 
-    const items = [...localDescriptors(), ...(await registryDescriptors(base, service))];
+    const items = localDescriptors();
     const results: unknown[] = [];
     for (let i = 0; i < items.length; i += 3) results.push(...await Promise.all(items.slice(i, i + 3).map(read)));
     return json({ mode: "read_only", generated: false, persisted: false, results });

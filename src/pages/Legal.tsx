@@ -8,7 +8,7 @@ const CONTENT: Record<string, { title: string; sections: { h: string; p: string 
     sections: [
       { h: 'Données collectées', p: 'SORAHNEX traite votre adresse e-mail, votre nom affiché, vos projets, scripts, avatars, prompts, vidéos générées et les événements de consommation de crédits nécessaires au fonctionnement du service.' },
       { h: 'Hébergement', p: 'Les données sont stockées dans le projet Supabase européen (région eu-central-1). Les fichiers vidéo sont conservés dans le bucket privé ugc-assets, accessible uniquement via des URL signées ou une session autorisée.' },
-      { h: 'Sécurité', p: 'Chaque table est protégée par des politiques RLS. Les clés d’API Groq et MuAPI, le jeton du worker et la clé service_role Supabase ne sont accessibles qu’aux fonctions serveur, jamais au navigateur.' },
+      { h: 'Sécurité', p: 'Chaque table est protégée par des politiques RLS. La clé d’API MuAPI, le jeton du worker et la clé service_role Supabase ne sont accessibles qu’aux fonctions serveur, jamais au navigateur.' },
       { h: 'Sous-traitants IA', p: 'Lorsque vous lancez une génération, le strict nécessaire (script, prompt, image de référence éventuelle et paramètres du modèle) est transmis à MuAPI. Aucun fournisseur n’est contacté si son secret serveur n’est pas configuré.' },
       { h: 'Vos droits', p: 'Vous pouvez modifier votre profil, supprimer vos projets, avatars, prompts et créations depuis l’application. Pour toute demande relative à vos données, contactez le support SORAHNEX à l’adresse Sbcaiagency999@gmail.com.' },
     ],
@@ -21,7 +21,7 @@ const CONTENT: Record<string, { title: string; sections: { h: string; p: string 
       { h: 'Contenus & avatars', p: 'Vous garantissez disposer des droits nécessaires sur les images, voix, marques et textes que vous fournissez. Les avatars de synthèse doivent être utilisés de manière transparente et conforme à la réglementation applicable.' },
       { h: 'Crédits & quotas', p: 'Chaque génération consomme des crédits selon le catalogue en vigueur. Les crédits réservés sont restitués en cas d’échec ou d’annulation. Les limites mensuelles dépendent de votre formule.' },
       { h: 'Contact et support', p: 'Toute question sur votre compte, vos espaces de travail ou l’utilisation du service peut être adressée à Sbcaiagency999@gmail.com. Les demandes relatives à vos données personnelles sont traitées via la même adresse, conformément à la politique de confidentialité.' },
-      { h: 'Disponibilité des services tiers', p: 'La génération dépend de fournisseurs externes (Groq pour le texte, MuAPI pour la vidéo). SORAHNEX ne produit aucun résultat fictif : si un fournisseur est indisponible ou non configuré, la tâche échoue explicitement et les crédits sont restitués.' },
+      { h: 'Disponibilité des services tiers', p: 'La génération dépend d’un fournisseur externe (MuAPI) pour la vidéo. SORAHNEX ne produit aucun résultat fictif : si un fournisseur est indisponible ou non configuré, la tâche échoue explicitement et les crédits sont restitués.' },
     ],
   },
 };

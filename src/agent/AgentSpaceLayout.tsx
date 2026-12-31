@@ -4,7 +4,6 @@ import { Lock, Menu, Sparkles, X } from 'lucide-react';
 import { cn } from '../components/ui';
 import { PortalOverlay } from '../components/PortalOverlay';
 import { SpaceSwitcher } from '../components/SpaceSwitcher';
-import { MoteurIaDiagnostic } from '../business/ai/MoteurIaDiagnostic';
 import { AGENT_SPACE_NAV, type AgentSpaceSection } from './agentSpace';
 
 /**
@@ -184,9 +183,6 @@ export function AgentSpaceLayout({
               ) : null}
             </div>
           </header>
-
-          {/* État du moteur : la cause exacte, jamais un « indisponible » muet. */}
-          <div className="mt-3"><MoteurIaDiagnostic variante="agent" /></div>
 
           <div className="mt-3 min-w-0 space-y-4">{children}</div>
         </main>

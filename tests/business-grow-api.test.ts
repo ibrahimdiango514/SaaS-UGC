@@ -99,7 +99,7 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('window', { location: { hostname: 'vyora-ugc.netlify.app' } });
 
     try {
-      await expect(businessGrowApi.getStatus()).resolves.toEqual({
+      await expect(businessGrowApi.listConversations()).resolves.toEqual({
         providers: [{ provider_key: 'groq' }],
       });
       expect(fetcher.mock.calls.map((call) => String(call[0]))).toContain('/api/business-grow');
@@ -119,7 +119,7 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('window', { location: { hostname: 'vyora-ugc.netlify.app' } });
 
     try {
-      const error = await businessGrowApi.getStatus().catch((caught: unknown) => caught);
+      const error = await businessGrowApi.listConversations().catch((caught: unknown) => caught);
 
       expect(error).toMatchObject({ code: 'MEMORY_ITEM_NOT_FOUND', status: 404 });
       expect((error as BusinessGrowApiError).message).toBe('Note mémoire introuvable.');
@@ -177,7 +177,7 @@ describe('SORAHNEX Grow browser API', () => {
       const fetcher = vi.fn(async (_input: RequestInfo | URL) => { throw new TypeError('Blocked'); });
       vi.stubGlobal('fetch', fetcher);
       try {
-        await expect(businessGrowApi.getStatus()).rejects.toMatchObject({ code: 'BUSINESS_GROW_UNREACHABLE' });
+        await expect(businessGrowApi.listConversations()).rejects.toMatchObject({ code: 'BUSINESS_GROW_UNREACHABLE' });
         expect(fetcher.mock.calls).toHaveLength(1);
         expect(String(fetcher.mock.calls[0][0])).toBe('https://other-project.supabase.co/functions/v1/business-grow');
       } finally {
@@ -191,7 +191,7 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('window', { location: { hostname: 'staging.example.test' } });
     const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as { action: string };
-      if (body.action === 'status') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
+      if (body.action === 'conversations.list') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
       throw new TypeError('réponse perdue');
     });
     vi.stubGlobal('fetch', fetcher);
@@ -218,7 +218,7 @@ describe('SORAHNEX Grow browser API', () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
     try {
-      await expect(businessGrowApi.getStatus()).rejects.toMatchObject({ code: 'INVALID_LOCAL_FUNCTION_URL' });
+      await expect(businessGrowApi.listConversations()).rejects.toMatchObject({ code: 'INVALID_LOCAL_FUNCTION_URL' });
       expect(fetcher).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
@@ -239,33 +239,6 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('window', { location: { hostname: '4173-demo.e2b.app' } });
 
     try {
-      await businessGrowApi.verifyProvider('groq', 'llama-3.3-70b-versatile');
-      expect(bodies.at(-1)).toEqual({
-        action: 'providers.verify', providerKey: 'groq', modelKey: 'llama-3.3-70b-versatile',
-      });
-
-      await businessGrowApi.listModels('gemini', true);
-      expect(bodies.at(-1)).toEqual({ action: 'models.list', providerKey: 'gemini', includeRemote: true });
-
-      await businessGrowApi.saveRouting({
-        roleKey: 'action_plan',
-        selectionMode: 'manual',
-        preferredProviderKey: 'groq',
-        preferredModelKey: null,
-        allowFallback: false,
-      });
-      expect(bodies.at(-1)).toEqual({
-        action: 'routing.save',
-        roleKey: 'action_plan',
-        selectionMode: 'manual',
-        preferredProviderKey: 'groq',
-        preferredModelKey: null,
-        allowFallback: false,
-      });
-
-      await businessGrowApi.getQuota();
-      expect(bodies.at(-1)).toEqual({ action: 'quota.status' });
-
       await businessGrowApi.resolveTool('tool-1', 'approved');
       expect(bodies.at(-1)).toEqual({ action: 'tools.resolve', executionId: 'tool-1', decision: 'approved' });
 
@@ -285,20 +258,6 @@ describe('SORAHNEX Grow browser API', () => {
       await businessGrowApi.listMessages('conv-1', 'ws-1');
       expect(bodies.at(-1)).toEqual({ action: 'v3.messages.list', conversationId: 'conv-1', workspaceId: 'ws-1' });
 
-      await businessGrowApi.sendMessage('conv-1', 'Hello', 'idem-1', {
-        roleKey: 'marketing_campaign',
-        workspaceId: 'ws-1',
-        routing: { selectionMode: 'manual', preferredProviderKey: 'groq', allowFallback: false },
-      });
-      expect(bodies.at(-1)).toEqual({
-        action: 'v3.messages.send',
-        conversationId: 'conv-1',
-        content: 'Hello',
-        idempotencyKey: 'idem-1',
-        roleKey: 'marketing_campaign',
-        workspaceId: 'ws-1',
-        routing: { selectionMode: 'manual', preferredProviderKey: 'groq', allowFallback: false },
-      });
     } finally {
       vi.unstubAllGlobals();
     }
@@ -309,7 +268,7 @@ describe('SORAHNEX Grow browser API', () => {
     const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const action = (JSON.parse(String(init?.body)) as { action: string }).action;
       calls.push(action);
-      return action === 'status'
+      return action === 'conversations.list'
         ? new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 })
         : new Response(JSON.stringify({ error: { code: 'UNKNOWN_ACTION', message: 'Opération inconnue.' } }), { status: 400 });
     });
@@ -319,7 +278,7 @@ describe('SORAHNEX Grow browser API', () => {
       await expect(businessGrowApi.listConversations('ws-1')).rejects.toMatchObject({ code: 'BUSINESS_GROW_UPGRADE_REQUIRED' });
       await expect(businessGrowApi.createModuleRecord('bg_module_lead_rescue', { name: 'test' }, null, 'ws-1'))
         .rejects.toMatchObject({ code: 'BUSINESS_GROW_UPGRADE_REQUIRED' });
-      expect(calls).toEqual(['v3.conversations.list', 'status', 'v3.modules.records']);
+      expect(calls).toEqual(['v3.conversations.list', 'conversations.list', 'v3.modules.records']);
       expect(calls).not.toContain('modules.records'); // aucun rejeu vers l'ancienne écriture globale
     } finally { vi.unstubAllGlobals(); }
   });
@@ -330,14 +289,14 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('fetch', vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
       calls.push(body);
-      if (body.action === 'status') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
+      if (body.action === 'conversations.list') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
       throw new TypeError('réponse perdue');
     }));
     const confirmation = { playbookId: 'rule', sourceCategory: 'bg_module_order_cart_recovery', sourceId: 'cart', previewDay: '2026-11-13',
       expectedPlaybook: { status: 'actif' }, expectedSource: { status: 'panier' }, task: { status: 'a_faire' } };
     try {
       await expect(businessGrowApi.confirmAutomationTask('ws-1', confirmation)).rejects.toMatchObject({ code: 'BUSINESS_GROW_RESULT_UNKNOWN' });
-      expect(calls).toEqual([{ action: 'status' }, { action: 'v3.automation.task.confirm', workspaceId: 'ws-1', ...confirmation }]);
+      expect(calls).toEqual([{ action: 'conversations.list' }, { action: 'v3.automation.task.confirm', workspaceId: 'ws-1', ...confirmation }]);
     } finally { vi.unstubAllGlobals(); }
   });
 
@@ -367,14 +326,14 @@ describe('SORAHNEX Grow browser API', () => {
     const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const action = (JSON.parse(String(init?.body)) as { action: string }).action;
       calls.push(action);
-      if (action === 'status') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
+      if (action === 'conversations.list') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
       throw new TypeError('réponse perdue');
     });
     vi.stubGlobal('fetch', fetcher);
     try {
       await expect(businessGrowApi.generateReport('ws-1', 'health', '2026-01-01', '2026-01-30', true, 'idem'))
         .rejects.toMatchObject({ code: 'BUSINESS_GROW_RESULT_UNKNOWN' });
-      expect(calls).toEqual(['status', 'v3.agent.report']);
+      expect(calls).toEqual(['conversations.list', 'v3.agent.report']);
     } finally { vi.unstubAllGlobals(); }
   });
 
@@ -384,12 +343,12 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('fetch', vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
       calls.push(body);
-      if (body.action === 'status') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
+      if (body.action === 'conversations.list') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
       throw new TypeError('réponse perdue');
     }));
     try {
       await expect(businessGrowApi.deleteReport('ws-1', 'report-1')).rejects.toMatchObject({ code: 'BUSINESS_GROW_RESULT_UNKNOWN' });
-      expect(calls).toEqual([{ action: 'status' }, { action: 'v3.agent.reports.delete', workspaceId: 'ws-1', reportId: 'report-1' }]);
+      expect(calls).toEqual([{ action: 'conversations.list' }, { action: 'v3.agent.reports.delete', workspaceId: 'ws-1', reportId: 'report-1' }]);
     } finally { vi.unstubAllGlobals(); }
   });
 
@@ -404,7 +363,7 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('fetch', fetcher);
 
     try {
-      await expect(businessGrowApi.getStatus()).resolves.toEqual({ providers: [] });
+      await expect(businessGrowApi.listConversations()).resolves.toEqual({ providers: [] });
       expect(invoke).not.toHaveBeenCalled();
       expect(String(fetcher.mock.calls[0][0])).toBe('/api/business-grow');
       expect(String(fetcher.mock.calls[1][0])).toBe('/.netlify/functions/business-grow');
@@ -457,7 +416,7 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('fetch', fetcher);
 
     try {
-      await expect(businessGrowApi.getStatus()).resolves.toEqual({ providers: [{ provider_key: 'groq' }] });
+      await expect(businessGrowApi.listConversations()).resolves.toEqual({ providers: [{ provider_key: 'groq' }] });
       expect(String(fetcher.mock.calls[0][0])).toBe('/api/business-grow');
       expect(String(fetcher.mock.calls[1][0])).toBe('/.netlify/functions/business-grow');
     } finally {
@@ -473,16 +432,16 @@ describe('SORAHNEX Grow browser API', () => {
       const action = (JSON.parse(String(init?.body)) as { action: string }).action;
       calls.push({ target, action });
       if (target.includes('supabase.co')) throw new TypeError('Network blocked');
-      return new Response(JSON.stringify({ data: action === 'status'
+      return new Response(JSON.stringify({ data: action === 'conversations.list'
         ? { providers: [] } : { conversationId: 'created-once' } }), { status: 200 });
     });
     vi.stubGlobal('fetch', fetcher);
     try {
-      await businessGrowApi.getStatus();
+      await businessGrowApi.listConversations();
       await expect(businessGrowApi.createConversation('Essai', null)).resolves.toEqual({ conversationId: 'created-once' });
       expect(calls.map(({ target, action }) => [target.includes('supabase.co') ? 'direct' : target, action])).toEqual([
-        ['direct', 'status'], ['/api/business-grow', 'status'],
-        ['/api/business-grow', 'status'], ['/api/business-grow', 'conversations.create'],
+        ['direct', 'conversations.list'], ['/api/business-grow', 'conversations.list'],
+        ['/api/business-grow', 'conversations.list'], ['/api/business-grow', 'conversations.create'],
       ]);
     } finally {
       vi.unstubAllGlobals();
@@ -502,12 +461,12 @@ describe('SORAHNEX Grow browser API', () => {
       if (target === '/api/business-grow' && relayBlocked) {
         return new Response(JSON.stringify({ error: { code: 'BUSINESS_GROW_RELAY_UNAVAILABLE' } }), { status: 502 });
       }
-      return new Response(JSON.stringify({ data: action === 'status'
+      return new Response(JSON.stringify({ data: action === 'conversations.list'
         ? { providers: [] } : { conversationId: 'one-conversation' } }), { status: 200 });
     });
     vi.stubGlobal('fetch', fetcher);
     try {
-      await businessGrowApi.getStatus();
+      await businessGrowApi.listConversations();
       directBlocked = false;
       relayBlocked = true;
       await expect(businessGrowApi.createConversation('Essai', null)).resolves.toEqual({ conversationId: 'one-conversation' });
@@ -515,7 +474,7 @@ describe('SORAHNEX Grow browser API', () => {
         { target: 'https://xbuuhfwobrafcbgtdgjx.supabase.co/functions/v1/business-grow', action: 'conversations.create' },
       ]);
       expect(calls.slice(2).map(({ target, action }) => [target.includes('supabase.co') ? 'direct' : target, action])).toEqual([
-        ['/api/business-grow', 'status'], ['direct', 'status'], ['direct', 'conversations.create'],
+        ['/api/business-grow', 'conversations.list'], ['direct', 'conversations.list'], ['direct', 'conversations.create'],
       ]);
     } finally {
       vi.unstubAllGlobals();
@@ -530,7 +489,7 @@ describe('SORAHNEX Grow browser API', () => {
         const target = String(input);
         const action = (JSON.parse(String(init?.body)) as { action: string }).action;
         calls.push({ target, action });
-        if (action === 'status') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
+        if (action === 'conversations.list') return new Response(JSON.stringify({ data: { providers: [] } }), { status: 200 });
         if (failure === 'network') throw new TypeError('response lost');
         if (failure === 'relay-error') {
           return new Response(JSON.stringify({ error: { code: 'BUSINESS_GROW_UNAVAILABLE' } }), { status: 502 });
@@ -558,7 +517,7 @@ describe('SORAHNEX Grow browser API', () => {
     }), { status: 401, headers: { 'Content-Type': 'application/json' } }));
     vi.stubGlobal('fetch', fetcher);
     try {
-      const error = await businessGrowApi.getStatus().catch((caught: unknown) => caught);
+      const error = await businessGrowApi.listConversations().catch((caught: unknown) => caught);
       expect(error).toMatchObject({ code: 'UNAUTHENTICATED', status: 401 });
       expect((error as Error).message).toMatch(/session.*reconnectez/i);
       expect(fetcher).toHaveBeenCalledTimes(1);
@@ -574,7 +533,7 @@ describe('SORAHNEX Grow browser API', () => {
     } }), { status: 403, headers: { 'Content-Type': 'application/json' } }));
     vi.stubGlobal('fetch', fetcher);
     try {
-      await expect(businessGrowApi.getStatus()).rejects.toMatchObject({ code: 'ORIGIN_NOT_ALLOWED', status: 403 });
+      await expect(businessGrowApi.listConversations()).rejects.toMatchObject({ code: 'ORIGIN_NOT_ALLOWED', status: 403 });
       expect(fetcher).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllGlobals();
@@ -610,7 +569,7 @@ describe('SORAHNEX Grow browser API', () => {
         auth: headers.get('Authorization'),
         apikey: headers.get('apikey'),
       });
-      return new Response(JSON.stringify({ data: { providers: [{ provider_key: 'groq', status: 'available' }] } }), {
+      return new Response(JSON.stringify({ data: { conversations: [{ id: 'conv-1' }] } }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -618,8 +577,8 @@ describe('SORAHNEX Grow browser API', () => {
     vi.stubGlobal('fetch', fetcher);
 
     try {
-      const res = await businessGrowApi.getStatus();
-      expect(res.providers).toEqual([{ provider_key: 'groq', status: 'available' }]);
+      const res = await businessGrowApi.listConversations();
+      expect(res.conversations).toEqual([{ id: 'conv-1' }]);
       expect(upstreamCalls).toEqual([{
         url: 'https://xbuuhfwobrafcbgtdgjx.supabase.co/functions/v1/business-grow',
         origin: null,

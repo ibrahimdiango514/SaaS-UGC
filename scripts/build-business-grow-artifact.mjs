@@ -70,8 +70,8 @@ const POSTGRES = 'npm:postgres@3.4.5';
  */
 // esbuild peut produire plusieurs formes : `import X from"…";`,
 // `import{default as X}from"…";` ou un import groupé en fin de fichier.
-const POSTGRES_IMPORT_SIMPLE = /^\s*import\s+(\w+)\s+from\s*(["'])npm:postgres@3\.4\.5\2;?/gm;
-const POSTGRES_IMPORT_NAMED = /^\s*import\s*\{\s*default\s+as\s+(\w+)\s*\}\s*from\s*(["'])npm:postgres@3\.4\.5\2;?/gm;
+const POSTGRES_IMPORT_SIMPLE = /^\s*import\s+([\w$]+)\s+from\s*(["'])npm:postgres@3\.4\.5\2;?/gm;
+const POSTGRES_IMPORT_NAMED = /^\s*import\s*\{\s*default\s+as\s+([\w$]+)\s*\}\s*from\s*(["'])npm:postgres@3\.4\.5\2;?/gm;
 const POSTGRES_IMPORT_BARE = /(["'])npm:postgres@3\.4\.5\1/g;
 
 /** Bundle ES2022 exécutable par `new Function`, sans aucun import. */

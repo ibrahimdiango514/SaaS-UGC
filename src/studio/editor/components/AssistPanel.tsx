@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
-  Bot, Check, Lightbulb, Pencil, RotateCcw, Sparkles, Wand2, X,
+  Check, Lightbulb, Pencil, RotateCcw, Sparkles, X,
 } from 'lucide-react';
 import { Button, cn } from '../../../components/ui';
-import { replanEditorScenes, type ProductionPlan } from '../../plan';
 import { analyzeProject, subtitleSpans, type Suggestion } from '../assist';
 import type { ProjectMediaItem } from '../projectMedia';
 import {
@@ -87,23 +86,16 @@ export function AssistPanel({
   onChange,
   disabled,
   mediaItems = [],
-  aiConfigured = null,
-  onProposeAiPlan,
   onSelectScene,
 }: {
   project: EditorProject;
   onChange: (p: EditorProject) => void;
   disabled?: boolean;
   mediaItems?: ProjectMediaItem[];
-  aiConfigured?: boolean | null;
-  onProposeAiPlan?: () => Promise<ProductionPlan | null>;
   onSelectScene?: (id: string) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [value, setValue] = useState('');
-  const [aiProposal, setAiProposal] = useState<ProductionPlan | null>(null);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiError, setAiError] = useState('');
 
   const presetId: UgcRhythmPresetId = project.ugcPreset ?? 'ugc-balanced';
   const preset = UGC_RHYTHM_PRESETS[presetId];
@@ -163,20 +155,6 @@ export function AssistPanel({
       suggestionDecisions: undefined,
       updatedAt: new Date().toISOString(),
     });
-  };
-
-  const requestGroqSuggestion = async () => {
-    if (!onProposeAiPlan || aiConfigured !== true) return;
-    setAiBusy(true);
-    setAiError('');
-    try {
-      const proposed = await onProposeAiPlan();
-      if (proposed) setAiProposal(proposed);
-    } catch (err) {
-      setAiError('Impossible de générer une proposition IA. Réessayez.');
-    } finally {
-      setAiBusy(false);
-    }
   };
 
   return (
@@ -361,55 +339,6 @@ export function AssistPanel({
           );
         })}
       </div>
-
-      {/* Optional server-assisted production plan */}
-      {onProposeAiPlan && (
-        <div className="mt-3 rounded-xl border border-white/[0.08] bg-black/25 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-[11px] font-semibold text-white">
-              <Bot size={13} className="text-brand-300" /> Suggestion IA
-            </span>
-            <span className={cn(
-              'rounded px-1.5 py-0.5 text-[9px] font-semibold',
-              aiConfigured === true ? 'bg-brand-400/15 text-brand-200' : 'bg-amber-400/10 text-amber-200',
-            )}>
-              {aiConfigured === true ? 'Disponible' : 'Indisponible'}
-            </span>
-          </div>
-          {aiConfigured !== true ? (
-            <p className="mt-1.5 text-[10px] leading-relaxed text-amber-200/90">
-              Les suggestions IA sont indisponibles pour le moment.
-            </p>
-          ) : (
-            <div className="mt-2">
-              <Button size="sm" variant="outline" loading={aiBusy} disabled={disabled} icon={<Wand2 size={12} />} onClick={() => void requestGroqSuggestion()}>
-                Demander un découpage IA
-              </Button>
-              {aiError && <p className="mt-1.5 text-[10px] text-rose-300">{aiError}</p>}
-              {aiProposal && (
-                <div className="mt-2 rounded-lg border border-brand-400/25 bg-brand-400/[0.05] p-2.5 text-[10px]">
-                  <p className="font-semibold text-brand-200">Proposition IA validée ({aiProposal.scenes.length} scènes)</p>
-                  <p className="mt-1 text-gris-300">
-                    {aiProposal.scenes.map((sc, i) => `${i + 1}. ${sc.label} (${sc.durationSeconds}s)`).join(' · ')}
-                  </p>
-                  <div className="mt-2 flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => { onChange(replanEditorScenes(project, aiProposal)); setAiProposal(null); }}
-                      className="studio-chip text-emerald-200"
-                    >
-                      <Check size={11} /> Appliquer au montage
-                    </button>
-                    <button type="button" onClick={() => setAiProposal(null)} className="studio-chip text-gris-400">
-                      <X size={11} /> Rejeter
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
 
       <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-gris-600">
         <Lightbulb size={11} className="mt-0.5 shrink-0" />

@@ -329,18 +329,6 @@ export interface AiScene {
   scene_settings?: Json;
 }
 
-export interface AiScriptResult {
-  action: string;
-  hook: string;
-  script_text: string;
-  call_to_action: string;
-  marketing_angle: string;
-  claims_to_avoid: string[];
-  scenes: AiScene[];
-  script_id: string | null;
-  scenes_saved: number;
-}
-
 /** A parameter actually supported by one verified MuAPI video model. */
 export interface MuApiParamDef {
   type: 'select' | 'number' | 'boolean' | 'string' | 'array' | 'object';
@@ -490,65 +478,6 @@ export interface AdminProviderSpendSummary {
  * maintenue côté application : un fournisseur ajouté ici est servi sans
  * modification de code. Aucun secret ne transite par ces champs.
  */
-export interface AiCoreRegistryProvider {
-  key: string;
-  name: string;
-  status: string;
-  aggregator: boolean;
-  adapter_kind?: string | null;
-  base_url?: string | null;
-  models_url?: string | null;
-  api_key_env?: string | null;
-  account_id_env?: string | null;
-}
-
-export interface AiCoreRegistryModel {
-  provider: string;
-  key: string;
-  provider_model: string;
-  name: string;
-  verified: boolean;
-  tier: string | null;
-}
-
-export interface AiCoreRegistrySnapshot {
-  version: number;
-  generated_at: string;
-  providers: AiCoreRegistryProvider[];
-  models: AiCoreRegistryModel[];
-  roles: Array<{ key: string; capabilities: Record<string, boolean>; enabled: boolean }>;
-  rules: Array<{ role: string; provider: string; model: string; priority: number }>;
-  budget: { monthly: number | null; alert: number; daily: number | null };
-  monthly_spend_usd: number;
-}
-
-/** SORAHNEX AI CORE — ligne du journal des appels IA (lecture admin). */
-export interface AiCoreCallEntry {
-  id: string;
-  space: 'business' | 'studio' | 'system' | string;
-  task_key: string | null;
-  provider: string;
-  model: string | null;
-  provider_model: string | null;
-  attempt: number;
-  status: 'success' | 'error' | 'timeout' | 'blocked' | string;
-  error_code: string | null;
-  input_tokens: number | null;
-  output_tokens: number | null;
-  latency_ms: number | null;
-  cost_usd: number;
-  fallback_from: string | null;
-  created_at: string;
-}
-
-/** SORAHNEX AI CORE — réglages d'administration IA (budgets, seuil d'alerte). */
-export interface AiCoreAdminSettings {
-  monthly_budget_usd: number | null;
-  alert_threshold_pct: number;
-  max_daily_cost_usd: number | null;
-  updated_at: string | null;
-}
-
 /** Opaque customer quote; provider costs and supplier diagnostics stay server-side. */
 export type ProviderQuoteSource = 'provider_estimate' | 'catalog_tariff' | 'none';
 

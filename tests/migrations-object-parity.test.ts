@@ -45,8 +45,7 @@ describe('parité migrations ↔ code', () => {
   it('inventorie les RPC appelées par la couche API', () => {
     const names = calledRpcs();
     expect(names.length).toBeGreaterThan(20);
-    expect(names).toContain('vyora_ai_admin_provider_upsert');
-    expect(names).toContain('vyora_ai_admin_provider_disable');
+    expect(names).toContain('reelora_admin_set_provider_spend_cap');
   });
 
   it('n’appelle aucune RPC sans définition dans les migrations', () => {

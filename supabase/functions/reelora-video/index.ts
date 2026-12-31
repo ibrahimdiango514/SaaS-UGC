@@ -1,5 +1,5 @@
 // SORAHNEX video gateway — MuAPI is the PRIMARY (and only) video provider.
-// Groq remains the text provider (reelora-ai). HeyGen / fal.ai are NOT used here.
+// HeyGen / fal.ai are NOT used here.
 //
 // Official MuAPI contract (verified):
 //   POST https://api.muapi.ai/api/v1/{model}   x-api-key: KEY   -> { request_id, status, cost }

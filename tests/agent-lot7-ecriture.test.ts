@@ -10,11 +10,6 @@ import { describe, expect, it } from 'vitest';
 import type { BusinessModuleRecord } from '../src/business/api';
 import { executerPropositionOutil, type ApiExecutionMetier } from '../src/business/agent/execution';
 import { preparerAction, validerArguments } from '../src/business/agent/socle/outils';
-import {
-  completerAvecLecturesOutils,
-  analyserResultatsRechercheWeb,
-  type MessageBoucleOutils,
-} from '../supabase/functions/business-grow/intelligence.ts';
 
 const TODAY = '2026-12-29';
 
@@ -212,89 +207,5 @@ describe('Lot 7 — schémas des nouveaux outils', () => {
       produitId: 'p1', type: 'ajustement', quantite: -2, motif: 'Casse',
     });
     expect(stock.ok).toBe(true);
-  });
-});
-
-describe('Lot 7 — recherche web réelle (parseur DuckDuckGo)', () => {
-  const fixture = `
-    <div class="result">
-      <h2 class="result__title"><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.ml%2Fprix-riz&amp;rut=abc">Prix du <b>riz</b> au Mali &amp; tendances</a></h2>
-      <a class="result__snippet" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.ml%2Fprix-riz">Le sac de 25&nbsp;kg se négocie entre 14&#39;000 et 16&#39;000 FCFA.</a>
-    </div>
-    <div class="result">
-      <h2 class="result__title"><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fjournal.example%2Fmarche&amp;rut=def">Marché régional : les cours du riz</a></h2>
-      <a class="result__snippet" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fjournal.example%2Fmarche">Analyse des cours sur trois pays.</a>
-    </div>`;
-
-  it('extrait titre, URL décodée et extrait nettoyé de chaque résultat', () => {
-    const resultats = analyserResultatsRechercheWeb(fixture, 8);
-    expect(resultats).toHaveLength(2);
-    expect(resultats[0]).toMatchObject({
-      titre: 'Prix du riz au Mali & tendances',
-      url: 'https://www.example.ml/prix-riz',
-      extrait: expect.stringContaining('14\'000'),
-    });
-    expect(resultats[1].url).toBe('https://journal.example/marche');
-  });
-
-  it('donne un tableau vide sur page de blocage (rien n’est fabriqué)', () => {
-    expect(analyserResultatsRechercheWeb('<div class="anomaly-modal">captcha</div>', 8)).toEqual([]);
-    expect(analyserResultatsRechercheWeb('', 8)).toEqual([]);
-  });
-
-  it('la boucle remet les résultats au modèle, qui peut les citer', async () => {
-    const messagesVus: MessageBoucleOutils[][] = [];
-    let tour = 0;
-    const appeler = async (messages: MessageBoucleOutils[]) => {
-      messagesVus.push(structuredClone(messages));
-      tour += 1;
-      if (tour === 1) {
-        return {
-          content: '',
-          inputTokens: 10,
-          outputTokens: 5,
-          toolCalls: [{ id: 'appel-1', name: 'rechercher_web', arguments: { requete: 'prix du riz au Mali' } }],
-        };
-      }
-      return { content: 'Le sac se négocie entre 14 000 et 16 000 FCFA [1].', inputTokens: 20, outputTokens: 8 };
-    };
-    const boucle = await completerAvecLecturesOutils(
-      [{ role: 'user', content: 'Quel est le prix du riz au Mali ?' }],
-      {
-        appeler,
-        lireEnregistrements: async () => [],
-        rechercherContact: async () => [],
-        rechercherWeb: async () => [{
-          titre: 'Prix du riz au Mali',
-          url: 'https://www.example.ml/prix-riz',
-          extrait: 'Le sac de 25 kg se négocie entre 14 000 et 16 000 FCFA.',
-        }],
-      },
-    );
-    expect(boucle.reponse.content).toContain('14 000');
-    expect(boucle.lectures).toEqual([expect.objectContaining({ nom: 'rechercher_web', ok: true })]);
-    const secondTour = messagesVus[1] ?? [];
-    const messageOutil = secondTour.find((m) => m.role === 'tool');
-    expect(messageOutil?.content).toContain('https://www.example.ml/prix-riz');
-    expect(messageOutil?.content).not.toContain('erreur');
-  });
-
-  it('sans fournisseur configuré, l’outil répond une erreur explicite (zéro invention)', async () => {
-    let tour = 0;
-    const appeler = async () => {
-      tour += 1;
-      if (tour === 1) {
-        return {
-          content: '', inputTokens: 1, outputTokens: 1,
-          toolCalls: [{ id: 'a1', name: 'rechercher_web', arguments: { requete: 'actualité du jour' } }],
-        };
-      }
-      return { content: 'Je ne peux pas consulter Internet maintenant.', inputTokens: 2, outputTokens: 2 };
-    };
-    const boucle = await completerAvecLecturesOutils(
-      [{ role: 'user', content: 'Cherche une actualité' }],
-      { appeler, lireEnregistrements: async () => [], rechercherContact: async () => [] },
-    );
-    expect(boucle.lectures[0]?.ok).toBe(false);
   });
 });

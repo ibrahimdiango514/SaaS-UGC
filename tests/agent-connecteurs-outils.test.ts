@@ -12,10 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  OUTILS_LECTURE_MODELE,
-  OUTILS_MODELE,
   normalizeToolProposalArguments,
-  propositionDepuisAppelOutil,
 } from '../supabase/functions/business-grow/intelligence';
 import {
   choisirComptePublication,
@@ -24,33 +21,6 @@ import {
   type CompteSocialVue,
 } from '../src/businessgrow/AgentIA';
 import { lireErreurLienAuth } from '../src/pages/AuthCallback';
-
-describe('outils comptes connectés — définitions et risques', () => {
-  const noms = OUTILS_MODELE.map((o) => o.name);
-
-  it('les quatre outils sont présentés au modèle', () => {
-    for (const nom of ['lister_connexions', 'synchroniser_connecteur', 'publier_contenu_social', 'generer_video_studio']) {
-      expect(noms, nom).toContain(nom);
-    }
-  });
-
-  it('aucun des quatre ne s’exécute sans approbation (hors lectures immédiates)', () => {
-    for (const nom of ['lister_connexions', 'synchroniser_connecteur', 'publier_contenu_social', 'generer_video_studio']) {
-      expect(OUTILS_LECTURE_MODELE.has(nom), nom).toBe(false);
-    }
-  });
-
-  it('les niveaux de risque reflètent la sensibilité réelle', () => {
-    expect(propositionDepuisAppelOutil('lister_connexions', { summary: 'Vérifier mes connexions' })?.riskLevel).toBe('read_only');
-    expect(propositionDepuisAppelOutil('synchroniser_connecteur', { provider: 'woocommerce', summary: 'Sync boutique' })?.riskLevel).toBe('write_requires_approval');
-    expect(propositionDepuisAppelOutil('publier_contenu_social', { platform: 'instagram', content: 'Bonjour', summary: 'Publier' })?.riskLevel).toBe('external_publish_requires_approval');
-    expect(propositionDepuisAppelOutil('generer_video_studio', { product: 'Huile', angle: 'Lancement', summary: 'Vidéo' })?.riskLevel).toBe('write_requires_approval');
-  });
-
-  it('un outil inconnu reste refusé', () => {
-    expect(propositionDepuisAppelOutil('publier_partout', { summary: 'x' })).toBeNull();
-  });
-});
 
 describe('normalisation des arguments (énumérations fermées)', () => {
   it('synchroniser_connecteur ne garde que les connecteurs réellement synchronisables', () => {

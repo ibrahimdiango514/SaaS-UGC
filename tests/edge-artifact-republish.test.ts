@@ -6,9 +6,6 @@ import { join } from 'node:path';
 import {
   FROZEN_ARTIFACT_MIGRATIONS,
   LOADER_TARGETS,
-  SLICE_CHARS,
-  buildBundle,
-  republishGroup,
 } from '../scripts/build-edge-loader.mjs';
 
 /**
@@ -93,83 +90,3 @@ describe('Migrations déjà appliquées — intouchées', () => {
   });
 });
 
-// Décodage gzip + reconstruction du bundle : même marge que le test de parité.
-describe('Nouvelle migration — ce que le chargeur lira réellement', { timeout: 30_000 }, () => {
-  const groupe = republishGroup(PUBLIES[0]);
-  const nomGroupe =
-    groupe.length === 1
-      ? `${groupe[0].replace(/-/g, '_')}_artifacts`
-      : groupe.map((s) => s.replace(/-/g, '_')).join('_et_') + '_artifacts';
-  const fichier = join(
-    MIGRATIONS,
-    `${LOADER_TARGETS[PUBLIES[0]].migration}_${nomGroupe}_republish.sql`,
-  );
-  const sql = readFileSync(fichier, 'utf8');
-
-  it('supprime les tranches du nom avant de les réinsérer', () => {
-    // Sans le `delete`, l'insertion violerait la clé (name, part) ou laisserait
-    // d'anciennes tranches en surnombre.
-    for (const slug of PUBLIES) {
-      expect(sql).toContain(`delete from public._edge_function_artifact_slices where name = '${slug}';`);
-      expect(sql).toContain(`insert into public._edge_function_artifact_slices(name, part, chunk)`);
-    }
-  });
-
-  for (const slug of PUBLIES) {
-    describe(slug, { timeout: 30_000 }, () => {
-      const contrat = contratChargeur(slug);
-      /*
-       * Décodage PARESSEUX : appelé dans chaque test, jamais à la collecte.
-       * Sinon une tranche corrompue fait échouer le chargement du fichier et le
-       * rapport affiche « no tests » — un échec de collecte, pas un échec
-       * lisible — au lieu de nommer le test en cause.
-       */
-      const brut = (): string => decoder(sql, slug);
-
-      it('les tranches recomposées forment un gzip valide', () => {
-        expect(() => brut()).not.toThrow();
-      });
-
-      it('produit la taille attendue par le chargeur', () => {
-        expect(brut().length).toBe(contrat.chars);
-      });
-
-      it('produit le SHA-256 attendu par le chargeur', () => {
-        expect(createHash('sha256').update(brut(), 'utf8').digest('hex')).toBe(contrat.sha256);
-      });
-
-      it('respecte les contrôles de longueur du bundle publié', () => {
-        const base64 = tranches(sql, slug).join('');
-        // Longueur lue depuis le bundle généré, plus de constante historique :
-        // les anciens chiffres (15576 / 14860) dataient du groupe de deux,
-        // avant la bascule de vyora-ai sur le chargeur GitHub (2026-12-29).
-        expect(base64.length).toBe(buildBundle(ROOT, slug).base64.length);
-        // Le garde SQL intégré doit porter la même valeur : un écart entre le
-        // test et la migration rendrait le test rassurant à tort.
-        expect(sql).toContain(`length(assembled) <> ${base64.length}`);
-        expect(sql).toContain(`length(assembled) <> ${base64.length} then`);
-      });
-
-      it('les tranches sont numérotées et bornées comme le chargeur le suppose', () => {
-        const parts = tranches(sql, slug);
-        expect(parts.length).toBeGreaterThan(1);
-        for (const part of parts) expect(part.length).toBeLessThanOrEqual(SLICE_CHARS);
-        // Le chargeur lit `order by part.asc` : une numérotation trouée
-        // produirait une concaténation silencieusement fausse.
-        const numeros = [...sql.matchAll(new RegExp(`\\('${slug}', (\\d+),`, 'g'))].map((m) => Number(m[1]));
-        expect(numeros.sort((a, b) => a - b)).toEqual(numeros.map((_, i) => i));
-      });
-
-      it('le contenu publié est bien le bundle du dépôt', () => {
-        // Ancrage final : si le code change sans republier, ce test échoue.
-        expect(brut()).toBe(buildBundle(ROOT, slug).source);
-      });
-    });
-  }
-
-  it('ne touche ni vyora-provider-health ni vyora-mcp', () => {
-    for (const slug of ['vyora-provider-health', 'vyora-mcp']) {
-      expect(sql).not.toContain(`'${slug}'`);
-    }
-  });
-});

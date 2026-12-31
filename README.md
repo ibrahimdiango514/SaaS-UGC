@@ -137,12 +137,9 @@ Les inscriptions suivantes reçoivent uniquement le rôle `user`. Le RPC de rôl
 | --- | --- | --- |
 | `reelora-health` | v10 | `false` |
 | `reelora-owner-bootstrap` | v1 | `false` (session, confirmation e-mail et adresse propriétaire vérifiées côté serveur) |
-| `reelora-ai` | v9 | `true` |
 | `reelora-video` | v10 | `true` |
 | `video-quote` | v4 | `true` |
 | `reelora-video-worker` | v6 | `false` (jeton Vault) |
-| `vyora-ai` | v3 | `true` |
-| `vyora-provider-health` | v1 | `false` (cron + secret) |
 | `business-grow` | v13 | `true` |
 
 > Le worker et les fonctions vidéo sont déployés et le cron `reelora-video-tick` est actif. Cela ne signifie pas qu'une génération payante est utilisable : le plafond reste à zéro et la tarification n'est pas configurée.

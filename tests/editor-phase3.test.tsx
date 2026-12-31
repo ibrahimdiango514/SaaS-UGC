@@ -441,13 +441,10 @@ describe('Interface desktop & mobile (fixtures API simulées — aucune généra
       <AssistPanel
         project={reordered}
         onChange={onChange}
-        aiConfigured={false}
-        onProposeAiPlan={async () => null}
       />,
     );
 
     expect(screen.getByText(/Local · déterministe/i)).toBeTruthy();
-    expect(screen.getByText(/Les suggestions IA sont indisponibles pour le moment/i)).toBeTruthy();
 
     // Reject 'audio' suggestion
     const audioCard = screen.getByTestId('suggestion-audio');
@@ -461,8 +458,6 @@ describe('Interface desktop & mobile (fixtures API simulées — aucune généra
       <AssistPanel
         project={updated}
         onChange={onChange}
-        aiConfigured={false}
-        onProposeAiPlan={async () => null}
       />,
     );
     const hookCard = screen.getByTestId('suggestion-hook');
@@ -592,13 +587,12 @@ describe('Interface desktop & mobile (fixtures API simulées — aucune généra
 });
 
 describe('Sécurité, routes historiques et garde-fous Phase 1 & 2 préservés', () => {
-  it('conserve toutes les routes historiques et verify_jwt=true sur la passerelle IA et reelora-video', () => {
+  it('conserve toutes les routes historiques et verify_jwt=true sur reelora-video', () => {
     const app = read('src/App.tsx');
     for (const route of ['path="studio"', 'path="studio/classique"', 'path="studio/montage"', 'path="studio/avance"', 'path="projets/:id"']) {
       expect(app).toContain(route);
     }
     const config = read('supabase/config.toml');
-    expect(config).toMatch(/\[functions\.vyora-ai\][\s\S]*?verify_jwt\s*=\s*true/);
     expect(config).toMatch(/\[functions\.reelora-video\][\s\S]*?verify_jwt\s*=\s*true/);
   });
 });

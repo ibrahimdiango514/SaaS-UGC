@@ -71,7 +71,7 @@ afterEach(cleanup);
 
 describe('Pagination de la bibliothèque de scripts', () => {
   it('distingue une panne de chargement initial d’une bibliothèque réellement vide et permet de réessayer', async () => {
-    mocks.listProjects
+    mocks.listScripts
       .mockRejectedValueOnce(new Error('Projets indisponibles'))
       .mockResolvedValueOnce([]);
 
@@ -79,16 +79,13 @@ describe('Pagination de la bibliothèque de scripts', () => {
     expect(await screen.findByText('Projets indisponibles')).toBeTruthy();
     expect(screen.queryByText('Aucun script enregistré')).toBeNull();
 
-    mocks.listScripts.mockResolvedValueOnce([]);
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-    await waitFor(() => expect(mocks.listProjects).toHaveBeenCalledTimes(2));
-    fireEvent.click(screen.getByRole('button', { name: 'Mes scripts' }));
+    await waitFor(() => expect(mocks.listScripts).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Aucun script enregistré')).toBeTruthy();
   });
 
   it('charge les scripts suivants sans plafond fixe ni duplication de frontière', async () => {
     render(<MemoryRouter><Scripts /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Mes scripts' }));
 
     expect(await screen.findAllByText(/Texte de script/)).toHaveLength(24);
     fireEvent.click(screen.getByRole('button', { name: 'Charger plus de scripts' }));
@@ -105,7 +102,6 @@ describe('Pagination de la bibliothèque de scripts', () => {
       .mockResolvedValueOnce([script(25)]);
 
     render(<MemoryRouter><Scripts /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Mes scripts' }));
     expect(await screen.findAllByText(/Texte de script/)).toHaveLength(24);
     fireEvent.click(screen.getByRole('button', { name: 'Charger plus de scripts' }));
 

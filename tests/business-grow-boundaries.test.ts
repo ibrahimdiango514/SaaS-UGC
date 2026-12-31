@@ -21,7 +21,6 @@ describe('SORAHNEX Grow integration boundaries', () => {
     const edge = [
       read('supabase/functions/business-grow/index.ts'),
       read('supabase/functions/business-grow/handler.ts'),
-      read('supabase/functions/business-grow/providers.ts'),
     ].join('\n');
 
     expect(edge).not.toMatch(/reelora_(?:charge|refund|reserve).*credit|reelora_.*quota/i);

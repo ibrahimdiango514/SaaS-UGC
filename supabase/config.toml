@@ -32,9 +32,6 @@ verify_jwt = false
 verify_jwt = false
 
 # Passerelle IA unique : VYORA AI GATEWAY -> FreeLLMAPI.
-[functions.vyora-ai]
-verify_jwt = true
-
 [functions.reelora-video]
 verify_jwt = true
 
@@ -68,11 +65,6 @@ verify_jwt = false
 # pas présenter de JWT utilisateur : la protection repose sur un jeton Vault
 # comparé à temps constant + l'en-tête `x-vyora-cron`. Contrôle catalogue
 # uniquement (aucune génération, aucun crédit).
-[functions.vyora-provider-health]
-verify_jwt = false
-
-# Paiements SasPay de VYORA (devis, création de commande, statut, soldes en
-# lecture seule). Appelée par le navigateur : JWT utilisateur obligatoire.
 [functions.vyora-payments]
 verify_jwt = true
 

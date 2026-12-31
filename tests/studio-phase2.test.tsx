@@ -457,10 +457,6 @@ describe('Phase 2 · calculs de crédits, réservation, capture et remboursement
     };
     render(<MemoryRouter><PromptBar {...props} /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: /Réglages/ }));
-    expect(screen.getByRole('alert').textContent).toContain('Aide IA indisponible.');
-    const retryHealth = props.onRetryHealth;
-    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
-    expect(retryHealth).toHaveBeenCalledTimes(1);
     expect((screen.getByTestId('generate-button') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('studio-credit-summary').textContent).toContain('coût en crédits à confirmer');
     expect(screen.getByTestId('studio-quote-warning').textContent).toContain('génération bloquée');
@@ -487,29 +483,6 @@ describe('Phase 2 · calculs de crédits, réservation, capture et remboursement
     expect(summary).toContain('En attente d’instruction');
     expect(summary).not.toContain('Coût en cours');
     cleanup();
-  });
-
-  it('annonce la vérification de l’aide IA en cours sans afficher une relance prématurée', () => {
-    render(<MemoryRouter><PromptBar {...promptBarHealthProps(null, true)} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Réglages/ }));
-    expect(screen.getByRole('status').textContent).toContain('Vérification de la disponibilité de l’aide IA');
-    expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
-  });
-
-  it('désactive le plan si le fournisseur IA est absent et l’active s’il est configuré', () => {
-    const absent = promptBarHealthProps({ ai: false });
-    render(<MemoryRouter><PromptBar {...absent} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Réglages/ }));
-    expect(screen.getByText(/Assistance IA indisponible pour le moment/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Proposer un plan avec l’IA' }).hasAttribute('disabled')).toBe(true);
-
-    cleanup();
-    const available = promptBarHealthProps({ ai: true });
-    render(<MemoryRouter><PromptBar {...available} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Réglages/ }));
-    expect(screen.queryByRole('status')).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Proposer un plan avec l’IA' }).hasAttribute('disabled')).toBe(false);
   });
 
   it('n’autorise la modale qu’après checkbox et devis confirmé', () => {

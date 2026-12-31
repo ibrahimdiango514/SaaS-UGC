@@ -63,9 +63,9 @@ describe('bundle business-grow', () => {
     expect(bundle).not.toMatch(/from\s*["']\.\.?\//);
     // Aucune clé n'est inlinée : les valeurs restent lues via env(...).
     expect(bundle).not.toMatch(/gsk_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}/);
-    // La liste des fournisseurs vient du registre, pas d'un catalogue en dur.
-    expect(bundle).toContain('_API_KEY');
-    expect(bundle).toContain('saas_business.ai_providers');
+    // Aucun fournisseur de langage : ni clé API, ni registre de fournisseurs.
+    expect(bundle).not.toContain('_API_KEY');
+    expect(bundle).not.toContain('saas_business.ai_providers');
     expect(bundle).not.toMatch(/BUSINESS_GROW_(GROQ|GEMINI|DEEPSEEK|MISTRAL|GROK|OPENROUTER|CLOUDFLARE)_/);
   });
 

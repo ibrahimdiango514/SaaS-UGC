@@ -22,7 +22,6 @@ const recordId = '33333333-3333-4333-8333-333333333333';
 
 function fixture() {
   const store: BusinessGrowStore = {
-    listProviders: vi.fn(async () => []),
     listConversations: vi.fn(async () => []),
     listMessages: vi.fn(async () => []),
     createConversation: vi.fn(async () => 'c'),
@@ -33,11 +32,6 @@ function fixture() {
     saveMemoryProfile: vi.fn(async () => undefined),
     putMemoryItem: vi.fn(async () => 'i'),
     deleteMemoryItem: vi.fn(async () => true),
-    submitUserMessage: vi.fn(async () => ({ requestId: 'r', inputMessageId: 'm', status: 'queued', created: true })),
-    startRequest: vi.fn(async () => undefined),
-    selectRoute: vi.fn(async () => { throw new Error('unused'); }),
-    failRequest: vi.fn(async () => undefined),
-    finalizeAttempt: vi.fn(async () => undefined),
     getWorkspaceProtocol: vi.fn(async () => 'business-workspace-v3'),
     appendAgentJournal: vi.fn(async () => entryId),
     listAgentJournal: vi.fn(async () => []),
@@ -49,9 +43,6 @@ function fixture() {
     store,
     getUserId: vi.fn(async (authorization: string) => (authorization === 'Bearer valid' ? userA : null)),
     allowedOrigins: ['https://reelora.test'],
-    providerConfigs: () => ({}),
-    providerOrder: () => [],
-    complete: vi.fn(async () => ({ content: '', inputTokens: 0, outputTokens: 0 })),
   };
   return { store, dependencies, handler: createBusinessGrowHandler(dependencies) };
 }

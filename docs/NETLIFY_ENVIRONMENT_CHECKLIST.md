@@ -87,18 +87,12 @@ pas les déclarer à la main, cela masquerait la vraie valeur.
 
 | Nom | Lu par | Oblig. | Fonctionnalité | Si absente |
 | --- | --- | --- | --- | --- |
-| `MUAPI_API_KEY` | `reelora-video`, `universal-catalog`, `studio-runtime` | Oui pour générer | Génération Studio (vidéo, image, i2v, scripts) | Studio affiche les modèles mais aucune génération n'aboutit. `reelora-health` signale `ai: false`. |
-| `FREE_LLM_API_KEY` | `vyora-ai`, `reelora-health` | Oui pour l'assistant Studio | Briefs, scripts, hooks, amélioration de prompt | L'assistant IA ne répond pas ; Studio reste utilisable manuellement. |
-| `FREE_LLM_API_BASE_URL` | `vyora-ai` | Oui avec la précédente | URL de l'instance FreeLLMAPI | Appels IA en échec. `127.0.0.1` **n'est pas joignable** depuis une Edge Function : l'instance doit être publique en HTTPS. |
-| `BUSINESS_GROW_<FOURNISSEUR>_API_KEY` | `business-grow` (`providers.ts`) | Non, mais **bloquant pour l'assistant Grow** | Réponses de l'assistant d'entreprise | `business-grow › status` renvoie `enabled:false, config_status:"missing"` pour tous les fournisseurs. Grow répond à toutes les actions de données ; **seule la génération de texte est indisponible**. Vérifié en production le 2026-11-25 : aucun `BUSINESS_GROW_*` n'est déclaré. |
-
-> **Piège à connaître** : le fournisseur IA de Grow et la passerelle `vyora-ai`
-> lisent des noms **différents** (`BUSINESS_GROW_*` vs `FREE_LLM_*`). Déclarer
-> `FREE_LLM_*` ne configure pas Grow, et inversement.
->
-> `BUSINESS_GROW_<FOURNISSEUR>_BASE_URL`, `_MODEL`, `_API_TOKEN`, `_ACCOUNT_ID`
-> et `BUSINESS_GROW_PROVIDER_ORDER` sont optionnels (repli sur le registre).
-> `BUSINESS_GROW_DATABASE_URL` est optionnel (repli `SUPABASE_DB_URL`).
+| `MUAPI_API_KEY` | `reelora-video`, `universal-catalog`, `studio-runtime` | Oui pour générer | Génération Studio (vidéo, image, i2v, scripts) | Studio affiche les modèles mais aucune génération n'aboutit. |
+> **Anciens fournisseurs LLM supprimés (2026-12-25)** : `FREE_LLM_*` et
+> `BUSINESS_GROW_*` (hors `BUSINESS_GROW_DATABASE_URL`, sans lien avec un
+> fournisseur de langage) ne sont plus lus par aucun code. Ces secrets, s'ils
+> existent encore dans le coffre, sont devenus inutiles et peuvent être retirés
+> lors d'une intervention de production autorisée (aucune suppression à cette étape).
 
 ### 3.3 Paiement
 

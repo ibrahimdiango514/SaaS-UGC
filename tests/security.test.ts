@@ -55,18 +55,17 @@ describe('clés secrètes côté serveur uniquement', () => {
 describe('configuration des Edge Functions', () => {
   const config = read('supabase/config.toml');
   it('les fonctions IA et vidéo exigent un JWT vérifié', () => {
-    expect(config).toMatch(/\[functions\.vyora-ai\][\s\S]*?verify_jwt\s*=\s*true/);
     expect(config).toMatch(/\[functions\.reelora-video\][\s\S]*?verify_jwt\s*=\s*true/);
   });
   it('la sonde de santé n’expose que des booléens de présence', () => {
     expect(config).toMatch(/\[functions\.reelora-health\][\s\S]*?verify_jwt\s*=\s*false/);
     const health = read('supabase/functions/reelora-health/index.ts');
-    expect(health.match(/Boolean\(Deno\.env\.get\(/g)?.length).toBe(4);
+    expect(health.match(/Boolean\(Deno\.env\.get\(/g)?.length).toBe(3);
     expect(health).not.toContain('JSON.stringify(Deno.env');
   });
   it('les endpoints sans JWT vérifient eux-mêmes leur authentification', () => {
     expect(config).not.toContain('--no-verify-jwt');
-    expect(config.match(/verify_jwt\s*=\s*false/g)?.length).toBe(10);
+    expect(config.match(/verify_jwt\s*=\s*false/g)?.length).toBe(9);
     expect(config).toMatch(/\[functions\.vyora-provider-discovery\][\s\S]*?verify_jwt\s*=\s*false/);
     expect(config).toMatch(/\[functions\.studio-runtime\][\s\S]*?verify_jwt\s*=\s*false/);
     const runtime = read('supabase/functions/studio-runtime/handler.ts');
@@ -82,16 +81,6 @@ describe('configuration des Edge Functions', () => {
     expect(config).toMatch(/\[functions\.reelora-video-worker\][\s\S]*?verify_jwt\s*=\s*false/);
     expect(config).toMatch(/\[functions\.reelora-health\][\s\S]*?verify_jwt\s*=\s*false/);
     expect(config).toMatch(/\[functions\.reelora-owner-bootstrap\][\s\S]*?verify_jwt\s*=\s*false/);
-    // Surveillance fournisseur : jeton Vault comparé à temps constant + en-tête
-    // dédié, jamais un JWT utilisateur (le job pg_cron n'en a pas).
-    expect(config).toMatch(/\[functions\.vyora-provider-health\][\s\S]*?verify_jwt\s*=\s*false/);
-    const providerHealth = read('supabase/functions/vyora-provider-health/index.ts');
-    expect(providerHealth).toContain("x-vyora-cron");
-    expect(providerHealth).toContain('constantTimeEqual');
-    expect(providerHealth).toContain('vyora_provider_health_cron_token');
-    // Contrôle catalogue uniquement : aucune complétion, donc aucune génération.
-    expect(providerHealth).not.toContain('chat/completions');
-    expect(providerHealth).not.toContain(':generateContent');
     // Webhook SasPay : appelé par SasPay, donc sans JWT utilisateur. Il s'authentifie
     // par signature HMAC-SHA256 du corps brut, comparée à temps constant, avec un
     // secret propre à SORAHNEX et une fenêtre anti-rejeu ; sans secret, tout est refusé.

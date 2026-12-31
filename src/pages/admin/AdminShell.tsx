@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Activity, BellRing, Boxes, Brain, Calculator, CircleDollarSign, Coins,
+  Activity, BellRing, Boxes, Calculator, CircleDollarSign, Coins,
   Database, FileClock, History, KeyRound, LayoutDashboard, Palette, Server, Settings2, Shield,
   Store, Tag, TrendingUp, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
@@ -45,7 +45,6 @@ export function adminSectionGroups(badges: { users: number; recharges: number; a
     ]},
     { id: 'couts', label: 'Coûts & fournisseurs', items: [
       { id: 'providers', label: 'État des fournisseurs', icon: Server },
-      { id: 'ai-core', label: 'Contrôle IA', icon: Brain },
       { id: 'settings-budget', label: 'Budgets, seuils & alertes', icon: BellRing, badge: badges.alerts || undefined },
     ]},
     { id: 'studio', label: 'Studio', items: [

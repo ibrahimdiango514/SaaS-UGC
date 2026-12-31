@@ -23,7 +23,7 @@ import { ConnectorConnectForm } from './ConnectorConnectForm';
 import { MesBoutiquesConnectees, type BoutiquesAccess } from './MesBoutiquesConnectees';
 import { CustomApiConnectForm } from './CustomApiConnectForm';
 import { hasConnectFlow } from '../business/importer/connector-requirements';
-import '../ai/assistant.css';
+import './assistant.css';
 
 /**
  * SORAHNEX Integrations — catalogue.
@@ -415,17 +415,6 @@ export function IntegrationsCenter({
       <div className={embedded ? 'w-full' : 'mx-auto w-full max-w-6xl px-4 py-8 sm:px-6'}>
         {/* En-tête — fourni par l'espace hôte quand le centre y est intégré */}
         <header className={embedded ? 'mb-5' : 'mb-6'}>
-          {!embedded && (
-            <>
-              <Link
-                to="/app/ai"
-                className="mb-3 inline-flex items-center gap-1.5 text-xs text-gris-400 transition hover:text-white"
-              >
-                <ArrowLeft size={13} />
-                Retour à l’assistant
-              </Link>
-            </>
-          )}
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border border-brand-400/25 bg-brand-500/10 px-3 py-1 text-[0.7rem] text-brand-200">
               <Plug size={13} />

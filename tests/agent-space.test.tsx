@@ -61,7 +61,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function monter(route = '/app/agent/conversation') {
+function monter(route = '/app/agent') {
   return render(
     <MemoryRouter initialEntries={[route]}>
       <AgentSpace />
@@ -70,18 +70,17 @@ function monter(route = '/app/agent/conversation') {
 }
 
 describe('Espace Agent IA — routes réelles', () => {
-  it('résout chaque section depuis l’URL, et retombe sur la conversation', () => {
-    expect(agentSectionFromPath('/app/agent')).toBe('conversation');
-    expect(agentSectionFromPath('/app/agent/')).toBe('conversation');
-    expect(agentSectionFromPath('/app/agent/conversation')).toBe('conversation');
+  it('résout chaque section depuis l’URL, et retombe sur l’historique', () => {
+    expect(agentSectionFromPath('/app/agent')).toBe('historique');
+    expect(agentSectionFromPath('/app/agent/')).toBe('historique');
     expect(agentSectionFromPath('/app/agent/historique')).toBe('historique');
     expect(agentSectionFromPath('/app/agent/capacites')).toBe('capacites');
     // Toute URL inconnue retombe sur un écran existant, jamais sur du vide.
-    expect(agentSectionFromPath('/app/agent/inconnu')).toBe('conversation');
+    expect(agentSectionFromPath('/app/agent/inconnu')).toBe('historique');
   });
 
-  it('déclare trois sections, chacune avec un chemin réel', () => {
-    expect(AGENT_SPACE_NAV.length).toBe(3);
+  it('déclare deux sections, chacune avec un chemin réel', () => {
+    expect(AGENT_SPACE_NAV.length).toBe(2);
     for (const item of AGENT_SPACE_NAV) {
       expect(item.path.startsWith('/app/agent/')).toBe(true);
       expect(item.label.length).toBeGreaterThan(0);
@@ -142,10 +141,9 @@ describe('Espace Agent IA — abonnement Grow requis', () => {
     expect(screen.queryByRole('link', { name: /Voir les formules Grow/ })).toBeNull();
   });
 
-  it('affiche la conversation quand l’accès est accordé', async () => {
-    monter('/app/agent/conversation');
-    await waitFor(() => expect(screen.getByTestId('agent-space-conversation')).toBeTruthy());
-    expect(screen.getByTestId('business-assistant-mock')).toBeTruthy();
+  it('affiche l’historique par défaut quand l’accès est accordé', async () => {
+    monter('/app/agent');
+    await waitFor(() => expect(screen.getByTestId('agent-space-historique')).toBeTruthy());
   });
 
   it('affiche l’historique sur sa propre route', async () => {
@@ -165,14 +163,14 @@ describe('Espace Agent IA — abonnement Grow requis', () => {
 });
 
 describe('Espace Agent IA — navigation propre', () => {
-  it('expose les trois sections et l’état actif', async () => {
+  it('expose les deux sections et l’état actif', async () => {
     monter('/app/agent/historique');
     await waitFor(() => expect(screen.getByTestId('agent-space')).toBeTruthy());
     const nav = screen.getByRole('navigation', { name: 'Navigation de l’espace Agent' });
     expect(nav).toBeTruthy();
     const liens = screen.getAllByRole('link', { name: /Historique/ });
     expect(liens.some((l) => l.getAttribute('aria-current') === 'page')).toBe(true);
-    expect(screen.getAllByRole('link', { name: /Conversation/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /Capacités/ }).length).toBeGreaterThan(0);
   });
 
   it('le menu mobile est monté hors du conteneur animé', async () => {

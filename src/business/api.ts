@@ -70,41 +70,8 @@ export interface BusinessAgentMemory {
   created_at?: string | null;
 }
 
-export interface BusinessProviderStatus {
-  provider_key: string;
-  display_name: string;
-  enabled: boolean;
-  status: 'unverified' | 'available' | 'degraded' | 'unavailable';
-  config_status: 'missing' | 'configured' | 'error';
-  checked_at: string | null;
-  verified_model_keys?: string[];
-  error_code?: string | null;
-}
 
-export interface BusinessModelRecord {
-  provider_key: string;
-  model_key: string;
-  provider_model_key: string;
-  display_name: string;
-  capabilities: Record<string, unknown>;
-  enabled: boolean;
-  verification_status: 'unverified' | 'verified' | 'unavailable';
-  max_input_tokens: number | null;
-  max_output_tokens: number | null;
-  verified_at: string | null;
-  error_code?: string | null;
-}
 
-export interface BusinessQuotaStatus {
-  domain: 'business_grow';
-  studio_ugc_untouched: boolean;
-  available_units: number | null;
-  reserved_units: number;
-  monthly_allowance: number | null;
-  period_key?: string;
-  period_used?: number;
-  lifetime_consumed?: number;
-}
 
 export interface BusinessToolExecution {
   id: string;
@@ -119,23 +86,7 @@ export interface BusinessToolExecution {
   created_at: string;
 }
 
-export interface BusinessVerificationResult {
-  providerKey: string;
-  modelKey: string;
-  status: 'healthy' | 'failed';
-  latencyMs: number;
-  errorCode: string | null;
-  availableModels: string[];
-}
 
-export interface BusinessRoutingPreference {
-  id?: string;
-  roleKey: string;
-  selectionMode: 'auto' | 'manual';
-  preferredProviderKey: string | null;
-  preferredModelKey: string | null;
-  allowFallback: boolean;
-}
 
 export interface BusinessIntegrationConnection {
   id: string;
@@ -183,20 +134,6 @@ export interface SavedBusinessReport {
   document: BusinessReport; created_at: string;
 }
 
-export interface BusinessSendOptions {
-  roleKey?: string;
-  workspaceId?: string | null;
-  /** Images redimensionnées pour le modèle vision (jamais une URL, jamais un secret). */
-  images?: Array<{ mimeType: string; dataBase64: string }>;
-  /** Documents joints (Lot 2) : texte déjà extrait côté client, borné. */
-  documents?: Array<{ nom: string; mimeType: string; texte: string }>;
-  routing?: {
-    selectionMode?: 'auto' | 'manual';
-    preferredProviderKey?: string | null;
-    preferredModelKey?: string | null;
-    allowFallback?: boolean;
-  };
-}
 
 export class BusinessGrowApiError extends Error {
   constructor(
@@ -278,13 +215,8 @@ function edgeFunctionUrl(): string {
 }
 
 const READ_ACTIONS = new Set([
-  'status', 'models.list', 'roles.list', 'routing.get', 'quota.status',
   'requests.list', 'tools.list', 'integrations.list', 'conversations.list',
   'messages.list', 'memory.get', 'agent.reports.list',
-  // Transcription (Lot 2) : ne lit que l'enregistrement fourni et n'écrit
-  // rien — rejouable sans risque, et son erreur réelle doit remonter telle
-  // quelle (503 « aucun modèle de transcription » plutôt qu'un générique).
-  'messages.transcribe',
 ]);
 
 // Le préfixe de protocole est volontairement inconnu des anciennes versions
@@ -293,7 +225,7 @@ const WORKSPACE_ACTIONS = new Set([
   'requests.list', 'tools.list', 'tools.resolve',
   'integrations.list', 'integrations.request', 'integrations.cancel', 'integrations.disconnect',
   'conversations.list', 'conversations.create', 'conversations.rename', 'conversations.delete',
-  'messages.list', 'messages.send', 'memory.get', 'memory.consent', 'memory.profile.save',
+  'messages.list', 'memory.get', 'memory.consent', 'memory.profile.save',
   'memory.item.put', 'memory.item.delete', 'memory.legacy.import', 'modules.records',
   'agent.report', 'agent.reports.list', 'agent.reports.delete', 'agent.task.propose', 'automation.task.confirm',
   // Journal et autonomie : n'existent QUE par espace de travail. Sans cette
@@ -455,7 +387,7 @@ async function invoke<T>(action: string, values: Record<string, unknown> = {}): 
   if (!isReadOnly(action, values)) {
     // Vérifier le canal par une lecture avant chaque écriture permet aussi de
     // basculer si le réseau a changé depuis le dernier chargement de la page.
-    await invokeWithFallback('status', {}, accessToken, localOnly);
+    await invokeWithFallback('conversations.list', {}, accessToken, localOnly);
   }
   const versioned = typeof values.workspaceId === 'string' && values.workspaceId.length > 0 && WORKSPACE_ACTIONS.has(action);
   const wireAction = versioned ? `v3.${action}` : action;
@@ -494,24 +426,6 @@ function parseResponse<T>(payload: unknown, status: number): T {
 }
 
 export const businessGrowApi = {
-  getStatus: () => invoke<{ providers: BusinessProviderStatus[] }>('status'),
-  verifyProvider: (providerKey: string, modelKey?: string) =>
-    invoke<BusinessVerificationResult>('providers.verify', {
-      providerKey,
-      ...(modelKey ? { modelKey } : {}),
-    }),
-  listModels: (providerKey?: string | null, includeRemote = false) =>
-    invoke<{ models: BusinessModelRecord[]; remoteModels: Record<string, string[]> }>('models.list', {
-      ...(providerKey ? { providerKey } : {}),
-      includeRemote,
-    }),
-  listRoles: () =>
-    invoke<{ roles: Array<{ role_key?: string; roleKey?: string; description: string }> }>('roles.list'),
-  getRouting: () =>
-    invoke<{ preferences: Array<Record<string, unknown>> }>('routing.get'),
-  saveRouting: (pref: BusinessRoutingPreference) =>
-    invoke<{ saved: boolean; id: string | null }>('routing.save', { ...pref }),
-  getQuota: () => invoke<BusinessQuotaStatus>('quota.status'),
   listRequests: (workspaceId?: string | null) => invoke<{ requests: Array<Record<string, unknown>> }>('requests.list', workspaceId ? { workspaceId } : {}),
   listTools: (conversationId?: string | null, workspaceId?: string | null) =>
     invoke<{ tools: BusinessToolExecution[] }>('tools.list', { ...(conversationId ? { conversationId } : {}), ...(workspaceId ? { workspaceId } : {}) }),
@@ -573,40 +487,6 @@ export const businessGrowApi = {
     invoke<{ deleted: boolean }>('conversations.delete', { conversationId, ...(workspaceId ? { workspaceId } : {}) }),
   listMessages: (conversationId: string, workspaceId?: string | null) =>
     invoke<{ messages: BusinessMessage[] }>('messages.list', { conversationId, ...(workspaceId ? { workspaceId } : {}) }),
-  sendMessage: (
-    conversationId: string,
-    content: string,
-    idempotencyKey: string,
-    options?: BusinessSendOptions,
-  ) =>
-    invoke<{
-      requestId: string;
-      inputMessageId: string;
-      status: string;
-      providerAvailable: boolean;
-      provider?: { key: string; model: string };
-      roleKey?: string;
-      fallbackUsed?: boolean;
-      attemptsCount?: number;
-      usage?: { inputTokens: number | null; outputTokens: number | null };
-      toolProposals?: Array<{ id: string | null; toolName: string; riskLevel: string; summary: string; arguments: Record<string, unknown> }>;
-      documentsIgnores?: string[];
-    }>('messages.send', {
-      conversationId,
-      content,
-      idempotencyKey,
-      ...(options?.roleKey ? { roleKey: options.roleKey } : {}),
-      ...(options?.workspaceId ? { workspaceId: options.workspaceId } : {}),
-      ...(options?.routing ? { routing: options.routing } : {}),
-      ...(options?.images?.length ? { images: options.images } : {}),
-      ...(options?.documents?.length ? { documents: options.documents } : {}),
-    }),
-  transcribeAudio: (audioBase64: string, mimeType: string, language?: string) =>
-    invoke<{ ok: boolean; text: string; provider: string; model: string }>('messages.transcribe', {
-      audioBase64,
-      mimeType,
-      ...(language ? { language } : {}),
-    }),
   getMemory: (workspaceId?: string | null) => invoke<BusinessMemory>('memory.get', workspaceId ? { workspaceId } : {}),
   setMemoryConsent: (enabled: boolean, workspaceId?: string | null) =>
     invoke<{ event_id: number; occurred_at: string }>('memory.consent', { enabled, ...(workspaceId ? { workspaceId } : {}) }),

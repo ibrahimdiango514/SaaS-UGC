@@ -23,13 +23,6 @@ export const AGENT_SPACE_PATH = '/app/agent';
 /** Chemins de l'espace Agent, tous réels (aucun onglet mort). */
 export const AGENT_SPACE_NAV = [
   {
-    key: 'conversation',
-    label: 'Conversation',
-    shortLabel: 'Chat',
-    description: 'Poser une question, joindre un document, demander une action',
-    path: `${AGENT_SPACE_PATH}/conversation`,
-  },
-  {
     key: 'historique',
     label: 'Historique',
     shortLabel: 'Historique',
@@ -47,11 +40,11 @@ export const AGENT_SPACE_NAV = [
 
 export type AgentSpaceSection = typeof AGENT_SPACE_NAV[number]['key'];
 
-/** Résout la section depuis l'URL ; repli sur la conversation. */
+/** Résout la section depuis l'URL ; repli sur l'historique. */
 export function agentSectionFromPath(pathname: string): AgentSpaceSection {
   const reste = pathname.replace(/^\/app\/agent\/?/, '').replace(/\/+$/, '');
   const segment = reste.split('/')[0] ?? '';
-  return (AGENT_SPACE_NAV.find((item) => item.key === segment)?.key) ?? 'conversation';
+  return (AGENT_SPACE_NAV.find((item) => item.key === segment)?.key) ?? 'historique';
 }
 
 /**

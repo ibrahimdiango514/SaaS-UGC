@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { BookOpen, Copy, Pencil, Plus, Sparkles, Star, Trash2, Wand2, Variable } from 'lucide-react';
+import { BookOpen, Copy, Pencil, Plus, Star, Trash2, Wand2, Variable } from 'lucide-react';
 import { PageHeader, Card, Button, Input, Textarea, Select, Badge, Modal, LoadingState, ErrorState, EmptyState, ConfirmDialog, Banner } from '../components/ui';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { asAppError } from '../lib/errors';
 import { extractVariables, formatDate, interpolate, truncate } from '../lib/format';
-import { createPrompt, deletePrompt, improvePrompt, listPrompts, updatePrompt } from '../lib/api';
+import { createPrompt, deletePrompt, listPrompts, updatePrompt } from '../lib/api';
 import type { PromptTemplate } from '../lib/types';
 
 const CATEGORIES: PromptTemplate['category'][] = ['script', 'hook', 'cta', 'scene', 'visual', 'system'];
@@ -18,7 +18,7 @@ const PROMPT_PAGE_SIZE = 24;
 
 export default function Prompts() {
   const toast = useToast();
-  const { user, workspaceId, refreshQuota } = useAuth();
+  const { user, workspaceId } = useAuth();
   const [prompts, setPrompts] = useState<PromptTemplate[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -29,7 +29,6 @@ export default function Prompts() {
   const [editing, setEditing] = useState<PromptTemplate | null>(null);
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
-  const [improving, setImproving] = useState(false);
   const [toDelete, setToDelete] = useState<PromptTemplate | null>(null);
   const [testValues, setTestValues] = useState<Record<string, string>>({});
   const [categoryFilter, setCategoryFilter] = useState<'all' | PromptTemplate['category']>('all');
@@ -96,19 +95,6 @@ export default function Prompts() {
       setModal(false); await load();
     } catch (err) { toast.error(asAppError(err).message); }
     finally { setSaving(false); }
-  };
-
-  const onImprove = async () => {
-    if (!form.content.trim()) { toast.warning('Écrivez d’abord un prompt à améliorer.'); return; }
-    setImproving(true);
-    try {
-      const data = await improvePrompt(form.content);
-      setForm({ ...form, content: data.content });
-      toast.success('Prompt enrichi par l’IA.'); await refreshQuota();
-    } catch (err) {
-      const e = asAppError(err);
-      toast.error(e.code === 'AI_NOT_CONFIGURED' ? 'L’assistance IA est indisponible pour le moment.' : e.message);
-    } finally { setImproving(false); }
   };
 
   const onDelete = async () => {
@@ -200,7 +186,6 @@ export default function Prompts() {
             placeholder="Écris un script UGC de {{duree}} secondes pour {{produit}} destiné à {{audience}}…" />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">{variables.length > 0 ? variables.map((v) => <span key={v} className="inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-1 text-[11px] text-brand-200"><Variable size={11} /> {v}</span>) : <span className="text-xs text-gris-500">Aucune variable détectée</span>}</div>
-            <Button type="button" size="sm" variant="outline" icon={<Sparkles size={13} />} loading={improving} onClick={() => void onImprove()}>Améliorer avec l’IA</Button>
           </div>
           {variables.length > 0 && (
             <div className="rounded-xl border border-line bg-white/[0.025] p-4">

@@ -8,14 +8,14 @@ import { Button, ErrorState, LoadingState, Modal, Select, cn } from '../componen
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
-  generateScript, healthCheck, listAssets, listJobs, listProjects, signedStorageUrl,
+  listAssets, listJobs, listProjects, signedStorageUrl,
 } from '../lib/api';
 import { asAppError } from '../lib/errors';
 import type { Project } from '../lib/types';
 import { StudioTopBar } from './components/StudioTopBar';
 import {
-  buildLocalPlan, mapAiScriptToPlan, planToEditorProject, replanEditorScenes,
-  validateProductionPlan, type ProductionPlan,
+  buildLocalPlan, planToEditorProject, replanEditorScenes,
+  validateProductionPlan,
 } from './plan';
 import { AssistPanel } from './editor/components/AssistPanel';
 import { ExportPanel } from './editor/components/ExportPanel';
@@ -133,7 +133,6 @@ export default function VideoEditor() {
   const [brief, setBrief] = useState('');
   const [planMessage, setPlanMessage] = useState('');
   const [planBusy, setPlanBusy] = useState(false);
-  const [health, setHealth] = useState<Record<string, boolean> | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -229,7 +228,6 @@ export default function VideoEditor() {
       setPlayhead(0);
       setPlaying(false);
       setDirty(false);
-      try { setHealth((await healthCheck()).configured); } catch { setHealth(null); }
     } catch (err) {
       setLoadError(asAppError(err).message);
     } finally {
@@ -667,28 +665,7 @@ export default function VideoEditor() {
     toast.success(`Montage pré-assemblé à partir de ${videos.length} média(x) réel(s) du projet.`);
   };
 
-  const proposeGroqPlan = async (): Promise<ProductionPlan | null> => {
-    if (!project || health?.ai !== true) return null;
-    const local = buildLocalPlan({
-      prompt: brief || project.prompt || project.title,
-      ratio: project.aspect,
-      subtitles: project.subtitlesEnabled,
-    });
-    const script = await generateScript({
-      project_id: project.projectId,
-      product: (project.title || brief).slice(0, 120),
-      brief: (brief || project.prompt).slice(0, 800),
-      duration: Math.round(total || 20),
-      language: 'fr',
-    });
-    const mapped = mapAiScriptToPlan(script, local);
-    if (!mapped.ok) {
-      throw new Error(`Réponse IA rejetée par la validation structurée : ${mapped.errors.join(' ')}`);
-    }
-    return mapped.plan;
-  };
-
-  const applyBrief = (useAi: boolean) => async () => {
+  const applyBrief = async () => {
     if (!project) return;
     if (brief.trim().length < 20) {
       toast.warning('Décrivez la demande générale en au moins 20 caractères.');
@@ -700,27 +677,14 @@ export default function VideoEditor() {
       const local = buildLocalPlan({
         prompt: brief, ratio: project.aspect, subtitles: project.subtitlesEnabled,
       });
-      if (!useAi) {
-        const validated = validateProductionPlan(local);
-        if (!validated.ok) { setPlanMessage(`Plan rejeté : ${validated.errors.join(' ')}`); return; }
-        commitChange(replanEditorScenes(project, validated.plan));
-        setPlanMessage('Plan local validé : les scènes ont été recalculées, les médias réels conservés par position.');
-        toast.success('Demande générale appliquée au montage.');
-        return;
-      }
-      if (health?.ai !== true) {
-        setPlanMessage('Assistance IA indisponible pour le moment.');
-        return;
-      }
-      const aiPlan = await proposeGroqPlan();
-      if (aiPlan) {
-        commitChange(replanEditorScenes(project, aiPlan));
-        setPlanMessage('Plan IA validé puis appliqué au montage. Relisez chaque plan et ses médias.');
-        toast.success('Plan IA validé et appliqué.');
-      }
-    } catch (err) {
-      setPlanMessage('Impossible de générer une proposition IA. Réessayez.');
-      toast.error('Impossible de générer une proposition IA. Réessayez.');
+      const validated = validateProductionPlan(local);
+      if (!validated.ok) { setPlanMessage(`Plan rejeté : ${validated.errors.join(' ')}`); return; }
+      commitChange(replanEditorScenes(project, validated.plan));
+      setPlanMessage('Plan local validé : les scènes ont été recalculées, les médias réels conservés par position.');
+      toast.success('Demande générale appliquée au montage.');
+    } catch {
+      setPlanMessage('Impossible d’appliquer la demande générale. Réessayez.');
+      toast.error('Impossible d’appliquer la demande générale. Réessayez.');
     } finally {
       setPlanBusy(false);
     }
@@ -921,14 +885,10 @@ export default function VideoEditor() {
             </p>
             <textarea value={brief} onChange={(e) => setBrief(e.target.value.slice(0, 4000))} rows={3} className="studio-input mt-2 resize-none" />
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" loading={planBusy} onClick={() => void applyBrief(false)()}>
+              <Button size="sm" variant="outline" loading={planBusy} onClick={() => void applyBrief()}>
                 Recalculer le plan local
               </Button>
-              <Button size="sm" variant="ghost" loading={planBusy} disabled={health?.ai !== true} onClick={() => void applyBrief(true)()}>
-                Proposer avec l’IA
-              </Button>
             </div>
-            {health?.ai === false && <p className="mt-2 text-[10px] text-amber-300">Assistance IA indisponible pour le moment.</p>}
             {planMessage && <p className="mt-2 text-[11px] leading-relaxed text-gris-300">{planMessage}</p>}
           </section>
         </div>
@@ -991,8 +951,6 @@ export default function VideoEditor() {
               onChange={(next) => commitChange(next)}
               disabled={rendering}
               mediaItems={mediaItems}
-              aiConfigured={health?.ai ?? null}
-              onProposeAiPlan={proposeGroqPlan}
               onSelectScene={(id) => {
                 setSelectedId(id);
                 let cursor = 0;

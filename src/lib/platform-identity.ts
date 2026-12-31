@@ -14,12 +14,12 @@
  * Renommer le dossier source ne renomme pas la fonction déployée : un frontend
  * qui appellerait directement `sorahnex-ai` recevrait un 404 tant que la
  * nouvelle fonction n'est pas déployée. La compatibilité transitoire est donc
- * explicite : le code appelle `edgeFunctionName('ai')`, et une seule variable
+ * explicite : le code appelle `edgeFunctionName('businessGrow')`, et une seule variable
  * d'environnement bascule tous les appels une fois les nouvelles fonctions
  * déployées.
  *
- *   VITE_SORAHNEX_EDGE_NAMING=legacy     (défaut) → vyora-ai, reelora-video…
- *   VITE_SORAHNEX_EDGE_NAMING=canonical           → sorahnex-ai, sorahnex-video…
+ *   VITE_SORAHNEX_EDGE_NAMING=legacy     (défaut) → business-grow, reelora-video…
+ *   VITE_SORAHNEX_EDGE_NAMING=canonical           → sorahnex-business-grow, sorahnex-video…
  *
  * Aucun appelant ne doit écrire un nom de fonction en dur.
  */
@@ -49,8 +49,6 @@ export interface TechnicalNames {
  * telles quelles : elles ne portent pas de marque.
  */
 export const EDGE_FUNCTIONS = {
-  ai: { legacy: 'vyora-ai', canonical: 'sorahnex-ai' },
-  aiProviders: { legacy: 'vyora-ai-providers', canonical: 'sorahnex-ai-providers' },
   businessGrow: { legacy: 'business-grow', canonical: 'sorahnex-business-grow' },
   catalog: { legacy: 'universal-catalog', canonical: 'sorahnex-catalog' },
   health: { legacy: 'reelora-health', canonical: 'sorahnex-health' },
@@ -60,7 +58,6 @@ export const EDGE_FUNCTIONS = {
   payments: { legacy: 'vyora-payments', canonical: 'sorahnex-payments' },
   paymentsReconcile: { legacy: 'vyora-payments-reconcile', canonical: 'sorahnex-payments-reconcile' },
   providerDiscovery: { legacy: 'vyora-provider-discovery', canonical: 'sorahnex-provider-discovery' },
-  providerHealth: { legacy: 'vyora-provider-health', canonical: 'sorahnex-provider-health' },
   saspayWebhook: { legacy: 'vyora-saspay-webhook', canonical: 'sorahnex-saspay-webhook' },
   storeConnect: { legacy: 'store-connect', canonical: 'store-connect' },
   storeImport: { legacy: 'store-import', canonical: 'store-import' },

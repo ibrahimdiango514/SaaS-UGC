@@ -43,7 +43,6 @@ const PreviewStudio = lazy(() => import('./studio/PreviewStudio'));
 const LEGACY_STUDIO_ENGINE = import.meta.env.VITE_STUDIO_LEGACY_ENGINE === '1';
 const ZoneEdition = lazy(() => import('./studio/ZoneEdition'));
 const StudioProjects = lazy(() => import('./studio/StudioPages').then(({ StudioProjects: component }) => ({ default: component })));
-const Assistant = lazy(() => import('./pages/Assistant'));
 const Integrations = lazy(() => import('./integrations/CatalogPage'));
 const McpConnections = lazy(() => import('./integrations/McpConnectionsPage').then(({ McpConnectionsPage }) => ({ default: McpConnectionsPage })));
 const MesServeursMcp = lazy(() => import('./integrations/MesServeursMcpPage').then(({ MesServeursMcpPage }) => ({ default: MesServeursMcpPage })));
@@ -143,9 +142,8 @@ export default function App() {
                       <Route path="paiement/retour" element={<PaymentReturn />} />
                       <Route path="parametres" element={<Settings />} />
                     </Route>
-                    <Route path="/app/agent" element={<Navigate to="/app/agent/conversation" replace />} />
+                    <Route path="/app/agent" element={<Navigate to="/app/agent/historique" replace />} />
                     <Route path="/app/agent/*" element={<AgentSpace />} />
-                    <Route path="/app/ai" element={<Assistant />} />
                     <Route path="/app/connect" element={<Integrations />} />
                     <Route path="/app/connexions-ia" element={<McpConnections />} />
                     <Route path="/app/mes-serveurs-mcp" element={<MesServeursMcp />} />

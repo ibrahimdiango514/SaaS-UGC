@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  AlertCircle, ArrowRight, Clapperboard, Info, RefreshCw, Scissors, Send, Square,
+  AlertCircle, ArrowRight, Clapperboard, Info, Scissors, Send, Square,
 } from 'lucide-react';
 import { Banner, Button, ErrorState, LoadingState, Modal } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { envoyerVersReseauxSociaux } from './socialHandoff';
 import { useToast } from '../context/ToastContext';
 import {
-  cancelGeneration, createProject, estimateVideo, generateScript, getJob, getVideoProviderQuote,
+  cancelGeneration, createProject, estimateVideo, getJob, getVideoProviderQuote,
   healthCheck, getVideoCatalog, getVideoModelDetail, listAvatars, listProjects, listServices,
   newGenerationIdempotencyKey, signedStorageUrl, startGeneration, uploadEditorMedia, uploadReferenceImage,
   videoStart, videoStatus,
@@ -37,7 +37,7 @@ import {
 } from './quality';
 import { creditSummary } from './catalog';
 import {
-  PLAN_VERSION, CREATION_MODES, buildLocalPlan, mapAiScriptToPlan, planToEditorProject,
+  PLAN_VERSION, CREATION_MODES, buildLocalPlan, planToEditorProject,
   validateProductionPlan, type ProductionPlan, type SectorId,
 } from './plan';
 import { loadLocalDraft, saveLocalDraft as createLocalEditorDraft } from './editor/persistence';
@@ -96,8 +96,6 @@ export default function GenerationStudio() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [avatars, setAvatars] = useState<Avatar[]>([]);
   const [health, setHealth] = useState<Record<string, boolean> | null>(null);
-  const [healthBusy, setHealthBusy] = useState(true);
-  const [healthError, setHealthError] = useState('');
   const [form, setForm] = useState<GenerationFormState>(() => {
     const base = initialFormState();
     // Deep link depuis la barre de navigation du Studio (`?mode=…`) : ouvre
@@ -144,9 +142,6 @@ export default function GenerationStudio() {
   const [providerQuote, setProviderQuote] = useState<ProviderQuote | null>(null);
   const [providerQuoteBusy, setProviderQuoteBusy] = useState(false);
   const [providerQuoteError, setProviderQuoteError] = useState('');
-  const [aiPlan, setAiPlan] = useState<ProductionPlan | null>(null);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiMessage, setAiMessage] = useState('');
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -167,15 +162,10 @@ export default function GenerationStudio() {
   const balance = quota?.credits ?? 0;
 
   const checkHealth = useCallback(async () => {
-    setHealthBusy(true);
-    setHealthError('');
     try {
       setHealth((await healthCheck()).configured);
-    } catch (err) {
+    } catch {
       setHealth(null);
-      setHealthError(asAppError(err).message);
-    } finally {
-      setHealthBusy(false);
     }
   }, []);
 
@@ -213,7 +203,7 @@ export default function GenerationStudio() {
     subtitles: form.subtitles,
   }), [form.prompt, form.script, form.ratio, form.subtitles]);
   const validated = useMemo(() => validateProductionPlan(localPlan), [localPlan]);
-  const plan = aiPlan ?? (validated.ok ? validated.plan : localPlan);
+  const plan = validated.ok ? validated.plan : localPlan;
 
   const load = useCallback(async () => {
     setLoading(true); setLoadError('');
@@ -696,25 +686,6 @@ export default function GenerationStudio() {
     }));
   };
 
-  const onAiPlan = async () => {
-    if (health?.ai !== true) {
-      const message = 'Assistance IA indisponible pour le moment. Réessayez plus tard.';
-      setAiMessage(message);
-      toast.warning(message);
-      return;
-    }
-    setAiBusy(true); setAiMessage('');
-    try {
-      const script = await generateScript({ product: plan.product || 'le produit', brief: form.prompt.slice(0, 800), duration: plan.totalDuration, language: 'fr' });
-      const mapped = mapAiScriptToPlan(script, localPlan);
-      if (!mapped.ok) { setAiMessage('Le plan proposé n’a pas passé les vérifications. Aucune modification n’a été appliquée.'); toast.warning('Le plan proposé est invalide.'); return; }
-      setAiPlan(mapped.plan);
-      setAiMessage(`Plan IA validé : ${mapped.plan.scenes.length} scènes. Relisez chaque plan avant de générer.`);
-      toast.success('Plan IA validé et chargé.');
-    } catch (err) { setAiMessage(asAppError(err).message); toast.error(asAppError(err).message); }
-    finally { setAiBusy(false); }
-  };
-
   const onCreateProject = async () => {
     if (!newTitle.trim()) return;
     try {
@@ -828,7 +799,6 @@ export default function GenerationStudio() {
             {!validated.ok && <p className="mt-2 text-[11px] text-rose-300">Plan local invalide : {validated.errors.join(' ')}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" icon={<Scissors size={13} />} onClick={() => openEditor(false)}>Ouvrir le plan dans l’éditeur</Button>
-              {aiPlan && <Button size="sm" variant="ghost" icon={<RefreshCw size={13} />} onClick={() => { setAiPlan(null); setAiMessage(''); }}>Revenir au plan local</Button>}
             </div>
           </details>
           <details className="space-y-3" open={false}>
@@ -923,9 +893,7 @@ export default function GenerationStudio() {
 
       <PromptBar state={form} onPatch={patch} model={model} services={services} estimate={estimate}
         balance={balance} blockedReason={blockedReason} busy={starting || confirmOpen || quoteBusy}
-        onGenerate={() => setConfirmOpen(true)} health={health} avatars={avatars}
-        onAiPlan={() => void onAiPlan()} aiBusy={aiBusy} aiMessage={aiMessage}
-        healthBusy={healthBusy} healthError={healthError} onRetryHealth={() => void checkHealth()}
+        onGenerate={() => setConfirmOpen(true)} avatars={avatars}
         catalogOpen={catalogOpen} onOpenCatalog={onOpenCatalog} />
 
       {model && estimate && (

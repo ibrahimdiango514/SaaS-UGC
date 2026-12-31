@@ -318,7 +318,7 @@ describe('source unique — un seul catalogue pour deux points d’entrée', () 
   it('hors mode intégré, la page garde son propre retour', async () => {
     monter({ embedded: false });
     await waitFor(() => expect(screen.getByTestId('integration-facebook')).toBeTruthy());
-    expect(screen.getByRole('link', { name: /Retour à l’assistant/i })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Retour à l’assistant/i })).toBeNull();
   });
 
   it('sans entreprise active, les demandes sont désactivées avec explication', async () => {

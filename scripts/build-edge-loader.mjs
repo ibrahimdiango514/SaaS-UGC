@@ -44,8 +44,6 @@ export const LOADER_TARGETS = {
   // vyora-ai a quitté ce mécanisme le 2026-12-29 : chargeur GitHub épinglé
   // (scripts/make-github-loaders.mjs), bundle supabase/functions/vyora-ai.edge.js.
   // Les tranches historiques restent en base (inutilisées) pour réversibilité.
-  'vyora-ai-providers': { migration: '20261127120000', republish: true },
-  'vyora-provider-health': { migration: '20261115220200' },
   'vyora-mcp': { migration: '20261120090200' },
 };
 

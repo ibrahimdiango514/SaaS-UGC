@@ -4,10 +4,9 @@
  * `buildLocalPlan` is a DETERMINISTIC local planner: it assembles the user's own
  * instruction into a structured plan (objective, sector, narrative scenes,
  * visual instructions). It is explicitly NOT an AI response and is labelled as
- * such in the UI. The optional AI path (`mapAiScriptToPlan`) uses the EXISTING
- * `vyora-ai` Edge function (SORAHNEX AI → FreeLLMAPI) and is only reachable
- * when the central provider is configured; otherwise the UI shows an explicit
- * unavailability state and never simulates.
+ * such in the UI. No language-model provider is wired in any more: the
+ * former AI path was removed with the old LLM providers, and plans stay
+ * deterministic.
  *
  * Every plan — local or AI — passes `validateProductionPlan` before anything is
  * sent to a provider. No model answer is forwarded blindly.
@@ -210,34 +209,6 @@ export function validateProductionPlan(raw: unknown): { ok: true; plan: Producti
     warnings: Array.isArray(r.warnings) ? r.warnings.filter((w): w is string => typeof w === 'string').slice(0, 10) : [],
   };
   return errors.length ? { ok: false, errors } : { ok: true, plan };
-}
-
-/** Map the EXISTING `vyora-ai generate_script` answer, then validate it. */
-export function mapAiScriptToPlan(raw: unknown, fallback: ProductionPlan): ReturnType<typeof validateProductionPlan> {
-  if (!raw || typeof raw !== 'object') return { ok: false, errors: ['Réponse IA vide.'] };
-  const r = raw as Record<string, unknown>;
-  const aiScenes = Array.isArray(r.scenes) ? r.scenes : [];
-  const scenes = aiScenes.slice(0, 6).map((item) => {
-    const s = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
-    const role = ROLES.includes(s.scene_type as SceneRole) ? s.scene_type as SceneRole
-      : String(s.scene_type ?? '') === 'ugc' ? 'demo' as SceneRole
-        : String(s.scene_type ?? '') === 'product_demo' ? 'demo' as SceneRole
-          : String(s.scene_type ?? '') === 'testimonial_style' ? 'proof' as SceneRole : 'custom' as SceneRole;
-    const visual = str(s.visual_prompt ?? s.visualPrompt).slice(0, 1500);
-    const spoken = str(s.spoken_text ?? s.spokenText).slice(0, 2000);
-    return {
-      role, label: ROLE_LABELS[role], durationSeconds: clampDuration(Number(s.duration_seconds ?? s.durationSeconds) || 3),
-      visualPrompt: visual, spokenText: spoken,
-      subtitle: (str(s.subtitle_text ?? s.subtitleText) || spoken).slice(0, 500),
-    };
-  });
-  if (scenes.length === 0) return { ok: false, errors: ['L’IA n’a proposé aucune scène exploitable.'] };
-  return validateProductionPlan({
-    version: PLAN_VERSION, source: 'ai',
-    objective: str(r.script_text ?? r.script ?? fallback.objective).slice(0, 4000) || fallback.objective,
-    sector: fallback.sector, product: fallback.product, ratio: fallback.ratio,
-    scenes, warnings: ['Plan proposé par l’assistant SORAHNEX : relisez et ajustez chaque scène avant génération.'],
-  });
 }
 
 /* ------------------------------ Plan → editor ---------------------------- */

@@ -1,24 +1,10 @@
 import postgres from 'npm:postgres@3.4.5';
 import {
   createBusinessGrowHandler,
-  NoVerifiedProviderRouteError,
   type BusinessGrowStore,
 } from './handler.ts';
 import type { AgentMemoryItem, WorkspaceCompanyContext } from './intelligence.ts';
-import type { WorkspaceCompanyContext } from './intelligence.ts';
 import type { BusinessSnapshot } from './diagnostics.ts';
-import {
-  callProvider,
-  listRemoteModels,
-  primeProviderRegistry,
-  probeProvider,
-  providerConfigFor,
-  providerOrder,
-  registeredProviderKeys,
-  transcribeWithProviders,
-  type BusinessProvider,
-  type ProviderConfig,
-} from './providers.ts';
 
 type Json = Record<string, unknown>;
 
@@ -29,51 +15,6 @@ function env(name: string): string {
 const supabaseUrl = env('SUPABASE_URL');
 const anonKey = env('SUPABASE_ANON_KEY') || env('SUPABASE_PUBLISHABLE_KEY');
 const databaseUrl = env('BUSINESS_GROW_DATABASE_URL') || env('SUPABASE_DB_URL');
-
-// Secrets Grow strictement séparés du Studio UGC.
-//
-// AUCUNE liste de fournisseurs ici : elle est lue dans le registre central
-// (`saas_business.ai_providers`), qui décrit pour chacun son gabarit de
-// protocole, son URL de base et le NOM de la variable portant sa clé. Un
-// fournisseur sans clé reste inactif (dormant) ; aucun modèle non vérifié
-// n'est jamais servi.
-const providerConfigs = (): Record<string, ProviderConfig | null> => {
-  const out: Record<string, ProviderConfig | null> = {};
-  for (const key of registeredProviderKeys()) out[key] = providerConfigFor(key);
-  return out;
-};
-
-/**
- * Charge les descripteurs du registre (une lecture courte, mise en cache) :
- * c'est la SEULE source de la liste des fournisseurs, de leur gabarit de
- * protocole et de leur URL de base. Aucune clé n'est lue ici.
- */
-let registryLoadedAt = 0;
-const REGISTRY_TTL_MS = 60_000;
-async function ensureProviderRegistry(): Promise<void> {
-  if (Date.now() - registryLoadedAt < REGISTRY_TTL_MS) return;
-  if (!sql) return;
-  try {
-    const rows = await sql`
-      select provider_key, display_name, adapter_kind, default_base_url,
-             models_url, default_headers, account_id_env, is_aggregator
-      from saas_business.ai_providers
-      where enabled
-    `;
-    primeProviderRegistry(asRows(rows));
-    registryLoadedAt = Date.now();
-  } catch {
-    // Registre illisible : on conserve le cache précédent, jamais de liste inventée.
-  }
-}
-
-// Ordre de secours : celui déclaré par l'exploitant, sinon l'ordre des
-// fournisseurs RÉELLEMENT configurés (aucun fournisseur nommé par défaut).
-const configuredProviderOrder = (): BusinessProvider[] => {
-  const explicit = providerOrder(env('BUSINESS_GROW_PROVIDER_ORDER') || '');
-  if (explicit.length) return explicit;
-  return registeredProviderKeys().filter((key) => Boolean(providerConfigFor(key)?.apiKey));
-};
 
 const sql = databaseUrl
   ? postgres(databaseUrl, {
@@ -112,141 +53,6 @@ const asRows = (rows: unknown): unknown[] => rows as unknown[];
 const asJsonValue = (value: unknown): never => value as never;
 
 const store: BusinessGrowStore = {
-  async listProviders() {
-    const db = requiredSql();
-    // Synchronise l'état de configuration de TOUS les fournisseurs de la pile
-    // SORAHNEX AI CORE (pas seulement les historiques). Un fournisseur sans clé
-    // passe à 'missing' et reste inactif (enabled=false) — comportement dormant.
-    await ensureProviderRegistry();
-    const configs = providerConfigs();
-    for (const [key, cfg] of Object.entries(configs)) {
-      const status = cfg?.apiKey && cfg?.model ? 'configured' : 'missing';
-      try {
-        await db`select saas_business.bg_sync_provider_config(${key}, ${status}, ${cfg?.model || null})`;
-      } catch {
-        // Ignore if optional sync helper is absent before extension migration.
-      }
-    }
-
-    const providers = await db`select * from saas_business.bg_list_providers()`;
-    return providers.map((provider: Record<string, unknown>) => {
-      const key = String(provider.provider_key);
-      const config = configs[key] ?? null;
-      const verifiedModelKeys = Array.isArray(provider.verified_model_keys)
-        ? provider.verified_model_keys as string[]
-        : [];
-      const runtimeModelVerified = Boolean(
-        config?.apiKey && verifiedModelKeys.length > 0 && (!config.model || verifiedModelKeys.includes(config.model)),
-      );
-      return {
-        ...provider,
-        enabled: Boolean(provider.enabled && runtimeModelVerified),
-        status: runtimeModelVerified ? provider.status : 'unverified',
-        config_status: config?.apiKey && (config.model || verifiedModelKeys.length > 0) ? 'configured' : 'missing',
-      };
-    });
-  },
-  async recordHealthCheck(result) {
-    const db = requiredSql();
-    await ensureProviderRegistry();
-    const cfgStatus = providerConfigs()[result.providerKey]?.apiKey ? 'configured' : 'missing';
-    try {
-      await db`select saas_business.bg_sync_provider_config(${result.providerKey}, ${cfgStatus}, ${result.modelKey || null})`;
-    } catch {
-      // Optional before extension migration.
-    }
-    if (result.modelKey) {
-      await db`
-        select saas_business.bg_sync_verified_model(
-          ${result.providerKey},
-          ${result.modelKey},
-          ${result.status},
-          ${result.latencyMs},
-          ${result.errorCode}
-        )
-      `;
-    } else {
-      await db`
-        select saas_business.bg_record_health_check(
-          ${result.providerKey}, null, ${result.status}, ${result.latencyMs}, ${result.errorCode}
-        )
-      `;
-    }
-  },
-  /** Journal central des appels IA (A7). La fonction SECURITY DEFINER
-   *  `vyora_ai_log_call` vérifie le périmètre ; EXECUTE réservé bg_edge. */
-  async logAiCall(args) {
-    await requiredSql()`
-      select public.vyora_ai_log_call(
-        ${args.space},
-        ${args.userId}::uuid,
-        ${args.workspaceId}::uuid,
-        ${args.taskKey},
-        ${args.providerKey},
-        ${args.modelKey},
-        ${args.providerModelKey},
-        ${args.attemptNumber},
-        ${args.status},
-        ${args.errorCode},
-        ${args.inputTokens},
-        ${args.outputTokens},
-        ${args.latencyMs},
-        null,
-        null,
-        ${args.fallbackFrom}
-      )
-    `;
-  },
-  async listModels(providerKey) {
-    return asRows(await requiredSql()`select * from saas_business.bg_list_models(${providerKey ?? null})`);
-  },
-  async listRoles() {
-    return asRows(await requiredSql()`select * from saas_business.bg_list_roles()`);
-  },
-  async getRoutingPreferences(userId) {
-    return asRows(await requiredSql()`select * from saas_business.bg_get_routing_preferences(${userId}::uuid)`);
-  },
-  async upsertRoutingPreference(userId, roleKey, options) {
-    const [row] = await requiredSql()`
-      select saas_business.bg_upsert_routing_preference(
-        ${userId}::uuid,
-        ${roleKey},
-        ${options.selectionMode},
-        ${options.preferredProviderKey},
-        ${options.preferredModelKey},
-        ${options.allowFallback}
-      ) as id
-    `;
-    return row.id as string;
-  },
-  async getQuota(userId) {
-    const [row] = await requiredSql()`select saas_business.bg_quota_status(${userId}::uuid) as quota`;
-    return row.quota;
-  },
-  async reserveQuota(userId, requestId, amount, reason) {
-    const [row] = await requiredSql()`
-      select saas_business.bg_reserve_units(
-        ${userId}::uuid, ${requestId}::uuid, ${amount}, ${reason}
-      ) as quota
-    `;
-    return row.quota;
-  },
-  async captureQuota(userId, requestId, reserved, actual) {
-    const [row] = await requiredSql()`
-      select saas_business.bg_capture_units(
-        ${userId}::uuid, ${requestId}::uuid, ${reserved}, ${actual}
-      ) as quota
-    `;
-    return row.quota;
-  },
-  async releaseQuota(userId, requestId, amount, reason) {
-    const [row] = await requiredSql()`
-      select saas_business.bg_release_units(
-        ${userId}::uuid, ${requestId}::uuid, ${amount}, ${reason}
-      ) as quota
-    `;
-    return row.quota;
-  },
   async listRecentRequests(userId, limit = 25) {
     return asRows(await requiredSql()`select * from saas_business.bg_list_recent_requests(${userId}::uuid, ${limit})`);
   },
@@ -627,80 +433,6 @@ const store: BusinessGrowStore = {
     `;
     return row.forgotten as boolean;
   },
-  async submitUserMessage(userId, conversationId, content, idempotencyKey, requestHash, roleKey = 'business_advisor') {
-    const [row] = await requiredSql()`
-      select * from saas_business.bg_submit_scoped_user_message(
-        ${userId}::uuid, ${conversationId}::uuid, ${content},
-        ${idempotencyKey}, ${requestHash}, ${roleKey}
-      )
-    `;
-    return {
-      requestId: row.request_id as string,
-      inputMessageId: row.input_message_id as string,
-      status: row.status as string,
-      created: row.created as boolean,
-    };
-  },
-  async startRequest(userId, requestId) {
-    await requiredSql()`
-      select saas_business.bg_start_request(${requestId}::uuid, ${userId}::uuid)
-    `;
-  },
-  async selectRoute(
-    userId,
-    requestId,
-    conversationId,
-    attemptNumber,
-    fallbackFromAttemptId,
-    fallbackReason,
-    preferredProviders,
-    excludedProviders,
-    preferredModelKey = null,
-  ) {
-    const [row] = await requiredSql()`
-      select * from saas_business.bg_select_route(
-        ${requestId}::uuid, ${userId}::uuid, ${conversationId}::uuid,
-        ${attemptNumber}, ${fallbackFromAttemptId}::uuid, ${fallbackReason},
-        ${requiredSql().array(preferredProviders, 25)}::text[],
-        ${requiredSql().array(excludedProviders, 25)}::text[],
-        ${preferredModelKey}
-      )
-    `;
-    if (!row) throw new NoVerifiedProviderRouteError();
-    return {
-      attemptId: row.attempt_id as string,
-      providerKey: row.provider_key as string,
-      modelKey: row.model_key as string,
-      providerModelKey: row.provider_model_key as string,
-    };
-  },
-  async failRequest(userId, requestId, errorCode) {
-    await requiredSql()`
-      select saas_business.bg_fail_request(
-        ${requestId}::uuid, ${userId}::uuid, ${errorCode}
-      )
-    `;
-  },
-  async finalizeAttempt(userId, requestId, attemptId, result) {
-    if (result.status === 'succeeded') {
-      if (!result.outputContent) throw new Error('Successful provider response is empty.');
-      await requiredSql()`
-        select saas_business.bg_complete_attempt(
-          ${attemptId}::uuid, ${requestId}::uuid, ${userId}::uuid,
-          ${result.outputContent}, ${result.inputTokens}, ${result.outputTokens},
-          ${result.latencyMs}
-        )
-      `;
-      return;
-    }
-    await requiredSql()`
-      select saas_business.bg_finalize_attempt(
-        ${attemptId}::uuid, ${requestId}::uuid, ${userId}::uuid,
-        'failed', ${result.inputTokens}, ${result.outputTokens}, null, ${result.latencyMs}, ${result.errorCode}, null,
-        null, ${result.finalizeRequest === false ? 'running' : 'failed'}, null
-      )
-    `;
-  },
 };
 
 const defaultAllowedOrigins = [
@@ -745,90 +477,11 @@ const allowedOrigins = [
   .filter(Boolean)
   .filter((origin, index, all) => all.indexOf(origin) === index);
 
-/**
- * Appel Edge→Edge vers le moteur Studio (Lot 8) avec le jeton de
- * l'utilisateur appelant : le Studio applique ses contrôles (catalogue
- * commercial, plan, operational) et répond les données réelles. Lectures
- * uniquement ici — aucun crédit débité par ces deux actions.
- */
-async function appelerStudioRuntime(authorization: string, corps: Record<string, unknown>): Promise<Record<string, unknown>> {
-  if (!supabaseUrl || !authorization) {
-    throw new Error('StudioRuntime indisponible : configuration ou session absente.');
-  }
-  const reponse = await fetch(`${supabaseUrl}/functions/v1/studio-runtime`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(anonKey ? { apikey: anonKey } : {}),
-      Authorization: authorization,
-    },
-    body: JSON.stringify(corps),
-  });
-  const texte = await reponse.text();
-  let json: Record<string, unknown> = {};
-  try { json = JSON.parse(texte) as Record<string, unknown>; } catch { /* corps non-JSON : traité ci-dessous */ }
-  if (!reponse.ok) {
-    const code = typeof (json as { error?: { code?: string } }).error?.code === 'string'
-      ? (json as { error?: { code?: string } }).error!.code
-      : `HTTP_${reponse.status}`;
-    const message = typeof (json as { error?: { message?: string } }).error?.message === 'string'
-      ? (json as { error?: { message?: string } }).error!.message
-      : texte.slice(0, 200);
-    throw new Error(`StudioRuntime ${code} : ${message}`);
-  }
-  return json;
-}
-
-async function decouvrirStudio(authorization: string, requete: { categorie?: string; recherche?: string; limite?: number }): Promise<unknown> {
-  const page = await appelerStudioRuntime(authorization, {
-    action: 'models',
-    query: requete.recherche ?? '',
-    category: requete.categorie ?? '',
-  });
-  const items = Array.isArray(page.items) ? page.items as Array<Record<string, unknown>> : [];
-  const limite = Math.max(1, Math.min(50, requete.limite ?? 20));
-  return {
-    total: typeof page.total === 'number' ? page.total : items.length,
-    solde_credits: typeof page.credits === 'number' ? page.credits : null,
-    plan: typeof page.plan === 'string' ? page.plan : null,
-    modeles: items.slice(0, limite).map((m) => ({
-      model_id: m.model_id ?? null,
-      display_name: m.display_name ?? null,
-      category: m.category ?? null,
-      operational: m.operational === true,
-      blockers: Array.isArray(m.blockers) ? m.blockers : [],
-      credits_reference: typeof m.credits === 'number' ? m.credits : null,
-      plan_allowed: m.plan_allowed ?? null,
-      generation_tested: m.generation_tested ?? null,
-      description: typeof m.description === 'string' ? m.description.slice(0, 300) : null,
-    })),
-  };
-}
-
-async function devisStudio(authorization: string, requete: { modeleId: string; parametres: Record<string, unknown> }): Promise<unknown> {
-  return appelerStudioRuntime(authorization, {
-    action: 'quote',
-    model_id: requete.modeleId,
-    params: requete.parametres,
-  });
-}
-
 Deno.serve(createBusinessGrowHandler({
   store,
   getUserId: authUserId,
   allowedOrigins,
-  providerConfigs,
-  // L'ordre est résolu à chaque requête (registre + secrets), jamais figé.
-  providerOrder: configuredProviderOrder,
-  complete: (provider, config, messages, meta) => callProvider(provider, config, messages, fetch, undefined, meta),
-  probe: probeProvider,
-  discoverModels: listRemoteModels,
-  transcribeAudio: (input) => transcribeWithProviders(input, fetch),
   // Import & Connect : la même règle que `store-import`, une seule source en
   // base (`saas_business.bg_import_access`). Aucun second système d'abonnement.
   checkImportConnectAccess: (userId: string) => store.checkImportConnectAccess(userId),
-  // Lot 8 : l'agent découvre le catalogue Studio réel et demande des devis
-  // réels (lecture, zéro débit) via le moteur Studio, jeton utilisateur joint.
-  decouvrirStudio,
-  devisStudio,
 }));

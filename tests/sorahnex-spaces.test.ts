@@ -159,7 +159,7 @@ describe('Identité visible', () => {
 describe('Identité technique', () => {
   it('reste en mode hérité tant que le déploiement n’a pas basculé', () => {
     expect(edgeNamingMode()).toBe('legacy');
-    expect(edgeFunctionName('ai')).toBe('vyora-ai');
+    expect(edgeFunctionName('businessGrow')).toBe('business-grow');
     expect(edgeFunctionName('video')).toBe('reelora-video');
     expect(edgeFunctionName('storeConnect')).toBe('store-connect');
   });

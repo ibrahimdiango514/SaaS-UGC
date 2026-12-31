@@ -9,10 +9,6 @@ const cors: Record<string, string> = {
 Deno.serve((req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   const configured = {
-    // Génération de texte (scripts, accroches, dialogues, copy). Une seule
-    // passerelle : `vyora-ai` → FreeLLMAPI. La clé est un secret Edge, jamais
-    // une variable VITE_*, jamais envoyée au navigateur.
-    ai: Boolean(Deno.env.get("FREE_LLM_API_KEY")),
     // PRIMARY video generation. MUAPI_API_KEY is a Supabase Edge secret; it is
     // never a VITE_* variable and is never sent to the browser.
     muapi: Boolean(Deno.env.get("MUAPI_API_KEY")),

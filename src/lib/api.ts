@@ -3,7 +3,7 @@ import { supabase, STORAGE_BUCKET, SITE_URL } from './supabase';
 import { AppError, humanizeError } from './errors';
 import { edgeFunctionName } from './platform-identity';
 import type {
-  AdminCreditHistory, AdminCreditMovement, AdminMetrics, AdminOverview, AdminProviderBalance, AdminProviderSpendSummary, AdminUser, AdminVideoCatalogResponse, AiCoreAdminSettings, AiCoreCallEntry, AiCoreRegistrySnapshot, AiScene, AiScriptResult, AppNotification, Avatar, Brand,
+  AdminCreditHistory, AdminCreditMovement, AdminMetrics, AdminOverview, AdminProviderBalance, AdminProviderSpendSummary, AdminUser, AdminVideoCatalogResponse, AiScene, AppNotification, Avatar, Brand,
   GeneratedAsset, GenerationJob, GenerationPreset, Json, LedgerEntry, MuApiModel, Plan, Product,
   Profile, Project, PromptTemplate, QuotaStatus, RechargeOrder, Scene, Script,
   ServiceCatalogItem, Subscription, VideoActionResult, VideoCatalogResponse, VideoCostEstimate,
@@ -895,128 +895,6 @@ export async function adminOverview(): Promise<AdminOverview> {
   return rpc<AdminOverview>('reelora_admin_overview');
 }
 
-export interface AiEngineProviderHealth {
-  configured: boolean;
-  model: string | null;
-  /** Statut observé par la sonde : available | degraded | unavailable | unverified. */
-  status?: string;
-  /** Fournisseur activé au registre (un fournisseur désactivé reste lisible). */
-  enabled?: boolean;
-  /** Une adresse de base est-elle résolue côté serveur ? (jamais sa valeur) */
-  base_url_configured?: boolean;
-  /** FORME uniquement : publique, locale, privée, illisible ou absente. */
-  base_url_form?: 'publique' | 'locale' | 'privee' | 'illisible' | 'absente';
-  error_code?: string | null;
-  checked_at?: string | null;
-  catalog_models?: number | null;
-  verified_models?: number | null;
-}
-
-export interface AiEngineHealth {
-  service?: string;
-  status?: string;
-  /** Fournisseurs du registre central (clé = provider_key, aucun nom en dur). */
-  providers: Record<string, AiEngineProviderHealth>;
-}
-
-/** Real server-side probe of the central AI engine (model names, no keys). */
-export async function aiEngineHealth(): Promise<AiEngineHealth> {
-  return invokeEdge<AiEngineHealth>(edgeFunctionName('ai'), { action: 'health' });
-}
-
-/** État d'intégration complet, vu par l'administration (RPC réservée admin). */
-export interface AiIntegrationStatus {
-  phase?: string;
-  providers: Array<{
-    key: string;
-    name: string;
-    status: string;
-    enabled: boolean;
-    transport?: string;
-    checked_at: string | null;
-    error_code: string | null;
-    catalog_models: number;
-    verified_models: number;
-    last_quota?: { last_error_code?: string | null; requests_blocked?: number } | null;
-  }>;
-}
-
-/**
- * Lecture de l'état du registre pour le diagnostic.
- *
- * Passe par la RPC `vyora_ai_admin_integration_status`, qui vérifie le rôle
- * administrateur CÔTÉ BASE : une interface contournée n'obtient rien. Aucune
- * URL ni clé n'y figure — uniquement des états et des compteurs.
- */
-export async function aiIntegrationStatus(): Promise<AiIntegrationStatus> {
-  return rpc<AiIntegrationStatus>('vyora_ai_admin_integration_status');
-}
-
-/* -------------------------------------------------------------------------- */
-/* Surveillance des fournisseurs IA (job pg_cron)                              */
-/* -------------------------------------------------------------------------- */
-
-export interface ProviderHealthCronJob {
-  jobid: number;
-  jobname: string;
-  schedule: string;
-  active: boolean;
-  command: string;
-}
-
-export interface ProviderHealthCronRun {
-  jobid: number;
-  jobname: string | null;
-  status: string;
-  return_message: string | null;
-  start_time: string;
-  end_time: string | null;
-}
-
-export interface ProviderHealthCronProvider {
-  provider_key: string;
-  last_checked_at: string | null;
-  last_status: string | null;
-  last_latency_ms: number | null;
-  last_error_code: string | null;
-  consecutive_failures: number;
-  alert_open: boolean;
-  last_dispatch_at: string | null;
-  last_healthy_at: string | null;
-  verified_model: string | null;
-  provider_status: string | null;
-  provider_enabled: boolean | null;
-}
-
-export interface ProviderHealthCronHistory {
-  provider_key: string;
-  status: string;
-  attempt: number;
-  http_status: number | null;
-  latency_ms: number | null;
-  error_code: string | null;
-  provider_model_key: string | null;
-  checked_at: string | null;
-  created_at: string;
-}
-
-export interface ProviderHealthCronStatus {
-  generated_at: string;
-  jobs: ProviderHealthCronJob[];
-  last_runs: ProviderHealthCronRun[];
-  providers: ProviderHealthCronProvider[];
-  history: ProviderHealthCronHistory[];
-}
-
-/**
- * État réel du job pg_cron de surveillance : jobs planifiés, dernières
- * exécutions, dernière vérification de chaque fournisseur. Lecture serveur
- * (`vyora_provider_health_status`), refusée à tout non-administrateur.
- */
-export async function adminProviderHealthCron(): Promise<ProviderHealthCronStatus> {
-  return rpc<ProviderHealthCronStatus>('vyora_provider_health_status', {});
-}
-
 export async function adminMetrics(months = 12): Promise<AdminMetrics> {
   return rpc<AdminMetrics>('vyora_admin_metrics', { p_months: months });
 }
@@ -1267,63 +1145,6 @@ export async function adminRefreshProviderBalance(): Promise<AdminProviderBalanc
   return data.balance;
 }
 
-/**
- * SORAHNEX AI CORE — lecture admin du registre multi-fournisseurs (fournisseurs,
- * modèles vérifiés, rôles, règles, budgets, dépense du mois). Réservé à
- * l'administrateur vérifié côté serveur (ugc_is_admin).
- */
-export function adminAiCoreRegistry(): Promise<AiCoreRegistrySnapshot> {
-  return rpc<AiCoreRegistrySnapshot>('vyora_ai_admin_registry_get');
-}
-
-/** SORAHNEX AI CORE — journal des appels IA récents (lecture admin). */
-export function adminAiCoreCalls(limit = 50): Promise<AiCoreCallEntry[]> {
-  return rpc<AiCoreCallEntry[]>('vyora_ai_admin_calls_list', { p_limit: limit });
-}
-
-/**
- * SORAHNEX AI CORE — enregistrement d'un fournisseur dans le registre.
- *
- * Seul le DESCRIPTEUR est transmis (gabarit de protocole, URL, nom de la
- * variable de secret). La clé elle-même reste un secret Edge : elle n'est
- * jamais saisie ni stockée par le navigateur.
- */
-export function adminAiCoreProviderUpsert(args: {
-  provider_key: string;
-  display_name: string;
-  adapter_kind: 'openai' | 'none';
-  base_url: string;
-  models_url?: string | null;
-  api_key_env?: string | null;
-  account_id_env?: string | null;
-  aggregator?: boolean;
-}): Promise<{ provider_key: string; enabled: boolean; status: string; adapter_kind: string; base_url: string }> {
-  return rpc('vyora_ai_admin_provider_upsert', { p_payload: args });
-}
-
-/** SORAHNEX AI CORE — désactivation d'un fournisseur (jamais de suppression). */
-export function adminAiCoreProviderDisable(providerKey: string): Promise<{ provider_key: string; enabled: boolean }> {
-  return rpc('vyora_ai_admin_provider_disable', { p_provider_key: providerKey });
-}
-
-/** SORAHNEX AI CORE — réglages d'administration IA (lecture). */
-export function adminAiCoreSettingsGet(): Promise<AiCoreAdminSettings> {
-  return rpc<AiCoreAdminSettings>('vyora_ai_admin_settings_get');
-}
-
-/** SORAHNEX AI CORE — réglages d'administration IA (écriture, admin vérifié). */
-export function adminAiCoreSettingsSet(args: {
-  monthly_budget_usd: number | null;
-  alert_threshold_pct: number;
-  max_daily_cost_usd: number | null;
-}): Promise<AiCoreAdminSettings> {
-  return rpc<AiCoreAdminSettings>('vyora_ai_admin_settings_set', {
-    p_monthly_budget_usd: args.monthly_budget_usd,
-    p_alert_threshold_pct: args.alert_threshold_pct,
-    p_max_daily_cost_usd: args.max_daily_cost_usd,
-  });
-}
-
 export async function adminSetProviderSpendCap(maxUsd: number, enabled: boolean): Promise<boolean> {
   return rpc<boolean>('reelora_admin_set_provider_spend_cap', {
     p_max_usd: maxUsd,
@@ -1377,42 +1198,6 @@ export async function adminListAuditLogs() {
   return unwrap<{ id: string; action: string; target_type: string | null; target_id: string | null; details: Json; created_at: string; actor_user_id: string }[]>(
     supabase.from('reelora_audit_logs').select('*').order('created_at', { ascending: false }).limit(100) as unknown as PromiseLike<AnyResult>,
   );
-}
-
-/* -------------------------------------------------------------------------- */
-/* AI (SORAHNEX AI -> FreeLLMAPI)                                        */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Moteur IA central SORAHNEX : point d'entrée unique de toutes les fonctions IA.
- * Le fournisseur central (FreeLLMAPI), le modèle et le secours sont décidés
- * côté serveur par le registre ; aucune passerelle de secours n'est nommée ici.
- */
-async function invokeAi<T>(body: Record<string, unknown>): Promise<T> {
-  return invokeEdge<T>(edgeFunctionName('ai'), body);
-}
-
-export async function generateScript(payload: {
-  project_id?: string | null; product: string; audience?: string; platform?: string; tone?: string;
-  duration?: number; objective?: string; market?: string; brief?: string; template_id?: string | null; language?: string;
-}): Promise<AiScriptResult> {
-  return invokeAi<AiScriptResult>({ action: 'generate_script', ...payload });
-}
-
-export async function improvePrompt(content: string): Promise<{ content: string; variables: string[] }> {
-  return invokeAi<{ content: string; variables: string[] }>({ action: 'improve_prompt', content });
-}
-
-export async function generateHooks(product: string, audience: string): Promise<{ hooks: string[] }> {
-  return invokeAi<{ hooks: string[] }>({ action: 'generate_hooks', product, audience });
-}
-
-export async function generateVisual(input: { product: string; scene_action: string; ambiance: string }): Promise<{ text: string }> {
-  return invokeAi<{ text: string }>({ action: 'generate_visual', ...input });
-}
-
-export async function generateScenes(payload: { project_id?: string | null; script_text: string; duration?: number }): Promise<{ scenes: AiScene[] }> {
-  return invokeAi<{ scenes: AiScene[] }>({ action: 'generate_scenes', ...payload });
 }
 
 export async function healthCheck(): Promise<{ configured: Record<string, boolean> }> {

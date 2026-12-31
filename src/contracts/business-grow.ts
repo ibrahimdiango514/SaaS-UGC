@@ -9,13 +9,10 @@
  * - Toute évolution de contrat doit rester rétrocompatible ou versionnée.
  */
 
-import type { BusinessRoleKey, RoutingSelectionMode } from '../business/ai/registry';
-
 export const REELORA_DOMAIN_BOUNDARIES = {
   businessGrowSchema: 'saas_business',
   studioUgcSchema: 'saas_ugc',
   businessGrowEdgeFunction: 'business-grow',
-  studioAiEdgeFunction: 'vyora-ai',
   studioVideoEdgeFunction: 'reelora-video',
   studioCreditsNeverDebitedByBusinessGrow: true,
 } as const;
@@ -53,9 +50,7 @@ export type BusinessGrowWorkspaceSection =
   | 'growth'
   | 'company'
   | 'memory'
-  | 'providers'
-  | 'integrations'
-  | 'ai';
+  | 'integrations';
 
 /** Onglets réels du cockpit croissance SORAHNEX Grow. */
 export type BusinessGrowGrowthTab =
@@ -79,7 +74,6 @@ const VALID_GROWTH_TABS = new Set<BusinessGrowGrowthTab>([
 export interface BusinessGrowEntryIntent {
   version: 'reelora-bg-entry-v1';
   section?: BusinessGrowWorkspaceSection;
-  roleKey?: BusinessRoleKey;
   workspaceId?: string | null;
   projectId?: string | null;
   projectTitle?: string | null;
@@ -91,71 +85,6 @@ export interface BusinessGrowEntryIntent {
   growthTab?: BusinessGrowGrowthTab | null;
   /** Plateforme visée, quand elle vient d'un projet Studio réel. */
   platform?: string | null;
-}
-
-export interface BusinessGrowProviderSummary {
-  providerKey: string;
-  displayName: string;
-  enabled: boolean;
-  status: 'unverified' | 'available' | 'degraded' | 'unavailable';
-  configStatus: 'missing' | 'configured' | 'error';
-  verifiedModelKeys: string[];
-}
-
-export interface BusinessGrowPlatformSnapshot {
-  backendReachable: boolean;
-  availableProviderCount: number;
-  providers: BusinessGrowProviderSummary[];
-  quota: {
-    domain: 'business_grow';
-    studioUgcUntouched: true;
-    availableUnits: number | null;
-    reservedUnits: number;
-    monthlyAllowance: number | null;
-    periodKey: string | null;
-  } | null;
-  checkedAt: string;
-}
-
-export interface BusinessGrowStatusPort {
-  getSnapshot(): Promise<BusinessGrowPlatformSnapshot>;
-}
-
-export interface PlatformAiTaskRequest {
-  conversationId?: string | null;
-  conversationTitle?: string;
-  workspaceId?: string | null;
-  roleKey: BusinessRoleKey;
-  prompt: string;
-  idempotencyKey: string;
-  routing?: {
-    selectionMode?: RoutingSelectionMode;
-    preferredProviderKey?: string | null;
-    preferredModelKey?: string | null;
-    allowFallback?: boolean;
-  };
-}
-
-export interface PlatformAiTaskResult {
-  conversationId: string;
-  requestId: string;
-  status: string;
-  providerKey: string | null;
-  modelKey: string | null;
-  fallbackUsed: boolean;
-  attemptsCount: number;
-  assistantReply: string | null;
-  toolProposals: Array<{
-    id: string | null;
-    toolName: string;
-    riskLevel: string;
-    summary: string;
-    arguments: Record<string, unknown>;
-  }>;
-}
-
-export interface BusinessAiEnginePort {
-  executeTask(request: PlatformAiTaskRequest): Promise<PlatformAiTaskResult>;
 }
 
 export interface BusinessConnectorReadRequest {
@@ -286,18 +215,9 @@ export function formatUgcPromptFromBrief(brief: BusinessGrowUgcHandoffBrief): st
 }
 
 const VALID_SECTIONS = new Set<BusinessGrowWorkspaceSection>([
-  'chat', 'growth', 'company', 'memory', 'providers', 'integrations', 'ai',
+  'chat', 'growth', 'company', 'memory', 'integrations',
 ]);
 
-const VALID_ROLES = new Set<BusinessRoleKey>([
-  'business_advisor',
-  'business_analysis',
-  'action_plan',
-  'marketing_campaign',
-  'sales_analysis',
-  'content_strategy',
-  'tool_planning',
-]);
 
 export function buildBusinessGrowLocationState(
   intent: Omit<BusinessGrowEntryIntent, 'version'>,
@@ -318,14 +238,9 @@ export function parseBusinessGrowEntryIntent(state: unknown): BusinessGrowEntryI
   const section = typeof rawIntent.section === 'string' && VALID_SECTIONS.has(rawIntent.section as BusinessGrowWorkspaceSection)
     ? rawIntent.section as BusinessGrowWorkspaceSection
     : undefined;
-  const roleKey = typeof rawIntent.roleKey === 'string' && VALID_ROLES.has(rawIntent.roleKey as BusinessRoleKey)
-    ? rawIntent.roleKey as BusinessRoleKey
-    : undefined;
-
   return {
     version: 'reelora-bg-entry-v1',
     section,
-    roleKey,
     workspaceId: optionalText(rawIntent.workspaceId, 64),
     projectId: optionalText(rawIntent.projectId, 64),
     projectTitle: optionalText(rawIntent.projectTitle, 160),

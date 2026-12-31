@@ -82,7 +82,7 @@ vi.mock('../src/lib/api', async (importOriginal) => {
 });
 
 import {
-  GrowthActivitySection, KpiSection, ModelsSection, ProvidersSection, RevenueSection, StudioActivitySection, modelsToCsv,
+  GrowthActivitySection, KpiSection, ModelsSection, RevenueSection, StudioActivitySection, modelsToCsv,
 } from '../src/pages/admin/AdminSections';
 
 const renderWithProviders = (node: React.ReactElement) => render(node, { wrapper: ToastProvider });
@@ -145,13 +145,5 @@ describe('admin — catalogue modèles', () => {
     expect(lines[1]).toContain('0.7850');
     expect(lines[1]).toContain('oui');
     expect(lines[3]).toContain('unsupported');
-  });
-
-  it('sonde le moteur IA central et affiche les modèles réellement configurés', async () => {
-    renderWithProviders(<ProvidersSection metrics={metrics} />);
-    await waitFor(() => expect(screen.getByText('openai/gpt-oss-120b')).toBeTruthy());
-    expect(screen.getByText('gemini-2.5-flash')).toBeTruthy();
-    expect(screen.getByTestId('universal-catalog-health')).toBeTruthy();
-    expect(screen.queryByText('415 modèles')).toBeNull();
   });
 });

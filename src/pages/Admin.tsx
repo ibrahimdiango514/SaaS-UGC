@@ -16,7 +16,6 @@ import { asAppError } from '../lib/errors';
 import { formatDate, formatMoney, statusLabel, truncate } from '../lib/format';
 import ProviderBudgetSettings from './admin/ProviderBudgetSettings';
 import ProviderBalanceCard from './admin/ProviderBalanceCard';
-import AiCoreControl from './admin/AiCoreControl';
 import CreditManager from './admin/CreditManager';
 import { StudioModelCredits } from './admin/StudioModelCredits';
 import BusinessGrowSubscriptionManager from './admin/BusinessGrowSubscriptionManager';
@@ -390,7 +389,6 @@ export default function Admin() {
 
       {tab === 'providers' && (<><ProvidersSection metrics={metrics} /><SocialHealthSection /></>)}
 
-      {tab === 'ai-core' && <AiCoreControl />}
 
       {tab === 'studio-activity' && <StudioActivitySection metrics={metrics} loading={metricsLoading} />}
 

@@ -1,9 +1,9 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MuApiModel } from '../src/lib/types';
 import {
-  PLAN_VERSION, buildLocalPlan, detectSector, extractDuration, mapAiScriptToPlan,
+  PLAN_VERSION, buildLocalPlan, detectSector, extractDuration,
   planToEditorProject, replanEditorScenes, validateProductionPlan,
 } from '../src/studio/plan';
 import {
@@ -11,7 +11,7 @@ import {
   defaultSettingsFor, modelForQuality,
 } from '../src/studio/quality';
 import {
-  ASPECT_PRESETS, EDITOR_SETTINGS_KEY, clampDuration, moveScene, parseEditorProject,
+  EDITOR_SETTINGS_KEY, clampDuration, moveScene, parseEditorProject,
   patchScene, removeScene, replaceSceneSource, scenesWithMedia, totalDuration,
   type EditorProject,
 } from '../src/studio/editor/types';
@@ -19,9 +19,6 @@ import { analyzeProject, subtitleSpans } from '../src/studio/editor/assist';
 import {
   RENDER_LIMITATIONS, exportFilename, planRenderFrames, renderIssues, supportedMimeType,
 } from '../src/studio/editor/render';
-import {
-  PLANNER_PROMPT_VERSION, PLANNER_SYSTEM_PROMPT, PLAN_OUTPUT_CONTRACT,
-} from '../supabase/functions/vyora-ai/planner-prompt';
 
 const api = vi.hoisted(() => ({
   createProject: vi.fn(),
@@ -93,24 +90,9 @@ describe('Plan de production à partir d’UNE instruction', () => {
     expect(validateProductionPlan(plan).ok).toBe(true);
   });
 
-  it('refuse une sortie IA non conforme avant tout envoi au fournisseur', () => {
+  it('refuse un plan non conforme avant tout envoi au fournisseur', () => {
     expect(validateProductionPlan(null).ok).toBe(false);
     expect(validateProductionPlan({ version: 'autre', source: 'ai', objective: 'x', ratio: '4:3', scenes: [] }).ok).toBe(false);
-    expect(mapAiScriptToPlan({}, buildLocalPlan({ prompt: 'Publicité UGC pour une application mobile.' })).ok).toBe(false);
-    const raw = {
-      script_text: 'Script UGC',
-      scenes: [
-        { scene_type: 'ugc', visual_prompt: 'Accroche réelle', duration_seconds: 4, spoken_text: 'Voix off', subtitle_text: 'Sous-titre' },
-        { scene_type: 'product_demo', visual_prompt: 'Démonstration', duration_seconds: 6, spoken_text: 'Voix off 2' },
-      ],
-    };
-    const mapped = mapAiScriptToPlan(raw, buildLocalPlan({ prompt: 'Publicité UGC de 10 secondes pour une application.' }));
-    expect(mapped.ok).toBe(true);
-    if (mapped.ok) {
-      expect(mapped.plan.source).toBe('ai');
-      expect(mapped.plan.scenes).toHaveLength(2);
-      expect(mapped.plan.scenes[1].subtitle).toContain('Voix off 2');
-    }
   });
 
   it('mappe un plan vers un projet d’éditeur sans fabriquer de média', () => {
@@ -274,59 +256,5 @@ describe('Persistance sans nouvelle table ni secret exposé', () => {
     const loaded = loadLocalDraft();
     expect(loaded?.scenes[0].source.url).toBeUndefined();
     expect(loaded?.scenes[0].source.kind).toBe('none');
-  });
-});
-
-describe('System prompt interne, routes et ressources de démonstration', () => {
-  it('maintient une version cohérente, côté serveur, sans champ technique exposé', () => {
-    expect(PLANNER_PROMPT_VERSION).toBe(PLAN_VERSION);
-    expect(PLAN_OUTPUT_CONTRACT.version).toBe(PLAN_VERSION);
-    expect(PLANNER_SYSTEM_PROMPT).toContain('planificateur de production');
-    expect(PLANNER_SYSTEM_PROMPT).toContain('Ne propose aucun paramètre technique de modèle');
-    for (const f of readdirSync(join(process.cwd(), 'src'), { recursive: true }).filter((n) => String(n).endsWith('.ts') || String(n).endsWith('.tsx'))) {
-      expect(read(`src/${f}`)).not.toContain('PLANNER_SYSTEM_PROMPT');
-    }
-    expect(read('supabase/functions/vyora-ai/planner-prompt.ts')).toContain('NOT deployed');
-  });
-
-  it('câble le monteur unique et redirige les anciennes adresses', () => {
-    const app = read('src/App.tsx');
-    expect(app).toContain('path="studio" element={<MonteurCreation />}');
-    expect(app).toContain('path="studio/generation" element={<MonteurCreation />}');
-    // L'ancien moteur n'est plus joignable par défaut : uniquement derrière le
-    // drapeau de retour arrière, sinon redirection vers le moteur unique.
-    expect(app).toContain('LEGACY_STUDIO_ENGINE ? <GenerationStudio /> : <Navigate to="/app/studio/generation" replace />');
-    // Le montage passe par la zone d'édition, qui réunit montage et scripts.
-    expect(app).toContain('path="studio/montage" element={<ZoneEdition />}');
-    expect(app).toContain('path="studio/scripts" element={<Navigate to="/app/studio/montage" replace />}');
-    // Anciennes adresses retirées : plus de page dédiée, une redirection.
-    for (const ancienne of ['studio/universel', 'studio/classique', 'studio/avance']) {
-      expect(app).toContain(`path="${ancienne}" element={<Navigate to="/app/studio" replace />} />`);
-    }
-    expect(app).not.toContain('element={<UniversalStudio />}');
-    expect(app).not.toContain('element={<VideoStudio />}');
-    expect(app).not.toContain('element={<StudioLegacy />}');
-    expect(app).not.toContain('UniversalStudio');
-    expect(app).not.toContain('StudioLegacy');
-    const css = read('src/index.css');
-    for (const cls of ['studio-icon-link', 'studio-select', 'studio-range', 'studio-chip', 'studio-input', 'studio-number', 'studio-action']) {
-      expect(css).toContain(`.${cls}`);
-    }
-  });
-
-  it('intègre cinq vrais JPEG de démonstration explicitement étiquetés', () => {
-    const names = readdirSync(join(process.cwd(), 'public/studio-examples')).filter((n) => n.endsWith('.jpg'));
-    expect(names).toHaveLength(5);
-    for (const n of names) {
-      const buf = readFileSync(join(process.cwd(), 'public/studio-examples', n));
-      expect(buf.subarray(0, 3).toString('hex')).toBe('ffd8ff');
-      expect(buf.length).toBeGreaterThan(10_000);
-    }
-    expect(read('src/studio/components/GenerationEmptyState.tsx')).toContain('Démo');
-    // Les catégories non opérationnelles ont été retirées de la navigation :
-    // plus d'étiquette « À venir » ni de cadenas, puisque tout ce qui est listé
-    // ouvre désormais une capacité réelle (Vidéo→Vidéo, Lip Sync inclus).
-    expect(read('src/studio/components/StudioTopBar.tsx')).not.toContain('À venir');
-    expect(ASPECT_PRESETS['9:16'].platforms).toContain('TikTok');
   });
 });

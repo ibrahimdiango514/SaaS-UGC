@@ -9,7 +9,6 @@ import {
   type ImportAccessState,
 } from '../business/import-connect/access';
 import { HistoriqueAgent } from '../business/agent/HistoriqueAgent';
-import { BusinessAssistant } from '../ai/BusinessAssistant';
 import { useAuth } from '../context/AuthContext';
 import {
   AGENT_SPACE_CAPABILITIES,
@@ -65,7 +64,6 @@ export function AgentSpace() {
       ) : (
         <>
           <AgentSpaceTabs active={section} />
-          {section === 'conversation' ? <AgentSpaceConversation workspaceId={workspaceId} /> : null}
           {section === 'historique' ? <AgentSpaceHistorique workspaceId={workspaceId} /> : null}
           {section === 'capacites' ? <AgentSpaceCapabilities /> : null}
         </>
@@ -122,15 +120,6 @@ function AgentSpaceLocked({ guidance }: { guidance: ReturnType<typeof accessGuid
           ))}
         </ul>
       </Card>
-    </div>
-  );
-}
-
-/** Conversation : le chat existant, sans duplication de logique. */
-function AgentSpaceConversation({ workspaceId }: { workspaceId: string | null }) {
-  return (
-    <div data-testid="agent-space-conversation">
-      <BusinessAssistant workspaceId={workspaceId} />
     </div>
   );
 }

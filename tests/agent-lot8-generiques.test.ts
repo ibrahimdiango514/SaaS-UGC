@@ -18,11 +18,7 @@ import { executerPropositionOutil, type ApiExecutionMetier } from '../src/busine
 import { CATEGORIES_ECRIVABLES, validerArguments } from '../src/business/agent/socle/outils';
 import {
   CATEGORIES_ECRIVABLES_EDGE,
-  OUTILS_LECTURE_MODELE,
-  OUTILS_MODELE,
-  executerLectureOutil,
   normalizeToolProposalArguments,
-  type DependancesBoucleOutils,
 } from '../supabase/functions/business-grow/intelligence.ts';
 
 const TODAY = '2026-12-29';
@@ -181,74 +177,5 @@ describe('Edge — normalisation des propositions génériques', () => {
 
   it('la liste blanche Edge est identique à celle du socle', () => {
     expect([...CATEGORIES_ECRIVABLES_EDGE].sort()).toEqual([...CATEGORIES_ECRIVABLES].sort());
-  });
-});
-
-describe('Edge — découverte Studio dynamique (lectures)', () => {
-  const dependancesMinimales = (): DependancesBoucleOutils => ({
-    appeler: async () => ({ content: '', toolCalls: [], inputTokens: 0, outputTokens: 0 }),
-    lireEnregistrements: async () => [],
-    rechercherContact: async () => [],
-  });
-
-  it('déclare decouvrir_studio et devis_studio comme outils de lecture', () => {
-    const noms = OUTILS_MODELE.map((o) => o.name);
-    expect(noms).toContain('decouvrir_studio');
-    expect(noms).toContain('devis_studio');
-    expect(OUTILS_LECTURE_MODELE.has('decouvrir_studio')).toBe(true);
-    expect(OUTILS_LECTURE_MODELE.has('devis_studio')).toBe(true);
-  });
-
-  it('sans dépendance Studio, répond une indisponibilité explicite (rien d’inventé)', async () => {
-    const contenu = await executerLectureOutil(
-      { id: '1', name: 'decouvrir_studio', arguments: { categorie: 'video' } },
-      dependancesMinimales(),
-    );
-    expect(contenu).toContain('erreur');
-    expect(contenu).toContain('catalogue Studio');
-  });
-
-  it('avec dépendance, remet les modèles réels et la consigne operational', async () => {
-    const dependances = dependancesMinimales();
-    dependances.decouvrirStudio = async (requete) => ({
-      total: 1,
-      modeles: [{ model_id: 'm1', display_name: 'Vidéo X', operational: true, blockers: [] }],
-      recu: requete,
-    });
-    const contenu = await executerLectureOutil(
-      { id: '1', name: 'decouvrir_studio', arguments: { categorie: 'video', limite: 5 } },
-      dependances,
-    );
-    expect(contenu).toContain('Vidéo X');
-    expect(contenu).toContain('operational=true');
-    expect(contenu).toContain('m1');
-  });
-
-  it('devis_studio sans modele_id est refusé avant tout appel', async () => {
-    let appele = false;
-    const dependances = dependancesMinimales();
-    dependances.devisStudio = async () => { appele = true; return {}; };
-    const contenu = await executerLectureOutil(
-      { id: '1', name: 'devis_studio', arguments: {} },
-      dependances,
-    );
-    expect(contenu).toContain('erreur');
-    expect(appele).toBe(false);
-  });
-
-  it('devis_studio transmet le modèle et les paramètres bornés', async () => {
-    const dependances = dependancesMinimales();
-    let recu: { modeleId: string; parametres: Record<string, unknown> } | null = null;
-    dependances.devisStudio = async (requete) => {
-      recu = requete;
-      return { quote_id: 'q1', credits: 42, expires_at: '2026-12-29T10:00:00Z' };
-    };
-    const contenu = await executerLectureOutil(
-      { id: '1', name: 'devis_studio', arguments: { modele_id: 'm1', parametres: { prompt: 'Un chat', duree: 5 } } },
-      dependances,
-    );
-    expect(contenu).toContain('q1');
-    expect(contenu).toContain('42');
-    expect(recu).toMatchObject({ modeleId: 'm1', parametres: { prompt: 'Un chat', duree: 5 } });
   });
 });
