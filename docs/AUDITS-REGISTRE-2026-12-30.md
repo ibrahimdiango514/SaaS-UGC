@@ -484,10 +484,21 @@ une fois) ; contrôle final exhaustif par noms à l'issue de la catégorie.
   Contrôle marge au max : 1/1, 93,55 % avant frais (plancher 1 crédit).
   Ré-audit : vert.
 
+### IE3 — pg_net 151577–151588, ré-audit 151596–151600, migration `20261229255000` / DB `20261231024134`
+- Directs OK (7) : flux-2-pro-edit (0,032 ≤ plafond 0,045), flux-kontext-effects (0,04),
+  flux-kontext-max-i2i (0,05 ≤ plafond 0,06), flux-kontext-pro-i2i (0,03), flux-pulid (0,04),
+  grok-imagine-image-2-edit (0,05), grok-imagine-image-to-image (0,05).
+- Corrigés (variantes au-dessus du plafond ; le verdict modèle ne reflète pas les
+  variantes KO, audits effectués sur les variantes) : flux-kontext-dev-i2i 0,02→0,08 ;
+  flux-redux 0,01→0,04 ; gpt-image-1.5-edit 0,014→0,217 ; gpt4o-edit 0,04→0,06 ;
+  gpt4o-image-to-image 0,04→0,06.
+  Contrôle marge au max : 5/5, min 50,40 % (avant frais ; max 0,217 USD → 3 crédits).
+  Ré-audits : 5/5 OK (variantes comprises).
+
 ## Salves à venir (même format)
 
 - `video-from-image` : **terminée** — 213 verts effectifs + 4 échecs réels = 217/217 (contrôle exhaustif par noms ci-dessus).
-- `image-editing` : salves IE1–IE2 = 24/89 verts (23 directs + 1 corrigé) ; 10 sondes initiales † déjà comptées ; 65 restants (curseur après flux-2-klein-9b-turbo-edit ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
+- `image-editing` : salves IE1–IE3 = 36/89 verts (30 directs + 6 corrigés) ; 10 sondes initiales † déjà comptées ; 53 restants (curseur après grok-imagine-image-to-image ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
 chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
