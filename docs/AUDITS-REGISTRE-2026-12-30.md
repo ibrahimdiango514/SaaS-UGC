@@ -419,9 +419,20 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   Contrôle marge au max : 10/10, min 50,13 % (avant frais ; max 3,7 USD → 46 crédits).
   Ré-audits : 10/10 OK. Aucun échec réel sur cette salve.
 
+### VFI17 — pg_net 151303–151315, ré-audit 151328–151339, migration `20261229251000` / DB `20261231011408`
+- Corrigés (12/13 au-dessus du plafond) : vidu-q4-image-to-video 0,135→6,24 ;
+  vidu-v2.0-i2v 0,3→0,6 ; wan2.1-image-to-video 0,3→0,9 ; wan2.1-reference-video 0,4→1 ;
+  wan2.2-image-to-video 0,3→0,9 ; wan2.2-spicy-image-to-video 0,2→0,63 ; wan2.5-image-to-video 0,35→1,9 ;
+  wan2.5-image-to-video-fast 0,44→1,32 ; wan2.6-image-to-video 0,65→2,91 ;
+  wan2.6-image-to-video-spicy 1→4,5 ; wan2.7-image-to-video 0,26→3 ; wan2.7-image-to-video-spicy 1→4,5.
+  Contrôle marge au max : 12/12, min 50,18 % (avant frais ; max 6,24 USD → 78 crédits).
+  Ré-audits : 12/12 OK.
+- Échec réel : wan2.7-reference-to-video (`PROVIDER_REQUEST_FAILED` 18/18, retry espacé
+  id 151323 idem ; aucun coût mesuré — voir Échecs réels).
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 200/217 verts effectifs + 3 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`, `veo-4-image-to-video`), restants par noms (fenêtre relue) : vidu-q4-image-to-video … wan2.7-reference-to-video (13 noms ; curseur après vidu-q3-turbo-image-to-video). Écart d'1 relevé entre offset et comptage registre : contrôle final exhaustif par noms à l'issue de la catégorie.
+- `video-from-image` : 212/217 verts effectifs + 4 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`, `veo-4-image-to-video`, `wan2.7-reference-to-video`) = 216 noms traités ; 1 nom restant à identifier par contrôle exhaustif catalogue vs registre (écart d'1 relevé depuis VFI11).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
