@@ -741,3 +741,106 @@ L'Edge déployée `sorahnex-connect` **v9 est inchangée** : aucun redéploiemen
   activation (`zernio.webhook.ensure`, appelé par l'interface) : URL = l'Edge déployée,
   secret = `ZERNIO_WEBHOOK_SECRET`, `Idempotency-Key` anti-doublon, événements routés par
   `externalId` (= workspace). Aucune création manuelle dans le dashboard Zernio.
+
+---
+
+## 13. Vérification du parcours Zernio complet et des écrans sociaux (31/12/2026, post-§12)
+
+Méthode : audit de code bout-en-bout (panneau `SocialZernio.tsx`, Edge
+`sorahnex-connect`, handler webhook), relecture des tables réelles en production
+pendant le test OAuth de l'utilisateur avec son vrai compte, et correctif ciblé
+(phase 6) pour rendre la création du webhook **observable**. Aucun faux compte
+créé, aucune génération payante, aucun débit.
+
+### 13.1 Les six étapes du parcours
+
+1. **Profil Zernio au premier clic — PROUVÉ EN DIRECT.** À 07:03:57 UTC, le journal
+   enregistre « Profil Zernio de l'entreprise activé » ; la ligne `bgc_connections`
+   (provider `zernio`, statut `connected`) porte un `profileId` réel non vide.
+   Précision de sémantique : l'ouverture du panneau provisionne aussi le profil côté
+   serveur (via `zernio.accounts.list`), mais le miroir affiché « Connectée » dans
+   Business Grow n'apparaît qu'après le clic explicite d'activation — aucun badge
+   « connecté » n'est montré avant.
+2. **URL OAuth et redirection — PROUVÉ EN DIRECT.** Trois liens générés et journalisés :
+   `youtube` à 07:04:01 et 07:04:52, `linkedin` à 07:05:13. Le flux est vérifié par code :
+   `POST /v2/connections` (`hostedSelection`, `redirectUrl` = retour sur
+   `/app/business/connect?tab=social`), fenêtre popup, puis surveillance de l'arrivée
+   du compte (interrogations toutes les 6 s pendant 60 s, détection aussi d'une
+   reconnexion réussie).
+3. **Callback et persistance — mécanisme vérifié, preuve réelle en attente.**
+   La persistance passe par la resynchronisation serveur (`bgc_social_accounts`,
+   scopée workspace) à chaque lecture de la liste — le retour popup comme la
+   redirection pleine page aboutissent au même chemin. Au moment de cette rédaction,
+   aucune autorisation OAuth n'avait encore été complétée par l'utilisateur
+   (0 compte social persisté) : **les réseaux sociaux ne sont pas déclarés
+   opérationnels** tant qu'une connexion réelle n'est pas confirmée par un compte
+   apparaissant dans « Mes comptes ».
+4. **Webhook plateforme automatique — déclencheur vérifié, observabilité corrigée
+   (phase 6).** `zernio.webhook.ensure` est appelé à la première activation (séquence
+   07:03:57 → premier lien 07:04:01 compatible) : création unique, liste préalable,
+   URL = Edge déployée, secret = `ZERNIO_WEBHOOK_SECRET`, `Idempotency-Key`,
+   événements `post.*`/`account.*`/`message.received`/`comment.received` (repli noyau
+   sur 400). En revanche, l'issue n'était ni journalisée ni affichée : un échec était
+   invisible. Correctif phase 6 (cette PR) : l'Edge journalise création réussie et
+   échecs (action `webhook`, jamais quand le webhook existe déjà), le panneau affiche
+   une alerte ambre visible si le webhook n'est pas confirmé, et le webhook est
+   revérifié une fois par ouverture quand le profil est actif (auto-réparation
+   idempotente). Les événements réels confirmeront la réception dès la première
+   connexion complétée (`account.connected` → ligne `bgc_webhook_events`).
+5. **Événements → données Business Grow — vérifié par code, preuves de briques en §12.**
+   Le handler (signature Standard Webhooks vérifiée avant traitement, dédup
+   `bgc_webhook_seen`) met à jour les statuts de publications + leur miroir module,
+   et resynchronise les comptes sur `account.*`/`connection.*`. La réception d'un
+   premier événement réel reste à constater après complétion OAuth (étape 3).
+6. **Erreurs, reconnexions, permissions expirées — vérifié par code.**
+   Statuts normalisés serveur `{connected, disconnected, parked, needs_reconnect}`
+   (une permission expirée arrive en `needsReconnection` → `needs_reconnect`) :
+   badge ambre « Reconnexion requise », bouton **Reconnecter** (nouvel OAuth),
+   comptes non utilisables exclus des destinations avec raison affichée, reprise
+   officielle `POST /v2/posts/{id}/retries`, actualisation manuelle par publication.
+   Aucun statut inconnu n'est présenté comme un échec inventé ni comme un succès
+   simulé : les échecs réels remontent tels quels (messages Zernio traduits).
+
+### 13.2 Écrans vérifiés — aucune donnée fictive
+
+- **A · Découvrir** : catalogue réel des plateformes ; compteurs = comptes réellement
+  resynchronisés ; plateformes non connectables (Reddit, Snapchat) jamais proposées
+  à la connexion ; restrictions affichées.
+- **B · Mes comptes** : identité/statut lus après resynchronisation serveur ; état
+  vide honnête (« Aucun compte connecté pour le moment… ») ; déconnexion confirmée
+  et propagée serveur.
+- **C · Publications** : compositeur + historique lu depuis `bgc_social_posts` ;
+  brouillons locaux étiquetés « Brouillon préparé » (jamais présentés comme envoyés) ;
+  confirmation explicite exigée côté client **et** serveur ; clé d'idempotence conservée
+  en cas d'échec réseau.
+- **D · Statistiques** : comptages **calculés** sur les publications réelles
+  (étiquetés comme tels dans l'écran) ; métriques Zernio chargées explicitement,
+  réponse brute consultable ; aucun chiffre estimé ou inventé.
+- **E · Messages** : conversations Zernio du profil du workspace, chargement explicite,
+  états vides honnêtes ; réponses et réponses aux commentaires confirmées, avec garde
+  d'appartenance serveur avant envoi. (La page « Messages » de Business Grow est une
+  bibliothèque de modèles qui n'envoie rien par elle-même.)
+- **Service absent/non configuré** : les sections B–E affichent un état explicite ;
+  seul le catalogue A reste consultable. Rien n'est simulé.
+
+### 13.3 Correctif phase 6 livré avec cette section
+
+- Edge `sorahnex-connect` : journalisation de `zernio.webhook.ensure`
+  (création + échecs ; silence quand le webhook existe déjà).
+- Panneau social : `assurerWebhook` (alerte visible en cas d'échec, jamais bloquante),
+  auto-réparation à l'ouverture quand le profil est actif.
+- Artefact régénéré (esbuild, 57 894 caractères, SHA-256 `af94af34…`), loader
+  ré-épinglé sur le commit de l'artefact puis redéployé après fusion (vérifié par
+  relecture du corps déployé + appel fumée système).
+- Tests : `tests/zernio-phase6.test.ts` (5 invariants) ; suite ciblée phases 4–6 +
+  connect : 46/46 ; `tsc` web et Edge verts.
+
+### 13.4 État honnête au 31/12/2026
+
+- **Prouvé** : création de profil réelle, génération de liens OAuth réelle,
+  persistance du profil, chaîne REST complète (§12), gardes et états d'erreur.
+- **En attente de l'utilisateur** : la complétion d'une première autorisation OAuth
+  (Facebook/Instagram/YouTube/LinkedIn…), qui sola prouvera l'étape 3 et fera
+  arriver les premiers événements webhook (étape 5). Aucun réseau social n'est
+  déclaré opérationnel avant cette confirmation — conformément à la consigne.
+- Aucune génération MuAPI, aucun débit de crédits, aucune modification tarifaire.
