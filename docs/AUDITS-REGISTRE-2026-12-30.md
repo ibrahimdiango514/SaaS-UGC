@@ -459,10 +459,35 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - **Total catégorie : 213 verts effectifs + 4 échecs réels = 217/217 noms couverts,
   aucune omission ni doublon.**
 
+## image-editing — registre détaillé (salves IE, noms explicites)
+
+Ensemble de départ : liste nominale des 89 non audités de l'annexe écart
+(`docs/ANNEXE-ECART-659-570-2026-12-30.md`, ordre alphabétique), salves de 12 par
+noms explicites ; les 10 sondes initiales † ne sont pas ré-auditées (comptées
+une fois) ; contrôle final exhaustif par noms à l'issue de la catégorie.
+
+### IE1 — pg_net 151402–151413 (aucune correction)
+- Directs OK (12/12 ; coûts mesurés ≤ plafond, variantes relues) :
+  ai-background-remover (0,01), ai-color-photo (0,01), ai-dress-change (0,1),
+  ai-ghibli-style (0,05), ai-image-extension (0,03), ai-image-face-swap (0,02),
+  ai-image-upscaler (0,02), ai-object-eraser (0,03 ≤ plafond 0,05),
+  ai-product-photography (0,05), ai-product-shot (0,02 ≤ plafond 0,06),
+  ai-skin-enhancer (0,01), bytedance-seededit-v3 (0,03).
+
+### IE2 — pg_net 151418–151429, ré-audit 151574, migration `20261229254000` / DB `20261231013628`
+- Directs OK (11) : bytedance-seedream-5.0-pro-edit (0,045), bytedance-seedream-5.0-pro-layer (0,045),
+  bytedance-seedream-v4-edit (0,04), bytedance-seedream-v4.5-edit (0,05),
+  bytedance-seedream-v5.0-edit (0,0325), face-expression-change (0,04), flux-2-dev-edit (0,031),
+  flux-2-flex-edit (0,09), flux-2-klein-4b-edit (0,0104 ≤ plafond 0,0156),
+  flux-2-klein-9b-edit (0,0104 ≤ plafond 0,0208), flux-2-klein-9b-turbo-edit (0,0104).
+- Corrigé : flux-2-klein-4b-turbo-edit 0,0104 (plafond relevé au coût mesuré).
+  Contrôle marge au max : 1/1, 93,55 % avant frais (plancher 1 crédit).
+  Ré-audit : vert.
+
 ## Salves à venir (même format)
 
 - `video-from-image` : **terminée** — 213 verts effectifs + 4 échecs réels = 217/217 (contrôle exhaustif par noms ci-dessus).
-- `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec). Prochaine catégorie ; curseurs par offsets SQL instables entre lectures → salves composées par noms explicites + contrôle final exhaustif par noms (même méthode que VFI18/VFI19).
+- `image-editing` : salves IE1–IE2 = 24/89 verts (23 directs + 1 corrigé) ; 10 sondes initiales † déjà comptées ; 65 restants (curseur après flux-2-klein-9b-turbo-edit ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
 chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
