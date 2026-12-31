@@ -36,14 +36,17 @@ describe('parcours public', () => {
     // Refonte immersive : le titre change, l'exigence reste « un vrai h1 en
     // français, présent au premier rendu ».
     expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Vos vidéos');
-    expect(screen.getByText('Le vrai problème')).toBeTruthy();
+    // Refonte immersive (2026-12-31) : la section « problème » a disparu au
+    // profit d'une narration directe — Studio, Grow, ensemble, bénéfices.
+    expect(screen.getByText('Bénéfices concrets')).toBeTruthy();
     // Les deux espaces sont présentés clairement. Le nom de chaque espace
     // apparaît à plusieurs endroits de la vitrine (aperçu, cartes, pastilles) :
     // on exige sa présence, pas une occurrence unique.
     expect(screen.getAllByText('Studio').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Grow').length).toBeGreaterThan(0);
-    // La section des problèmes remplace l’ancienne section Tarifs.
-    expect(screen.getByText(/Produire une publicité prend trop de temps/)).toBeTruthy();
+    // Le parcours produit de Studio, raconté dès la section dédiée
+    // (titre animé mot à mot : on cherche le titre complet par son rôle).
+    expect(screen.getByRole('heading', { name: /De votre produit à sa publicité/ })).toBeTruthy();
     // Aucune offre fictive : le système commercial d’abonnements n’est pas
     // encore lancé → pas de section Tarifs, pas de cartes de formules, pas de
     // prix ni de bouton d’achat sur la page d’accueil.

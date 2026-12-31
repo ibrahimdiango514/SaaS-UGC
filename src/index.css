@@ -2173,23 +2173,36 @@
   .sx-help-grid dd { @apply mt-1 text-[13px] leading-relaxed text-gris-300; }
 }
 
-/* Hero immersif (prototype refonte 2026) — scènes révélées au défilement.
-   Aucun détournement du scroll : la page défile nativement, chaque scène
-   se révèle quand elle entre dans le viewport. */
+/* Landing immersive (refonte 2026-12-31) — révélations douces au défilement,
+   titres animés mot à mot, entrée d'image du hero. Aucun détournement du
+   scroll : la page défile nativement, les éléments se révèlent quand ils
+   entrent dans le viewport. Tout est neutralisé par prefers-reduced-motion. */
 @layer components {
-  .sx-scene {
+  .lx-reveal {
     opacity: 0;
-    transform: translateY(38px) scale(0.99);
-    transition: opacity 0.95s var(--vy-ease), transform 0.95s var(--vy-ease);
-    transition-delay: var(--sx-delay, 0ms);
+    transform: translateY(30px);
+    filter: blur(6px);
+    transition: opacity 0.9s var(--vy-ease), transform 0.9s var(--vy-ease), filter 0.9s var(--vy-ease);
+    transition-delay: var(--lx-delay, 0ms);
   }
-  .sx-scene.is-visible { opacity: 1; transform: none; }
-  .sx-giant-word {
-    @apply pointer-events-none absolute inset-x-0 top-1/2 -z-0 -translate-y-1/2 select-none text-center font-display text-[22vw] font-bold uppercase leading-none tracking-tight lg:text-[15rem];
-    color: transparent;
-    -webkit-text-stroke: 1px rgba(255,255,255,0.06);
+  .lx-reveal.is-visible { opacity: 1; transform: none; filter: blur(0); }
+  .lx-word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.55em);
+    filter: blur(8px);
+    transition: opacity 0.85s var(--vy-ease), transform 0.85s var(--vy-ease), filter 0.85s var(--vy-ease);
+    transition-delay: calc(var(--lx-base, 0ms) + var(--lx-i, 0) * 65ms);
   }
+  .is-visible .lx-word { opacity: 1; transform: none; filter: blur(0); }
+  .lx-kenburns { animation: lx-kenburns 2.4s var(--vy-ease) both; }
+  @keyframes lx-kenburns { from { transform: scale(1.1); } to { transform: scale(1.02); } }
+  .lx-grad { background-size: 200% 100%; animation: lx-grad 7s ease-in-out infinite alternate; }
+  @keyframes lx-grad { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+  .lx-hint { animation: lx-hint 2.2s ease-in-out infinite; }
+  @keyframes lx-hint { 0%, 100% { transform: translateY(0); opacity: 0.55; } 50% { transform: translateY(6px); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) {
-    .sx-scene { opacity: 1; transform: none; transition: none; }
+    .lx-reveal, .lx-word { opacity: 1; transform: none; filter: none; transition: none; }
+    .lx-kenburns, .lx-grad, .lx-hint { animation: none; }
   }
 }

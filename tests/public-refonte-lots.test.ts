@@ -16,20 +16,27 @@ const shell = read('../src/components/AuthShell.tsx');
 const stage = read('../src/components/auth/AuthStage.tsx');
 const home = read('../src/pages/Home.tsx');
 
-describe('landing — cinq blocs, dans l’ordre', () => {
-  it('hero, « Le vrai problème », démonstration, réassurance, CTA répété', () => {
-    // Le balisage seul (commentaires d'en-tête exclus) pour juger de l'ordre.
+describe('landing — narration immersive en six temps', () => {
+  it('hero, Studio, Grow, ensemble, bénéfices, FAQ, CTA final — dans l’ordre', () => {
+    // Refonte immersive (2026-12-31) : l'ordre est celui de la narration
+    // demandée — entrée spectaculaire, Studio, Grow, complémentarité,
+    // bénéfices concrets, questions fréquentes, appel à l'action final.
+    // Le balisage seul (commentaires d'en-tête exclus) sert à juger l'ordre.
     const balisage = landing.slice(landing.indexOf('export default function LandingPublic'));
-    const hero = balisage.indexOf('Visuel d’ambiance');
-    const probleme = balisage.indexOf('Le vrai problème');
-    const demo = balisage.indexOf('Démonstration');
-    const reassurance = balisage.indexOf('Réassurance');
-    const finalCta = balisage.indexOf('Passez de l’idée à l’action');
+    const hero = balisage.indexOf("visuelParId('hero-immersif')");
+    const studio = balisage.indexOf('id="studio"');
+    const grow = balisage.indexOf('id="business"');
+    const ensemble = balisage.indexOf('id="ensemble"');
+    const benefices = balisage.indexOf('id="benefices"');
+    const faq = balisage.indexOf('id="faq"');
+    const finalCta = balisage.indexOf('Passez de l’idée');
     expect(hero).toBeGreaterThan(-1);
-    expect(hero).toBeLessThan(probleme);
-    expect(probleme).toBeLessThan(demo);
-    expect(demo).toBeLessThan(reassurance);
-    expect(reassurance).toBeLessThan(finalCta);
+    expect(hero).toBeLessThan(studio);
+    expect(studio).toBeLessThan(grow);
+    expect(grow).toBeLessThan(ensemble);
+    expect(ensemble).toBeLessThan(benefices);
+    expect(benefices).toBeLessThan(faq);
+    expect(faq).toBeLessThan(finalCta);
   });
 
   it('le CTA est répété, jamais un bouton orphelin sans destination', () => {
@@ -39,12 +46,13 @@ describe('landing — cinq blocs, dans l’ordre', () => {
   });
 
   it('le hero porte un visuel d’ambiance décrit, avec sa mention', () => {
-    // LOT A validé : le visuel du hero est livré, décrit et annoncé comme généré.
-    expect(landing).toContain('/landing/visuels/equipe-tournage.webp');
-    expect(landing).toContain('Illustration générée');
-    expect(landing).toMatch(/alt="[^"]{40,}"/);
+    // Refonte immersive : le visuel du hero vient du catalogue des six
+    // visuels (source unique, vérifié dans landing-visuels-lot-a).
+    expect(landing).toContain("visuelParId('hero-immersif')");
+    expect(landing).toMatch(/alt=\{[^}]*\.alt\}/);
     // Aucune image distante : uniquement des fichiers locaux de la vitrine.
     expect(landing).not.toMatch(/<img[^>]+src="https?:/);
+    expect(landing).not.toMatch(/src="https?:/);
   });
 
   it('aucun chiffre inventé, aucun prix, aucun témoignage', () => {
@@ -87,10 +95,11 @@ describe('inscription et connexion — un seul écran, très simple', () => {
 describe('accueil après connexion — deux espaces, pas de listes', () => {
   const cartes = read('../src/components/spaces/CartesEspaces.tsx');
 
-  it('les deux blocs viennent d’une seule définition partagée avec la landing', () => {
-    // Une seule source : accueil et landing ne peuvent plus diverger.
+  it('les deux blocs de l’accueil viennent d’une seule définition partagée', () => {
+    // Une seule source pour l'accueil connecté. La landing publique a sa
+    // narration dédiée depuis la refonte immersive : elle ne consomme plus
+    // ce composant, mais les visuels restent déclarés dans landingAssets.
     expect(home).toContain("from '../components/spaces/CartesEspaces'");
-    expect(landing).toContain("from '../components/spaces/CartesEspaces'");
     expect(cartes).toContain('data-testid={`espace-${espace.id}`}');
     expect(home).toContain('lg:grid-cols-2');
     // Sur téléphone, les deux blocs s'empilent : une seule colonne avant `lg`.
@@ -105,11 +114,7 @@ describe('accueil après connexion — deux espaces, pas de listes', () => {
       expect(source).not.toMatch(/<ul[\s>]/);
       expect(source).not.toMatch(/<ol[\s>]/);
     }
-    // Dans la landing, seuls le problème, la démonstration et la réassurance
-    // listent encore : les blocs d'espace, eux, n'ont aucune liste.
-    const blocsEspaces = landing.slice(landing.indexOf('landing-espaces'), landing.indexOf('Réassurance'));
-    expect(blocsEspaces).not.toMatch(/<ul[\s>]|<ol[\s>]/);
-    // La landing garde sa liste de réassurance (hors blocs d'espace), vérifiée ailleurs.
+    // La landing garde sa liste de réassurance dans la section bénéfices.
     expect(landing).toContain('reassurance.map');
   });
 
