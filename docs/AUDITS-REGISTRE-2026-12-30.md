@@ -495,10 +495,20 @@ une fois) ; contrôle final exhaustif par noms à l'issue de la catégorie.
   Contrôle marge au max : 5/5, min 50,40 % (avant frais ; max 0,217 USD → 3 crédits).
   Ré-audits : 5/5 OK (variantes comprises).
 
+### IE4 — pg_net 151605–151616, ré-audit 151624–151626, migration `20261229256000` / DB `20261231024636`
+- Directs OK (9) : image-effects (0,03), kling-4.0-image-edit (0,066→0,633 ≤ plafond 1,573),
+  kling-o1-edit-image (0,036), mai-image-2.7-flash-image-edit (0,018),
+  mai-image-2.7-image-edit (0,043), midjourney-blend (0,1), midjourney-edit (0,1),
+  midjourney-inpaint (0,1), midjourney-pan (0,1).
+- Corrigés : ideogram-character 0,15→0,6 ; ideogram-v3-reframe 0,05→0,2 ;
+  kling-4.0-long-image 0,282→0,862.
+  Contrôle marge au max : 3/3, min 51,41 % (avant frais ; max 0,862 USD → 11 crédits).
+  Ré-audits : 3/3 OK (variantes comprises).
+
 ## Salves à venir (même format)
 
 - `video-from-image` : **terminée** — 213 verts effectifs + 4 échecs réels = 217/217 (contrôle exhaustif par noms ci-dessus).
-- `image-editing` : salves IE1–IE3 = 36/89 verts (30 directs + 6 corrigés) ; 10 sondes initiales † déjà comptées ; 53 restants (curseur après grok-imagine-image-to-image ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
+- `image-editing` : salves IE1–IE4 = 48/89 verts (39 directs + 9 corrigés) ; 10 sondes initiales † déjà comptées ; 41 restants (curseur après midjourney-pan ; noms de l'annexe écart). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
 chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
