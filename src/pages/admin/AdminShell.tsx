@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Activity, BellRing, Boxes, Brain, Calculator, CircleDollarSign, Coins,
   Database, FileClock, History, LayoutDashboard, Palette, Server, Settings2, Shield,
-  Store, TrendingUp, Users, Wallet, type LucideIcon,
+  Store, Tag, TrendingUp, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../components/ui';
 
@@ -58,6 +58,7 @@ export function adminSectionGroups(badges: { users: number; recharges: number; a
     { id: 'business', label: 'Business Grow', items: [
       { id: 'growth-activity', label: 'Activité Grow', icon: TrendingUp },
       { id: 'services', label: 'Services & offres', icon: Boxes },
+      { id: 'plans', label: 'Formules Business Grow', icon: Tag },
     ]},
     { id: 'users', label: 'Utilisateurs', items: [
       { id: 'users', label: 'Utilisateurs & rôles', icon: Users, badge: badges.users || undefined },

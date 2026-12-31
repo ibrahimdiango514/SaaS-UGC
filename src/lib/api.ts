@@ -1124,6 +1124,44 @@ export async function publicBrandIdentity(): Promise<BrandIdentity | null> {
   }
 }
 
+export interface AdminPlan extends Plan {
+  active_subscriptions: number;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+/** Toutes les formules, actives et inactives, avec le nombre d'abonnements
+ *  actifs par formule (RPC admin, journalisation côté serveur). */
+export async function adminListPlans(): Promise<AdminPlan[]> {
+  return rpc<AdminPlan[]>('reelora_admin_list_plans', {});
+}
+
+export async function adminCreatePlan(plan: Omit<Plan, 'active'>): Promise<string> {
+  return rpc<string>('reelora_admin_create_plan', { p_plan: plan });
+}
+
+export async function adminUpdatePlan(
+  planKey: string,
+  patch: Partial<Omit<Plan, 'plan_key' | 'active'>>,
+): Promise<boolean> {
+  return rpc<boolean>('reelora_admin_update_plan', { p_plan_key: planKey, p_patch: patch });
+}
+
+export async function adminSetPlanActive(planKey: string, active: boolean): Promise<boolean> {
+  return rpc<boolean>('reelora_admin_set_plan_active', { p_plan_key: planKey, p_active: active });
+}
+
+/** Téléverse un asset de marque (logo, favicon) dans le bucket public
+ *  `brand-assets` (écriture réservée aux administrateurs par policies RLS)
+ *  et retourne son URL publique. */
+export async function uploadBrandAsset(file: File, path: string): Promise<string> {
+  const { error } = await supabase.storage.from('brand-assets').upload(path, file, {
+    contentType: file.type, upsert: false,
+  });
+  if (error) throw new AppError(humanizeError(error.message), (error as { code?: string }).code ?? 'UPLOAD_ERROR');
+  return supabase.storage.from('brand-assets').getPublicUrl(path).data.publicUrl;
+}
+
 export async function adminSetSetting(key: string, value: Json) {
   return rpc<boolean>('reelora_admin_set_setting', { p_key: key, p_value: value });
 }

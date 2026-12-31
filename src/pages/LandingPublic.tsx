@@ -180,7 +180,7 @@ function Scene({ children, className = '', delay = 0, id }: { children: ReactNod
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setVisible(true); return; }
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting)) { setVisible(true); observer.disconnect(); }
-    }, { threshold: 0.3 });
+    }, { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);

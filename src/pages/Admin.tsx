@@ -6,7 +6,8 @@ import { Activity, Brain, Coins, CreditCard, FileClock, RefreshCw, Settings2, Sh
 import { Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
 import { AdminShell } from './admin/AdminShell';
 import { BrandSettingsPanel } from './admin/BrandSettings';
-import { hexToRgbTriple, parseBrandIdentity, type BrandIdentity } from '../lib/brand';
+import { PlansManager } from './admin/PlansManager';
+import { hexToRgbTriple, parseBrandIdentity, parseBrandHistory, type BrandHistoryEntry, type BrandIdentity } from '../lib/brand';
 import { HelpHint, AideFonction } from '../components/HelpHint';
 import { useToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
@@ -41,6 +42,7 @@ export default function Admin() {
   const toast = useToast();
   const [tab, setTab] = useState('overview');
   const [brand, setBrand] = useState<BrandIdentity | null>(null);
+  const [brandHistory, setBrandHistory] = useState<BrandHistoryEntry[]>([]);
   const [settingsSection, setSettingsSection] = useState('provider-budget');
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -105,7 +107,9 @@ export default function Admin() {
       try { setProviderBalance(await adminProviderBalance()); setProviderBalanceError(''); }
       catch (err) { setProviderBalance(null); setProviderBalanceError(asAppError(err).message); }
       setOverview(o); setUsers(Array.isArray(u) ? u : []); setRecharges(r); setServices(s); setPlans(p); setSettings(st); setLogs(l as AuditLog[]);
-      setBrand(parseBrandIdentity(st.find((setting) => setting.setting_key === 'brand_identity')?.setting_value));
+      const brandRaw = st.find((setting) => setting.setting_key === 'brand_identity')?.setting_value;
+      setBrand(parseBrandIdentity(brandRaw));
+      setBrandHistory(parseBrandHistory(brandRaw));
       setProviderSpend(spend);
       if (spend) setProviderSpendCapDraft(String(spend.max_usd));
       const savedPricing = st.find((setting) => setting.setting_key === 'video_pricing_config')?.setting_value;
@@ -230,8 +234,20 @@ export default function Admin() {
   };
 
   const onSaveBrand = async (next: BrandIdentity) => {
-    await run('brand', () => adminSetSetting('brand_identity', { primary: next.primary, secondary: next.secondary }), 'Identité de marque enregistrée et appliquée au prochain chargement des pages.');
+    // L'historique (5 dernières identités) voyage dans la même clé : restaurer
+    // une identité précédente reste possible depuis le panneau, sans code.
+    const previous: BrandHistoryEntry[] = brand
+      ? [{ ...brand, at: new Date().toISOString() }, ...brandHistory].slice(0, 5)
+      : brandHistory;
+    await run('brand', () => adminSetSetting('brand_identity', {
+      primary: next.primary,
+      secondary: next.secondary,
+      logo_url: next.logoUrl ?? null,
+      favicon_url: next.faviconUrl ?? null,
+      history: previous,
+    }), 'Identité de marque enregistrée et appliquée au prochain chargement des pages.');
     setBrand(next);
+    setBrandHistory(previous);
   };
 
   const selectSection = (id: string) => {
@@ -508,8 +524,10 @@ export default function Admin() {
         </div>
       )}
 
+      {tab === 'plans' && <PlansManager />}
+
       {tab === 'brand' && (
-        <BrandSettingsPanel initial={brand} busy={busy === 'brand'} onSave={(next) => void onSaveBrand(next)} />
+        <BrandSettingsPanel initial={brand} history={brandHistory} busy={busy === 'brand'} onSave={(next) => void onSaveBrand(next)} />
       )}
 
       {tab === 'settings' && (
