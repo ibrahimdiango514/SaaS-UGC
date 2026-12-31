@@ -224,6 +224,25 @@ export default function Layout() {
         <header className={cn('sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-white/[0.06] bg-[#050208]/80 px-4 backdrop-blur-2xl sm:px-6')}>
           <button className="btn btn-ghost btn-icon lg:hidden" onClick={() => setDrawerOpen(true)} aria-label="Ouvrir le menu"><Menu size={20} /></button>
           <div className="lg:hidden"><Logo compact to={isAdmin ? '/admin' : '/app'} /></div>
+          {/* Repère d'espace permanent : l'utilisateur sait toujours dans quel
+              univers il se trouve, quel que soit l'écran (le dock latéral est
+              masqué sur les espaces à navigation propre). */}
+          <Link
+            to={isAdmin ? '/admin' : '/app'}
+            data-testid="espace-courant"
+            title={isHub ? 'Sélecteur d’espaces' : 'Espace courant — cliquer pour changer d’espace'}
+            className={cn(
+              'ml-1 hidden min-h-9 items-center gap-2 rounded-full border px-3 text-[11px] font-semibold transition hover:text-white sm:inline-flex',
+              isBusiness
+                ? 'border-violet-300/30 bg-violet-400/10 text-violet-100'
+                : isAdmin
+                  ? 'border-white/20 bg-white/[0.06] text-white'
+                  : 'border-cyan-300/30 bg-cyan-400/10 text-cyan-100',
+            )}
+          >
+            <span aria-hidden="true" className={cn('h-1.5 w-1.5 rounded-full', isBusiness ? 'bg-violet-300' : isAdmin ? 'bg-white' : 'bg-cyan-300')} />
+            {isAdmin ? 'Administration' : isHub ? 'Tous les espaces' : isBusiness ? 'Grow' : 'Studio'}
+          </Link>
 
           {!isAdmin && !isBusiness && !isHub && <form className="hidden max-w-md flex-1 items-center gap-2 rounded-xl border border-line bg-white/[0.025] px-3 py-2 md:flex"
             onSubmit={(e) => { e.preventDefault(); navigate(`/app/projets?q=${encodeURIComponent(search)}`); }}>

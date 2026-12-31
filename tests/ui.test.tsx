@@ -43,7 +43,7 @@ describe('parcours public', () => {
     expect(screen.getAllByText('Studio').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Grow').length).toBeGreaterThan(0);
     // La section des problèmes remplace l’ancienne section Tarifs.
-    expect(screen.getByText(/La production avance trop lentement/)).toBeTruthy();
+    expect(screen.getByText(/Produire une publicité prend trop de temps/)).toBeTruthy();
     // Aucune offre fictive : le système commercial d’abonnements n’est pas
     // encore lancé → pas de section Tarifs, pas de cartes de formules, pas de
     // prix ni de bouton d’achat sur la page d’accueil.

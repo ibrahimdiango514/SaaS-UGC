@@ -66,6 +66,34 @@ const FEATURES: FeatureMeta[] = [
 ];
 const CATEGORIES = ['Vendre', 'Trésorerie & marges', 'Stock & production', 'Confiance & contrôle'] as const;
 
+/**
+ * Problème concret résolu par chaque fonction — affiché sur sa carte pour que
+ * l’utilisateur choisisse par le besoin, pas par le nom de l’outil.
+ */
+const PROBLEMES: Partial<Record<FeatureKey, string>> = {
+  crm: 'Les infos clients éparpillées entre téléphone, carnets et messages.',
+  documents: 'Des devis et factures à rédiger à la main, sans suivi des paiements.',
+  messages: 'Le temps perdu à réécrire le même message commercial à chaque client.',
+  repondre: 'Une demande entrante qui attend pendant qu’un concurrent répond.',
+  tournee: 'Des visites non préparées et des encaissements jamais rapprochés.',
+  'rendez-vous': 'Des clients qui ne se présentent pas, sans confirmation ni rappel.',
+  parrainage: 'Impossible de savoir qui vous apporte vraiment des clients.',
+  veille: 'Vos concurrents bougent sans que vous le sachiez.',
+  sentinelle: 'Le trou de trésorerie découvert le jour où il devient critique.',
+  accords: 'Des clients à payer en plusieurs fois, avec des promesses qui se perdent.',
+  'prix-revient': 'Des prix fixés au feeling, sans connaître la vraie marge.',
+  litiges: 'Une contestation client gérée sans preuves ni échéances suivies.',
+  dossier: 'Un financement refusé faute de dossier assembled à partir de vos données.',
+  rupture: 'Une vente perdue parce qu’il n’y a plus de stock, découvert trop tard.',
+  destockage: 'Des produits dormants qui immobilisent votre argent sur les étagères.',
+  production: 'Des pertes d’atelier invisibles, jamais mesurées jour après jour.',
+  fournisseurs: 'Des retards fournisseurs subis sans historique pour les contester.',
+  caisse: 'Des écarts de caisse impossibles à expliquer le soir venu.',
+  preuves: 'Des remises et encaissements contestés faute de trace écrite.',
+  conformite: 'Des échéances déclaratives oubliées, découvertes en pénalité.',
+  carnet: 'Des kilomètres et du carburant jamais justifiés par véhicule.',
+};
+
 function indicateur(cle: FeatureKey, bg: BGCharge): string {
   switch (cle) {
     case 'repondre': {
@@ -314,7 +342,7 @@ function AccueilFonctionnalites({ bg, aller, sentinelleJours }: { bg: BGCharge; 
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-white">Vos outils de pilotage</h1>
-        <p className="mt-1 text-sm text-slate-400">{FEATURES.length + 2} fonctions qui résolvent les problèmes qui coûtent de l'argent — pas des tableaux de bord décoratifs.</p>
+        <p className="mt-1 text-sm text-slate-400">{FEATURES.length + 2} fonctions qui résolvent les problèmes qui coûtent de l'argent — pas des tableaux de bord décoratifs. Chaque carte indique le problème concret auquel elle répond : cliquez pour ouvrir l’outil.</p>
       </div>
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Demandes en attente" valeur={enAttente} sous="Répondre d'abord" />
@@ -339,6 +367,11 @@ function AccueilFonctionnalites({ bg, aller, sentinelleJours }: { bg: BGCharge; 
                   </div>
                   <h3 className="mt-3 font-semibold text-white group-hover:text-cyan-100">{f.nom}</h3>
                   <p className="mt-0.5 text-sm text-slate-400">{f.phrase}</p>
+                  {PROBLEMES[f.cle] && (
+                    <p className="mt-2 text-[12px] leading-relaxed text-cyan-100/60">
+                      <span className="font-semibold text-cyan-200/80">Problème résolu : </span>{PROBLEMES[f.cle]}
+                    </p>
+                  )}
                 </button>
               );
             })}
