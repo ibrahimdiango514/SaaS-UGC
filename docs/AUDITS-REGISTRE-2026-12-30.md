@@ -409,9 +409,19 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - Échec réel : veo-4-image-to-video (`PROVIDER_REQUEST_FAILED` 26/26, retry espacé
   id 151247 idem ; aucun coût mesuré — voir Échecs réels).
 
+### VFI16 — pg_net 151268–151279, ré-audit 151287–151296, migration `20261229250000` / DB `20261231010624`
+- Directs OK : video-effects (0,3), vidu-q1-reference (0,4).
+- Corrigés : veo3.1-image-to-video 2,5→3,7 ; veo3.1-lite-image-to-video 0,3→1,5 ;
+  veo3.1-reference-to-video 0,6→1,8 ; vfx 0,3→0,9 ; vidu-q2-pro-image-to-video 0,125→0,8 ;
+  vidu-q2-pro-start-end-video 0,04→0,8 ; vidu-q2-turbo-image-to-video 0,06→0,4 ;
+  vidu-q2-turbo-start-end-video 0,06→0,4 ; vidu-q3-pro-image-to-video 0,05→2,56 ;
+  vidu-q3-turbo-image-to-video 0,035→1,28.
+  Contrôle marge au max : 10/10, min 50,13 % (avant frais ; max 3,7 USD → 46 crédits).
+  Ré-audits : 10/10 OK. Aucun échec réel sur cette salve.
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 188/217 verts effectifs + 3 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`, `veo-4-image-to-video`), restants par noms (fenêtre relue) : veo3.1-image-to-video … wan2.7-reference-to-video (curseur après veo3.1-fast-image-to-video). Écart d'1 relevé entre offset et comptage registre : contrôle final exhaustif par noms à l'issue de la catégorie.
+- `video-from-image` : 200/217 verts effectifs + 3 échecs réels (`kling-o1-reference-to-video`, `seedance-2.1-image-to-video`, `veo-4-image-to-video`), restants par noms (fenêtre relue) : vidu-q4-image-to-video … wan2.7-reference-to-video (13 noms ; curseur après vidu-q3-turbo-image-to-video). Écart d'1 relevé entre offset et comptage registre : contrôle final exhaustif par noms à l'issue de la catégorie.
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
