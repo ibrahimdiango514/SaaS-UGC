@@ -534,10 +534,36 @@ une fois) ; contrôle final exhaustif par noms à l'issue de la catégorie.
   Contrôle marge au max : 2/2, min 54,53 % (avant frais ; max 0,34 USD → 5 crédits).
   Ré-audits : 2/2 OK (variantes comprises).
 
+### IE8 — pg_net 151705–151709 (aucune correction)
+- Directs OK (5/5 ; coûts mesurés = plafond, variantes relues) :
+  topaz-upscale-image-precision (0,11), wan2.5-image-edit (0,04), wan2.6-image-edit (0,045),
+  wan2.7-image-edit (0,05), wan2.7-image-edit-pro (0,1).
+
+### IE9 — pg_net 151715–151724 (confirmation des 10 sondes initiales †, aucune correction)
+- Ré-audit de confirmation des 10 sondes initiales † identifiées par élimination au
+  contrôle catalogue (hors liste des 89 de l'annexe, hors directs IE) ; comptées une
+  seule fois dans la couverture. Directs OK (10/10 ; coûts mesurés ≤ plafond) :
+  flux-3-klein-edit-image (0,009→0,036 ≤ 0,144), gpt-image-2-image-to-image (0,04→0,09 ≤ 0,15),
+  gpt-image-2.5-flare-image-to-image (0,035→0,615 ≤ 1,015),
+  gpt-image-2.5-sunburst-image-to-image (0,035→0,615 ≤ 1,015),
+  gpt-image-2.6-flare-image-to-image (0,045→0,265 ≤ 0,865),
+  gpt-image-2.6-sunburst-image-to-image (0,045→0,265 ≤ 0,865),
+  kling-o3-image-edit (0,027→0,243 ≤ 0,495), nano-banana-2-edit (0,06 ≤ 0,12),
+  nano-banana-3-edit (0,0495 ≤ 0,3645), vidu-q2-reference-to-image (0,05 ≤ 0,09).
+
+### Contrôle final `image-editing` (par noms, exhaustif)
+- Noms distincts `enabled` de la vue : **101** = 14 avec trace `estimate_cost_2026-12-30`
+  (corrigés IE2–IE7) + 87 sans trace (75 directs IE1–IE8 + 10 sondes † confirmées IE9 +
+  2 gratuits en échec réel : `add-image-watermark`, `gemini-omni-character`).
+- **Total catégorie : 99 verts effectifs (89 salves IE + 10 sondes confirmées) + 2 échecs
+  réels gratuits = 101/101 noms enabled couverts, aucune omission ni doublon.**
+  Hors périmètre prêts : 4 noms non-enabled de la vue (`flux-3-image-to-image`,
+  `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`).
+
 ## Salves à venir (même format)
 
 - `video-from-image` : **terminée** — 213 verts effectifs + 4 échecs réels = 217/217 (contrôle exhaustif par noms ci-dessus).
-- `image-editing` : salves IE1–IE7 = 84/89 verts (70 directs + 14 corrigés) ; 10 sondes initiales † déjà comptées ; 5 restants (topaz-upscale-image-precision, wan2.5/2.6/2.7-image-edit, wan2.7-image-edit-pro). Vue catégorie : 104 noms dont 4 non-prêts (`flux-3-image-to-image`, `seedance-2-character`, `topaz-image-upscale`, `wan3.0-image-edit`) hors périmètre ; contrôle final exhaustif par noms à l'issue.
+- `image-editing` : **terminée** — salves IE1–IE8 = 89/89 verts (75 directs + 14 corrigés) + 10 sondes † confirmées (IE9) = 99 verts + 2 échecs réels gratuits = 101/101 enabled (contrôle exhaustif par noms ci-dessus). Toutes les catégories d'audit devis sont closes ; reste le rapport consolidé final.
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
 chaîne : mesure → correction (si dépassement) → contrôle base + marge au max →
