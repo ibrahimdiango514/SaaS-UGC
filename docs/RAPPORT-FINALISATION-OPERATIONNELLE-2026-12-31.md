@@ -529,3 +529,135 @@ fait donc foi ici.
 3. Seulement ensuite : fusion en **merge commit** (stratégie A —
    `docs/deployment-artefacts-edge.md`), passage des épingle en régime
    strict ancré, déploiement final et relecture des corps déployés.
+
+## 11. Clôture et fusion — 31/12/2026 (quatrième passage)
+
+### 11.1 Vérifications pré-fusion
+
+- Branche `arena/98f1d642-saas-ugc` : 9 commits devant `main` (`9fa213d`),
+  arbre propre, les 4 `artifacts/*.html` protégés intacts (empreintes
+  identiques à HEAD, revérifiées avant fusion).
+- Edge relues en production avant fusion : `store-import` v44,
+  `store-connect` v38, `vyora-ai` v36, `sorahnex-connect` v8 — corps
+  conformes aux chargeurs committés.
+- Secrets : les noms requis sont présents (17 noms déployés, valeurs
+  jamais affichées). `ZERNIO_REDIRECT_URL` est absent mais non requis :
+  le code retombe sur l'en-tête `Origin` de la requête (relu).
+- Épingles : `6218eee` et `db86d16` n'existaient que sur la branche avant
+  fusion ; `25715582`, `360b1ee`, `a85b1a36` sont déjà ancêtres de `main`.
+  **Erratum au §10** : l'épingle `vyora-ai` (`360b1ee`) **est** ancêtre de
+  `main` (`git merge-base --is-ancestor` le prouve) — la « dette » annoncée
+  aux §10.2/10.6-E était inexacte. Il ne reste aucune épingle non ancrée.
+- Migrations déjà enregistrées en production : les 4 migrations admin
+  (`20261231040000`→`20261231043000`), `bgc_webhook_deliveries`
+  (`20261231061859`), `bgc_rpc_revoke_authenticated`,
+  `business_grow_bg2_reconciliation`. Seule `bgc_cron_jobs` manquait au
+  registre (les jobs existaient déjà en base).
+
+### 11.2 Dérive studio-runtime révélée par le CI — corrigée avant fusion
+
+Le contrôle `validate` du CI échouait sur
+`build-studio-runtime.mjs --check` (« Stale artifact »). Reproduit en
+local **et** sur `origin/main` dans un worktree séparé (échec identique,
+code 1) : dérive **préexistante sur main** — la source avait évolué
+(`7438f9f`) sans régénération de l'artefact. La branche ne touche aucune
+entrée du bundle studio (vérifié par le diff).
+
+Correction (commit `01ddb63`, dans la PR de fusion) : régénération de
+l'artefact (`bb5c8f0d…`, 94 445 caractères, 20 tranches). `--check` vert,
+CI `validate` + vérification de production verts sur la tête, suite
+complète 4759/4759 après régénération.
+
+Publication de l'artefact régénéré : les 20 tranches ont été écrites dans
+`public._edge_function_artifact_slices` avec vérification SHA-256 **par
+tranche** puis de l'empreinte concaténée (`5d3e7c4a…`). Deux tranches
+écartées par ce contrôle (7 tronquée d'un caractère, 19 segment manquant)
+ont été réinsérées et re-vérifiées conformes. L'ancien artefact (20
+tranches) reste en base : retour arrière possible par redéploiement de
+l'ancien chargeur. Le chargeur v45 a été déployé et relu (nom, SHA et
+taille conformes).
+
+### 11.3 Fusion
+
+PR #102 mergée en **merge commit** :
+`1855b40ff266c9b3fbcb495fa0bee34021df71b8`
+(parents `9fa213d…` + `01ddb63…`). L'arbre de `main` est identique à celui
+de la branche (diff vide). Les tests d'épinglage passent en régime strict
+ancré dès la fusion (56/56). CI sur `main` : vérification de production
+en succès sur le commit de fusion.
+
+### 11.4 Migrations appliquées pour la clôture
+
+Une seule : `bgc_cron_jobs`, version distante `20261231063808` (upsert par
+nom des deux jobs — aucune duplication). Jobs actifs vérifiés :
+`sorahnex-connect-sync-all` (`7,22,37,52 * * * *`),
+`sorahnex-connect-webhooks-dispatch` (`*/5 * * * *`). Aucune autre
+migration n'était nécessaire (§11.1) ; rien n'a été réappliqué.
+
+### 11.5 Versions Edge finales (déployées depuis l'arbre final, corps relus)
+
+| Fonction | Version | Épingle / artefact | JWT |
+|---|---|---|---|
+| sorahnex-connect | v9 | `db86d16…`, 58375 car., `5e7941e8…` | non |
+| store-import | v45 | `6218eee…`, 114080 car., `9c469ac6…` | oui |
+| store-connect | v39 | `6218eee…`, 81788 car., `64350364…` | oui |
+| vyora-ai | v37 | `360b1ee…`, 35990 car., `782e49b8…` | oui |
+| studio-runtime | v45 | artefact base `bb5c8f0d…`, 94445 car. | non |
+| business-grow / mcp-client / storefront | v62 / v34 / v5 | inchangées (ancrées sur `main`) | — |
+
+Fumée post-déploiement réelle (pg_net → `sorahnex-connect` v9) : `sync.all`
+→ **200** `{"connexions":0,…}`, `webhooks.dispatch` → **200**
+`{"traitees":0,…}`, jeton invalide → **401** « Accès système requis ».
+
+### 11.6 Site
+
+Netlify (politique `auto-main`) sert le build post-fusion :
+<https://saas-ugc-sorahnex.netlify.app/> — landing relue en live après
+déploiement (contenu complet, visuels, liens d'inscription/connexion) ;
+`/connexion` répond correctement.
+
+### 11.7 Contrôles post-déploiement — par canal, sans sur-affirmation
+
+- **Landing et inscription** : vérifiées en live (fetch complet de la
+  landing et de `/connexion` sur le site déployé).
+- **Connexion/navigation, Studio, Business Grow, Agent IA, Administration** :
+  couverts par la suite automatisée (4759 tests, dont les parcours UI) et
+  par les Edge relues ci-dessus ; **non exercés en navigateur avec un
+  compte réel** dans ce sandbox (aucun compte créé, aucune génération ni
+  débit de crédits). À valider par l'utilisateur dans son parcours normal.
+- **Connecteurs sociaux, intégrations boutiques, MCP** : interfaces
+  présentes avec des statuts honnêtes (§10.6) ; **aucune connexion externe
+  effectuée** (`bgc_connections` = 0 ligne, `bgc_webhook_deliveries` = 0).
+- **Synchronisations et webhooks** : chaîne pg_cron → pg_net → Edge prouvée
+  à vide (200/401, §11.5) ; premier envoi réel à observer au premier compte
+  connecté.
+- **Persistance** : tables et files relues (connexions/livraisons vides,
+  tranches ancien + nouvel artefact présents, jobs actifs, migrations
+  enregistrées).
+- **Responsive** : classes et tests existants dans la suite ; pas de
+  vérification visuelle navigateur dans ce sandbox.
+
+### 11.8 Configurations externes restantes (à la charge des utilisateurs)
+
+Aucune connexion ci-dessous n'est effectuée à ce jour ; elles se font
+depuis les parcours SORAHNEX, sans simulation :
+
+1. **Réseaux sociaux** : connecter chaque réseau via l'OAuth hébergé
+   Zernio (espace Réseaux sociaux). Le webhook de la plateforme est créé
+   automatiquement à la première activation.
+2. **Boutiques** : saisir les clés dans Connect (Shopify : jeton
+   d'application personnalisée `shpat_` ; WooCommerce/PrestaShop : clés
+   API ; Chariow/Takealot : jetons ; Jumia : identifiants Seller Center
+   du pays). Sonde réelle, puis synchronisation (automatique via pg_cron
+   pour les connexions « connected »).
+3. **Webhooks sortants** : URL Make/n8n/Zapier (+ secret de signature
+   optionnel) dans Connect ; chaque commande synchronisée est envoyée
+   signée, avec relances bornées.
+4. **MCP** : déclarer un serveur MCP et l'autoriser (aucun déclaré à ce
+   jour — infrastructure seule).
+5. **Optionnel** : `ZERNIO_REDIRECT_URL` peut figer le retour OAuth sur un
+   domaine précis ; non requis (repli sur `Origin`).
+
+La fusion et le déploiement final sont donc effectifs ; la clôture
+« preuves réelles par compte » (§10.6, catégories C/D) reste à observer
+utilisateur par utilisateur, au premier usage réel de chaque parcours.
