@@ -160,6 +160,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
   const [posts, setPosts] = useState<PostServeur[]>([]);
   const [occupe, setOccupe] = useState(false);
   const [banniere, setBanniere] = useState<{ ok: boolean; texte: string } | null>(null);
+  const [alerteWebhook, setAlerteWebhook] = useState<string | null>(null);
 
   // Section A — catalogue
   const [recherche, setRecherche] = useState('');
@@ -282,6 +283,26 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     return () => { annule = true; };
   }, [chargerComptesEtPosts]);
 
+  /**
+   * Webhook temps réel Zernio : création automatique côté serveur (une seule
+   * fois, idempotent — le serveur liste d'abord). Best-effort : un échec
+   * n'empêche jamais l'activation, mais il est SIGNALÉ ici — jamais avalé en
+   * silence — et journalisé côté serveur (journal des connexions).
+   */
+  const assurerWebhook = useCallback(async (): Promise<void> => {
+    if (!workspaceId) return;
+    try {
+      const r = await appelerEdgeConnect('zernio.webhook.ensure', { workspaceId });
+      if (r.ok && r.body.configured === true) { setAlerteWebhook(null); return; }
+      const msg = typeof r.body.message === 'string' && r.body.message ? r.body.message : '';
+      setAlerteWebhook(msg
+        ? `Alertes temps réel (webhook Zernio) indisponibles pour le moment : ${msg} Les statuts resteront actualisables manuellement (« Actualiser les comptes », bouton Actualiser sur une publication).`
+        : 'Alertes temps réel (webhook Zernio) non confirmées : les statuts resteront actualisables manuellement. Rouvrir cet écran réessaiera automatiquement.');
+    } catch {
+      setAlerteWebhook('Alertes temps réel (webhook Zernio) non confirmées (réseau) : les statuts resteront actualisables manuellement. Rouvrir cet écran réessaiera automatiquement.');
+    }
+  }, [workspaceId]);
+
   /** Crée le profil Zernio serveur + le miroir local. Retourne le succès (sans gérer `occupe`). */
   const activationInterne = useCallback(async (): Promise<boolean> => {
     if (!workspaceId) return false;
@@ -289,10 +310,10 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     try {
       const res = await appelerEdgeConnect('zernio.profile.ensure', { workspaceId, label: 'Réseaux sociaux' });
       if (!res.ok) { setBanniere({ ok: false, texte: messageErreurEdge(res) }); return false; }
-      // Webhook temps réel de la plateforme : création automatique à la
-      // première activation (best-effort : un échec ici n'empêche pas la
-      // connexion — les statuts restent actualisables à la demande).
-      try { await appelerEdgeConnect('zernio.webhook.ensure', { workspaceId }); } catch { /* best-effort */ }
+      // Webhook temps réel de la plateforme : créé automatiquement à la
+      // première activation ; en cas d'échec, une alerte visible l'indique
+      // (jamais d'échec avalé en silence) sans bloquer l'activation.
+      await assurerWebhook();
       const now = new Date().toISOString();
       await connexionsStore.create(connectionToData({
         provider: 'zernio', label: 'Réseaux sociaux (Zernio)', status: 'connected',
@@ -306,6 +327,17 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, chargerComptesEtPosts]);
+
+  // Auto-réparation du webhook : profil déjà actif (miroir local présent) et
+  // service prêt → on revérifie le webhook une fois par ouverture du panneau
+  // (le serveur liste d'abord : aucune création en double). Couvre un échec
+  // transitoire lors de la première activation.
+  const webhookVerifieRef = useRef(false);
+  useEffect(() => {
+    if (etatService !== 'pret' || !profilActif || webhookVerifieRef.current) return;
+    webhookVerifieRef.current = true;
+    void assurerWebhook();
+  }, [etatService, profilActif, assurerWebhook]);
 
   const activerProfil = async () => {
     if (occupe) return;
@@ -1479,6 +1511,13 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         )}>
           {banniere.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0" /> : <XCircle size={16} className="mt-0.5 shrink-0" />}
           <span>{banniere.texte}</span>
+        </p>
+      )}
+
+      {alerteWebhook && (
+        <p className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+          <TriangleAlert size={16} className="mt-0.5 shrink-0" />
+          <span>{alerteWebhook}</span>
         </p>
       )}
 
