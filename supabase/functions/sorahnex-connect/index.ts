@@ -1,16 +1,14 @@
 /**
  * SORAHNEX Connect — Edge Function des connexions externes.
  *
- * STATUT : **PRÉPARÉE, NON DÉPLOYÉE.** Aucun déploiement sans autorisation
- * explicite. Checklist de déploiement final groupé :
- *   1. Appliquer les migrations `20261228230000` (socle) et
- *      `20261228240000` (Zernio) — autorisation requise.
- *   2. Secrets serveur : `ZERNIO_API_KEY` (clé plateforme Zernio, créée sur
- *      zernio.com/dashboard/api-keys) et `ZERNIO_WEBHOOK_SECRET` (secret du
- *      webhook Zernio créé avec l'URL de cette fonction). Jamais côté client.
- *   3. Déployer (`supabase functions deploy sorahnex-connect`), vérifier les
- *      grants EXECUTE (`service_role` ici).
- *   4. pg_cron (synchros) : décision séparée.
+ * STATUT : **DÉPLOYÉE EN PRODUCTION** — livrée par le chargeur épinglé
+ * (`loader.ts`, bundle vérifié en taille + SHA-256 au démarrage). Les
+ * migrations socle et Zernio (`bgc_*`, RPC coffre) sont appliquées et les
+ * secrets serveur `ZERNIO_API_KEY` / `ZERNIO_WEBHOOK_SECRET` sont présents.
+ * Le webhook entrant Zernio est créé automatiquement (action
+ * `zernio.webhook.ensure`, POST /v2/webhooks) à la première activation d'un
+ * espace. Reste séparé : le balayage périodique pg_cron des synchronisations
+ * (la synchronisation à la demande par connexion est, elle, active).
  *
  * ## Pourquoi zéro import distant
  *
@@ -48,8 +46,12 @@
  * reflétés honnêtement dans l'interface et les erreurs.
  */
 import {
-  cleEvenementZernio, construireCorpsPost, isZernioPlatformConnectable, isZernioPlatformSlug,
-  messageErreurZernio, verifierSignatureZernio, type ZernioPlatformSlug,
+  cleEvenementZernio, construireCorpsPost, EVENEMENTS_WEBHOOK_ZERNIO, EVENEMENTS_WEBHOOK_ZERNIO_CORE,
+  extraireElementsPrestashop, extraireLignesPrestashop, grouperVentesTakealot, hoteSellerCenter,
+  horodatageSellerCenter, isZernioPlatformConnectable, isZernioPlatformSlug, mapperCommandeJumia,
+  mapperCommandeShopify, mapperLigneJumia, mapperVenteChariow, messageErreurZernio,
+  normaliserDomaineShopify, signerSellerCenter, statutCommandePrestashop, urlAdminShopify,
+  verifierSignatureZernio, type CommandeLocale, type LigneCommandeLocale, type ZernioPlatformSlug,
 } from './logic.ts';
 
 const cors: Record<string, string> = {
@@ -497,10 +499,54 @@ async function sonde(provider: string, f: Record<string, string>): Promise<Resul
         if (r.status < 200 || r.status >= 300) return { ok: false, message: messageErreurZernio(r.status, r.body) };
         return { ok: true, message: 'API Zernio joignable avec la clé plateforme.', externalLabel: 'Zernio connecté' };
       }
-      case 'jumia':
-      case 'takealot':
-      case 'chariow':
-        return { ok: false, message: 'La sonde automatique de ce fournisseur reste à confirmer sur sa documentation officielle : connexion non enregistrée pour le moment.' };
+      case 'shopify': {
+        const domaine = normaliserDomaineShopify(f.shop_domain ?? '');
+        if (!domaine) return { ok: false, message: 'Domaine Shopify invalide : utilisez le domaine …myshopify.com de Paramètres → Domaines, pas l’adresse de la vitrine.' };
+        const token = (f.access_token ?? '').trim();
+        if (!token.startsWith('shpat_')) return { ok: false, message: 'Le jeton doit commencer par « shpat_ » : créez une application personnalisée dans Paramètres → Applications → Développer des applications.' };
+        const res = await fetchTimeout(urlAdminShopify(domaine, 'shop.json'), {
+          headers: { 'X-Shopify-Access-Token': token, Accept: 'application/json' },
+        }, 10_000);
+        if (res.status === 401 || res.status === 403) return { ok: false, message: `Shopify a refusé ce jeton (HTTP ${res.status}). Vérifiez le jeton et les portées accordées (read_products et read_orders pour synchroniser les commandes).` };
+        if (!res.ok) return { ok: false, message: `Shopify a répondu HTTP ${res.status} pour cette boutique.` };
+        const corps = (await res.json().catch(() => null)) as { shop?: { name?: string } } | null;
+        return { ok: true, message: 'Boutique Shopify joignable avec ce jeton.', externalLabel: str(corps?.shop?.name ?? '', 120) || domaine };
+      }
+      case 'chariow': {
+        const cle = (f.api_key ?? '').trim();
+        if (!cle) return { ok: false, message: 'Clé API Chariow manquante.' };
+        const res = await fetchTimeout('https://api.chariow.com/v1/store', {
+          headers: { Authorization: `Bearer ${cle}`, Accept: 'application/json' },
+        }, 10_000);
+        if (res.status === 401) return { ok: false, message: 'Chariow a refusé cette clé (401) : invalide, révoquée ou copiée incomplètement.' };
+        if (res.status === 403) return { ok: false, message: 'Clé Chariow reconnue mais sans la portée store.read : ajoutez store.read (et sales.read pour les ventes) dans Paramètres → API Keys de votre boutique.' };
+        if (!res.ok) return { ok: false, message: `Chariow a répondu HTTP ${res.status}.` };
+        const corps = (await res.json().catch(() => null)) as { data?: { name?: string } } | null;
+        return { ok: true, message: 'Boutique Chariow joignable avec cette clé.', externalLabel: str(corps?.data?.name ?? '', 120) || 'Chariow' };
+      }
+      case 'takealot': {
+        const cle = (f.api_key ?? '').trim();
+        if (!cle) return { ok: false, message: 'Clé API Takealot manquante.' };
+        const res = await fetchTimeout('https://marketplace-api.takealot.com/v1/seller', {
+          headers: { 'X-API-Key': cle, Accept: 'application/json' },
+        }, 10_000);
+        if (res.status === 401 || res.status === 403) return { ok: false, message: `Takealot a refusé cette clé (HTTP ${res.status}). Il n’existe qu’une clé active par compte : si elle a été régénérée, c’est l’ancienne qui ne fonctionne plus.` };
+        if (!res.ok) return { ok: false, message: `Takealot a répondu HTTP ${res.status}.` };
+        const corps = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+        const nom = str(corps?.business_name ?? corps?.name ?? corps?.seller_name ?? '', 120);
+        return { ok: true, message: 'Compte vendeur Takealot joignable avec cette clé.', externalLabel: nom || 'Takealot' };
+      }
+      case 'jumia': {
+        const hote = hoteSellerCenter(f.pays ?? '');
+        if (!hote) return { ok: false, message: 'Pays non pris en charge pour Jumia : NG, EG, KE, MA, GH, CI, SN, UG, TZ, ZA.' };
+        const userId = (f.identifiant ?? '').trim();
+        const cleApi = (f.api_key ?? '').trim();
+        if (!userId || !cleApi) return { ok: false, message: 'Identifiant (e-mail du Seller Centre) et clé API requis.' };
+        const r = await appelSellerCenterJumia(hote, userId, cleApi, 'FeedList', {});
+        return r.ok
+          ? { ok: true, message: 'Seller Centre Jumia joignable avec ces identifiants.', externalLabel: `${hote} (${str(f.pays ?? '', 2).toUpperCase()})` }
+          : { ok: false, message: r.message };
+      }
       default:
         return { ok: false, message: `Fournisseur « ${provider} » non pris en charge par le service.` };
     }
@@ -515,10 +561,21 @@ const CHAMPS_SECRETS: Record<string, string[]> = {
   telegram: ['bot_token'],
   paystack: ['secret_key'],
   flutterwave: ['secret_key', 'webhook_hash'],
-  jumia: ['api_secret'],
+  jumia: ['api_key'],
   takealot: ['api_key'],
   chariow: ['api_key'],
+  shopify: ['access_token'],
 };
+
+/** Métadonnées non sensibles persistées sur la connexion (jamais un secret). */
+function metadonneesConnexion(provider: string, fields: Record<string, string>): Record<string, string> {
+  const meta: Record<string, string> = { url: str(fields.url || fields.shop_domain || '', 300) };
+  if (provider === 'jumia') {
+    meta.pays = str(fields.pays ?? '', 2).toUpperCase();
+    meta.userId = str(fields.identifiant ?? '', 200);
+  }
+  return meta;
+}
 
 // ---------------------------------------------------------------------
 // Synchro WooCommerce → commandes Business Grow (idempotente)
@@ -586,6 +643,219 @@ async function syncWooCommerce(userId: string, workspaceId: string, conn: Awaite
   }
   return { records, message: `${records} commande(s) synchronisée(s) depuis WooCommerce.` };
 }
+// ---------------------------------------------------------------------
+// Appel signé Seller Center (Jumia) — signature officielle HMAC-SHA256
+// ---------------------------------------------------------------------
+
+type ResultatSellerCenter = { ok: true; data: unknown } | { ok: false; message: string };
+
+async function appelSellerCenterJumia(
+  hote: string, userId: string, apiKey: string, action: string,
+  extra: Record<string, string>,
+): Promise<ResultatSellerCenter> {
+  const params: Record<string, string> = {
+    UserID: userId, Version: '1.0', Action: action, Format: 'JSON',
+    Timestamp: horodatageSellerCenter(), ...extra,
+  };
+  const signature = await signerSellerCenter(params, apiKey);
+  const qs = new URLSearchParams();
+  for (const k of Object.keys(params).sort()) qs.set(k, params[k]);
+  qs.set('Signature', signature);
+  let res: Response;
+  try {
+    res = await fetchTimeout(`https://${hote}/?${qs.toString()}`, { headers: { Accept: 'application/json' } }, 12_000);
+  } catch {
+    return { ok: false, message: `Jumia (${hote}) est injoignable depuis le serveur.` };
+  }
+  const texte = await res.text().catch(() => '');
+  let json: unknown = null;
+  try { json = JSON.parse(texte); } catch { /* réponse non JSON */ }
+  const corps = json && typeof json === 'object' ? (json as Record<string, unknown>) : null;
+  if (corps && (corps.Success === true || corps.success === true)) return { ok: true, data: json };
+  if (texte.includes('E007') || /signature/i.test(texte)) {
+    return { ok: false, message: 'Jumia a refusé la signature : la clé API ne correspond pas à cet identifiant, ou l’accès API n’est pas activé sur ce Seller Centre.' };
+  }
+  if (res.ok && corps && !corps.ErrorResponse) return { ok: true, data: json };
+  return { ok: false, message: `Jumia a répondu HTTP ${res.status} (${hote}). Vérifiez le pays du Seller Centre, l’identifiant et que l’accès API y est activé.` };
+}
+
+/** Lit une liste dans les formes JSON Seller Center (Orders / OrderItems,
+ *  tableaux directs ou imbriqués sous leur clé singulière). */
+function listeSellerCenter(data: unknown, ...cles: string[]): Array<Record<string, unknown>> {
+  let cur: unknown = data;
+  for (const c of cles) {
+    cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[c] : undefined;
+    if (cur === undefined) break;
+  }
+  if (Array.isArray(cur)) return cur.filter((x) => x && typeof x === 'object') as Array<Record<string, unknown>>;
+  if (cur && typeof cur === 'object') return [cur as Record<string, unknown>];
+  return [];
+}
+
+async function synchroniserCommandes(
+  userId: string, workspaceId: string,
+  entrees: Array<{ dedupe: string; data: CommandeLocale }>,
+): Promise<number> {
+  let records = 0;
+  for (const e of entrees) {
+    try {
+      const id = await rpc<string>('bg_create_scoped_module_record', {
+        p_user_id: userId, p_workspace_id: workspaceId,
+        p_category: 'bg_module_sales_orders',
+        p_data: { contactId: '', quoteId: '', expectedAt: '', invoiceId: '', ...e.data },
+        p_dedupe_key: e.dedupe,
+      });
+      if (id) records++;
+    } catch { /* doublon dédupliqué ou erreur unitaire : la synchro continue */ }
+  }
+  return records;
+}
+
+async function secretCoffre(conn: NonNullable<Awaited<ReturnType<typeof lireConnection>>>, kind: string, libelleAbsent: string): Promise<string> {
+  const brut = await rpc<string>('bgc_vault_get', { p_connection_id: conn.id, p_kind: kind });
+  const valeur = typeof brut === 'string' ? brut : '';
+  if (!valeur) throw new Error(libelleAbsent);
+  return valeur;
+}
+
+async function syncShopify(userId: string, workspaceId: string, conn: Awaited<ReturnType<typeof lireConnection>>): Promise<{ records: number; message: string }> {
+  if (!conn) throw new Error('connection not found');
+  const domaine = normaliserDomaineShopify(str(conn.metadata.url ?? '', 200));
+  if (!domaine) throw new Error('Domaine Shopify invalide dans la connexion enregistrée');
+  const token = await secretCoffre(conn, 'access_token', 'Jeton Shopify absent du coffre');
+  const res = await fetchTimeout(urlAdminShopify(domaine, 'orders.json?limit=50&order=created_at%20desc&status=any'), {
+    headers: { 'X-Shopify-Access-Token': token, Accept: 'application/json' },
+  }, 15_000);
+  if (!res.ok) throw new Error(`Shopify a refusé la liste des commandes (HTTP ${res.status}). Vérifiez le jeton et la portée read_orders.`);
+  const corps = (await res.json().catch(() => null)) as { orders?: unknown[] } | null;
+  const orders = Array.isArray(corps?.orders) ? corps.orders : [];
+  const entrees = orders
+    .map((o) => ({ dedupe: `shopify:${str((o as { id?: unknown } | null)?.id ?? '', 40)}`, data: mapperCommandeShopify(o) }))
+    .filter((e) => !e.dedupe.endsWith(':'));
+  const records = await synchroniserCommandes(userId, workspaceId, entrees);
+  return { records, message: `${records} commande(s) synchronisée(s) depuis Shopify.` };
+}
+
+async function syncPrestashop(userId: string, workspaceId: string, conn: Awaited<ReturnType<typeof lireConnection>>): Promise<{ records: number; message: string }> {
+  if (!conn) throw new Error('connection not found');
+  const cible = urlFournisseur(str(conn.metadata.url ?? '', 300));
+  if (!cible) throw new Error('URL de boutique invalide');
+  const cle = await secretCoffre(conn, 'api_key', 'Clé webservice PrestaShop absente du coffre');
+  const headers = { Authorization: `Basic ${btoa(`${cle}:`)}`, Accept: 'application/json' };
+  const nomsEtats = new Map<string, string>();
+  try {
+    const resEtats = await fetchTimeout(`${cible.base}/api/order_states?format=JSON`, { headers }, 10_000);
+    if (resEtats.ok) {
+      for (const etat of extraireElementsPrestashop(await resEtats.json().catch(() => null), 'order_states')) {
+        const nomBrut = etat.name as { language?: Array<{ value?: unknown }> } | string | undefined;
+        const nom = str((nomBrut && typeof nomBrut === 'object' ? nomBrut.language?.[0]?.value : nomBrut) ?? '', 80);
+        nomsEtats.set(str(etat.id, 20), nom);
+      }
+    }
+  } catch { /* repli : on synchronise sans libellés d'états */ }
+  const devises = new Map<string, string>();
+  try {
+    const resDev = await fetchTimeout(`${cible.base}/api/currencies?format=JSON`, { headers }, 10_000);
+    if (resDev.ok) {
+      for (const dev of extraireElementsPrestashop(await resDev.json().catch(() => null), 'currencies')) {
+        devises.set(str(dev.id, 20), str(dev.iso_code, 3).toUpperCase());
+      }
+    }
+  } catch { /* repli : EUR par défaut, précisé dans la note */ }
+  const res = await fetchTimeout(`${cible.base}/api/orders?format=JSON&display=full&limit=25&sort=[id_DESC]`, { headers }, 15_000);
+  if (!res.ok) throw new Error(`PrestaShop a refusé la liste des commandes (HTTP ${res.status}). Vérifiez la permission de lecture des commandes sur la clé webservice.`);
+  const commandes = extraireElementsPrestashop(await res.json().catch(() => null), 'orders');
+  const entrees: Array<{ dedupe: string; data: CommandeLocale }> = [];
+  for (const c of commandes) {
+    const idCmd = str(c.id, 30);
+    if (!idCmd) continue;
+    const nomEtat = nomsEtats.get(str(c.current_state, 20)) ?? '';
+    const devise = devises.get(str(c.id_currency, 20)) || 'EUR';
+    entrees.push({
+      dedupe: `prestashop:${idCmd}`,
+      data: {
+        number: `PS-${str(c.reference ?? idCmd, 40)}`,
+        status: statutCommandePrestashop(nomEtat),
+        orderedAt: str(c.date_add, 10),
+        currency: devise,
+        notes: nomEtat ? `État PrestaShop : ${nomEtat}` : 'Commande synchronisée depuis PrestaShop',
+        lines: extraireLignesPrestashop(c),
+      },
+    });
+  }
+  const records = await synchroniserCommandes(userId, workspaceId, entrees);
+  return { records, message: `${records} commande(s) synchronisée(s) depuis PrestaShop.` };
+}
+
+async function syncChariow(userId: string, workspaceId: string, conn: Awaited<ReturnType<typeof lireConnection>>): Promise<{ records: number; message: string }> {
+  if (!conn) throw new Error('connection not found');
+  const cle = await secretCoffre(conn, 'api_key', 'Clé API Chariow absente du coffre');
+  const res = await fetchTimeout('https://api.chariow.com/v1/sales?per_page=50', {
+    headers: { Authorization: `Bearer ${cle}`, Accept: 'application/json' },
+  }, 15_000);
+  if (res.status === 403) throw new Error('La clé Chariow n’a pas la portée sales.read : ajoutez-la dans Paramètres → API Keys pour synchroniser les ventes.');
+  if (!res.ok) throw new Error(`Chariow a refusé la liste des ventes (HTTP ${res.status}).`);
+  const corps = (await res.json().catch(() => null)) as { data?: unknown[] } | null;
+  const ventes = (Array.isArray(corps?.data) ? corps.data : []).map(mapperVenteChariow).filter((v) => v.id);
+  const records = await synchroniserCommandes(userId, workspaceId, ventes.map((v) => ({ dedupe: `chariow:${v.id}`, data: v })));
+  return { records, message: `${records} vente(s) synchronisée(s) depuis Chariow.` };
+}
+
+async function syncTakealot(userId: string, workspaceId: string, conn: Awaited<ReturnType<typeof lireConnection>>): Promise<{ records: number; message: string }> {
+  if (!conn) throw new Error('connection not found');
+  const cle = await secretCoffre(conn, 'api_key', 'Clé API Takealot absente du coffre');
+  const apres = new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const res = await fetchTimeout(`https://marketplace-api.takealot.com/v1/sales?limit=100&order_date__gte=${apres}`, {
+    headers: { 'X-API-Key': cle, Accept: 'application/json' },
+  }, 15_000);
+  if (!res.ok) throw new Error(`Takealot a refusé la liste des ventes (HTTP ${res.status}).`);
+  const corps = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  const items = (corps?.items ?? corps?.data ?? []) as unknown;
+  const groupes = grouperVentesTakealot(items);
+  const records = await synchroniserCommandes(userId, workspaceId, groupes.map((g) => ({ dedupe: `takealot:${g.orderId}`, data: g.data })));
+  return { records, message: `${records} commande(s) synchronisée(s) depuis Takealot (90 derniers jours).` };
+}
+
+async function syncJumia(userId: string, workspaceId: string, conn: Awaited<ReturnType<typeof lireConnection>>): Promise<{ records: number; message: string }> {
+  if (!conn) throw new Error('connection not found');
+  const pays = str(conn.metadata.pays ?? '', 2).toUpperCase();
+  const hote = hoteSellerCenter(pays);
+  const userIdSeller = str(conn.metadata.userId ?? '', 200);
+  if (!hote || !userIdSeller) throw new Error('Configuration Jumia incomplète (pays ou identifiant manquant) : reconnectez la boutique.');
+  const cle = await secretCoffre(conn, 'api_key', 'Clé API Jumia absente du coffre');
+  const apres = horodatageSellerCenter(new Date(Date.now() - 30 * 24 * 3600 * 1000));
+  const r = await appelSellerCenterJumia(hote, userIdSeller, cle, 'GetOrders', { UpdatedAfter: apres });
+  if (!r.ok) throw new Error(r.message);
+  let commandes = listeSellerCenter(r.data, 'SuccessResponse', 'Body', 'Orders', 'Order');
+  if (!commandes.length) commandes = listeSellerCenter(r.data, 'SuccessResponse', 'Body', 'Orders');
+  if (!commandes.length) commandes = listeSellerCenter(r.data, 'Orders', 'Order');
+  const entrees: Array<{ dedupe: string; data: CommandeLocale }> = [];
+  for (const c of commandes.slice(0, 20)) {
+    const orderId = str(c.OrderId ?? c.orderId ?? c.id, 40);
+    if (!orderId) continue;
+    let lignes: LigneCommandeLocale[] = [];
+    const ri = await appelSellerCenterJumia(hote, userIdSeller, cle, 'GetOrderItems', { OrderId: orderId });
+    if (ri.ok) {
+      let items = listeSellerCenter(ri.data, 'SuccessResponse', 'Body', 'OrderItems', 'OrderItem');
+      if (!items.length) items = listeSellerCenter(ri.data, 'SuccessResponse', 'Body', 'OrderItems');
+      if (!items.length) items = listeSellerCenter(ri.data, 'OrderItems', 'OrderItem');
+      lignes = items.map((it, i) => mapperLigneJumia(orderId, it, i));
+    }
+    entrees.push({ dedupe: `jumia:${pays}:${orderId}`, data: mapperCommandeJumia(c, lignes) });
+  }
+  const records = await synchroniserCommandes(userId, workspaceId, entrees);
+  return { records, message: `${records} commande(s) synchronisée(s) depuis Jumia (${pays}).` };
+}
+
+const SYNCHRONISATIONS: Record<string, (u: string, w: string, c: Awaited<ReturnType<typeof lireConnection>>) => Promise<{ records: number; message: string }>> = {
+  woocommerce: syncWooCommerce,
+  shopify: syncShopify,
+  prestashop: syncPrestashop,
+  chariow: syncChariow,
+  takealot: syncTakealot,
+  jumia: syncJumia,
+};
+
 
 // ---------------------------------------------------------------------
 // Webhooks PSP signés (Paystack / Flutterwave)
@@ -741,6 +1011,41 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
       return json(200, { ok: true, configured: true, reachable: false, message: messageErreurZernio(r.status, r.body) });
     }
     return json(200, { ok: true, configured: true, reachable: true });
+  }
+
+  if (act === 'zernio.webhook.ensure') {
+    // Crée (une seule fois) le webhook v2 de la plateforme pointant sur cette
+    // fonction, signé avec ZERNIO_WEBHOOK_SECRET (POST /v2/webhooks, doc
+    // officielle vérifiée le 31/12/2026). Sans profilIds : l'endpoint reçoit
+    // les événements de tous les espaces, routés par externalId.
+    if (!env('ZERNIO_API_KEY')) return json(200, { ok: true, configured: false, message: 'Clé API Zernio non configurée : webhook impossible à créer.' });
+    const secret = env('ZERNIO_WEBHOOK_SECRET');
+    if (!secret) return json(200, { ok: true, configured: false, message: 'Secret webhook ZERNIO_WEBHOOK_SECRET manquant côté serveur : les livraisons ne pourraient pas être vérifiées.' });
+    if (!SUPABASE_URL) return json(200, { ok: true, configured: false, message: 'URL du projet (SUPABASE_URL) indisponible dans l’environnement d’exécution.' });
+    const urlWebhook = `${SUPABASE_URL}/functions/v1/sorahnex-connect?action=zernio.webhook`;
+    const liste = await zernioFetch('/webhooks?limit=50').catch(() => null);
+    if (liste && liste.status >= 200 && liste.status < 300) {
+      const webhooks = (liste.body?.data ?? liste.body?.webhooks ?? []) as Array<Record<string, unknown>>;
+      const existant = Array.isArray(webhooks)
+        ? webhooks.find((w) => str(w.url ?? '', 500).replace(/\/+$/g, '') === urlWebhook)
+        : undefined;
+      if (existant) {
+        return json(200, { ok: true, configured: true, created: false, webhookId: str(existant.id ?? '', 80), isActive: existant.isActive !== false });
+      }
+    }
+    const creer = (events: readonly string[]) => zernioFetch('/webhooks', {
+      method: 'POST',
+      body: { name: 'SORAHNEX Connect', url: urlWebhook, secret, events: [...events], isActive: true },
+      idempotencyKey: uuid(),
+    });
+    let r = await creer(EVENEMENTS_WEBHOOK_ZERNIO);
+    if (r.status === 400) r = await creer(EVENEMENTS_WEBHOOK_ZERNIO_CORE);
+    if (r.status < 200 || r.status >= 300) {
+      return json(200, { ok: true, configured: false, message: messageErreurZernio(r.status, r.body) });
+    }
+    const cree = (r.body ?? {}) as Record<string, unknown>;
+    const donnees = (cree.data ?? cree) as Record<string, unknown>;
+    return json(200, { ok: true, configured: true, created: true, webhookId: str(donnees.id ?? '', 80) });
   }
 
   const ws = requireWorkspace();
@@ -1138,7 +1443,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     // --- Webhook Zernio entrant (aucun JWT : signature Standard Webhooks) ---
-    if (act === 'zernio.webhook' || (provider === 'zernio' && url.pathname.includes('webhook'))) {
+    if (act === 'zernio.webhook' || (provider === 'zernio' && url.pathname.includes('webhook')) || !!req.headers.get('webhook-id')) {
       return await traiterWebhookZernio(req, rawBody);
     }
     // --- Webhook PSP entrant (aucun JWT : signature HMAC) ---
@@ -1153,7 +1458,7 @@ Deno.serve(async (req: Request) => {
 
     if (act === 'sync.all') {
       if (!isServiceRole) return erreur(401, 'unauthorized', 'Clé de service requise.');
-      return json(200, { ok: true, note: 'sync.all : balayage des connexions actives à brancher au déploiement (pg_cron).' });
+      return json(200, { ok: true, note: 'sync.all : la synchronisation à la demande par connexion est active (connector.sync) ; le balayage périodique (pg_cron) reste à brancher.' });
     }
 
     const claims = bearer ? await verifierJwt(bearer) : null;
@@ -1186,7 +1491,7 @@ Deno.serve(async (req: Request) => {
         p_user_id: claims.sub, p_workspace_id: workspaceId, p_provider: provider,
         p_label: str(body.label ?? provider, 120), p_status: 'connected',
         p_external_label: r.externalLabel ?? null,
-        p_metadata: { url: str(fields.url ?? '', 300) },
+        p_metadata: metadonneesConnexion(provider, fields),
       });
       for (const kind of CHAMPS_SECRETS[provider] ?? []) {
         if (fields[kind]) await rpc('bgc_vault_set', { p_connection_id: id, p_kind: kind, p_secret: fields[kind] });
@@ -1233,10 +1538,11 @@ Deno.serve(async (req: Request) => {
     if (act === 'connector.sync') {
       const conn = await lireConnection(connectionId);
       if (!conn || conn.workspace_id !== workspaceId) return erreur(404, 'connection_not_found', 'Connexion introuvable dans cet espace.');
-      if (conn.provider !== 'woocommerce') {
-        return erreur(422, 'sync_not_ready', 'La synchronisation automatique de ce fournisseur arrive avec son adaptateur (Phase 1). La connexion et le test sont, eux, fonctionnels.');
+      const synchroniser = SYNCHRONISATIONS[conn.provider];
+      if (!synchroniser) {
+        return erreur(422, 'sync_not_ready', 'La synchronisation automatique de ce fournisseur n’est pas encore disponible. La connexion et le test sont, eux, fonctionnels.');
       }
-      const r = await syncWooCommerce(claims.sub, workspaceId, conn);
+      const r = await synchroniser(claims.sub, workspaceId, conn);
       await journaliser(claims.sub, workspaceId, conn.id, conn.provider, 'sync', true, r.message, r.records);
       return json(200, { ok: true, records: r.records, message: r.message });
     }

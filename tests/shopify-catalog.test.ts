@@ -98,7 +98,7 @@ describe('URL d’API', () => {
     const url = shopifyAdminUrl(DOMAINE, 'products.json', { limit: '250' });
     expect(url).not.toContain(JETON);
     expect(url).toContain(DOMAINE);
-    expect(url).toMatch(/\/admin\/api\/2024-10\/products\.json/);
+    expect(url).toMatch(/\/admin\/api\/2026-10\/products\.json/);
   });
 });
 
@@ -120,12 +120,12 @@ describe('scopes', () => {
 
 describe('pagination', () => {
   it('extrait page_info de l’en-tête Link', () => {
-    const lien = `<https://${DOMAINE}/admin/api/2024-10/products.json?limit=250&page_info=eyJsYXN0X2lkIjo5fQ>; rel="next"`;
+    const lien = `<https://${DOMAINE}/admin/api/2026-10/products.json?limit=250&page_info=eyJsYXN0X2lkIjo5fQ>; rel="next"`;
     expect(extrairePageInfo(lien)).toBe('eyJsYXN0X2lkIjo5fQ');
   });
 
   it('ignore un lien sans rel=next', () => {
-    const lien = `<https://${DOMAINE}/admin/api/2024-10/products.json?page_info=abc>; rel="previous"`;
+    const lien = `<https://${DOMAINE}/admin/api/2026-10/products.json?page_info=abc>; rel="previous"`;
     expect(extrairePageInfo(lien)).toBeNull();
   });
 
@@ -244,7 +244,7 @@ function produit(id: number, options: { status?: string; variants?: number } = {
 
 describe('lecture du catalogue', () => {
   it('suit la pagination par curseur jusqu’au bout', async () => {
-    const lienPage2 = `<https://${DOMAINE}/admin/api/2024-10/products.json?page_info=CURSEUR2>; rel="next"`;
+    const lienPage2 = `<https://${DOMAINE}/admin/api/2026-10/products.json?page_info=CURSEUR2>; rel="next"`;
     const { deps: d, fetchImpl } = deps([
       () => reponseJson(SHOP, { scopes: 'read_products' }),
       () => reponseJson({ products: [produit(1)] }, { scopes: 'read_products', link: lienPage2 }),
@@ -262,7 +262,7 @@ describe('lecture du catalogue', () => {
   });
 
   it('s’arrête si le curseur ne progresse plus', async () => {
-    const lien = `<https://${DOMAINE}/admin/api/2024-10/products.json?page_info=MEME>; rel="next"`;
+    const lien = `<https://${DOMAINE}/admin/api/2026-10/products.json?page_info=MEME>; rel="next"`;
     const { deps: d, fetchImpl } = deps([
       () => reponseJson(SHOP, { scopes: 'read_products' }),
       () => reponseJson({ products: [produit(1)] }, { scopes: 'read_products', link: lien }),
@@ -303,7 +303,7 @@ describe('lecture du catalogue', () => {
   });
 
   it('échoue explicitement si une page échoue, au lieu de rendre un catalogue partiel', async () => {
-    const lien = `<https://${DOMAINE}/admin/api/2024-10/products.json?page_info=X>; rel="next"`;
+    const lien = `<https://${DOMAINE}/admin/api/2026-10/products.json?page_info=X>; rel="next"`;
     const { deps: d } = deps([
       () => reponseJson(SHOP, { scopes: 'read_products' }),
       () => reponseJson({ products: [produit(1)] }, { scopes: 'read_products', link: lien }),
@@ -315,7 +315,7 @@ describe('lecture du catalogue', () => {
 
   it('respecte le plafond et le signale', async () => {
     // 250 produits par page, plafond 5000 : la page 20 dépasse.
-    const lien = `<https://${DOMAINE}/admin/api/2024-10/products.json?page_info=P${Math.random()}>; rel="next"`;
+    const lien = `<https://${DOMAINE}/admin/api/2026-10/products.json?page_info=P${Math.random()}>; rel="next"`;
     let compteur = 0;
     const { deps: d } = deps([
       () => reponseJson(SHOP, { scopes: 'read_products' }),

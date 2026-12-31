@@ -10,8 +10,8 @@
  * ## Cycle de vie d'une connexion (Phase 0)
  *
  * - `client_probe` : le test de connexion s'exécute réellement depuis le
- *   navigateur (Telegram) ; le jeton n'est jamais stocké tant que le coffre
- *   serveur n'est pas activé.
+ *   navigateur (Telegram) ; le jeton est ensuite placé dans le coffre serveur
+ *   (`bgc_vault_*`, service déployé), jamais affiché.
  * - `backend_pending` : champs réels et adaptateur ÉCRITS, TESTÉS ET EN
  *   LIGNE — la fonction Edge `sorahnex-connect` est déployée en production
  *   (v5, vérifiée) et le coffre serveur (`bgc_vault_*`) est actif :
@@ -20,7 +20,8 @@
  *   libellé affiché est « Service en ligne — test en direct ».) Jamais
  *   simulée : sans test réussi, l'enregistrement reste refusé.
  * - `config_only` : la configuration (URL webhook) est persistée dès
- *   aujourd'hui ; l'envoi effectif démarre au déploiement groupé.
+ *   aujourd'hui ; l'envoi effectif arrivera avec l'émetteur de webhooks
+ *   sortants (Make, n8n, Zapier…).
  * - `phase2` / `phase3` : catalogue visible, connexion pas encore ouverte.
  * - `evaluation` : accès long ou restreint — affiché honnêtement, sans bouton
  *   trompeur.
@@ -36,6 +37,9 @@ export type ConnectorAuthType =
 
 export type ConnectorTier = 1 | 2 | 3;
 
+// NOTE d'activation (revue du 31/12/2026) : `client_probe` (test dans le
+// navigateur) et `backend_pending` (test serveur) sont tous deux
+// fonctionnels par le service déployé ; le libellé affiché les distingue.
 export type ConnectorActivation =
   | 'client_probe'
   | 'backend_pending'
@@ -80,7 +84,7 @@ export interface ConnectorDefinition {
 
 export const ACTIVATION_LIBELLES: Record<ConnectorActivation, string> = {
   client_probe: 'Test en direct possible',
-  backend_pending: 'Service en ligne — test en direct',
+  backend_pending: 'Test en direct disponible',
   config_only: 'Configuration enregistrée',
   phase2: 'Phase 2 — bientôt',
   phase3: 'Phase 3 — bientôt',
@@ -112,13 +116,14 @@ export const CONNECTORS: ConnectorDefinition[] = [
       'Dans WordPress : WooCommerce → Réglages → Avancé → API REST.',
       'Cliquez « Ajouter une clé », choisissez l\'utilisateur de la boutique et le niveau Lecture/Écriture.',
       'Copiez la clé et le secret ci-dessous, puis lancez le test de connexion.',
+      'Après l’enregistrement, le bouton « Synchroniser » importe vos dernières commandes (50 maximum) dans le suivi commercial ; les nouvelles synchronisations sont dédupliquées automatiquement.',
     ],
     activation: 'backend_pending',
   },
   {
     id: 'prestashop',
     nom: 'PrestaShop',
-    accroche: 'Votre boutique PrestaShop : import déjà disponible, synchronisation continue à l\'activation.',
+    accroche: 'Votre boutique PrestaShop : commandes synchronisées dans SORAHNEX après connexion webservice.',
     categorie: 'Boutiques & marketplaces',
     tier: 1,
     authType: 'api_key',
@@ -209,7 +214,7 @@ export const CONNECTORS: ConnectorDefinition[] = [
     etapes: [
       'Dans Make, n8n ou Zapier, créez un déclencheur « Webhook » et copiez son URL.',
       'Collez l\'URL ci-dessous et enregistrez : la configuration est conservée immédiatement.',
-      'Les envois signés démarrent au déploiement final du service Connect.',
+      'La configuration est enregistrée dès maintenant ; l’envoi signé des événements arrivera avec l’émetteur de webhooks sortants (Make, n8n, Zapier…).',
     ],
     activation: 'config_only',
   },
@@ -240,15 +245,15 @@ export const CONNECTORS: ConnectorDefinition[] = [
     authType: 'key_pair',
     couleur: '#F68B1E',
     champs: [
-      { name: 'pays', label: 'Pays de vente', kind: 'text', required: true, placeholder: 'CI, SN, NG, KE…' },
-      { name: 'api_key', label: 'Clé API du Seller Centre', kind: 'password', required: true, secret: true },
-      { name: 'api_secret', label: 'Secret API', kind: 'password', required: true, secret: true },
+      { name: 'pays', label: 'Pays de vente', kind: 'text', required: true, placeholder: 'CI, SN, NG, KE, MA, ZA…', hint: 'Code du pays de votre Seller Centre (NG, EG, KE, MA, GH, CI, SN, UG, TZ, ZA).' },
+      { name: 'identifiant', label: 'Identifiant du Seller Centre (e-mail)', kind: 'text', required: true, placeholder: 'vendeur@exemple.com' },
+      { name: 'api_key', label: 'Clé API du Seller Centre', kind: 'password', required: true, secret: true, hint: 'Créée dans le Seller Centre : Settings → Manager Users → API. SORAHNEX signe ses appels avec cette clé ; elle n’est jamais affichée.' },
     ],
     capacites: ['Produits', 'Commandes', 'Stocks par pays'],
     etapes: [
-      'Dans le Seller Centre Jumia de votre pays : Settings → API Keys.',
-      'Générez une paire de clés pour ce pays (une par pays de vente).',
-      'Collez les identifiants ci-dessous.',
+      'Dans le Seller Centre Jumia de votre pays : Settings → Manager Users → API Keys, générez la clé API de ce compte.',
+      'Collez ci-dessous le code du pays, l’e-mail du compte et la clé : le test vérifie la signature en direct auprès de Jumia.',
+      'Après l’enregistrement, « Synchroniser » importe vos commandes récentes (30 derniers jours, 20 premières) dans le suivi commercial, sans doublon.',
     ],
     activation: 'backend_pending',
   },
@@ -305,10 +310,10 @@ export const CONNECTORS: ConnectorDefinition[] = [
     capacites: ['Produits', 'Commandes', 'Clients', 'Stocks'],
     etapes: [
       'Dans Shopify : Paramètres → Applications → « Développer des applications » → Créer une application.',
-      'Configurez les portées (produits, commandes, clients, inventaire) puis installez-la sur votre boutique.',
-      'Collez le domaine et le jeton ci-dessous. (Parcours complet en Phase 3.)',
+      'Configurez les portées read_products et read_orders puis installez-la sur votre boutique.',
+      'Collez le domaine …myshopify.com et le jeton ci-dessous : le test vérifie la boutique en direct, puis « Synchroniser » importe vos 50 dernières commandes.',
     ],
-    activation: 'phase3',
+    activation: 'backend_pending',
   },
   {
     id: 'etsy',
@@ -323,7 +328,7 @@ export const CONNECTORS: ConnectorDefinition[] = [
     etapes: [
       'Créez une « Seller App » dans le portail développeur Etsy (approbation automatique en quelques minutes pour les vendeurs éligibles).',
       'Autorisez SORAHNEX à lire votre boutique via OAuth.',
-      'Vos commandes Etsy alimentent le suivi commercial. (Parcours complet en Phase 3.)',
+      'Vos commandes Etsy alimenteront le suivi commercial une fois l’autorisation accordée.',
     ],
     activation: 'phase3',
   },

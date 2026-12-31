@@ -185,4 +185,339 @@ export function typeMediaDepuisUrl(url: string): 'image' | 'video' {
   return /\.(mp4|mov|webm|m4v)$/.test(clean) ? 'video' : 'image';
 }
 
+// ---------------------------------------------------------------------------
+// Adaptateurs boutiques / marketplaces — helpers purs
+//
+// Les sondes et synchronisations vivent dans index.ts ; ici, uniquement des
+// fonctions déterministes et testables : normalisation de domaine Shopify,
+// signature Seller Center (Jumia), regroupements et mappings de commandes.
+// Aucune ne simule une connexion : elles préparent ou traduisent des appels
+// réels, selon les documentations officielles vérifiées le 31 décembre 2026
+// (Shopify Admin API, Chariow Developer, Takealot Marketplace API,
+// Seller Center API Jumia).
+// ---------------------------------------------------------------------------
+
+/** Version de l'Admin API Shopify : dernière stable publiée (2026-10,
+ *  supportée jusqu'en octobre 2027 ; Shopify bascule automatiquement vers
+ *  la plus ancienne version encore accessible en cas de retrait). */
+export const SHOPIFY_API_VERSION = '2026-10';
+
+const SHOPIFY_SUFFIX = '.myshopify.com';
+
+/**
+ * Réduit une saisie utilisateur au domaine d'administration Shopify
+ * (`xxx.myshopify.com`, un seul label) ou null si ce n'en est pas un.
+ * Même règle que le client importateur (`src/business/importer/shopify-api`) :
+ * jamais de domaine deviné depuis une adresse de vitrine.
+ */
+export function normaliserDomaineShopify(brut: unknown): string | null {
+  const texte = typeof brut === 'string' ? brut.trim() : '';
+  if (!texte) return null;
+  let host = '';
+  try {
+    host = new URL(/^https?:\/\//i.test(texte) ? texte : `https://${texte}`).hostname.toLowerCase();
+  } catch { return null; }
+  if (!host.endsWith(SHOPIFY_SUFFIX)) return null;
+  const label = host.slice(0, -SHOPIFY_SUFFIX.length);
+  if (!label || label.includes('.') || !/^[a-z0-9][a-z0-9-]*$/.test(label)) return null;
+  return `${label}${SHOPIFY_SUFFIX}`;
+}
+
+export function urlAdminShopify(domaine: string, chemin: string): string {
+  return `https://${domaine}/admin/api/${SHOPIFY_API_VERSION}/${chemin.replace(/^\/+/, '')}`;
+}
+
+// --- Forme commune des commandes synchronisées (module bg_module_sales_orders)
+
+export interface LigneCommandeLocale {
+  id: string;
+  productId: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  discountPct: number;
+  taxPct: number;
+}
+
+export interface CommandeLocale {
+  number: string;
+  status: 'brouillon' | 'en_preparation' | 'expedie' | 'livre' | 'annule';
+  orderedAt: string;
+  currency: string;
+  notes: string;
+  lines: LigneCommandeLocale[];
+}
+
+function txt(v: unknown, max = 200): string {
+  return (typeof v === 'string' ? v : v == null ? '' : String(v)).slice(0, max);
+}
+
+function num(v: unknown): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function objet(v: unknown): Record<string, unknown> {
+  return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+}
+
+export function statutCommandeShopify(financial: unknown, fulfillment: unknown): CommandeLocale['status'] {
+  const fin = txt(financial, 30).toLowerCase();
+  const ful = txt(fulfillment, 30).toLowerCase();
+  if (fin === 'voided' || fin === 'refunded' || ful === 'cancelled') return 'annule';
+  if (ful === 'fulfilled') return 'livre';
+  if (fin === 'paid' || fin === 'partially_paid' || ful === 'partial' || ful === 'in_progress') return 'en_preparation';
+  return 'brouillon';
+}
+
+export function mapperCommandeShopify(oRaw: unknown): CommandeLocale {
+  const o = objet(oRaw);
+  const client = objet(o.customer);
+  const nomClient = [client.first_name, client.last_name].map((v) => txt(v, 60)).filter(Boolean).join(' ').trim();
+  const items = Array.isArray(o.line_items) ? o.line_items : [];
+  return {
+    number: `SH-${txt(o.order_number ?? o.name ?? o.id, 40)}`,
+    status: statutCommandeShopify(o.financial_status, o.fulfillment_status),
+    orderedAt: txt(o.created_at, 10),
+    currency: txt(o.currency, 3).toUpperCase() || 'USD',
+    notes: nomClient ? `Client boutique : ${nomClient}` : 'Commande synchronisée depuis Shopify',
+    lines: items.slice(0, 60).map((liRaw, i) => {
+      const li = objet(liRaw);
+      return {
+        id: `sh-${txt(o.id, 30)}-${txt(li.id ?? i, 30)}`,
+        productId: txt(li.product_id, 40),
+        description: txt(li.title ?? li.name ?? 'Article', 200),
+        quantity: Math.max(0, num(li.quantity)),
+        unitPrice: Math.max(0, num(li.price)),
+        discountPct: 0,
+        taxPct: 0,
+      };
+    }),
+  };
+}
+
+// --- Jumia Seller Center : signature officielle (doc « Signing Requests »,
+// sellerapi.sellercenter.jumia.com) : paramètres triés par nom, encodés
+// RFC 3986 `nom=valeur` joints par `&`, HMAC-SHA256 avec la clé API, hex.
+
+export function encoderRfc3986(v: string): string {
+  return encodeURIComponent(v).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+}
+
+export function chaineASignerSellerCenter(params: Record<string, string>): string {
+  return Object.keys(params).sort()
+    .map((k) => `${encoderRfc3986(k)}=${encoderRfc3986(params[k])}`)
+    .join('&');
+}
+
+export async function signerSellerCenter(params: Record<string, string>, apiKey: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(apiKey), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(chaineASignerSellerCenter(params)));
+  return bytesToHex(new Uint8Array(sig));
+}
+
+const HOTES_SELLER_CENTER: Record<string, string> = {
+  NG: 'sellercenter-api.jumia.com.ng',
+  EG: 'sellercenter-api.jumia.com.eg',
+  KE: 'sellercenter-api.jumia.co.ke',
+  MA: 'sellercenter-api.jumia.ma',
+  GH: 'sellercenter-api.jumia.com.gh',
+  CI: 'sellercenter-api.jumia.com.ci',
+  SN: 'sellercenter-api.jumia.sn',
+  UG: 'sellercenter-api.jumia.co.ug',
+  TZ: 'sellercenter-api.jumia.co.tz',
+  ZA: 'sellercenter-api.jumia.co.za',
+};
+
+export function hoteSellerCenter(pays: unknown): string | null {
+  const code = txt(pays, 8).trim().toUpperCase();
+  return HOTES_SELLER_CENTER[code] ?? null;
+}
+
+/** Horodatage ISO 8601 au format attendu par Seller Center (`...+00:00`). */
+export function horodatageSellerCenter(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}+00:00`;
+}
+
+export function statutCommandeJumia(status: unknown): CommandeLocale['status'] {
+  return statutCommandeJumiaDepuisItems(status);
+}
+
+export function mapperCommandeJumia(oRaw: unknown, lignes: LigneCommandeLocale[]): CommandeLocale {
+  const o = objet(oRaw);
+  const nomClient = [o.CustomerFirstName, o.CustomerLastName].map((v) => txt(v, 60)).filter(Boolean).join(' ').trim();
+  return {
+    number: `JM-${txt(o.OrderNumber ?? o.OrderId ?? o.id, 40)}`,
+    status: statutCommandeJumiaDepuisItems(o.Statuses ?? o.statuses ?? o.Status ?? o.status),
+    orderedAt: txt(o.CreatedAt ?? o.created_at, 10),
+    currency: txt(o.Currency ?? o.currency, 3).toUpperCase() || 'XOF',
+    notes: nomClient ? `Client boutique : ${nomClient}` : 'Commande synchronisée depuis Jumia',
+    lines: lignes,
+  };
+}
+
+export function mapperLigneJumia(orderId: string, itRaw: unknown, i: number): LigneCommandeLocale {
+  const it = objet(itRaw);
+  return {
+    id: `jm-${orderId}-${txt(it.OrderItemId ?? it.id ?? i, 30)}`,
+    productId: txt(it.Sku ?? it.sku ?? it.ProductId, 60),
+    description: txt(it.Name ?? it.name ?? it.ItemName ?? 'Article', 200),
+    quantity: Math.max(0, num(it.Quantity ?? it.quantity ?? 1)),
+    unitPrice: Math.max(0, num(it.Price ?? it.price ?? it.ItemPrice)),
+    discountPct: 0,
+    taxPct: 0,
+  };
+}
+
+// --- Takealot Marketplace API : GET /v1/sales renvoie une ligne par article
+// vendu (`orderId`, `sku`, `sellingPrice`, `order_date` documentés) :
+// regroupement par commande ici, lecture tolérante camelCase/snake_case.
+
+export function grouperVentesTakealot(itemsRaw: unknown): Array<{ orderId: string; data: CommandeLocale }> {
+  const items = Array.isArray(itemsRaw) ? itemsRaw : [];
+  const groupes = new Map<string, { date: string; lines: LigneCommandeLocale[] }>();
+  for (const itRaw of items) {
+    const it = objet(itRaw);
+    const orderId = txt(it.orderId ?? it.order_id ?? it.orderID, 40);
+    if (!orderId) continue;
+    const g = groupes.get(orderId) ?? { date: txt(it.order_date ?? it.orderDate ?? it.date, 10), lines: [] as LigneCommandeLocale[] };
+    g.lines.push({
+      id: `tak-${orderId}-${g.lines.length}`,
+      productId: txt(it.sku ?? it.product_sku, 60),
+      description: txt(it.product_title ?? it.title ?? it.sku ?? 'Article', 200),
+      quantity: Math.max(1, num(it.quantity ?? it.qty ?? 1)),
+      unitPrice: Math.max(0, num(it.sellingPrice ?? it.selling_price ?? it.price)),
+      discountPct: 0,
+      taxPct: 0,
+    });
+    groupes.set(orderId, g);
+  }
+  return [...groupes.entries()].map(([orderId, g]) => ({
+    orderId,
+    data: {
+      number: `TAK-${orderId}`,
+      status: 'en_preparation' as const,
+      orderedAt: g.date,
+      currency: 'ZAR',
+      notes: 'Vente synchronisée depuis Takealot',
+      lines: g.lines.slice(0, 60),
+    },
+  }));
+}
+
+// --- Chariow : GET /v1/sales (statuts et montants documentés sur
+// chariow.dev) — une vente = une ligne (produit numérique).
+
+export function statutVenteChariow(status: unknown): CommandeLocale['status'] {
+  const s = txt(status, 40).toLowerCase();
+  if (s === 'completed' || s === 'settled') return 'livre';
+  if (s === 'failed' || s === 'abandoned' || s === 'cancelled' || s === 'canceled') return 'annule';
+  return 'brouillon';
+}
+
+export function mapperVenteChariow(vRaw: unknown): CommandeLocale & { id: string } {
+  const v = objet(vRaw);
+  const montant = objet(v.amount);
+  const produit = objet(v.product);
+  const client = objet(v.customer);
+  const nomClient = [client.first_name ?? client.name, client.last_name]
+    .map((x) => txt(x, 60)).filter(Boolean).join(' ').trim();
+  return {
+    id: txt(v.id, 60),
+    number: `CH-${txt(v.id, 40)}`,
+    status: statutVenteChariow(v.status),
+    orderedAt: txt(v.created_at, 10),
+    currency: txt(montant.currency, 3).toUpperCase() || 'USD',
+    notes: nomClient ? `Client boutique : ${nomClient}` : 'Vente synchronisée depuis Chariow',
+    lines: [{
+      id: `ch-${txt(v.id, 40)}`,
+      productId: txt(produit.id, 60),
+      description: txt(produit.name ?? 'Produit Chariow', 200),
+      quantity: 1,
+      unitPrice: Math.max(0, num(montant.value ?? v.total)),
+      discountPct: 0,
+      taxPct: 0,
+    }],
+  };
+}
+
+// --- PrestaShop webservice : le JSON encapsule chaque élément sous sa clé
+// singulière ({"orders":[{"order":{...}}]}) — dépliage tolérant ici.
+
+export function extraireElementsPrestashop(json: unknown, clePlurielle: string): Array<Record<string, unknown>> {
+  const brut = objet(json)[clePlurielle];
+  const liste = Array.isArray(brut) ? brut : brut && typeof brut === 'object' ? [brut] : [];
+  const singulier = clePlurielle.endsWith('s') ? clePlurielle.slice(0, -1) : clePlurielle;
+  const out: Array<Record<string, unknown>> = [];
+  for (const el of liste) {
+    const o = objet(el);
+    const inner = objet(o[singulier]);
+    out.push(Object.keys(inner).length ? inner : o);
+  }
+  return out;
+}
+
+function sansAccents(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+export function statutCommandePrestashop(nomEtat: unknown): CommandeLocale['status'] {
+  const s = sansAccents(txt(nomEtat, 80).toLowerCase());
+  if (s.includes('annul') || s.includes('rembours') || s.includes('cancel') || s.includes('refund')) return 'annule';
+  if (s.includes('livr') || s.includes('deliver')) return 'livre';
+  if (s.startsWith('exped') || s.includes('shipeed') || s.includes('shipped')) return 'expedie';
+  if (s.includes('paiement accepte') || s.includes('payment accepted') || s.includes('valid') || s.includes('prepar')) return 'en_preparation';
+  return 'brouillon';
+}
+
+export const STATUTS_ITEM_JUMIA: Record<string, CommandeLocale['status']> = {
+  pending: 'brouillon', canceled: 'annule', cancelled: 'annule', failed: 'annule',
+  returned: 'annule', return_waiting_for_approval: 'annule', return_shipped_by_customer: 'annule',
+  ready_to_ship: 'en_preparation', shipped: 'expedie', delivered: 'livre', lost: 'annule',
+};
+
+/** Statut de commande Jumia déduit des statuts d'items (champ `Statuses`
+ *  de GetOrders — jamais un seul statut de commande). Priorité :
+ *  annulé/retourné > livré (tous) > expédié > prêt-à-expédier > brouillon. */
+export function statutCommandeJumiaDepuisItems(statuses: unknown): CommandeLocale['status'] {
+  const liste = (Array.isArray(statuses) ? statuses : [statuses])
+    .map((v) => txt(v, 40).toLowerCase());
+  if (liste.some((v) => ['canceled', 'cancelled', 'failed', 'returned', 'return_waiting_for_approval', 'lost'].includes(v))) return 'annule';
+  if (liste.length > 0 && liste.every((v) => v === 'delivered')) return 'livre';
+  if (liste.some((v) => v === 'delivered' || v === 'shipped')) return 'expedie';
+  if (liste.some((v) => v === 'ready_to_ship')) return 'en_preparation';
+  return 'brouillon';
+}
+
+export function extraireLignesPrestashop(commandeRaw: unknown): LigneCommandeLocale[] {
+  const cmd = objet(commandeRaw);
+  const assoc = objet(cmd.associations);
+  const rows = extraireElementsPrestashop(assoc, 'order_rows');
+  const idCmd = txt(cmd.id, 30);
+  return rows.slice(0, 60).map((r, i) => ({
+    id: `ps-${idCmd}-${txt(r.id ?? i, 30)}`,
+    productId: txt(r.product_id, 40),
+    description: txt(r.product_name ?? 'Article', 200),
+    quantity: Math.max(0, num(r.product_quantity)),
+    unitPrice: Math.max(0, num(r.unit_price_tax_incl ?? r.unit_price)),
+    discountPct: 0,
+    taxPct: 0,
+  }));
+}
+
+// --- Webhook Zernio v2 : événements à souscrire à la création automatique
+// (POST /v2/webhooks, doc officielle vérifiée le 31/12/2026). La liste de
+// repli ne contient que les événements dont les noms sont ceux des exemples
+// officiels de création.
+
+export const EVENEMENTS_WEBHOOK_ZERNIO = [
+  'post.published', 'post.failed', 'post.partial', 'post.scheduled', 'post.cancelled',
+  'account.connected', 'account.disconnected', 'message.received', 'comment.received',
+] as const;
+
+export const EVENEMENTS_WEBHOOK_ZERNIO_CORE = [
+  'post.published', 'post.failed', 'post.scheduled',
+] as const;
+
 export { bytesToHex };
