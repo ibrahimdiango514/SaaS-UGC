@@ -1167,10 +1167,26 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     // fonction, signé avec ZERNIO_WEBHOOK_SECRET (POST /v2/webhooks, doc
     // officielle vérifiée le 31/12/2026). Sans profilIds : l'endpoint reçoit
     // les événements de tous les espaces, routés par externalId.
-    if (!env('ZERNIO_API_KEY')) return json(200, { ok: true, configured: false, message: 'Clé API Zernio non configurée : webhook impossible à créer.' });
+    // L'issue est journalisée (action « webhook ») quand elle est vérifiable :
+    // création réussie ou échec — jamais quand le webhook existe déjà
+    // (revérifications à l'ouverture du panneau, sans bruit dans le journal).
+    const wsWebhook = str(body.workspaceId ?? '', 64);
+    const journalWebhook = async (ok: boolean, detail: string) => {
+      if (wsWebhook) await journaliser(claims.sub, wsWebhook, null, 'zernio', 'webhook', ok, detail);
+    };
+    if (!env('ZERNIO_API_KEY')) {
+      await journalWebhook(false, 'Webhook Zernio non créé : clé API plateforme absente côté serveur.');
+      return json(200, { ok: true, configured: false, message: 'Clé API Zernio non configurée : webhook impossible à créer.' });
+    }
     const secret = env('ZERNIO_WEBHOOK_SECRET');
-    if (!secret) return json(200, { ok: true, configured: false, message: 'Secret webhook ZERNIO_WEBHOOK_SECRET manquant côté serveur : les livraisons ne pourraient pas être vérifiées.' });
-    if (!SUPABASE_URL) return json(200, { ok: true, configured: false, message: 'URL du projet (SUPABASE_URL) indisponible dans l’environnement d’exécution.' });
+    if (!secret) {
+      await journalWebhook(false, 'Webhook Zernio non créé : secret ZERNIO_WEBHOOK_SECRET manquant côté serveur.');
+      return json(200, { ok: true, configured: false, message: 'Secret webhook ZERNIO_WEBHOOK_SECRET manquant côté serveur : les livraisons ne pourraient pas être vérifiées.' });
+    }
+    if (!SUPABASE_URL) {
+      await journalWebhook(false, 'Webhook Zernio non créé : URL du projet indisponible dans l’environnement d’exécution.');
+      return json(200, { ok: true, configured: false, message: 'URL du projet (SUPABASE_URL) indisponible dans l’environnement d’exécution.' });
+    }
     const urlWebhook = `${SUPABASE_URL}/functions/v1/sorahnex-connect?action=zernio.webhook`;
     const liste = await zernioFetch('/webhooks?limit=50').catch(() => null);
     if (liste && liste.status >= 200 && liste.status < 300) {
@@ -1190,10 +1206,13 @@ async function actionZernio(act: string, claims: { sub: string }, body: Record<s
     let r = await creer(EVENEMENTS_WEBHOOK_ZERNIO);
     if (r.status === 400) r = await creer(EVENEMENTS_WEBHOOK_ZERNIO_CORE);
     if (r.status < 200 || r.status >= 300) {
-      return json(200, { ok: true, configured: false, message: messageErreurZernio(r.status, r.body) });
+      const motif = messageErreurZernio(r.status, r.body);
+      await journalWebhook(false, `Webhook Zernio non créé : ${motif}`);
+      return json(200, { ok: true, configured: false, message: motif });
     }
     const cree = (r.body ?? {}) as Record<string, unknown>;
     const donnees = (cree.data ?? cree) as Record<string, unknown>;
+    await journalWebhook(true, 'Webhook Zernio plateforme créé automatiquement.');
     return json(200, { ok: true, configured: true, created: true, webhookId: str(donnees.id ?? '', 80) });
   }
 
