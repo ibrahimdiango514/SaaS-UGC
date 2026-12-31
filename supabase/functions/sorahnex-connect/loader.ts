@@ -6,16 +6,16 @@
 // toute exécution. Un bundle absent, tronqué, reformaté ou modifié n'est
 // JAMAIS exécuté.
 //
-// Épinglé sur sorahnex-connect.edge.js (54270 caractères).
+// Épinglé sur sorahnex-connect.edge.js (58375 caractères).
 //
 // Généré par scripts/edge-github-loader.mjs : ne pas éditer à la main.
 import postgres from "npm:postgres@3.4.5";
 
 const REPO = "ibrahimdiango514/SaaS-UGC";
-const COMMIT = "6ed51ae7c786688fbdf69086667a66590540de2a";
+const COMMIT = "db86d16097a6576a3351c4c6f8a648a5e274fcfb";
 const PATH = "supabase/functions/sorahnex-connect.edge.js";
-const ARTIFACT_SHA256 = "a8a09beb66c59ceac2dc099b9d32f4d5808353a2299d5efad635e9d2a443d66c";
-const ARTIFACT_CHARS = 54270;
+const ARTIFACT_SHA256 = "5e7941e86f432fb6f799c8d86c4f5f17a35ef53950e050ee68c109250f6fc755";
+const ARTIFACT_CHARS = 58375;
 
 // Le fichier est comparé TEL QUEL, saut de ligne final compris : l'empreinte
 // porte sur le fichier tel qu'il est committé.
