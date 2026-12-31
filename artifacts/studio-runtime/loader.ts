@@ -1,12 +1,12 @@
-// studio-runtime-4d29a85abdefd70b78c9829d6bba11cf758ed1f2f28e55ed4edd1aabc64d8954 — chargeur de production (seule source déployée).
+// studio-runtime-bb5c8f0de76264dc650058bdcf8386cf83f608218352a145791140a73c61cfe6 — chargeur de production (seule source déployée).
 // Généré par scripts/build-edge-loader.mjs : ne pas éditer.
 //
 // Le canal de déploiement altère les sources longues : ce fichier reste court.
 // Le code métier est lu dans public._edge_function_artifact_slices (nom + SHA-256), recomposé,
 // puis vérifié AVANT exécution : un artefact absent ou modifié n'est jamais exécuté.
-const NAME = "studio-runtime-4d29a85abdefd70b78c9829d6bba11cf758ed1f2f28e55ed4edd1aabc64d8954";
-const SHA256 = "4d29a85abdefd70b78c9829d6bba11cf758ed1f2f28e55ed4edd1aabc64d8954";
-const CHARS = 93166;
+const NAME = "studio-runtime-bb5c8f0de76264dc650058bdcf8386cf83f608218352a145791140a73c61cfe6";
+const SHA256 = "bb5c8f0de76264dc650058bdcf8386cf83f608218352a145791140a73c61cfe6";
+const CHARS = 94445;
 
 function env(name: string): string {
   const g = globalThis as unknown as {
