@@ -244,3 +244,140 @@ la pousse).
   officielle des fournisseurs avant ouverture.
 - **Snapchat / Reddit** : indisponibles chez Zernio (bêta fermée / blocage
   tiers) — affichés comme tels, refusés côté serveur.
+
+## 9. Addendum — suite de finalisation du 31/12/2026 (même jour, second passage)
+
+Travail réalisé sur la branche `arena/98f1d642-saas-ugc` (commits `6ed51ae`,
+`6218eee`, `c1996b2`), déployé et vérifié par relecture des corps.
+
+### 9.1 Adaptateurs boutiques / marketplaces dans `sorahnex-connect`
+
+Sondes serveur réelles + synchronisation dédupliquée vers
+`bg_module_sales_orders` (patron WooCommerce éprouvé) pour :
+
+- **Shopify** (Admin API **2026-10**, bump depuis `2024-10` dans
+  l'importateur, la sonde et les deux artefacts store-import/store-connect
+  régénérés — différence = constante seule, vérifiée octet par octet) :
+  sonde `shop.json`, synchro `orders.json` (50 dernières).
+- **PrestaShop** : synchro webservice des commandes (`display=full`),
+  statuts par libellé d'état résolu via `order_states`, devise via
+  `currencies` (repli EUR signalé dans la note).
+- **Chariow** : sonde `GET /v1/store`, synchro `GET /v1/sales` (portée
+  `sales.read` exigée, message actionnable sinon).
+- **Takealot** : sonde `GET /v1/seller`, synchro `GET /v1/sales` (90 jours,
+  lignes regroupées par commande). Chemins relevés sur sources secondaires
+  cohérentes (SDK PHP tiers, guides) — l'OpenAPI officielle n'était pas
+  extractible depuis l'environnement ; la synchro reste tolérante aux formes.
+- **Jumia Seller Center** : signature officielle HMAC-SHA256 (paramètres
+  triés, RFC 3986), hôtes par pays (10 pays), `FeedList` (sonde),
+  `GetOrders` (30 j) + `GetOrderItems`, statut déduit du tableau
+  `Statuses`. **Limite documentée** : la page officielle masque l'e-mail
+  du vecteur de test (« [email protected] ») — aucune combinaison ne
+  reproduit la signature publiée ; l'algorithme est verrouillé par test
+  sur la chaîne et la forme, et l'écart est consigné dans le test.
+
+Chaque mapping est couvert par `tests/connect-marketplaces.test.ts`
+(19 tests) : domaine Shopify, statuts, dépliage PrestaShop, agrégation
+Takealot, signature Jumia. Aucun appel réel n'a été fait (pas
+d'identifiants marchands dans l'environnement) : les sondes refusent
+proprement avec des messages actionnables.
+
+### 9.2 Webhook Zernio : création automatique
+
+Nouvelle action `zernio.webhook.ensure` : liste les webhooks existants,
+crée celui de la plateforme (`POST /v2/webhooks`, `Idempotency-Key`,
+secret aligné sur `ZERNIO_WEBHOOK_SECRET`, repli 3 événements en cas de
+400) pointant sur l'URL de la fonction. Le routage entrant accepte aussi
+la présence de l'en-tête `webhook-id` (défense en profondeur). Le handler
+existant vérifie Standard Webhooks, dédoublonne et route par workspace.
+**Reste à prouver** : la création réelle (premier appel d'un espace
+activé) et une livraison OAuth complète par réseau.
+
+### 9.3 Textes client corrigés
+
+Fini les « déploiement final / pas encore en ligne / Phase 3 » pour les
+connecteurs raccordés (`registry.ts`, `Connect.tsx`, `SocialZernio.tsx`) :
+Shopify passe `backend_pending` (test réel), la fiche Jumia décrit le
+vrai formulaire (pays + identifiant + clé signante), les messages 404
+disent la vérité (service jointable, rien enregistré). Les envois
+signés des webhooks sortants restent annoncés comme à venir (émetteur
+non écrit) — honnêtement.
+
+### 9.4 Durcissement base (migration distante)
+
+`bgc_rpc_revoke_authenticated` : les 5 RPC d'écriture `bgc_*`
+(`connection_upsert`, `connection_set_status`, `run_append`,
+`social_account_upsert`, `social_post_upsert`) ne sont plus exécutables
+que par `service_role`/`postgres` (vérifié par `information_schema`).
+Aucun appel client direct n'existait ; le comportement légitime (Edge
+avec JWT utilisateur vérifié en amont) est inchangé.
+
+### 9.5 Incident de déploiement — détecté, corrigé, relu
+
+La première publication de `store-connect` (v36) a contenu une recopie
+manuelle fautive (parenthèse orpheline + ligne de retry perdue dans le
+chargeur) : erreur de syntaxe certaine. Détectée à la relecture du corps
+déployé (procédure habituelle), corrigée par republication du corps exact
+du dépôt → **v37 vérifiée ligne par ligne**. `sorahnex-connect` v6 et
+`store-import` v43 ont été relus de la même façon : intègres.
+
+### 9.6 État des tests
+
+Suite complète : **4745/4749 verts** (330 fichiers). Les 4 échecs restants
+(`edge-pin-reachable` : épingles `6218eee` non encore dans `main`) sont
+l'effet documenté de l'épinglage de branche (§5 de
+`docs/deployment-artefacts-edge.md`, stratégie A) : ils se résorbent à la
+fusion par merge commit, sans aucun changement de chargeur. En production,
+les chargeurs déployés lisent les bundles aux commits poussés — vérifié.
+
+### 9.7 Preuve MCP (infrastructure)
+
+Base : 53 fonctions `public.mcp%`, 11 tables `public.mcp_*`, 3 connexions
+MCP existantes, 0 serveur déclaré. L'infrastructure découverte / auth /
+permissions est présente ; le parcours complet (découverte, autorisation,
+exécution d'un outil externe) n'est pas prouvé faute d'identifiants MCP
+réels à exercer — il n'est pas déclaré opérationnel.
+
+### 9.8 Tableau de clôture (31/12/2026, après ce passage)
+
+**Disponible et testé**
+- Studio (génération, devis, contenus), Business Grow (CRM, ventes,
+  devis/factures), admin, storefront, import catalogue universel
+  (WooCommerce, PrestaShop, Shopify, Chariow, CSV/URL…).
+- Connect : sondes + coffre + synchronisations WooCommerce, Shopify,
+  PrestaShop, Chariow, Takealot, Jumia ; Telegram (getMe + coffre) ;
+  paiements Paystack/Flutterwave (sondes) ; Zernio (OAuth hébergé,
+  publications programmées confirmées, brouillons, médias, métriques,
+  inbox, commentaires gardés).
+- Webhook Zernio : création automatique + vérification de signature +
+  routage par espace (code déployé et relu).
+- Sécurité coffre : RLS `bg_owner`, RPC coffre `service_role` seul,
+  révocation `authenticated` sur les écritures `bgc_*`.
+
+**Disponible après connexion OAuth / identifiants du marchand**
+- Chaque réseau Zernio (Facebook, Instagram, TikTok, LinkedIn, YouTube,
+  X, Pinterest, Threads, Bluesky, Google Business, messageries) : dès
+  que l'utilisateur autorise son compte chez le réseau.
+- Chaque boutique/marketplace : dès que le marchand saisit ses clés
+  (sonde réelle, synchro à la demande, déduplication).
+- MCP externe : dès qu'un serveur MCP est déclaré et autorisé.
+
+**Configuration externe nécessaire**
+- Compte Zernio de la plateforme : clé API + secret webhook (présents) ;
+  la création du webhook est désormais automatique au premier espace
+  activé (à observer au premier usage réel).
+- Clés marchandes par fournisseur (Shopify `shpat_`, Chariow/Takealot,
+  Seller Center Jumia par pays, clés WooCommerce/PrestaShop).
+- X/Twitter : crédits prépayés côté plateforme Zernio.
+
+**Non disponible et développement restant**
+- Preuves réelles manquantes : 1re OAuth Zernio complète par réseau,
+  webhook Zernio créé en réel, publications par réseau, sondes/synchros
+  avec de vraies boutiques (aucune ici), parcours MCP complet.
+- Balayage périodique pg_cron des synchronisations (à la demande seule).
+- Émetteur de webhooks sortants (Make/n8n/Zapier) : configuration
+  enregistrée, envois non encore écrits.
+- Snapchat/Reddit chez Zernio (refusés, affichés comme tels).
+- Jumia : vecteur de signature officiel non reproductible (doc masquée) —
+  à valider au premier appel réel ; Takealot : chemins Marketplace API à
+  re-confirmer sur l'OpenAPI officielle dès qu'elle est extractible.
