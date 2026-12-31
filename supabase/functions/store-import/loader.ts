@@ -12,9 +12,9 @@
 import postgres from "npm:postgres@3.4.5";
 
 const REPO = "ibrahimdiango514/SaaS-UGC";
-const COMMIT = "a85b1a36ab53099dc5b6f1ea9b3f5bdca06affa1";
+const COMMIT = "6218eee134f1566c83d1802f83296bd25ec2c662";
 const PATH = "supabase/functions/_artifacts/store-import.js";
-const ARTIFACT_SHA256 = "908cd6960bf43e1fee77423f23b09b46a08d2fa86d2832b9feb57cbfd0ff3595";
+const ARTIFACT_SHA256 = "9c469ac64349a96f3ec16a28444d932c7c6aec9c38d8e7bb82d54fc4571812dc";
 const ARTIFACT_CHARS = 114080;
 
 // Le fichier est comparé TEL QUEL, saut de ligne final compris : l'empreinte
