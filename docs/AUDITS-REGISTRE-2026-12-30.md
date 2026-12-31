@@ -244,7 +244,7 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
 - **Catégorie close : 126/126 OK** (11 sondes initiales † + 115 modèles VG1–VG10, salves
   disjointes). Traces globales après VG10 : **253/253 conformes et couvertes au max**.
 
-## video-from-image — registre (en cours : 82/217 OK + 1 échec réel)
+## video-from-image — registre (en cours : 106/217 OK + 1 échec réel)
 
 ### VFI1 — pg_net 150684–150695, ré-audit 150702–150704, migration `20261229235000` / DB `20261230232339`
 - Directs OK (9) : pixverse-v5.5-i2v, pixverse-v4.5-i2v, pixverse-v5-i2v,
@@ -306,9 +306,29 @@ entre salves (vérifié par les listes), donc aucun doublon ni omission.
   ltx-2.5-image-to-video 0,65→8,58. Contrôle marge au max : 10/10, min 50,28 %.
   Ré-audits : 10/10 OK.
 
+### VFI7 — pg_net 150899–150910, ré-audit 150915–150926 (+ retry 429 seul 150934), migration `20261229241000` / DB `20261230235947`
+- Corrigés (12/12 au-dessus du plafond) : magi-2-image-to-video 0,12→2,4 ;
+  magi-2-reference-to-video 0,12→2,4 ; midjourney-video 0,36→0,73 ;
+  minimax-h3-image-to-video 0,5→2,1 ; minimax-h3-image-to-video-spicy 0,174→2,415 ;
+  minimax-h3-max-image-to-video 0,25→3,12 ; minimax-h3-max-spicy-image-to-video 0,287→1,38 ;
+  minimax-h3-max-spicy-reference-to-video 0,287→1,38 ; minimax-h3-max-turbo-image-to-video 0,125→1,56 ;
+  minimax-h3-max-turbo-spicy-image-to-video 0,144→0,69 ; minimax-h3-open-image-to-video 0,26→1,56 ;
+  minimax-h3-reference-to-video 0,5→2,1. Contrôle marge au max : 12/12, min 50,09 %.
+  Ré-audits : 11/12 verts ; `minimax-h3-open-image-to-video` en `PROVIDER_HTTP_429` temporaire
+  sur 1 ligne (13 s/768p), retry seul vert. Aucun échec réel sur cette salve.
+
+### VFI8 — pg_net 150939–150950, ré-audit 150958–150966, migration `20261229242000` / DB `20261231000656`
+- Directs OK : minimax-hailuo-02-pro-i2v, minimax-hailuo-2.3-pro-i2v, ovi-image-to-video.
+- Corrigés : minimax-hailuo-02-standard-i2v 0,15→0,5 ; minimax-hailuo-2.3-fast 0,24→0,48 ;
+  minimax-hailuo-2.3-standard-i2v 0,84→1,4 ; motion-controls 0,3→0,9 ;
+  openai-sora-2-image-to-video 0,4→2 ; openai-sora-2-pro-image-to-video 1,2→10 ;
+  pixverse-v6-i2v 0,033→1,755 ; pixverse-v6-max-image-to-video 0,027→1,47 ;
+  pixverse-v7-image-to-video 0,12→18. Contrôle marge au max : 9/9, min théorique 50,00 %.
+  Ré-audits : 9/9 OK.
+
 ## Salves à venir (même format)
 
-- `video-from-image` : 134 restants à auditer (dont 1 gratuit en échec documenté ; curseur après ltx-2.5-pro-image-to-video ; tranche suivante déjà lue : magi-2-image-to-video … pixverse-v7-image-to-video).
+- `video-from-image` : 110 restants à auditer (dont 1 gratuit en échec documenté ; curseur après pixverse-v7-image-to-video ; tranche suivante déjà lue : pixverse-v7-reference-to-video … seedance-2-vip-image-to-video-4k).
 - `image-editing` : 101 prêts (10 OK initiaux †, 89 restants, 2 gratuits en échec).
 
 Chaque nouvelle salve ajoutera ici ses lignes avant tout commit, avec la même
