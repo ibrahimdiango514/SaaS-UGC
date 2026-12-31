@@ -505,7 +505,7 @@ function AssistantConnexion({
         {def.activation === 'backend_pending' && def.id !== 'zernio' && (
           <p className="flex items-start gap-2 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-3 py-2 text-xs leading-relaxed text-cyan-100">
             <KeyRound size={14} className="mt-0.5 shrink-0" />
-            Vos identifiants seront chiffrés dans le coffre de votre entreprise (serveur uniquement) au moment de l'enregistrement.
+            Vos identifiants sont chiffrés dans le coffre de votre entreprise (serveur uniquement) dès l'enregistrement.
           </p>
         )}
         {def.id === 'zernio' && (
@@ -517,7 +517,7 @@ function AssistantConnexion({
         {def.activation === 'client_probe' && (
           <p className="flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2 text-xs leading-relaxed text-amber-100">
             <TriangleAlert size={14} className="mt-0.5 shrink-0" />
-            Phase 0 : le jeton est vérifié en direct mais n'est pas conservé. La conservation chiffrée côté serveur arrive au déploiement final.
+            Le jeton est vérifié en direct auprès de Telegram, puis chiffré dans le coffre de votre entreprise (serveur uniquement) à l'enregistrement.
           </p>
         )}
 

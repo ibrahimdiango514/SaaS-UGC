@@ -12,9 +12,13 @@
  * - `client_probe` : le test de connexion s'exécute réellement depuis le
  *   navigateur (Telegram) ; le jeton n'est jamais stocké tant que le coffre
  *   serveur n'est pas activé.
- * - `backend_pending` : champs réels et adaptateur écrits/testés ; l'activation
- *   attend le déploiement groupé (fonction Edge + migration coffre), jamais
- *   simulée en attendant.
+ * - `backend_pending` : champs réels et adaptateur ÉCRITS, TESTÉS ET EN
+ *   LIGNE — la fonction Edge `sorahnex-connect` est déployée en production
+ *   (v5, vérifiée) et le coffre serveur (`bgc_vault_*`) est actif :
+ *   tester puis enregistrer une connexion fait de vrais appels serveur.
+ *   (Identifiant historique conservé pour la stabilité du registre ; le
+ *   libellé affiché est « Service en ligne — test en direct ».) Jamais
+ *   simulée : sans test réussi, l'enregistrement reste refusé.
  * - `config_only` : la configuration (URL webhook) est persistée dès
  *   aujourd'hui ; l'envoi effectif démarre au déploiement groupé.
  * - `phase2` / `phase3` : catalogue visible, connexion pas encore ouverte.
@@ -76,7 +80,7 @@ export interface ConnectorDefinition {
 
 export const ACTIVATION_LIBELLES: Record<ConnectorActivation, string> = {
   client_probe: 'Test en direct possible',
-  backend_pending: 'Activation au déploiement final',
+  backend_pending: 'Service en ligne — test en direct',
   config_only: 'Configuration enregistrée',
   phase2: 'Phase 2 — bientôt',
   phase3: 'Phase 3 — bientôt',
@@ -281,7 +285,7 @@ export const CONNECTORS: ConnectorDefinition[] = [
     capacites: ['Publications programmées', 'Images et vidéos', 'Boîte de réception unifiée', 'Statistiques', 'Webhooks temps réel'],
     etapes: [
       'SORAHNEX crée un profil Zernio dédié à votre entreprise, automatiquement, dès l’activation (aucune clé à gérer de votre côté).',
-      'Connectez vos comptes via les parcours OAuth officiels : Facebook Pages, Instagram, TikTok, LinkedIn, YouTube, X, Pinterest, Threads, Snapchat, Bluesky. Les écrans de sélection (Pages Facebook, organisations LinkedIn…) sont hébergés par Zernio.',
+      'Connectez vos comptes via les parcours OAuth officiels : Facebook Pages, Instagram, TikTok, LinkedIn, YouTube, X, Pinterest, Threads, Bluesky. Les écrans de sélection (Pages Facebook, organisations LinkedIn…) sont hébergés par Zernio. (Snapchat reste en bêta fermée chez Zernio et Reddit y est bloqué par Reddit : ces réseaux ne sont pas proposés à la connexion tant qu’ils ne sont pas réellement disponibles.)',
       'Publiez ou programmez depuis l’onglet Réseaux sociaux, SORAHNEX Studio ou Business Grow — chaque publication est confirmée par vous avant l’envoi.',
     ],
     activation: 'backend_pending',

@@ -263,7 +263,7 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
       if (annule) return;
       if (res.status === 404) {
         setEtatService('absent');
-        setMessageService('Le service SORAHNEX Connect n’est pas encore en ligne sur ce serveur. Les réseaux sociaux seront activés au déploiement final, avec la clé API plateforme Zernio (déjà configurée côté serveur).');
+        setMessageService('Le service SORAHNEX Connect ne répond pas sur ce serveur pour le moment. Les réseaux sociaux seront disponibles dès son retour — rien n’est simulé en attendant.');
         return;
       }
       if (!res.ok || res.body.configured !== true) {
@@ -1448,10 +1448,9 @@ export function SocialPanel({ bg }: { bg: BGCharge }) {
         <span>{messageService}</span>
       </p>
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
-        Côté plateforme, l’activation requiert : 1) la clé API plateforme Zernio — déjà configurée côté serveur —
-        2) le déploiement de l’Edge Function `sorahnex-connect`. Aucun compte social ne peut être connecté tant
-        que ces éléments ne sont pas en place — et rien n’est simulé en attendant. Le catalogue ci-dessous reste
-        consultable en lecture.
+        Côté plateforme, ce panneau nécessite la clé API Zernio (serveur uniquement) et le service
+        `sorahnex-connect` en ligne. Tant qu’ils ne répondent pas, aucun compte social ne peut être
+        connecté ici — et rien n’est simulé en attendant. Le catalogue ci-dessous reste consultable en lecture.
       </p>
     </Panneau>
   );
