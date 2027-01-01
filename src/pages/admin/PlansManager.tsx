@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { History, Pencil, Plus, Power, RefreshCw, Tag } from 'lucide-react';
-import { Badge, Banner, Button, Card, CardHeader, EmptyState, Input, LoadingState, Modal } from '../../components/ui';
+import { AutoTextarea, Badge, Banner, Button, Card, CardHeader, EmptyState, Input, LoadingState, Modal } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
 import { formatDate, formatMoney } from '../../lib/format';
@@ -291,7 +291,7 @@ export function PlansManager() {
           <Input label="Ordre d’affichage" type="number" min="0" value={form.sort_order} onChange={(e) => setField('sort_order')(e.target.value)} />
           <label className="field">
             <span className="field-label">Avantages affichés (un par ligne)</span>
-            <textarea className="input min-h-[110px]" value={form.featuresText} onChange={(e) => setField('featuresText')(e.target.value)} placeholder={'Agent IA complet\nCentre de pilotage\nSupport prioritaire'} />
+            <AutoTextarea className="input min-h-[140px]" minRows={5} value={form.featuresText} onChange={(e) => setField('featuresText')(e.target.value)} placeholder={'Agent IA complet\nCentre de pilotage\nSupport prioritaire'} />
             <span className="field-hint">30 lignes maximum, chacune fait foi côté serveur.</span>
           </label>
           {editing === 'new' && <p className="text-[11px] leading-relaxed text-gris-500">La formule sera créée <strong className="text-gris-300">inactive</strong> : elle ne sera ni affichée ni souscriptible tant que vous ne l’activez pas depuis la liste.</p>}

@@ -24,7 +24,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useOptionalToast } from '../context/ToastContext';
 import { asAppError } from '../lib/errors';
-import { cn } from '../components/ui';
+import { AutoTextarea, cn } from '../components/ui';
 import { HelpHint } from '../components/HelpHint';
 import { FileField } from './FileField';
 import { envoyerVersReseauxSociaux } from './socialHandoff';
@@ -1195,16 +1195,16 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                               </div>
                               <span className="shrink-0 text-[10.5px] tabular-nums text-[#7b8792]">{promptValue.length}/4000</span>
                             </div>
-                            <textarea
+                            <AutoTextarea
                               id={`studio-${plan.promptParam.key}`}
                               data-testid="monteur-prompt"
-                              rows={6}
+                              minRows={6} maxRows={14}
                               maxLength={4000}
                               value={promptValue}
                               disabled={starting}
                               onChange={(event) => setValue(plan.promptParam!.key, event.target.value)}
                               placeholder={activeCopy?.placeholder}
-                              className="stx-input stx-prompt-zone mt-3 min-h-[148px] resize-y text-[13.5px] leading-relaxed"
+                              className="stx-input stx-prompt-zone mt-3 min-h-[148px] text-base leading-relaxed sm:text-[13.5px]"
                             />
                             {activeEntry.videoMode && (
                               <div className="mt-3.5">
@@ -1287,7 +1287,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                                         inputMode="url"
                                         autoComplete="off"
                                         spellCheck={false}
-                                        className="stx-input mt-1.5 min-h-10 py-2"
+                                        className="stx-input mt-1.5 min-h-11 py-2.5"
                                         placeholder="https://…/archive.zip"
                                         value={typeof values[param.key] === 'string' ? String(values[param.key]) : ''}
                                         disabled={starting || active}
@@ -1359,7 +1359,7 @@ export default function MonteurCreation({ preview = false }: { preview?: boolean
                             onChange={(event) => { setModelQuery(event.target.value); setVisibleModels(6); }}
                             placeholder="Filtrer les modèles…"
                             aria-label="Filtrer les modèles"
-                            className="stx-input min-h-9 py-2 pl-8 text-[12px]"
+                            className="stx-input min-h-11 py-2.5 pl-8 text-base sm:text-[12px]"
                           />
                         </label>
                       )}

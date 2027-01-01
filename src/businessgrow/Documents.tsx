@@ -1060,7 +1060,7 @@ function FormulaireCreation({ bg, kind, occuper, onCreer }: {
         <div className="space-y-2">
           <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Lignes du document</p>
           {lignes.map((l, i) => (
-            <div key={i} className="grid gap-2 rounded-lg border border-white/[0.06] p-2 sm:grid-cols-[1.4fr_1.6fr_.6fr_.8fr_.6fr_.6fr]">
+            <div key={i} className="grid gap-2 rounded-lg border border-white/[0.06] p-2 sm:grid-cols-[1.3fr_1.5fr_.7fr_1.1fr_.6fr_.6fr]">
               <select className={inputCls} value={l.productId} onChange={(e) => choisirProduit(i, e.target.value)} aria-label="Produit du catalogue">
                 <option value="">Ligne libre…</option>
                 {produits.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

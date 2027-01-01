@@ -1,6 +1,6 @@
 import {SchemaValueInput} from './SchemaValueInput';
 import { useState } from 'react';
-import { Button } from '../../components/ui';
+import { AutoTextarea, Button } from '../../components/ui';
 import { validateUniversalModelInput } from '../../lib/api';
 import { muapiFormFields, validateMuapiInput, declaredExternalLink } from '../../../supabase/functions/universal-catalog/schema';
 import { resolveMuapiEndpoint } from '../../../supabase/functions/universal-catalog/endpoint';
@@ -43,7 +43,7 @@ export function UniversalModelForm({ modelId, schema, evidence, onSubmit, upload
         {(d.type==='object'||d.type==='array'&&!(d as any).field||Array.isArray(d.enum)&&(d.enum.some(v=>typeof v==='object')||(d as any).typing===true)) ? <SchemaValueInput id={id} upload={upload} definition={d} value={value?(['string','text'].includes(String(d.type))?value:(()=>{try{return JSON.parse(value);}catch{return undefined;}})()):undefined} onChange={v=>set(key,v===undefined?'':typeof v==='string'?v:JSON.stringify(v))}/>
           : d.type === 'boolean' ? <select id={id} className="studio-input w-full" value={value} onChange={e=>set(key,e.target.value)}><option value="">Non renseigné</option><option value="true">Oui</option><option value="false">Non</option></select>
           : Array.isArray(d.enum) ? <select id={id} className="studio-input w-full" value={value} onChange={e=>set(key,e.target.value)}><option value="">Non renseigné</option>{d.enum.map((v,i)=><option key={i} value={typeof v==='string'?v:JSON.stringify(v)}>{String(v)}</option>)}</select>
-          : <textarea id={id} className="studio-input w-full" rows={d.type==='array'?3:2} value={value} maxLength={32768} onChange={e=>set(key,e.target.value)} placeholder={declaredExternalLink(d)?'Lien HTTPS public déclaré par le fournisseur':d.type==='array'?'Tableau JSON, par exemple ["https://…"]':typeof d.placeholder==='string'?d.placeholder:''}/>}
+          : <AutoTextarea id={id} className="studio-input w-full" minRows={d.type==='array'?4:3} maxRows={10} value={value} maxLength={32768} onChange={e=>set(key,e.target.value)} placeholder={declaredExternalLink(d)?'Lien HTTPS public déclaré par le fournisseur':d.type==='array'?'Tableau JSON, par exemple ["https://…"]':typeof d.placeholder==='string'?d.placeholder:''}/>}
         {upload && d.field !== undefined && !declaredExternalLink(d) && <label className="mt-1 block">Importer un fichier privé
           <input type="file" disabled={busy} className="block w-full" onChange={async e => {
             const file=e.target.files?.[0];if(!file)return;setBusy(true);setMessage('');onValuesChange?.();

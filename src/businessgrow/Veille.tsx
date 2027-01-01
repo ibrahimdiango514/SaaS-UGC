@@ -358,13 +358,13 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
       <Panneau titre="Votre offre de référence (pour comparer les prix)" className="mb-5">
         <div className="flex flex-wrap items-end gap-3">
           <Champ label="Votre produit / offre comparée">
-            <input className={cn(inputCls, 'w-56')} value={refLibelle} onChange={(e) => setRefLibelle(e.target.value)} placeholder="Ex. Forfait mensuel standard" />
+            <input className={cn(inputCls, 'min-w-56 flex-1 basis-56')} value={refLibelle} onChange={(e) => setRefLibelle(e.target.value)} placeholder="Ex. Forfait mensuel standard" />
           </Champ>
           <Champ label="Votre prix">
-            <input className={cn(inputCls, 'w-36')} inputMode="decimal" value={refPrix} onChange={(e) => setRefPrix(e.target.value)} placeholder="Vide = pas de comparaison" />
+            <input className={cn(inputCls, 'min-w-44 flex-1 basis-44')} inputMode="decimal" value={refPrix} onChange={(e) => setRefPrix(e.target.value)} placeholder="Vide = pas de comparaison" />
           </Champ>
           <Champ label="Devise">
-            <input className={cn(inputCls, 'w-24')} value={refDevise} onChange={(e) => setRefDevise(e.target.value.toUpperCase())} maxLength={10} />
+            <input className={cn(inputCls, 'w-28')} value={refDevise} onChange={(e) => setRefDevise(e.target.value.toUpperCase())} maxLength={10} />
           </Champ>
           <button type="button" className={btnCyan} onClick={() => void sauverReference()}>Enregistrer</button>
         </div>
@@ -471,7 +471,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
             <Champ label="Positionnement observé">
               <input className={inputCls} value={formConcurrent.positioning} onChange={(e) => setFormConcurrent({ ...formConcurrent, positioning: e.target.value })} placeholder="Ex. Premium, livraison rapide" />
             </Champ>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Champ label="Forces observées">
                 <ZoneTexte className={cn(inputCls, 'min-h-16')} minRows={4} value={formConcurrent.strengths} onChange={(e) => setFormConcurrent({ ...formConcurrent, strengths: e.target.value })} />
               </Champ>
@@ -479,7 +479,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
                 <ZoneTexte className={cn(inputCls, 'min-h-16')} minRows={4} value={formConcurrent.weaknesses} onChange={(e) => setFormConcurrent({ ...formConcurrent, weaknesses: e.target.value })} />
               </Champ>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid gap-3 sm:grid-cols-3">
               <Champ label="Prix relevé">
                 <input className={inputCls} inputMode="decimal" value={formConcurrent.prix} onChange={(e) => setFormConcurrent({ ...formConcurrent, prix: e.target.value })} placeholder="Vide si inconnu" />
               </Champ>
@@ -522,7 +522,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
         <div className="space-y-5">
           <Panneau titre={editionSignalId ? 'Modifier l’observation' : 'Nouvelle observation (suivi des évolutions)'}>
             <form onSubmit={(e) => void sauverSignal(e)} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Champ label="Concerne">
                   <select className={inputCls} value={formSignal.competitorId} onChange={(e) => setFormSignal({ ...formSignal, competitorId: e.target.value })}>
                     <option value="">Marché général (aucun concurrent)</option>
@@ -540,7 +540,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
               <Champ label="Titre de l’observation *">
                 <input className={inputCls} value={formSignal.title} onChange={(e) => setFormSignal({ ...formSignal, title: e.target.value })} placeholder="Ex. Nouveau forfait lancé, prix de l’offre standard…" required />
               </Champ>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Champ label="Plateforme / canal">
                   <input className={inputCls} value={formSignal.platform} onChange={(e) => setFormSignal({ ...formSignal, platform: e.target.value })} placeholder="Ex. Facebook, boutique, marché…" />
                 </Champ>
@@ -548,7 +548,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
                   <input type="date" className={inputCls} value={formSignal.observedAt} onChange={(e) => setFormSignal({ ...formSignal, observedAt: e.target.value })} />
                 </Champ>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Champ label="Valeur relevée (prix…)">
                   <input className={inputCls} inputMode="decimal" value={formSignal.metricValue} onChange={(e) => setFormSignal({ ...formSignal, metricValue: e.target.value })} placeholder="Vide si non chiffré" />
                 </Champ>

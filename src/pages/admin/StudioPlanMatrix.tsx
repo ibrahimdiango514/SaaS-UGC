@@ -151,7 +151,7 @@ export function StudioPlanMatrix(){
       <td className="p-2">{f.display_name} <code>{f.family}</code></td>
       <td className="p-2"><input type="checkbox" aria-label={`${plan.plan_key} ${f.family} incluse`} checked={d.allowed} onChange={e=>update(key(plan.plan_key,f.family),{allowed:e.target.checked})}/></td>
       <td className="p-2"><input type="checkbox" aria-label={`${plan.plan_key} ${f.family} droit approuvé`} checked={d.entitlementApproved} onChange={e=>update(key(plan.plan_key,f.family),{entitlementApproved:e.target.checked})}/></td>
-      <td className="p-2"><input className="studio-input w-24" type="number" min="0" max="1000000" aria-label={`${plan.plan_key} ${f.family} limite`} value={d.limit} onChange={e=>update(key(plan.plan_key,f.family),{limit:e.target.value})}/></td>
+      <td className="p-2"><input className="studio-input w-36 min-w-28" type="number" min="0" max="1000000" aria-label={`${plan.plan_key} ${f.family} limite`} value={d.limit} onChange={e=>update(key(plan.plan_key,f.family),{limit:e.target.value})}/></td>
       <td className="p-2"><input type="checkbox" aria-label={`${plan.plan_key} ${f.family} quota actif`} checked={d.quotaEnabled} onChange={e=>update(key(plan.plan_key,f.family),{quotaEnabled:e.target.checked})}/></td>
       <td className="p-2"><input type="checkbox" aria-label={`${plan.plan_key} ${f.family} quota approuvé`} checked={d.quotaApproved} onChange={e=>update(key(plan.plan_key,f.family),{quotaApproved:e.target.checked})}/></td>
       <td className="p-2 text-gris-500">{f.source_note??'—'}</td>

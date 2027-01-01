@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Coins, EyeOff, FileClock, RefreshCw, Search, ShieldAlert, Sparkles, Star } from 'lucide-react';
-import { Badge, Banner, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, Select, Input } from '../../components/ui';
+import { AutoTextarea, Badge, Banner, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, Select, Input } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
 import { formatDate } from '../../lib/format';
@@ -343,7 +343,7 @@ export default function CommercialCatalog() {
             <Input label="Nom commercial (facultatif)" value={draft.commercial_name}
               onChange={(e) => setDraft((d) => ({ ...d, commercial_name: e.target.value }))} placeholder={editing.display_name} />
             <label className="field sm:col-span-2"><span className="field-label">Description commerciale</span>
-              <textarea className="input min-h-20" value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} /></label>
+              <AutoTextarea className="input min-h-32" minRows={4} value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} /></label>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 px-5">
             <Button loading={busy === 'save'} onClick={() => void save()} icon={<CheckCircle2 size={14} />}>Enregistrer</Button>

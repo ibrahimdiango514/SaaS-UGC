@@ -3,7 +3,7 @@ import CommercialCatalog from './admin/CommercialCatalog';
 import StudioPricingRules from './admin/StudioPricingRules';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Activity, Brain, Coins, CreditCard, FileClock, RefreshCw, Settings2, Shield, TrendingUp, Users, Video, Zap } from 'lucide-react';
-import { Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
+import { AutoTextarea, Card, CardHeader, Button, Input, Select, Badge, Modal, Banner, LoadingState, ErrorState, EmptyState, Tabs, StatCard } from '../components/ui';
 import { AdminShell } from './admin/AdminShell';
 import { AdminPasswordSection, SocialHealthSection } from './admin/AdminSections';
 import { BrandSettingsPanel } from './admin/BrandSettings';
@@ -607,7 +607,7 @@ export default function Admin() {
       <Modal open={Boolean(editingSetting)} onClose={() => setEditingSetting(null)} title="Modifier le paramètre" description={editingSetting?.setting_key}
         footer={<><Button variant="ghost" onClick={() => setEditingSetting(null)}>Annuler</Button><Button type="submit" form="setting-form" loading={busy === 'setting'}>Enregistrer</Button></>}>
         <form id="setting-form" onSubmit={(e) => void onSetting(e)} className="space-y-4">
-          <label className="field"><span className="field-label">Valeur JSON</span><textarea value={settingValue} onChange={(e) => setSettingValue(e.target.value)} className="input min-h-[180px] font-mono text-xs" /></label>
+          <label className="field"><span className="field-label">Valeur JSON</span><AutoTextarea value={settingValue} onChange={(e) => setSettingValue(e.target.value)} minRows={7} maxRows={18} className="input min-h-[180px] font-mono text-base leading-relaxed sm:text-xs" /></label>
         </form>
       </Modal>
     </AdminShell>

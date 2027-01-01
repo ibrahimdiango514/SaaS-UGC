@@ -404,7 +404,7 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
               <Champ label="Montant total"><input className={inputCls} inputMode="decimal" required value={total} onChange={(e) => setTotal(e.target.value)} placeholder="300 000" /></Champ>
               <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase())} /></Champ>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <Champ label="Nombre d'échéances"><input type="number" min={1} max={24} className={inputCls} value={nombre} onChange={(e) => setNombre(e.target.value)} /></Champ>
               <Champ label="Première échéance"><input type="date" className={inputCls} value={premiere} onChange={(e) => setPremiere(e.target.value)} required /></Champ>
             </div>
@@ -570,7 +570,7 @@ export function PrixRevientPage({ bg }: { bg: BGCharge }) {
             {produitsSansCout.slice(0, 15).map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-2 py-2.5">
                 <span className="min-w-40 flex-1 text-sm font-medium text-white">{p.name}</span>
-                <input className={cn(inputCls, 'w-36')} inputMode="decimal" placeholder={`Coût unitaire (${deviseChoisie})`}
+                <input className={cn(inputCls, 'min-w-48 flex-1 sm:w-44 sm:flex-none')} inputMode="decimal" placeholder={`Coût unitaire (${deviseChoisie})`}
                   value={couts[p.id] ?? ''} onChange={(e) => setCouts({ ...couts, [p.id]: e.target.value })} aria-label={`Coût de ${p.name}`} />
                 <button type="button" className={btnGhost} onClick={() => void saisirCout(p.id)}>Enregistrer</button>
               </li>
@@ -734,7 +734,7 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
         <Panneau titre="Clôture du soir">
           <form onSubmit={cloturer} className="space-y-3">
             <Champ label="Employé de caisse"><input className={inputCls} value={employe} onChange={(e) => setEmploye(e.target.value)} required placeholder="Nom de la personne qui encaisse" /></Champ>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <Champ label="Attendu (théorique)"><input className={inputCls} inputMode="decimal" value={attendu} onChange={(e) => setAttendu(e.target.value)} placeholder="0" /></Champ>
               <Champ label="Déclaré (compté)"><input className={inputCls} inputMode="decimal" value={declare} onChange={(e) => setDeclare(e.target.value)} placeholder="0" /></Champ>
             </div>
@@ -1122,7 +1122,7 @@ export function LitigesPage({ bg }: { bg: BGCharge }) {
                   <BadgeStatut texte={alerteEcheance(dossier).label} ton={alerteTon(alerteEcheance(dossier).niveau)} />
                   <BoutonSupprimer onSupprimer={() => supprimerDossier()} confirmation="Supprimer définitivement ce dossier de litige ?" />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <Champ label="Montant contesté (vide = inconnu)">
                     <input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="Ex. 150000" />
                   </Champ>
@@ -1220,7 +1220,7 @@ export function LitigesPage({ bg }: { bg: BGCharge }) {
           <Champ label="Description (optionnel)">
             <input className={inputCls} value={descriptionLitige} onChange={(e) => setDescriptionLitige(e.target.value)} placeholder="Ce que le client a précisément contesté…" />
           </Champ>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Champ label="Montant contesté">
               <input className={inputCls} inputMode="decimal" value={montantNouveau} onChange={(e) => setMontantNouveau(e.target.value)} placeholder="Vide si inconnu" />
             </Champ>

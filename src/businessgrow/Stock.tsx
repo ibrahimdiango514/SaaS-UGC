@@ -89,7 +89,7 @@ export function RupturePage({ bg }: { bg: BGCharge }) {
                     <p className="text-xs text-slate-500">Stock {s.stock} · seuil {s.produit.lowStockThreshold} {s.produit.unit}</p>
                   </div>
                   <BadgeStatut texte={s.niveau === 'rupture' ? 'Rupture' : 'Faible'} ton={s.niveau === 'rupture' ? 'rose' : 'amber'} />
-                  <input className={cn(inputCls, 'w-28')} inputMode="decimal" placeholder={`Qté (${Math.max(1, s.produit.lowStockThreshold * 2 - s.stock)})`}
+                  <input className={cn(inputCls, 'min-w-40 flex-1 sm:w-36 sm:flex-none')} inputMode="decimal" placeholder={`Qté (${Math.max(1, s.produit.lowStockThreshold * 2 - s.stock)})`}
                     value={quantites[s.produit.id] ?? ''} onChange={(e) => setQuantites({ ...quantites, [s.produit.id]: e.target.value })}
                     aria-label={`Quantité à commander pour ${s.produit.name}`} />
                 </li>
@@ -225,7 +225,7 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
               </select>
             </Champ>
             <Champ label="Produit fabriqué"><input className={inputCls} value={produit} onChange={(e) => setProduit(e.target.value)} required placeholder="Ex. Jus de gingembre 1 L" /></Champ>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <Champ label="Quantité fabriquée"><input className={inputCls} inputMode="decimal" value={fabriquee} onChange={(e) => setFabriquee(e.target.value)} required /></Champ>
               <Champ label="Pertes / invendus"><input className={inputCls} inputMode="decimal" value={pertes} onChange={(e) => setPertes(e.target.value)} placeholder="0" /></Champ>
             </div>
@@ -380,7 +380,7 @@ export function FournisseursPage({ bg }: { bg: BGCharge }) {
                         <td className="py-2.5">
                           {enEdition ? (
                             <span className="flex flex-wrap items-center gap-1.5">
-                              <input className={cn(inputCls, 'w-36')} value={telEdition} onChange={(e) => setTelEdition(e.target.value)} placeholder="+223 …" aria-label={`Numéro de ${s.name}`} />
+                              <input className={cn(inputCls, 'min-w-44 flex-1')} value={telEdition} onChange={(e) => setTelEdition(e.target.value)} placeholder="+223 …" aria-label={`Numéro de ${s.name}`} />
                               <button type="button" className={btnGhost} onClick={() => void enregistrerNumero(s)}>Enregistrer</button>
                               <button type="button" className={btnGhost} onClick={() => setEditionId(null)}>Annuler</button>
                             </span>
@@ -456,11 +456,11 @@ export function CarnetPage({ bg }: { bg: BGCharge }) {
           <form onSubmit={enregistrer} className="space-y-3">
             <Champ label="Véhicule"><input className={inputCls} value={vehicule} onChange={(e) => setVehicule(e.target.value)} required placeholder="Ex. Toyota Hiace — 1234 AB" /></Champ>
             <Champ label="Conducteur"><input className={inputCls} value={conducteur} onChange={(e) => setConducteur(e.target.value)} placeholder="Nom du chauffeur" /></Champ>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <Champ label="Km départ"><input className={inputCls} inputMode="decimal" value={kmDepart} onChange={(e) => setKmDepart(e.target.value)} placeholder="0" /></Champ>
               <Champ label="Km arrivée"><input className={inputCls} inputMode="decimal" value={kmArrivee} onChange={(e) => setKmArrivee(e.target.value)} placeholder="0" /></Champ>
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <Champ label="Carburant (litres)"><input className={inputCls} inputMode="decimal" value={litres} onChange={(e) => setLitres(e.target.value)} placeholder="0" /></Champ>
               <Champ label="Coût carburant"><input className={inputCls} inputMode="decimal" value={cout} onChange={(e) => setCout(e.target.value)} placeholder="0" /></Champ>
             </div>

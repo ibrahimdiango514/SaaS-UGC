@@ -5,7 +5,7 @@ import { HelpHint } from '../components/HelpHint';
 import { cn } from '../components/ui';
 
 export const inputCls =
-  'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-base leading-relaxed text-white placeholder:text-slate-500 outline-none focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 sm:text-sm';
+  'w-full min-w-0 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-base leading-relaxed text-white placeholder:text-slate-500 outline-none focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/20 sm:text-sm champ-actif-visible';
 export const labelCls = 'mb-1 block text-[11px] font-medium uppercase tracking-wider text-slate-400';
 
 /**

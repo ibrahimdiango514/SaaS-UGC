@@ -594,7 +594,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                     placeholder="https://ma-boutique.com"
                     aria-label="Adresse de la boutique PrestaShop"
                     disabled={connexionEnCours || !workspaceId}
-                    className="rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
+                    className="rounded-lg border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 text-base leading-relaxed sm:text-sm text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
                     data-testid="store-connect-url"
                   />
                   {/* `type="password"` : la clé ne doit pas rester lisible à l'écran. */}
@@ -606,7 +606,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                     aria-label="Clé Webservice PrestaShop"
                     autoComplete="off"
                     disabled={connexionEnCours || !workspaceId}
-                    className="rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
+                    className="rounded-lg border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 text-base leading-relaxed sm:text-sm text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
                     data-testid="store-connect-key"
                   />
                 </div>
@@ -695,7 +695,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                     autoComplete="off"
                     spellCheck={false}
                     disabled={connexionChariowEnCours || !workspaceId}
-                    className="min-w-0 flex-1 rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 font-mono text-[11px] text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
+                    className="min-w-0 flex-1 rounded-lg border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 font-mono text-base leading-relaxed sm:text-sm text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
                     data-testid="store-chariow-key"
                   />
                   <Button
@@ -744,7 +744,7 @@ export function StoreImportPanel({ workspaceId, onImported, onClose }: StoreImpo
                 placeholder="https://ma-boutique.com"
                 aria-label="Adresse de la boutique"
                 disabled={chargement || !workspaceId || !relaisDisponible}
-                className="min-w-0 flex-1 rounded-lg border border-white/[0.09] bg-black/30 px-2.5 py-1.5 text-[11px] text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
+                className="min-w-0 flex-1 rounded-lg border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 text-base leading-relaxed sm:text-sm text-gris-200 placeholder:text-gris-600 focus:border-brand-300/40 focus:outline-none disabled:opacity-50"
                 data-testid="store-url-input"
               />
               <Button

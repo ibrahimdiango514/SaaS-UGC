@@ -122,7 +122,7 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
                   <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-white">{d.nom || 'Client sans nom'} <span className="ml-1 font-normal text-slate-400">· {d.canal}</span></p>
-                      <p className="truncate text-xs text-slate-500">{d.message || '—'} · reçue le {horodatage(d.creeLe)}{d.telephone ? ` · ${d.telephone}` : ''}</p>
+                      <p className="break-words [overflow-wrap:anywhere] text-xs text-slate-500">{d.message || '—'} · reçue le {horodatage(d.creeLe)}{d.telephone ? ` · ${d.telephone}` : ''}</p>
                     </div>
                     <BadgeStatut texte={`Attend depuis ${duree(attente)}`} ton={attente !== null && attente > 120 ? 'amber' : 'cyan'} />
                     {wa && <a href={wa} target="_blank" rel="noreferrer" className={btnGhost}><Phone size={13} /> WhatsApp</a>}
@@ -593,12 +593,12 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-400/15 text-xs font-bold text-cyan-200">{i + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-white">{v.nom || '—'} <span className="font-normal text-slate-400">· {v.zone}</span></p>
-                    <p className="truncate text-xs text-slate-500">{v.repere || v.ville || '—'}{v.commandeRef ? ` · commande ${v.commandeRef}` : ''}</p>
+                    <p className="break-words [overflow-wrap:anywhere] text-xs text-slate-500">{v.repere || v.ville || '—'}{v.commandeRef ? ` · commande ${v.commandeRef}` : ''}</p>
                   </div>
                   {v.statut === 'faite' && <BadgeStatut texte={v.encaissement !== null ? `Encaissé ${formatMontant(v.encaissement)}` : 'Fait'} ton="emerald" />}
                   {v.statut === 'planifiee' && (
                     <>
-                      <input className={cn(inputCls, 'w-28')} inputMode="decimal" placeholder="Encaissé" value={encaisseSaisi[v.id] ?? ''}
+                      <input className={cn(inputCls, 'min-w-44 flex-1')} inputMode="decimal" placeholder="Encaissé" value={encaisseSaisi[v.id] ?? ''}
                         onChange={(e) => setEncaisseSaisi({ ...encaisseSaisi, [v.id]: e.target.value })} aria-label="Montant encaissé" />
                       <button type="button" className={btnCyan} onClick={() => void maj(v.id, { statut: 'faite', encaissement: encaisseSaisi[v.id] ? Number(encaisseSaisi[v.id].replace(',', '.')) : null })}>Marquer fait</button>
                       <button type="button" className={btnDanger} onClick={() => void maj(v.id, { statut: 'annulee' })}>Annuler</button>

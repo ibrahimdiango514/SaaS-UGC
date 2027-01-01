@@ -371,13 +371,13 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-gris-500">
                   Numéro Mobile Money
                   <span className="mt-2 flex items-center gap-2">
-                    {country.dial_code && <span className="rounded-lg border border-white/[0.08] px-2.5 py-2 text-sm font-normal text-gris-300">+{String(country.dial_code).replace(/\D/g, '')}</span>}
+                    {country.dial_code && <span className="shrink-0 rounded-lg border border-white/[0.08] px-2.5 py-2.5 text-sm font-normal text-gris-300">+{String(country.dial_code).replace(/\D/g, '')}</span>}
                     <input
                       type="tel" inputMode="tel" autoComplete="tel-national" value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       aria-invalid={phone.length > 0 && !phoneValid}
                       placeholder={country.national_number_length ? `${country.national_number_length} chiffres` : 'Numéro'}
-                      className="w-full rounded-lg border border-white/[0.1] bg-black/30 px-3 py-2 text-sm font-normal normal-case tracking-normal text-white outline-none focus:border-brand-400/60"
+                      className="w-full min-w-0 rounded-lg border border-white/[0.1] bg-black/30 px-3 py-2.5 text-base leading-relaxed font-normal normal-case tracking-normal text-white outline-none focus:border-brand-400/60 sm:text-sm"
                     />
                   </span>
                   {phone.length > 0 && !phoneValid && (

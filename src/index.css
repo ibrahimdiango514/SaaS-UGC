@@ -19,7 +19,17 @@
   ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
   ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
   input, textarea, select, button { font: inherit; }
-  input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
+  /* Refonte saisie — aucun champ ne doit être écrasé par son conteneur :
+     `min-width: 0` laisse les grilles/flex rétrécir la boîte proprement, et
+     le contenu défile horizontalement DANS le champ (curseur toujours
+     visible) au lieu d'être coupé par un parent `overflow: hidden`. */
+  input, textarea, select { min-width: 0; }
+  /* Les flèches des champs numériques occupaient la place des derniers
+     chiffres sur les champs étroits (montant à nombreux zéros : la fin
+     disparaissait). On les retire : la saisie au clavier reste entière. */
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   h1, h2, h3 { @apply font-display; }
 }
 
@@ -42,12 +52,16 @@
   .btn-lg { @apply px-6 py-3 text-base; }
   .btn-icon { @apply h-11 w-11 p-0; }
 
-  .field { @apply flex w-full flex-col gap-1.5; }
+  .field { @apply flex w-full min-w-0 flex-col gap-1.5; }
   .field-label { @apply text-xs font-semibold uppercase tracking-wide text-gris-400; }
   .field-hint { @apply text-xs text-gris-500; }
   .field-error { @apply text-xs text-rose-300; }
+  /* Refonte saisie : hauteur tactile ≥ 48 px, texte 16 px sur mobile (pas de
+     zoom iOS), retrait du `min-width` automatique des grilles, et le contenu
+     long défile dans le champ au lieu d'être masqué. */
   .input {
-    @apply w-full rounded-xl border border-line bg-white/[0.04] px-3.5 py-2.5 text-sm text-white placeholder:text-gris-500 outline-none transition-all focus:border-brand-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20;
+    @apply w-full min-w-0 overflow-x-auto rounded-xl border border-line bg-white/[0.04] px-3.5 py-2.5 text-base leading-relaxed text-white placeholder:text-gris-500 outline-none transition-all focus:border-brand-400/60 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20 sm:text-sm;
+    min-height: 3rem;
   }
   select.input option { @apply bg-panel text-white; }
   .input-error { @apply border-rose-400/60 focus:border-rose-400 focus:ring-rose-500/20; }
@@ -1978,15 +1992,23 @@
   }
   .stx-input {
     width: 100%;
+    min-width: 0;
+    overflow-x: auto;
     border-radius: 14px;
     border: 1px solid var(--stx-line);
     background: rgba(0, 0, 0, 0.35);
-    padding: 11px 14px;
-    font-size: 13px;
+    padding: 12px 14px;
+    /* Refonte saisie : 16 px sur mobile (pas de zoom iOS qui masquait la fin
+       des montants), densité 13 px retrouvée sur grand écran. */
+    font-size: 16px;
     line-height: 1.5;
+    min-height: 44px;
     color: #ffffff;
     outline: none;
     transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  @media (min-width: 640px) {
+    .stx-input { font-size: 13px; }
   }
   .stx-input::placeholder {
     color: #5c6771;

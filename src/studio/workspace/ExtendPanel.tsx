@@ -12,7 +12,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Clock3, Loader2, Scissors, X } from 'lucide-react';
-import { cn } from '../../components/ui';
+import { AutoTextarea, cn } from '../../components/ui';
 import { asAppError } from '../../lib/errors';
 import {
   isTerminalRuntimeStatus, listRuntimeExtensionModels, newRuntimeRequestKey,
@@ -485,16 +485,16 @@ export function ExtendPanel({
                       <span className="text-[10.5px] tabular-nums text-[#7b8792]">{prompt.length}/2000</span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-[#8c99a4]">Décrivez uniquement ce qui se passe après la dernière image de la vidéo source.</p>
-                    <textarea
+                    <AutoTextarea
                       id={`extend-${selected.promptField}`}
                       data-testid="studio-extend-prompt"
-                      rows={4}
+                      minRows={5} maxRows={12}
                       maxLength={2000}
                       value={prompt}
                       disabled={starting || active}
                       onChange={(event) => setPrompt(event.target.value)}
                       placeholder="Ex. Le personnage continue de marcher vers la rue éclairée, la caméra recule doucement…"
-                      className="stx-input mt-2 min-h-[100px] resize-y text-[13px] leading-relaxed"
+                      className="stx-input mt-2 min-h-[110px] text-base leading-relaxed sm:text-[13px]"
                     />
                   </section>
                 )}
@@ -506,7 +506,7 @@ export function ExtendPanel({
                         <span className="stx-label">{humanFieldLabel(field.key)}</span>
                         {field.enumValues ? (
                           <select
-                            className="stx-input mt-1.5 min-h-10 py-2"
+                            className="stx-input mt-1.5 min-h-11 py-2.5"
                             value={typeof optionValues[field.key] === 'string' ? String(optionValues[field.key]) : ''}
                             disabled={starting || active}
                             onChange={(event) => setOptionValues((previous) => ({ ...previous, [field.key]: event.target.value }))}
@@ -533,7 +533,7 @@ export function ExtendPanel({
                             min={runtimeNumberBounds(field).min ?? undefined}
                             max={runtimeNumberBounds(field).max ?? undefined}
                             step={runtimeNumberBounds(field).step}
-                            className="stx-input mt-1.5 min-h-10 py-2"
+                            className="stx-input mt-1.5 min-h-11 py-2.5"
                             disabled={starting || active}
                             value={optionValues[field.key] === undefined ? '' : String(optionValues[field.key])}
                             onChange={(event) => setOptionValues((previous) => ({ ...previous, [field.key]: event.target.value }))}

@@ -11,7 +11,7 @@ import {
   AudioLines, Box, Brain, Check, Coins, CreditCard, Film, FolderKanban,
   Image as ImageIcon, Layers3, Scissors, Search, Sparkles, Type, UserRound, Video, Wand2, X,
 } from 'lucide-react';
-import { cn } from '../../components/ui';
+import { AutoTextarea, cn } from '../../components/ui';
 import { formatCredits } from '../catalogue/payload';
 import type { CatalogueParam } from '../catalogue/types';
 import {
@@ -96,7 +96,7 @@ export function RailContent({
           value={query}
           onChange={(event) => onQuery(event.target.value)}
           placeholder="Rechercher une catégorie…"
-          className="stx-input min-h-10 py-2 pl-9 pr-8 text-[12px]"
+          className="stx-input min-h-11 py-2.5 pl-9 pr-8 text-base sm:text-[12px]"
         />
         {query && (
           <button
@@ -398,7 +398,7 @@ export function ExtraField({
       <label className="block" data-testid={`monteur-param-${param.key}`}>
         <span className="stx-label">{label}</span>
         <select
-          className="stx-input mt-1.5 min-h-10 py-2"
+          className="stx-input mt-1.5 min-h-11 py-2.5"
           value={current}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
@@ -416,9 +416,9 @@ export function ExtraField({
     return (
       <label className="block" data-testid={`monteur-param-${param.key}`}>
         <span className="stx-label">{label}</span>
-        <textarea
-          rows={3}
-          className="stx-input mt-1.5 min-h-20 resize-y font-mono text-[12px]"
+        <AutoTextarea
+          minRows={4}
+          className="stx-input mt-1.5 min-h-28 font-mono text-base sm:text-[12px]"
           value={text}
           disabled={disabled}
           placeholder={param.type === 'array' ? 'Une valeur par ligne' : '{ "clé": "valeur" }'}
@@ -440,7 +440,7 @@ export function ExtraField({
           step={param.type === 'int' ? 1 : param.step ?? 'any'}
           min={param.min}
           max={param.max}
-          className="stx-input mt-1.5 min-h-10 py-2"
+          className="stx-input mt-1.5 min-h-11 py-2.5"
           value={current}
           disabled={disabled}
           placeholder={param.default !== undefined ? `Défaut : ${String(param.default)}` : ''}
@@ -457,7 +457,7 @@ export function ExtraField({
       <span className="stx-label">{label}</span>
       <input
         type="text"
-        className="stx-input mt-1.5 min-h-10 py-2"
+        className="stx-input mt-1.5 min-h-11 py-2.5"
         value={value === undefined || value === null ? '' : String(value)}
         disabled={disabled}
         placeholder={param.default !== undefined ? `Défaut : ${String(param.default)}` : ''}

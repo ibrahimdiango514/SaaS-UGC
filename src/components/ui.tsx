@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { forwardRef, useCallback, useEffect, useRef, type ButtonHTMLAttributes, type ChangeEvent, type HTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { AlertCircle, Inbox, Loader2, X } from 'lucide-react';
 import { PortalOverlay } from './PortalOverlay';
 import { statusTone } from '../lib/format';
@@ -76,7 +76,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     return (
       <label className="field" htmlFor={inputId}>
         {label && <span className="field-label">{label}</span>}
-        <input ref={ref} id={inputId} type={type} inputMode={modeClavier} className={cn('input', error && 'input-error', className)} {...props} />
+        <input ref={ref} id={inputId} type={type} inputMode={modeClavier} className={cn('input champ-actif-visible', error && 'input-error', className)} {...props} />
         {hint && !error && <span className="field-hint">{hint}</span>}
         {error && <span className="field-error">{error}</span>}
       </label>
@@ -84,13 +84,54 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   },
 );
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string }>(
-  function Textarea({ label, hint, className, id, ...props }, ref) {
+/** Règle de hauteur d'une zone auto-grandissante : la zone épouse le
+ * contenu, puis défile intérieurement au-delà de `maxRows` lignes. La valeur
+ * n'est jamais tronquée par le composant (aucun `slice`, aucun `maxLength`
+ * ajouté) : seuls les appels existants conservent leurs plafonds métier. */
+function hauteurZone(el: HTMLTextAreaElement, maxRows: number) {
+  el.style.height = 'auto';
+  const styles = getComputedStyle(el);
+  const lh = Number.parseFloat(styles.lineHeight) || 24;
+  const pad = (Number.parseFloat(styles.paddingTop) || 0) + (Number.parseFloat(styles.paddingBottom) || 0);
+  const max = lh * maxRows + pad;
+  const pleine = el.scrollHeight;
+  el.style.height = `${Math.min(pleine, max)}px`;
+  el.style.overflowY = pleine > max ? 'auto' : 'hidden';
+}
+
+/**
+ * Zone de texte brute auto-grandissante (prompts Studio, JSON, notes…).
+ * `rows`/`minRows` = hauteur minimale, `maxRows` (défaut 12) = plafond avant
+ * défilement interne. Le champ actif reste visible au-dessus du clavier.
+ */
+export const AutoTextarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { minRows?: number; maxRows?: number }>(
+  function AutoTextarea({ minRows, maxRows = 12, rows, className, onChange, value, style, ...props }, ref) {
+    const innerRef = useRef<HTMLTextAreaElement | null>(null);
+    const setRefs = useCallback((el: HTMLTextAreaElement | null) => {
+      innerRef.current = el;
+      const cible = ref as Ref<HTMLTextAreaElement> | undefined;
+      if (typeof cible === 'function') cible(el);
+      else if (cible && typeof cible === 'object') (cible as { current: HTMLTextAreaElement | null }).current = el;
+    }, [ref]);
+    const ajuste = useCallback(() => {
+      if (innerRef.current) hauteurZone(innerRef.current, maxRows);
+    }, [maxRows]);
+    useEffect(ajuste, [value, ajuste]);
+    const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => { onChange?.(e); ajuste(); };
+    return (
+      <textarea ref={setRefs} value={value} rows={minRows ?? rows ?? 3} onChange={handleChange}
+        className={cn('champ-actif-visible resize-none', className)} style={style} {...props} />
+    );
+  },
+);
+
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; hint?: string; maxRows?: number }>(
+  function Textarea({ label, hint, className, id, maxRows, ...props }, ref) {
     const inputId = id || `f-${label?.toLowerCase().replace(/\s/g, '-')}`;
     return (
       <label className="field" htmlFor={inputId}>
         {label && <span className="field-label">{label}</span>}
-        <textarea ref={ref} id={inputId} className={cn('input min-h-[110px] resize-y', className)} {...props} />
+        <AutoTextarea ref={ref} id={inputId} maxRows={maxRows} className={cn('input min-h-[110px]', className)} {...props} />
         {hint && <span className="field-hint">{hint}</span>}
       </label>
     );

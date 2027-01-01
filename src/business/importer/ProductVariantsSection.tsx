@@ -287,7 +287,7 @@ export function ProductVariantsSection({
                     value={form.attributeName}
                     onChange={(e) => setForm({ ...form, attributeName: e.target.value })}
                     placeholder="Taille, Couleur…"
-                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
+                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 text-base leading-relaxed sm:text-sm text-gris-200 focus:border-brand-300/40 focus:outline-none"
                     data-testid="variant-attribute-name"
                   />
                 </label>
@@ -297,7 +297,7 @@ export function ProductVariantsSection({
                     value={form.attributeValue}
                     onChange={(e) => setForm({ ...form, attributeValue: e.target.value })}
                     placeholder="M, 43, Rouge…"
-                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
+                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 text-base leading-relaxed sm:text-sm text-gris-200 focus:border-brand-300/40 focus:outline-none"
                     data-testid="variant-attribute-value"
                   />
                 </label>
@@ -306,11 +306,11 @@ export function ProductVariantsSection({
                   <input
                     value={form.sku}
                     onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 font-mono text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
+                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 font-mono text-base leading-relaxed sm:text-sm text-gris-200 focus:border-brand-300/40 focus:outline-none"
                     data-testid="variant-sku"
                   />
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid gap-2 min-[480px]:grid-cols-2">
                   <label className="text-[9px] text-gris-400">
                     Prix
                     <input
@@ -318,7 +318,7 @@ export function ProductVariantsSection({
                       onChange={(e) => setForm({ ...form, price: e.target.value })}
                       inputMode="decimal"
                       placeholder="vide = prix du produit"
-                      className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
+                      className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 text-base leading-relaxed sm:text-sm text-gris-200 focus:border-brand-300/40 focus:outline-none"
                       data-testid="variant-price"
                     />
                   </label>
@@ -329,7 +329,7 @@ export function ProductVariantsSection({
                       onChange={(e) => setForm({ ...form, currency: e.target.value })}
                       maxLength={3}
                       placeholder={productCurrency ?? 'XOF'}
-                      className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] uppercase text-gris-200 focus:border-brand-300/40 focus:outline-none"
+                      className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 text-base leading-relaxed sm:text-sm uppercase text-gris-200 focus:border-brand-300/40 focus:outline-none"
                       data-testid="variant-currency"
                     />
                   </label>
@@ -340,7 +340,7 @@ export function ProductVariantsSection({
                     value={form.stock}
                     onChange={(e) => setForm({ ...form, stock: e.target.value })}
                     inputMode="numeric"
-                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 px-2 py-1 text-[10px] text-gris-200 focus:border-brand-300/40 focus:outline-none"
+                    className="mt-0.5 w-full rounded border border-white/[0.09] bg-black/30 min-w-0 px-3 py-2.5 text-base leading-relaxed sm:text-sm text-gris-200 focus:border-brand-300/40 focus:outline-none"
                     data-testid="variant-stock"
                   />
                 </label>

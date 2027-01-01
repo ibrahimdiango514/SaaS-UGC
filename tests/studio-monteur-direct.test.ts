@@ -99,7 +99,7 @@ describe('Studio — un espace de travail unifié, sans étape intermédiaire', 
 
   it('la description est une grande zone dédiée avec indications et exemples de prompts', () => {
     expect(monteur).toContain('data-testid="studio-prompt"');
-    expect(monteur).toContain('rows={6}');
+    expect(monteur).toContain('minRows={6}');
     expect(monteur).toContain('data-testid="monteur-prompt"');
     expect(monteur).toContain('Exemples de prompts');
     expect(monteur).toContain('data-testid={`studio-inspiration-${inspiration.label}`}');

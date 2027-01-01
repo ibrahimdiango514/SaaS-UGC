@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ImagePlus, RefreshCw, ShieldAlert, Sparkles, XCircle } from 'lucide-react';
-import { Banner, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, ProgressBar } from '../../components/ui';
+import { AutoTextarea, Banner, Button, Card, CardHeader, EmptyState, ErrorState, LoadingState, ProgressBar } from '../../components/ui';
 import { useToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
 import LibraryPicker from './LibraryPicker';
@@ -173,7 +173,7 @@ function FieldControl({ field, value, workspaceId, disabled, onChange, onPickLib
     return (
       <label className="block space-y-1" data-testid={`runtime-field-${field.key}`}>
         <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">{field.label}{field.required ? ' *' : ''}</span>
-        <textarea className="studio-input min-h-16 w-full" disabled={disabled}
+        <AutoTextarea className="studio-input min-h-24 w-full" minRows={4} maxRows={10} disabled={disabled}
           placeholder="Une valeur par ligne"
           value={Array.isArray(value) ? value.join('\n') : typeof value === 'string' ? value : ''}
           onChange={(event) => onChange(field.key, event.target.value)} />
@@ -185,7 +185,7 @@ function FieldControl({ field, value, workspaceId, disabled, onChange, onPickLib
     return (
       <label className="block space-y-1" data-testid={`runtime-field-${field.key}`}>
         <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">{field.label}{field.required ? ' *' : ''}</span>
-        <textarea className="studio-input min-h-24 w-full" maxLength={6000} value={typeof value === 'string' ? value : ''} disabled={disabled}
+        <AutoTextarea className="studio-input min-h-32 w-full" minRows={5} maxRows={14} maxLength={6000} value={typeof value === 'string' ? value : ''} disabled={disabled}
           placeholder="Décrivez la scène, le produit, le ton…"
           onChange={(event) => onChange(field.key, event.target.value)} />
       </label>

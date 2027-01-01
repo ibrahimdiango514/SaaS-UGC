@@ -4,7 +4,7 @@ import {
   AlertCircle, AudioLines, ChevronDown, Coins, Database, Film, ImagePlus, Play,
   Settings2, Subtitles, X,
 } from 'lucide-react';
-import { Select, Toggle, cn } from '../../components/ui';
+import { AutoTextarea, Select, Toggle, cn } from '../../components/ui';
 import type { Avatar, MuApiModel, ServiceCatalogItem, VideoCostEstimate } from '../../lib/types';
 import { MODE_LABELS, modelModes, normalizeParamValue, paramLabel } from '../model';
 import { creditSummary } from '../catalog';
@@ -133,12 +133,12 @@ export function PromptBar({
     >
       <div className="mx-auto max-w-[1400px]">
         <div className="studio-composer p-2.5 sm:p-3.5">
-          <textarea
+          <AutoTextarea
             id="studio-prompt"
             ref={promptRef}
             value={state.prompt}
             onChange={(e) => onPatch({ prompt: e.target.value.slice(0, 4000) })}
-            rows={2}
+            minRows={2} maxRows={6}
             placeholder="Décrivez la vidéo que vous voulez créer"
             className="studio-composer-input min-h-[46px] px-1.5 sm:min-h-[54px]"
           />
@@ -366,10 +366,10 @@ export function PromptBar({
             <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3">
               <p className="mb-2 text-[10px] uppercase tracking-wide text-gris-500">Sources & assistance</p>
               {state.mode === 'script' && (
-                <textarea
+                <AutoTextarea
                   value={state.script}
                   onChange={(e) => onPatch({ script: e.target.value.slice(0, 4000) })}
-                  rows={3}
+                  minRows={4} maxRows={10}
                   placeholder="Collez votre script (contexte voix off, non écrit à l’écran)…"
                   className="studio-input mb-2"
                 />

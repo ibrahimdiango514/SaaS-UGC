@@ -4,7 +4,7 @@ import {
   ArrowLeft, CheckCircle2, Clapperboard, Film, FolderOpen, Mic, Pause, Play,
   RefreshCw, Save, Scissors, Sparkles, Subtitles, Upload, Wand2,
 } from 'lucide-react';
-import { Button, ErrorState, LoadingState, Modal, Select, cn } from '../components/ui';
+import { AutoTextarea, Button, ErrorState, LoadingState, Modal, Select, cn } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -883,7 +883,7 @@ export default function VideoEditor() {
             <p className="mt-1 text-[10px] leading-relaxed text-gris-500">
               Recalcule les scènes depuis votre brief tout en conservant vos médias réels par position.
             </p>
-            <textarea value={brief} onChange={(e) => setBrief(e.target.value.slice(0, 4000))} rows={3} className="studio-input mt-2 resize-none" />
+            <AutoTextarea value={brief} onChange={(e) => setBrief(e.target.value.slice(0, 4000))} minRows={4} maxRows={10} className="studio-input mt-2" />
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" loading={planBusy} onClick={() => void applyBrief()}>
                 Recalculer le plan local

@@ -14,7 +14,7 @@ import {
   Archive, ArrowLeft, Clock, Download, Film, Image as ImageIcon, Music, RefreshCw,
   Scissors, ShieldAlert, Sparkles, Trash2, X,
 } from 'lucide-react';
-import { Banner, Button, Card, EmptyState, ErrorState, LoadingState } from '../../components/ui';
+import { AutoTextarea, Banner, Button, Card, EmptyState, ErrorState, LoadingState } from '../../components/ui';
 import { HelpHint, AideFonction } from '../../components/HelpHint';
 import { useToast } from '../../context/ToastContext';
 import { asAppError } from '../../lib/errors';
@@ -630,11 +630,11 @@ function ExtensionPanel({ source, models, loading, loadError, onClose, onDone }:
             {model?.prompt_field && (
               <label className="block space-y-1">
                 <span className="block text-[11px] font-semibold uppercase tracking-wide text-white/45">Instruction (obligatoire pour ce modèle)</span>
-                <textarea
+                <AutoTextarea
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
                   maxLength={2000}
-                  className="studio-input min-h-20 w-full"
+                  className="studio-input min-h-28 w-full" minRows={4} maxRows={10}
                   placeholder="Décrivez la suite de la scène…"
                 />
               </label>

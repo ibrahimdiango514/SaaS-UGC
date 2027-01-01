@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {Button} from '../../components/ui';
+import {AutoTextarea, Button} from '../../components/ui';
 import {universalRuntime} from '../../lib/api';
 import {asAppError} from '../../lib/errors';
 interface Config {credits:number|null;max_cost_usd:number|null;quota_kind:string;output_kind:string;allowed_plans:string[];enabled:boolean;verified_at:string|null;verification_reference:string|null}
@@ -48,7 +48,7 @@ function AdminValidation({modelId}:{modelId:string}) {
  return <div className="space-y-2 border-t border-amber-400/30 pt-3">
   <h5>Validation payante du modèle</h5>
   <p className="text-xs text-white/60">Une validation réelle appelle MuAPI. Le coût est estimé avant. Aucun modèle n’est activé si la génération échoue.</p>
-  <label className="block">Paramètres réels (JSON)<textarea className="studio-input ml-2 w-full" rows={3} value={params} onChange={e=>{setParams(e.target.value);setEstimate(null);setConfirm(false);setJobId(null);setResult(null);}}/></label>
+  <label className="block">Paramètres réels (JSON)<AutoTextarea className="studio-input ml-2 w-full" minRows={5} maxRows={12} value={params} onChange={e=>{setParams(e.target.value);setEstimate(null);setConfirm(false);setJobId(null);setResult(null);}}/></label>
   <Button size="sm" variant="outline" disabled={busy} onClick={()=>run(async()=>{
    const data=await universalRuntime<ValidationEstimate>('admin_validation_estimate',{model_id:modelId,params:parsed()});
    setEstimate({...data,cost_xof:Math.round(Number(data.credits)*100)});

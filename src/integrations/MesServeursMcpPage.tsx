@@ -35,7 +35,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { Badge, Button, Card, Input, Modal, PageHeader, Select, Spinner } from '../components/ui';
+import { AutoTextarea, Badge, Button, Card, Input, Modal, PageHeader, Select, Spinner } from '../components/ui';
 import { getWorkspaces } from '../lib/api';
 import {
   creerServeur,
@@ -603,13 +603,13 @@ export function MesServeursMcpPage({ sansEnTete = false }: { sansEnTete?: boolea
             <label htmlFor="mcp-args" className="mb-1 block text-xs font-medium text-gris-300">
               Arguments (JSON)
             </label>
-            <textarea
+            <AutoTextarea
               id="mcp-args"
               value={argsTexte}
               onChange={(evenement) => setArgsTexte(evenement.target.value)}
               spellCheck={false}
               rows={4}
-              className="w-full resize-y rounded-lg border border-white/10 bg-gris-950/60 px-3 py-2 font-mono text-xs text-gris-100 outline-none focus:border-rose-400/50"
+              className="w-full rounded-lg border border-white/10 bg-gris-950/60 px-3 py-2.5 font-mono text-base leading-relaxed text-gris-100 outline-none focus:border-rose-400/50 sm:text-sm"
             />
             <p className="mt-1 text-[11px] text-gris-500">
               Objet JSON transmis tel quel à l’outil. SORAHNEX n’y ajoute rien.

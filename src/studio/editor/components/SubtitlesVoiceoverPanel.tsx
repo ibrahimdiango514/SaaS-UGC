@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle, Download, Mic, Music2, Square, Subtitles, Trash2, Upload, Volume2, VolumeX, Wand2,
 } from 'lucide-react';
-import { Button, Toggle, cn } from '../../../components/ui';
+import { AutoTextarea, Button, Toggle, cn } from '../../../components/ui';
 import { estimateSpeechDurationSeconds } from '../assist';
 import { buildSrt, downloadBlob } from '../render';
 import {
@@ -219,14 +219,14 @@ export function SubtitlesVoiceoverPanel({
                   {scene.subtitle.length} car.
                 </span>
               </div>
-              <input
+              <AutoTextarea
                 value={scene.subtitle}
                 disabled={disabled}
                 onChange={(e) => onChange(patchScene(project, scene.id, { subtitle: e.target.value.slice(0, 500) }))}
                 placeholder="Sous-titre de ce plan…"
-                className="studio-input mt-1.5"
+                className="studio-input mt-1.5" minRows={2} maxRows={5}
               />
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
                 <label className="text-[9px] text-gris-500">Début dans le plan (s)
                   <input
                     type="number"

@@ -388,7 +388,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
             <Champ label="Libellé de l’obligation *">
               <input className={inputCls} value={formObligation.libelle} onChange={(e) => setFormObligation({ ...formObligation, libelle: e.target.value })} placeholder="Tel que nommé sur le document officiel…" required />
             </Champ>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Champ label="Organisme">
                 <input className={inputCls} value={formObligation.organisme} onChange={(e) => setFormObligation({ ...formObligation, organisme: e.target.value })} placeholder="Administration destinataire" />
               </Champ>
@@ -409,7 +409,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
               </Champ>
             )}
             {formObligation.cadence !== 'ponctuelle' && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Champ label="Jour du mois (1 à 31) *">
                   <input type="number" min={1} max={31} className={inputCls} value={formObligation.jourDuMois} onChange={(e) => setFormObligation({ ...formObligation, jourDuMois: e.target.value })} placeholder="Ex. 15" required />
                 </Champ>

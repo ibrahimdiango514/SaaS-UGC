@@ -591,7 +591,7 @@ export function IntegrationsCenter({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Rechercher un outil, une capacité… (ex. stocks, publier, commandes)"
               aria-label="Rechercher une intégration"
-              className="w-full rounded-xl border border-line bg-white/[0.04] py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-gris-500 outline-none transition focus:border-brand-400/50 focus:bg-white/[0.06]"
+              className="w-full min-w-0 rounded-xl border border-line bg-white/[0.04] py-2.5 pl-9 pr-3 text-base leading-relaxed text-white placeholder:text-gris-500 outline-none transition focus:border-brand-400/50 focus:bg-white/[0.06] sm:text-sm min-h-12"
             />
           </div>
           <span className="text-[0.7rem] text-gris-500">

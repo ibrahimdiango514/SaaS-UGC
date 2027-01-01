@@ -3,7 +3,7 @@ import {
   ChevronLeft, ChevronRight, Copy, Film, FolderOpen, GripVertical, Mic, Music2,
   Pause, Play, Plus, Redo2, Scissors, Subtitles, Trash2, Undo2, Upload, Volume2, VolumeX, ZoomIn,
 } from 'lucide-react';
-import { cn } from '../../../components/ui';
+import { AutoTextarea, cn } from '../../../components/ui';
 import { estimateSpeechDurationSeconds, subtitleSpans } from '../assist';
 import {
   SCENE_ROLES, TRANSITIONS, addScene, clampDuration, duplicateScene,
@@ -654,28 +654,28 @@ export function Timeline({
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <label className="block text-[10px] text-gris-400">
               Sous-titre du plan ({selected.subtitle.length} car.)
-              <input
+              <AutoTextarea
                 value={selected.subtitle}
                 onChange={(e) => patchSelected({ subtitle: e.target.value.slice(0, 500) })}
-                className="studio-input mt-1"
+                className="studio-input mt-1" minRows={2} maxRows={6}
                 placeholder="Texte affiché à l’écran…"
               />
             </label>
             <label className="block text-[10px] text-gris-400">
               Voix off / texte parlé ({selectedWordCount} mots · ~{selectedSpeechSec} s)
-              <input
+              <AutoTextarea
                 value={selected.spokenText}
                 onChange={(e) => patchSelected({ spokenText: e.target.value.slice(0, 2000) })}
-                className="studio-input mt-1"
+                className="studio-input mt-1" minRows={2} maxRows={8}
                 placeholder="Contexte de synchronisation…"
               />
             </label>
             <label className="block text-[10px] text-gris-400 sm:col-span-2">Instruction visuelle du plan
-              <textarea
+              <AutoTextarea
                 value={selected.visualPrompt}
                 onChange={(e) => patchSelected({ visualPrompt: e.target.value.slice(0, 4000) })}
-                rows={2}
-                className="studio-input mt-1 resize-none"
+                minRows={3} maxRows={10}
+                className="studio-input mt-1 champ-actif-visible"
                 placeholder="Note de production…"
               />
             </label>
