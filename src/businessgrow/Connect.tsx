@@ -30,7 +30,7 @@ import {
   type ConnectorConnectionStatus,
 } from '../connect/model';
 import type { BGCharge } from './data';
-import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Vide, btnCyan, btnGhost, inputCls } from './ui';
+import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, SectionFormulaire, Vide, btnCyan, btnGhost, inputCls } from './ui';
 import { cn } from '../components/ui';
 import { SocialPanel } from './SocialZernio';
 
@@ -532,7 +532,8 @@ function AssistantConnexion({
       )}
 
       <form onSubmit={enregistrer} className="mt-5 space-y-3">
-        <Champ label="Nom de cette connexion (visible par vous uniquement)">
+      <SectionFormulaire titre="Identifiants de la connexion" description="Ces informations restent dans le coffre de votre entreprise et ne sont jamais affichées ailleurs.">
+        <Champ label="Nom de cette connexion (visible par vous uniquement)" aide="Un nom simple pour retrouver cette connexion plus tard (ex. Boutique principale).">
           <input className={inputCls} value={libelle} onChange={(e) => setLibelle(e.target.value)} maxLength={120} />
         </Champ>
         {def.champs.map((c) => (
@@ -551,6 +552,7 @@ function AssistantConnexion({
           </Champ>
         ))}
 
+        </SectionFormulaire>
         {def.activation === 'backend_pending' && def.id !== 'zernio' && (
           <p className="flex items-start gap-2 rounded-xl border border-cyan-400/25 bg-cyan-400/[0.06] px-3 py-2 text-xs leading-relaxed text-cyan-100">
             <KeyRound size={14} className="mt-0.5 shrink-0" />

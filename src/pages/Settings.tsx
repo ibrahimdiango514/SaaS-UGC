@@ -299,8 +299,8 @@ export default function Settings() {
                       <Input label="Nom" required value={brandDraft.name} onChange={(e) => setBrandDraft({ ...brandDraft, name: e.target.value })} />
                       <Input label="Secteur" value={brandDraft.industry} onChange={(e) => setBrandDraft({ ...brandDraft, industry: e.target.value })} />
                       <Input label="Site web" type="url" value={brandDraft.website_url} onChange={(e) => setBrandDraft({ ...brandDraft, website_url: e.target.value })} />
-                      <Textarea label="Description" value={brandDraft.description} onChange={(e) => setBrandDraft({ ...brandDraft, description: e.target.value })} />
-                      <Textarea label="Ton de communication" value={brandDraft.voice_guidelines} onChange={(e) => setBrandDraft({ ...brandDraft, voice_guidelines: e.target.value })} />
+                      <Textarea label="Description" hint="Vos produits, vos clients et ce qui vous différencie — en quelques phrases." value={brandDraft.description} onChange={(e) => setBrandDraft({ ...brandDraft, description: e.target.value })} />
+                      <Textarea label="Ton de communication" hint="Ex. chaleureux et direct, tutoiement, jamais de promesse irréaliste." value={brandDraft.voice_guidelines} onChange={(e) => setBrandDraft({ ...brandDraft, voice_guidelines: e.target.value })} />
                       <Button type="submit" loading={busy === 'brand-edit'}>Enregistrer la marque</Button>
                     </form>
                   )}
@@ -327,12 +327,12 @@ export default function Settings() {
                     <form onSubmit={(e) => void onSaveProduct(e)} className="mt-4 space-y-3 rounded-xl border border-white/[0.08] bg-black/15 p-4">
                       <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-white">Modifier le produit ou service</h3><Button type="button" size="sm" variant="ghost" icon={<X size={14} />} aria-label="Annuler la modification" onClick={() => setEditingProduct(null)} /></div>
                       <Input label="Nom" required value={productDraft.name} onChange={(e) => setProductDraft({ ...productDraft, name: e.target.value })} />
-                      <Textarea label="Description" value={productDraft.description} onChange={(e) => setProductDraft({ ...productDraft, description: e.target.value })} />
+                      <Textarea label="Description" hint="À quoi sert ce produit, pour qui, et ce qui le distingue." value={productDraft.description} onChange={(e) => setProductDraft({ ...productDraft, description: e.target.value })} />
                       <Textarea label="Bénéfices clés (un par ligne)" value={productDraft.key_benefits} onChange={(e) => setProductDraft({ ...productDraft, key_benefits: e.target.value })} />
                       <Textarea label="Caractéristiques (une par ligne)" value={productDraft.features} onChange={(e) => setProductDraft({ ...productDraft, features: e.target.value })} />
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <Input label="Prix" type="number" min="0" step="any" value={productDraft.price_amount} onChange={(e) => setProductDraft({ ...productDraft, price_amount: e.target.value })} />
-                        <Input label="Devise" maxLength={3} value={productDraft.price_currency} onChange={(e) => setProductDraft({ ...productDraft, price_currency: e.target.value })} />
+                        <Input label="Prix" hint="Montant dans la devise ci-contre." type="number" min="0" step="any" value={productDraft.price_amount} onChange={(e) => setProductDraft({ ...productDraft, price_amount: e.target.value })} />
+                        <Input label="Devise" hint="Code de 3 lettres (ex. XOF, EUR)." maxLength={3} value={productDraft.price_currency} onChange={(e) => setProductDraft({ ...productDraft, price_currency: e.target.value })} />
                       </div>
                       <Input label="Lien produit" type="url" value={productDraft.product_url} onChange={(e) => setProductDraft({ ...productDraft, product_url: e.target.value })} />
                       <Button type="submit" loading={busy === 'product-edit'}>Enregistrer le produit</Button>

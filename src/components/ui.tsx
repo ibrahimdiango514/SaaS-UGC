@@ -74,12 +74,12 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
         ? (props.step && props.step !== '1' ? 'decimal' : 'numeric')
         : type === 'tel' ? 'tel' : type === 'email' ? 'email' : type === 'url' ? 'url' : undefined);
     return (
-      <label className="field" htmlFor={inputId}>
-        {label && <span className="field-label">{label}</span>}
+      <div className="field">
+        {label && <label className="field-label" htmlFor={inputId}>{label}</label>}
         <input ref={ref} id={inputId} type={type} inputMode={modeClavier} className={cn('input champ-actif-visible', error && 'input-error', className)} {...props} />
         {hint && !error && <span className="field-hint">{hint}</span>}
         {error && <span className="field-error">{error}</span>}
-      </label>
+      </div>
     );
   },
 );
@@ -129,11 +129,11 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   function Textarea({ label, hint, className, id, maxRows, ...props }, ref) {
     const inputId = id || `f-${label?.toLowerCase().replace(/\s/g, '-')}`;
     return (
-      <label className="field" htmlFor={inputId}>
-        {label && <span className="field-label">{label}</span>}
+      <div className="field">
+        {label && <label className="field-label" htmlFor={inputId}>{label}</label>}
         <AutoTextarea ref={ref} id={inputId} maxRows={maxRows} className={cn('input min-h-[110px]', className)} {...props} />
         {hint && <span className="field-hint">{hint}</span>}
-      </label>
+      </div>
     );
   },
 );
@@ -142,11 +142,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
   function Select({ label, hint, className, id, children, ...props }, ref) {
     const inputId = id || `f-${label?.toLowerCase().replace(/\s/g, '-')}`;
     return (
-      <label className="field" htmlFor={inputId}>
-        {label && <span className="field-label">{label}</span>}
+      <div className="field">
+        {label && <label className="field-label" htmlFor={inputId}>{label}</label>}
         <select ref={ref} id={inputId} className={cn('input appearance-none pr-9', className)} {...props}>{children}</select>
         {hint && <span className="field-hint">{hint}</span>}
-      </label>
+      </div>
     );
   },
 );

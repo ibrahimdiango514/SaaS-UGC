@@ -9,7 +9,7 @@ import {
   formatMontant, memeTelephone, normaliserTelephone, resumeParrainages, telephoneValide, trierTournee,
   type DemandeEntrante, type FeatureKey,
 } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnDanger, btnGhost, Champ, dateFr, duree, EntetePage, horodatage, inputCls, lienWhatsApp, Panneau, Stat, Vide, ZoneTexte } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnDanger, btnGhost, Champ, dateFr, duree, EntetePage, horodatage, inputCls, lienWhatsApp, Panneau, SectionFormulaire, Stat, Vide, ZoneTexte } from './ui';
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
 import { contactDisplayName, contactToData, OPPORTUNITY_STAGES, opportunityToData, scoreContact, taskToData, todayIso, type Contact, type OpportunityStage } from '../business/crm/model';
@@ -99,15 +99,19 @@ export function RepondrePage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Capturer une demande">
           <form onSubmit={capturer} className="space-y-3">
+            <SectionFormulaire titre="Le client" description="Qui a fait la demande, et par quel canal est-elle arrivée ?">
             <Champ label="Nom du client"><input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ex. Aïcha Diarra" required /></Champ>
-            <Champ label="Téléphone / WhatsApp"><input className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} placeholder="+223 …" /></Champ>
+            <Champ label="Téléphone / WhatsApp" aide="Numéro pour la rappeler rapidement ; format international de préférence."><input className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} placeholder="+223 …" /></Champ>
             <Champ label="Canal">
               <select className={inputCls} value={canal} onChange={(e) => setCanal(e.target.value)}>
                 {CANAUX.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </Champ>
-            <Champ label="Ce qu'il demande"><ZoneTexte className={inputCls} minRows={4} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Produit, quantité, urgence…" /></Champ>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Sa demande" description="Ce que le client demande, dans ses mots si possible.">
+            <Champ label="Ce qu'il demande" aide="Résumez la demande : produit, quantité souhaitée, délai."><ZoneTexte className={inputCls} minRows={4} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Produit, quantité, urgence…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Capture jointe (écran, photo…)" />
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}><Inbox size={16} /> Capturer la demande</button>
           </form>
         </Panneau>
@@ -564,6 +568,7 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Ajouter une visite">
           <form onSubmit={ajouter} className="space-y-3">
+          <SectionFormulaire titre="Qui visiter" description="Le client à visiter ce jour-là, depuis le CRM ou en nom libre.">
             <Champ label="Client (CRM)">
               <select className={inputCls} value={contactId} onChange={(e) => setContactId(e.target.value)}>
                 <option value="">— Nom libre ci-dessous —</option>
@@ -571,11 +576,14 @@ export function TourneePage({ bg }: { bg: BGCharge }) {
               </select>
             </Champ>
             {!contactId && <Champ label="Ou nom libre"><input className={inputCls} value={nomLibre} onChange={(e) => setNomLibre(e.target.value)} placeholder="Nom du client visité" /></Champ>}
-            <Champ label="Zone de tournée"><input className={inputCls} value={zone} onChange={(e) => setZone(e.target.value)} placeholder="Ex. Marché central, rue 12…" required /></Champ>
+            </SectionFormulaire>
+            <SectionFormulaire titre="L’adresse de la visite" description="Où se rendre, et quel jour ?">
+            <Champ label="Zone de tournée" aide="Zone ou marché où se trouve le client."><input className={inputCls} value={zone} onChange={(e) => setZone(e.target.value)} placeholder="Ex. Marché central, rue 12…" required /></Champ>
             <Champ label="Repère d'adresse"><input className={inputCls} value={repere} onChange={(e) => setRepere(e.target.value)} placeholder="Près de la mosquée, 3ᵉ boutique…" /></Champ>
             <Champ label="Ville"><input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} /></Champ>
-            <Champ label="Jour"><input type="date" className={inputCls} value={jour} onChange={(e) => setJour(e.target.value)} required /></Champ>
+            <Champ label="Jour" aide="Jour prévu de la visite."><input type="date" className={inputCls} value={jour} onChange={(e) => setJour(e.target.value)} required /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Photo / document de la visite" />
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}><MapPin size={15} /> Ajouter à la tournée</button>
           </form>
         </Panneau>
@@ -681,18 +689,22 @@ export function RendezVousPage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Nouveau rendez-vous">
           <form onSubmit={ajouter} className="space-y-3">
+          <SectionFormulaire titre="Le rendez-vous" description="Avec quel client, et à quel moment ?">
             <Champ label="Client">
               <select className={inputCls} value={contactId} onChange={(e) => setContactId(e.target.value)} required>
                 <option value="">Choisir un client…</option>
                 {bg.contacts.map((c) => <option key={c.id} value={c.id}>{contactDisplayName(c)}</option>)}
               </select>
             </Champ>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid gap-2 sm:grid-cols-2">
               <Champ label="Date"><input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} required /></Champ>
               <Champ label="Heure"><input type="time" className={inputCls} value={heure} onChange={(e) => setHeure(e.target.value)} /></Champ>
             </div>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Objet du rendez-vous" description="Ce qui sera traité pendant le rendez-vous.">
             <Champ label="Motif"><input className={inputCls} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Remise, démonstration, signature…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Document du rendez-vous" />
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}><CalendarCheck size={15} /> Créer le rendez-vous</button>
           </form>
         </Panneau>
@@ -797,6 +809,7 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Enregistrer un parrainage">
           <form onSubmit={ajouter} className="space-y-3">
+          <SectionFormulaire titre="Le parrainage" description="Qui recommande qui ?">
             <Champ label="Prescripteur (client existant)">
               <select className={inputCls} value={prescripteurId} onChange={(e) => setPrescripteurId(e.target.value)} required>
                 <option value="">Choisir…</option>
@@ -804,11 +817,14 @@ export function ParrainagePage({ bg }: { bg: BGCharge }) {
               </select>
             </Champ>
             <Champ label="Personne recommandée"><input className={inputCls} value={filleulNom} onChange={(e) => setFilleulNom(e.target.value)} required placeholder="Nom du nouveau client" /></Champ>
-            <div className="grid grid-cols-[1fr_90px] gap-2">
-              <Champ label="Montant conclu (si déjà vendu)"><input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="0" /></Champ>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Montant conclu" description="Si la personne recommandée est déjà devenue cliente.">
+            <div className="grid gap-2 sm:grid-cols-[1fr_120px]">
+              <Champ label="Montant conclu (si déjà vendu)" aide="Montant de la première vente conclue grâce à ce parrainage ; vide si rien n’a encore été vendu."><input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="0" /></Champ>
               <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase())} /></Champ>
             </div>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Note ou document joint" />
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}>Enregistrer</button>
           </form>
         </Panneau>

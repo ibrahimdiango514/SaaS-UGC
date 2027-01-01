@@ -161,11 +161,13 @@ export function Champ({ label, children, className, aide, requis }: {
   requis?: boolean;
 }) {
   return (
-    <label className={cn('block min-w-0', className)}>
-      <span className={labelCls}>{label}{requis ? ' *' : ''}</span>
-      {children}
+    <div className={cn('block min-w-0', className)}>
+      <label className="block min-w-0">
+        <span className={labelCls}>{label}{requis ? ' *' : ''}</span>
+        {children}
+      </label>
       {aide && <span className="mt-1 block text-xs leading-relaxed text-slate-500">{aide}</span>}
-    </label>
+    </div>
   );
 }
 

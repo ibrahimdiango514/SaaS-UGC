@@ -528,6 +528,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
         <div className="space-y-5">
           <Panneau titre={editionSignalId ? 'Modifier l’observation' : 'Nouvelle observation (suivi des évolutions)'}>
             <form onSubmit={(e) => void sauverSignal(e)} className="space-y-3">
+            <SectionFormulaire titre="L’observation" description="Qui ou quoi concerne cette observation du marché ?">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Champ label="Concerne">
                   <select className={inputCls} value={formSignal.competitorId} onChange={(e) => setFormSignal({ ...formSignal, competitorId: e.target.value })}>
@@ -546,6 +547,8 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
               <Champ label="Titre de l’observation *">
                 <input className={inputCls} value={formSignal.title} onChange={(e) => setFormSignal({ ...formSignal, title: e.target.value })} placeholder="Ex. Nouveau forfait lancé, prix de l’offre standard…" required />
               </Champ>
+              </SectionFormulaire>
+              <SectionFormulaire titre="Détails relevés" description="Où et quand l’avez-vous observé, avec quel chiffre éventuel ?">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Champ label="Plateforme / canal">
                   <input className={inputCls} value={formSignal.platform} onChange={(e) => setFormSignal({ ...formSignal, platform: e.target.value })} placeholder="Ex. Facebook, boutique, marché…" />
@@ -555,7 +558,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
                 </Champ>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Champ label="Valeur relevée (prix…)">
+                <Champ label="Valeur relevée (prix…)" aide="Montant ou chiffre relevé, si l’observation en comporte un.">
                   <input className={inputCls} inputMode="decimal" value={formSignal.metricValue} onChange={(e) => setFormSignal({ ...formSignal, metricValue: e.target.value })} placeholder="Vide si non chiffré" />
                 </Champ>
                 <Champ label="Libellé de la valeur">
@@ -568,6 +571,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
               <Champ label="Notes">
                 <ZoneTexte className={cn(inputCls, 'min-h-14')} minRows={3} value={formSignal.notes} onChange={(e) => setFormSignal({ ...formSignal, notes: e.target.value })} placeholder="Ce qui a changé, contexte, preuves vues…" />
               </Champ>
+              </SectionFormulaire>
               <div className="flex items-center gap-2">
                 <button type="submit" className={btnCyan}><Plus size={14} /> {editionSignalId ? 'Enregistrer l’observation' : 'Ajouter l’observation'}</button>
                 {editionSignalId && (

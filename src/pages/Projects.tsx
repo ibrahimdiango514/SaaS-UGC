@@ -189,7 +189,7 @@ export default function Projects({ embedded = false }: { embedded?: boolean }) {
         footer={<><Button variant="ghost" onClick={() => setModal(false)}>Annuler</Button><Button type="submit" form="project-form" loading={saving}>Créer le projet</Button></>}>
         <form id="project-form" onSubmit={(e) => void onSubmit(e)} className="space-y-4">
           <Input label="Titre du projet" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Ex. Lancement du sérum éclat" />
-          <Textarea label="Brief" value={form.brief} onChange={(e) => setForm({ ...form, brief: e.target.value })} placeholder="Produit, problème résolu, bénéfices concrets, ton souhaité…" />
+          <Textarea label="Brief" hint="Ces précisions guideront la génération : produit, problème résolu, bénéfices concrets, ton souhaité." value={form.brief} onChange={(e) => setForm({ ...form, brief: e.target.value })} placeholder="Ex. Sérum éclat pour peaux ternes, application matin et soir, ton naturel et complice…" />
           <div className="grid gap-4 sm:grid-cols-2">
             <Select label="Plateforme" value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })}>
               {['TikTok', 'Instagram Reels', 'YouTube Shorts', 'Facebook', 'LinkedIn', 'Site web'].map((x) => <option key={x}>{x}</option>)}

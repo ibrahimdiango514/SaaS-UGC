@@ -101,7 +101,7 @@ export function EncaissementDirect({ bg, receivable, devise }: { bg: BGCharge; r
     <form onSubmit={enregistrer} className="mt-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-left">
       <p className="mb-2 text-xs font-semibold text-slate-300">Encaisser la créance {receivable.description || receivable.reference} — solde restant {formatMontant(solde, deviseAffichee)}</p>
       <div className="grid gap-2 sm:grid-cols-2">
-        <Champ label="Montant reçu">
+        <Champ label="Montant reçu" aide="Montant effectivement reçu du client ; le solde restant se mettra à jour.">
           <input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} required placeholder={String(solde)} aria-label="Montant reçu" />
         </Champ>
         <Champ label="Date du paiement">
@@ -1218,6 +1218,7 @@ export function LitigesPage({ bg }: { bg: BGCharge }) {
 
       <Panneau titre="Ouvrir un dossier de litige" className="mt-5">
         <form onSubmit={(e) => void creerDossier(e)} className="grid gap-3 sm:grid-cols-2">
+        <SectionFormulaire titre="Le dossier" description="Quelle créance est contestée, et pour quel motif exprimé par le client ?">
           <Champ label="Créance contestée">
             <select className={inputCls} value={creanceId} onChange={(e) => setCreanceId(e.target.value)} required>
               <option value="">Choisir une créance…</option>
@@ -1229,17 +1230,20 @@ export function LitigesPage({ bg }: { bg: BGCharge }) {
           <Champ label="Motif exprimé par le client">
             <input className={inputCls} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Ex. Marchandise non conforme" required />
           </Champ>
-          <Champ label="Description (optionnel)">
-            <input className={inputCls} value={descriptionLitige} onChange={(e) => setDescriptionLitige(e.target.value)} placeholder="Ce que le client a précisément contesté…" />
+          <Champ label="Description (optionnel)" aide="Précisez ce que le client conteste exactement : quantité, qualité, délai…">
+            <ZoneTexte className={inputCls} minRows={3} value={descriptionLitige} onChange={(e) => setDescriptionLitige(e.target.value)} placeholder="Ce que le client a précisément contesté…" />
           </Champ>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Champ label="Montant contesté">
+          </SectionFormulaire>
+          <SectionFormulaire titre="Montant et suivi" description="Le montant contesté et l’échéance à surveiller pendant le litige.">
+          <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+            <Champ label="Montant contesté" aide="Montant que le client conteste ; vide s’il est inconnu.">
               <input className={inputCls} inputMode="decimal" value={montantNouveau} onChange={(e) => setMontantNouveau(e.target.value)} placeholder="Vide si inconnu" />
             </Champ>
             <Champ label="Échéance à surveiller">
               <input type="date" className={inputCls} value={echeanceNouvelle} onChange={(e) => setEcheanceNouvelle(e.target.value)} />
             </Champ>
           </div>
+          </SectionFormulaire>
           <div className="sm:col-span-2">
             <button type="submit" className={btnCyan}>Créer le dossier</button>
           </div>

@@ -380,6 +380,11 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
                       className="w-full min-w-0 rounded-lg border border-white/[0.1] bg-black/30 px-3 py-2.5 text-base leading-relaxed font-normal normal-case tracking-normal text-white outline-none focus:border-brand-400/60 sm:text-sm"
                     />
                   </span>
+                  {!(phone.length > 0 && !phoneValid) && (
+                    <span className="mt-1 block text-[11px] font-normal normal-case tracking-normal text-gris-500">
+                      Numéro national, sans l’indicatif déjà affiché.
+                    </span>
+                  )}
                   {phone.length > 0 && !phoneValid && (
                     <span className="mt-1 block text-[11px] font-normal normal-case tracking-normal text-rose-300">
                       Numéro invalide pour {country.name}.

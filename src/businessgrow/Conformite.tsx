@@ -494,6 +494,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
 
       <Panneau titre={editionActionId ? 'Modifier l’action' : 'Nouvelle action (déclaration, paiement, démarche…)'} className="mt-5">
         <form onSubmit={(e) => void sauverAction(e)} className="space-y-3">
+        <SectionFormulaire titre="La démarche" description="Quelle obligation, pour quelle échéance, et à quel stade en est la démarche ?">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Champ label="Obligation concernée *">
               <select className={inputCls} value={formAction.obligationId} onChange={(e) => setFormAction({ ...formAction, obligationId: e.target.value })} required>
@@ -511,7 +512,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
                 ))}
               </select>
             </Champ>
-            <Champ label="Réalisée le">
+            <Champ label="Réalisée le" aide="Date à laquelle la déclaration ou le paiement a réellement eu lieu.">
               <input type="date" className={inputCls} value={formAction.dateRealisation} onChange={(e) => setFormAction({ ...formAction, dateRealisation: e.target.value })} />
             </Champ>
             <Champ label="Référence (n° déclaration, quittance…)">
@@ -522,6 +523,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
             </Champ>
           </div>
           <PiecesJointes workspaceId={bg.workspaceId} ids={formAction.pieces} onChange={(ids) => setFormAction({ ...formAction, pieces: ids })} libelle="Justificatifs (accusé, quittance…)" />
+          </SectionFormulaire>
           <div className="flex items-center gap-2">
             <button type="submit" className={btnCyan}><Plus size={14} /> {editionActionId ? 'Enregistrer l’action' : 'Ajouter à l’historique'}</button>
             {editionActionId && (

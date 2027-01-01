@@ -7,7 +7,7 @@ import {
   consommationVehicule, fiabiliteFournisseurs, formatMontant, memeTelephone, normaliserTelephone, produitsDormants,
   produitsSousSeuil, resumeProduction, telephoneValide,
 } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, SectionFormulaire, Stat, Vide } from './ui';
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
 import { nextPurchaseNumber, purchaseToData, supplierToData, type Supplier } from '../business/suppliers/model';
@@ -79,7 +79,7 @@ export function RupturePage({ bg }: { bg: BGCharge }) {
         <Vide texte="Aucun produit sous le seuil. Vos niveaux sont sains — Business Grow vous préviendra dès qu'un produit approchera de la rupture." />
       ) : (
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <Panneau titre="Produits à réassortir">
+          <Panneau titre="Produits à réassortir" description="Stock passé sous le seuil d’alerte : indiquez la quantité à commander, puis créez la commande fournisseur pré-remplie ci-contre.">
             <ul className="divide-y divide-white/[0.06]">
               {sousSeuil.map((s) => (
                 <li key={s.produit.id} className="flex flex-wrap items-center gap-3 py-3">
@@ -138,7 +138,7 @@ export function DestockagePage({ bg }: { bg: BGCharge }) {
       {!dormants.length ? (
         <Vide texte="Aucun dormant au-delà de 60 jours sans vente facturée. Votre stock tourne." />
       ) : (
-        <Panneau titre="Remettre en mouvement">
+        <Panneau titre="Remettre en mouvement" description="Produits sans vente depuis 60 jours ou plus : relancez un client concerné par WhatsApp avec le message préparé sous chaque produit.">
           <ul className="divide-y divide-white/[0.06]">
             {dormants.map((d) => {
               const message = `Bonjour, nous avons encore en boutique le produit « ${d.produit.name} »${d.produit.price !== null ? ` à ${formatMontant(d.produit.price)}` : ''}. Souhaitez-vous en profiter avant qu'il ne parte ?`;
@@ -218,6 +218,7 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Saisie du jour">
           <form onSubmit={enregistrer} className="space-y-3">
+            <SectionFormulaire titre="La production du jour" description="Ce que vous avez fabriqué aujourd’hui, et ce qui a été perdu ou invendu.">
             <Champ label="Mode">
               <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value as 'atelier' | 'cuisine')}>
                 <option value="atelier">Atelier / fabrication</option>
@@ -226,11 +227,14 @@ export function ProductionPage({ bg }: { bg: BGCharge }) {
             </Champ>
             <Champ label="Produit fabriqué"><input className={inputCls} value={produit} onChange={(e) => setProduit(e.target.value)} required placeholder="Ex. Jus de gingembre 1 L" /></Champ>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Champ label="Quantité fabriquée"><input className={inputCls} inputMode="decimal" value={fabriquee} onChange={(e) => setFabriquee(e.target.value)} required /></Champ>
-              <Champ label="Pertes / invendus"><input className={inputCls} inputMode="decimal" value={pertes} onChange={(e) => setPertes(e.target.value)} placeholder="0" /></Champ>
+              <Champ label="Quantité fabriquée" aide="Quantité produite aujourd’hui, dans l’unité du produit."><input className={inputCls} inputMode="decimal" value={fabriquee} onChange={(e) => setFabriquee(e.target.value)} required /></Champ>
+              <Champ label="Pertes / invendus" aide="Part perdue ou invendue, dans la même unité que la quantité fabriquée."><input className={inputCls} inputMode="decimal" value={pertes} onChange={(e) => setPertes(e.target.value)} placeholder="0" /></Champ>
             </div>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Pertes expliquées" description="Pourquoi une partie de la production n’a pas pu être vendue ?">
             <Champ label="Motif des pertes"><input className={inputCls} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Casse, péremption, surproduction…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Photo de production / pertes" />
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}><Factory size={15} /> Enregistrer la journée</button>
           </form>
         </Panneau>
@@ -345,10 +349,12 @@ export function FournisseursPage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Nouveau fournisseur">
           <form onSubmit={creerFournisseur} className="space-y-3">
+          <SectionFormulaire titre="Le fournisseur" description="Coordonnées du fournisseur auprès duquel vous commandez.">
             <Champ label="Nom / raison sociale"><input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} required placeholder="Ex. Faso Négoce" /></Champ>
             <Champ label="Personne à contacter"><input className={inputCls} value={contactNom} onChange={(e) => setContactNom(e.target.value)} placeholder="Nom du commercial" /></Champ>
-            <Champ label="Téléphone / WhatsApp"><input className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} placeholder="+223 …" /></Champ>
+            <Champ label="Téléphone / WhatsApp" aide="Numéro joignable, de préférence au format international."><input className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} placeholder="+223 …" /></Champ>
             <Champ label="Ville"><input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} placeholder="Bamako…" /></Champ>
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}><Truck size={15} /> Enregistrer le fournisseur</button>
           </form>
         </Panneau>
@@ -454,18 +460,22 @@ export function CarnetPage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Nouveau trajet">
           <form onSubmit={enregistrer} className="space-y-3">
+            <SectionFormulaire titre="Véhicule et conducteur" description="Quel véhicule est parti, et qui le conduisait ?">
             <Champ label="Véhicule"><input className={inputCls} value={vehicule} onChange={(e) => setVehicule(e.target.value)} required placeholder="Ex. Toyota Hiace — 1234 AB" /></Champ>
             <Champ label="Conducteur"><input className={inputCls} value={conducteur} onChange={(e) => setConducteur(e.target.value)} placeholder="Nom du chauffeur" /></Champ>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Compteur et carburant" description="Kilométrage du trajet et carburant consommé.">
             <div className="grid gap-2 sm:grid-cols-2">
-              <Champ label="Km départ"><input className={inputCls} inputMode="decimal" value={kmDepart} onChange={(e) => setKmDepart(e.target.value)} placeholder="0" /></Champ>
-              <Champ label="Km arrivée"><input className={inputCls} inputMode="decimal" value={kmArrivee} onChange={(e) => setKmArrivee(e.target.value)} placeholder="0" /></Champ>
+              <Champ label="Km départ" aide="Compteur kilométrique au départ (km)."><input className={inputCls} inputMode="decimal" value={kmDepart} onChange={(e) => setKmDepart(e.target.value)} placeholder="0" /></Champ>
+              <Champ label="Km arrivée" aide="Compteur à l’arrivée (km) : la différence donne la distance du trajet."><input className={inputCls} inputMode="decimal" value={kmArrivee} onChange={(e) => setKmArrivee(e.target.value)} placeholder="0" /></Champ>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               <Champ label="Carburant (litres)"><input className={inputCls} inputMode="decimal" value={litres} onChange={(e) => setLitres(e.target.value)} placeholder="0" /></Champ>
-              <Champ label="Coût carburant"><input className={inputCls} inputMode="decimal" value={cout} onChange={(e) => setCout(e.target.value)} placeholder="0" /></Champ>
+              <Champ label="Coût carburant" aide="Montant dépensé en carburant pour ce trajet."><input className={inputCls} inputMode="decimal" value={cout} onChange={(e) => setCout(e.target.value)} placeholder="0" /></Champ>
             </div>
             <Champ label="Motif du déplacement"><input className={inputCls} value={motif} onChange={(e) => setMotif(e.target.value)} placeholder="Tournée zone…, livraison commande…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Reçu carburant / justificatif" />
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}><Car size={15} /> Enregistrer le trajet</button>
           </form>
         </Panneau>
