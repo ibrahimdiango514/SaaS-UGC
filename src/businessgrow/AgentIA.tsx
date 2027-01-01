@@ -36,7 +36,7 @@ import type { BGCharge } from './data';
 import { todayIso } from '../business/crm/model';
 import { BG2_CATEGORIES, normaliserTelephone } from './model';
 import { cn } from '../components/ui';
-import { dateFr, ZoneTexte } from './ui';
+import { dateFr, inputCls, ZoneTexte } from './ui';
 
 interface Proposition {
   id: string;
@@ -229,7 +229,6 @@ function OperationsRapides({ workspaceId, apresAction }: { workspaceId: string; 
     } finally { setEnCours(false); }
   };
 
-  const inputCls = 'w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none focus:border-cyan-400/60';
   return (
     <details className="mb-3 rounded-2xl border border-white/10 bg-white/[0.02]">
       <summary className="cursor-pointer px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-300">

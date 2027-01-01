@@ -119,20 +119,52 @@ export function EntetePage({ titre, sousTitre, action, aide }: { titre: string; 
   );
 }
 
-export function Panneau({ children, className, titre }: { children: ReactNode; className?: string; titre?: string }) {
+export function Panneau({ children, className, titre, description }: { children: ReactNode; className?: string; titre?: string; description?: string }) {
   return (
     <section className={cn('rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4 sm:p-5', className)}>
-      {titre && <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-300">{titre}</h2>}
+      {(titre || description) && (
+        <div className="mb-3">
+          {titre && <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-300">{titre}</h2>}
+          {description && <p className="mt-1 text-sm leading-relaxed text-slate-400">{description}</p>}
+        </div>
+      )}
       {children}
     </section>
   );
 }
 
-export function Champ({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+/**
+ * Section d'un formulaire : titre visible, courte explication de ce que
+ * l'utilisateur doit renseigner, puis les champs. C'est le patron de
+ * parcours de saisie des écrans Business Grow : on sait toujours où l'on
+ * est, ce qui est demandé et pourquoi.
+ */
+export function SectionFormulaire({ titre, description, children, className }: {
+  titre: string; description?: string; children: ReactNode; className?: string;
+}) {
   return (
-    <label className={cn('block', className)}>
-      <span className={labelCls}>{label}</span>
+    <section className={cn('space-y-3', className)} aria-label={titre}>
+      <div>
+        <h3 className="text-sm font-semibold text-white">{titre}</h3>
+        {description && <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{description}</p>}
+      </div>
       {children}
+    </section>
+  );
+}
+
+export function Champ({ label, children, className, aide, requis }: {
+  label: string; children: ReactNode; className?: string;
+  /** Aide courte sous le champ : unité, exemple, conséquence de la saisie. */
+  aide?: string;
+  /** Affiche « * » après le libellé (champ obligatoire du parcours). */
+  requis?: boolean;
+}) {
+  return (
+    <label className={cn('block min-w-0', className)}>
+      <span className={labelCls}>{label}{requis ? ' *' : ''}</span>
+      {children}
+      {aide && <span className="mt-1 block text-xs leading-relaxed text-slate-500">{aide}</span>}
     </label>
   );
 }

@@ -338,7 +338,7 @@ export function MessagesPage({ bg }: { bg: BGCharge }) {
                     <Champ label="Objet"><input className={inputCls} value={edition.objet} onChange={(e) => setEdition({ ...edition, objet: e.target.value })} /></Champ>
                   )}
                 </div>
-                <Champ label="Texte (variables : client, entreprise, produit, montant, date, echeance, numero, lien)">
+                <Champ label="Texte (variables : client, entreprise, produit, montant, date, echeance, numero, lien)" aide="Lors de la préparation d’un envoi, chaque variable est remplie avec les données de la fiche concernée (nom du client, montant, date…).">
                   <ZoneTexte className={inputCls} minRows={6} value={edition.texte} onChange={(e) => setEdition({ ...edition, texte: e.target.value })} required />
                 </Champ>
                 <div className="flex gap-2">

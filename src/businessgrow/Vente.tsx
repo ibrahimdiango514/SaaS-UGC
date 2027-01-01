@@ -464,9 +464,9 @@ export function CrmPage({ bg, aller }: { bg: BGCharge; aller: (f: FeatureKey) =>
         <div className="space-y-5">
           <Panneau titre="Nouvelle fiche">
             <form onSubmit={creerContact} className="space-y-3">
-              <Champ label="Nom"><input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} required placeholder="Nom et prénom ou entreprise" /></Champ>
-              <Champ label="Téléphone"><input className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} placeholder="+223 …" /></Champ>
-              <Champ label="Ville"><input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} placeholder="Bamako…" /></Champ>
+              <Champ label="Nom" requis aide="Nom et prénom d’une personne, ou raison sociale d’une entreprise."><input className={inputCls} value={nom} onChange={(e) => setNom(e.target.value)} required placeholder="Nom et prénom ou entreprise" /></Champ>
+              <Champ label="Téléphone" aide="Numéro joignable, de préférence au format international."><input className={inputCls} value={tel} onChange={(e) => setTel(e.target.value)} placeholder="+223 …" /></Champ>
+              <Champ label="Ville" aide="Ville ou zone d’activité principale du contact."><input className={inputCls} value={ville} onChange={(e) => setVille(e.target.value)} placeholder="Bamako…" /></Champ>
               <Champ label="Type">
                 <select className={inputCls} value={type} onChange={(e) => setType(e.target.value as 'prospect' | 'client')}>
                   <option value="prospect">Prospect</option><option value="client">Client</option>

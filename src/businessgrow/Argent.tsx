@@ -8,7 +8,7 @@ import {
   calculerSentinelle, concordancePreuve, ecartCloture, formatMontant, soldeAccord,
   type AccordEchelonne, type EcheanceAccord, type FeatureKey,
 } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, Stat, Vide, ZoneTexte } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, lienWhatsApp, Panneau, SectionFormulaire, Stat, Vide, ZoneTexte } from './ui';
 import { PiecesJointes, supprimerFichiers } from './pieces-jointes';
 import { cn } from '../components/ui';
 import { computeReceivableView, paymentToData, validatePayment, type Receivable } from '../business/finance/model';
@@ -394,20 +394,24 @@ export function AccordsPage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Nouvel accord">
           <form onSubmit={creer} className="space-y-3">
-            <Champ label="Client">
+          <SectionFormulaire titre="Client et montant convenu" description="Qui s’engage, pour quel montant total, et dans quelle devise ?">
+            <Champ label="Client" requis aide="Le client qui paiera selon l’échéancier ci-dessous.">
               <select className={inputCls} value={contactId} onChange={(e) => setContactId(e.target.value)} required>
                 <option value="">Choisir un client…</option>
                 {bg.contacts.map((c) => <option key={c.id} value={c.id}>{contactDisplayName(c)}</option>)}
               </select>
             </Champ>
-            <div className="grid grid-cols-[1fr_80px] gap-2">
-              <Champ label="Montant total"><input className={inputCls} inputMode="decimal" required value={total} onChange={(e) => setTotal(e.target.value)} placeholder="300 000" /></Champ>
+            <div className="grid gap-2 sm:grid-cols-[1fr_120px]">
+              <Champ label="Montant total" requis aide="Montant total convenu avec le client, dans la devise choisie."><input className={inputCls} inputMode="decimal" required value={total} onChange={(e) => setTotal(e.target.value)} placeholder="300 000" /></Champ>
               <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase())} /></Champ>
             </div>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Échéancier" description="En combien de fois le montant sera-t-il payé, et à partir de quand ?">
             <div className="grid gap-2 sm:grid-cols-2">
-              <Champ label="Nombre d'échéances"><input type="number" min={1} max={24} className={inputCls} value={nombre} onChange={(e) => setNombre(e.target.value)} /></Champ>
-              <Champ label="Première échéance"><input type="date" className={inputCls} value={premiere} onChange={(e) => setPremiere(e.target.value)} required /></Champ>
+              <Champ label="Nombre d'échéances" aide="Nombre de parts (1 à 24) ; l’échéancier est généré en parts égales."><input type="number" min={1} max={24} className={inputCls} value={nombre} onChange={(e) => setNombre(e.target.value)} /></Champ>
+              <Champ label="Première échéance" requis aide="Date de la première échéance ; les suivantes sont espacées automatiquement."><input type="date" className={inputCls} value={premiere} onChange={(e) => setPremiere(e.target.value)} required /></Champ>
             </div>
+            </SectionFormulaire>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Accord signé / reconnaissance" />
             <button type="submit" className={btnCyan}><HandCoins size={15} /> Créer l'accord</button>
           </form>
@@ -733,14 +737,18 @@ export function CaissePage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[360px_1fr]">
         <Panneau titre="Clôture du soir">
           <form onSubmit={cloturer} className="space-y-3">
-            <Champ label="Employé de caisse"><input className={inputCls} value={employe} onChange={(e) => setEmploye(e.target.value)} required placeholder="Nom de la personne qui encaisse" /></Champ>
+          <SectionFormulaire titre="Le comptage" description="Qui clôture la caisse, et que contient-elle réellement par rapport au théorique ?">
+            <Champ label="Employé de caisse" requis><input className={inputCls} value={employe} onChange={(e) => setEmploye(e.target.value)} required placeholder="Nom de la personne qui encaisse" /></Champ>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Champ label="Attendu (théorique)"><input className={inputCls} inputMode="decimal" value={attendu} onChange={(e) => setAttendu(e.target.value)} placeholder="0" /></Champ>
-              <Champ label="Déclaré (compté)"><input className={inputCls} inputMode="decimal" value={declare} onChange={(e) => setDeclare(e.target.value)} placeholder="0" /></Champ>
+              <Champ label="Attendu (théorique)" aide="Total attendu en caisse d’après les ventes et encaissements du jour."><input className={inputCls} inputMode="decimal" value={attendu} onChange={(e) => setAttendu(e.target.value)} placeholder="0" /></Champ>
+              <Champ label="Déclaré (compté)" aide="Montant réellement compté dans la caisse ce soir."><input className={inputCls} inputMode="decimal" value={declare} onChange={(e) => setDeclare(e.target.value)} placeholder="0" /></Champ>
             </div>
             <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase())} /></Champ>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Justification" description="Expliquez tout écart entre attendu et déclaré, et joignez la photo du comptage.">
             <Champ label="Note"><ZoneTexte className={inputCls} minRows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Écart expliqué, incident…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Photo du comptage / bordereau" />
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}><Lock size={15} /> Enregistrer la clôture</button>
           </form>
         </Panneau>
@@ -851,21 +859,25 @@ export function PreuvesPage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-[380px_1fr]">
         <Panneau titre="Archiver une preuve">
           <form onSubmit={ajouter} className="space-y-3">
+            <SectionFormulaire titre="La preuve" description="De quel justificatif s’agit-il, et quel montant atteste-t-il ?">
             <Champ label="Type">
               <select className={inputCls} value={type} onChange={(e) => setType(e.target.value)}>
                 {PREUVE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
               </select>
             </Champ>
             <Champ label="Référence (n° de transaction, reçu…)"><input className={inputCls} value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Ex. OM-2026-…, n° de reçu" /></Champ>
-            <div className="grid grid-cols-[1fr_80px] gap-2">
-              <Champ label="Montant"><input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="0" /></Champ>
+            <div className="grid gap-2 sm:grid-cols-[1fr_120px]">
+              <Champ label="Montant" aide="Montant attesté par la preuve ; laissez 0 si elle ne concerne pas un paiement."><input className={inputCls} inputMode="decimal" value={montant} onChange={(e) => setMontant(e.target.value)} placeholder="0" /></Champ>
               <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase())} /></Champ>
             </div>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Qui a payé, qui a reçu" description="Traçabilité de l’argent : expéditeur, destinataire et contexte.">
             <Champ label="Expéditeur (qui a payé / remis)"><input className={inputCls} value={expediteur} onChange={(e) => setExpediteur(e.target.value)} /></Champ>
             <Champ label="Destinataire (qui a reçu)"><input className={inputCls} value={destinataire} onChange={(e) => setDestinataire(e.target.value)} /></Champ>
             <Champ label="Date"><input type="date" className={inputCls} value={datePreuve} onChange={(e) => setDatePreuve(e.target.value)} /></Champ>
             <Champ label="Description"><ZoneTexte className={inputCls} minRows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Contexte, commande concernée…" /></Champ>
             <PiecesJointes workspaceId={bg.workspaceId} ids={pieces} onChange={setPieces} libelle="Reçu / photo du justificatif" />
+            </SectionFormulaire>
             <button type="submit" className={btnCyan}><Lock size={15} /> Archiver la preuve</button>
           </form>
         </Panneau>

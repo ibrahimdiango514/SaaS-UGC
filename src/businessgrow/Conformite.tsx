@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, CalendarDays, Check, Pencil, Plus } from 'lucide-react';
 import type { BGCharge } from './data';
 import { BG2_CATEGORIES } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, Panneau, Stat, Vide, ZoneTexte } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, Panneau, SectionFormulaire, Stat, Vide, ZoneTexte } from './ui';
 import { PiecesJointes } from './pieces-jointes';
 import { useRecords } from '../business/records/useRecords';
 import { todayIso } from '../business/crm/model';
@@ -385,6 +385,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panneau titre={editionObligationId ? 'Modifier l’obligation' : 'Déclarer une obligation'}>
           <form onSubmit={(e) => void sauverObligation(e)} className="space-y-3">
+          <SectionFormulaire titre="L’obligation" description="Quelle échéance officielle devez-vous suivre, auprès de quel organisme ?">
             <Champ label="Libellé de l’obligation *">
               <input className={inputCls} value={formObligation.libelle} onChange={(e) => setFormObligation({ ...formObligation, libelle: e.target.value })} placeholder="Tel que nommé sur le document officiel…" required />
             </Champ>
@@ -396,6 +397,8 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
                 <input className={inputCls} value={formObligation.pays} onChange={(e) => setFormObligation({ ...formObligation, pays: e.target.value })} placeholder={profil?.pays || 'Pays de l’entreprise'} />
               </Champ>
             </div>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Fréquence" description="À quel rythme cette échéance revient-elle ?">
             <Champ label="Cadence déclarée">
               <select className={inputCls} value={formObligation.cadence} onChange={(e) => setFormObligation({ ...formObligation, cadence: e.target.value as Cadence })}>
                 {(Object.keys(CADENCE_LABELS) as Cadence[]).map((c) => (
@@ -410,7 +413,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
             )}
             {formObligation.cadence !== 'ponctuelle' && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <Champ label="Jour du mois (1 à 31) *">
+                <Champ label="Jour du mois (1 à 31) *" aide="Jour du mois où tombe l’échéance.">
                   <input type="number" min={1} max={31} className={inputCls} value={formObligation.jourDuMois} onChange={(e) => setFormObligation({ ...formObligation, jourDuMois: e.target.value })} placeholder="Ex. 15" required />
                 </Champ>
                 {formObligation.cadence === 'trimestrielle' && (
@@ -445,6 +448,7 @@ export function ConformitePage({ bg }: { bg: BGCharge }) {
             <Champ label="Notes">
               <ZoneTexte className={cn(inputCls, 'min-h-14')} minRows={3} value={formObligation.notes} onChange={(e) => setFormObligation({ ...formObligation, notes: e.target.value })} />
             </Champ>
+            </SectionFormulaire>
             <div className="flex items-center gap-2">
               <button type="submit" className={btnCyan}><Plus size={14} /> {editionObligationId ? 'Enregistrer l’obligation' : 'Déclarer l’obligation'}</button>
               {editionObligationId && (

@@ -14,7 +14,7 @@
  *   copie d'un lien.
  */
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Check, Copy, FileText, Link2, Printer, Send, X } from 'lucide-react';
+import { Check, Copy, FileText, Link2, Printer, Send, Trash2, X } from 'lucide-react';
 import type { BGCharge } from './data';
 import { businessGrowApi } from '../business/api';
 import { contactDisplayName, todayIso } from '../business/crm/model';
@@ -46,7 +46,7 @@ import {
 import {
   CANAUX_MESSAGE, LIBELLES_VARIABLES, remplirModele, resoudreModele, type CanalMessage,
 } from '../business/growth/messages';
-import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, Stat, Vide, btnCyan, btnGhost, dateFr, horodatage, inputCls, lienWhatsApp, ZoneTexte } from './ui';
+import { BadgeStatut, BoutonSupprimer, Champ, EntetePage, Panneau, SectionFormulaire, Stat, Vide, btnCyan, btnGhost, dateFr, horodatage, inputCls, lienWhatsApp, ZoneTexte } from './ui';
 import { cn } from '../components/ui';
 
 type Onglet = 'devis' | 'factures' | 'commandes';
@@ -978,7 +978,7 @@ function PaiementFacture({ bg, facture, view, occuper, lancer, onPayer }: {
   );
 }
 
-function FormulaireCreation({ bg, kind, occuper, onCreer }: {
+export function FormulaireCreation({ bg, kind, occuper, onCreer }: {
   bg: BGCharge; kind: 'devis' | 'factures'; occuper: boolean;
   onCreer: (v: {
     kind: 'devis' | 'facture'; contactId: string; entreprise: string;
@@ -1011,6 +1011,21 @@ function FormulaireCreation({ bg, kind, occuper, onCreer }: {
     });
   };
 
+  const retirerLigne = (i: number) =>
+    setLignes((ls) => (ls.length <= 1 ? ls : ls.filter((_, j) => j !== i)));
+
+  // Lignes converties avec les mêmes règles que la validation à l'envoi :
+  // les montants affichés sont donc ceux qui seront réellement enregistrés.
+  const lignesNumeriques = useMemo<SalesLine[]>(() => lignes.map((l, i) => ({
+    id: `l-${i + 1}`, productId: l.productId, description: l.description.trim(),
+    quantity: Number(l.quantity.replace(',', '.')) || 0,
+    unitPrice: Number(l.unitPrice.replace(',', '.')) || 0,
+    discountPct: Math.min(100, Math.max(0, Number(l.discountPct.replace(',', '.')) || 0)),
+    taxPct: Math.max(0, Number(l.taxPct.replace(',', '.')) || 0),
+  })), [lignes]);
+  const totaux = useMemo(() => computeTotals(lignesNumeriques), [lignesNumeriques]);
+  const deviseAffichee = devise.trim().toUpperCase() || 'XOF';
+
   const soumettre = (e: FormEvent) => {
     e.preventDefault();
     setErreurForm('');
@@ -1037,50 +1052,123 @@ function FormulaireCreation({ bg, kind, occuper, onCreer }: {
   };
 
   return (
-    <Panneau titre={kind === 'devis' ? 'Nouveau devis (depuis un client CRM)' : 'Nouvelle facture (depuis un client CRM)'}>
-      <form onSubmit={soumettre} className="space-y-3">
-        {erreurForm && <p className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-1.5 text-xs text-rose-100">{erreurForm}</p>}
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Champ label="Client (CRM)">
-            <select className={inputCls} value={contactId} onChange={(e) => setContactId(e.target.value)} required>
-              <option value="">Choisir un client…</option>
-              {clients.map((c) => <option key={c.id} value={c.id}>{contactDisplayName(c)}{c.company ? ` — ${c.company}` : ''}</option>)}
-            </select>
+    <Panneau
+      titre={kind === 'devis' ? 'Nouveau devis (depuis un client CRM)' : 'Nouvelle facture (depuis un client CRM)'}
+      description={kind === 'devis'
+        ? "Renseignez le client, ajoutez une carte par produit ou prestation, puis vérifiez les totaux : le devis sera enregistré en brouillon, sans engagement."
+        : "Renseignez le client, ajoutez une carte par produit ou prestation, puis vérifiez les totaux : la facture sera enregistrée en brouillon, prête à recevoir vos paiements."}
+    >
+      <form onSubmit={soumettre} className="space-y-5">
+        {erreurForm && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-sm text-rose-100">{erreurForm}</p>}
+
+        <SectionFormulaire titre="Informations générales" description="Qui reçoit ce document, à quelle date, et dans quelle devise les montants sont-ils exprimés ?">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Champ label="Client (CRM)" requis aide="Le destinataire du document, choisi parmi vos contacts CRM.">
+              <select className={inputCls} value={contactId} onChange={(e) => setContactId(e.target.value)} required>
+                <option value="">Choisir un client…</option>
+                {clients.map((c) => <option key={c.id} value={c.id}>{contactDisplayName(c)}{c.company ? ` — ${c.company}` : ''}</option>)}
+              </select>
+            </Champ>
+            <Champ label="Votre entreprise (sur le document)" aide="Nom affiché en en-tête du document imprimé ou partagé.">
+              <input className={inputCls} value={entreprise} onChange={(e) => setEntreprise(e.target.value)} placeholder="Ex. SORAHNEX SARL" />
+            </Champ>
+            <Champ label="Date d’émission" requis>
+              <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} required />
+            </Champ>
+            <Champ
+              label={kind === 'devis' ? 'Validité jusqu’au' : 'Échéance'} requis
+              aide={kind === 'devis' ? "Dernier jour où le client peut accepter ce devis." : "Date à laquelle le paiement est attendu."}
+            >
+              <input type="date" className={inputCls} value={echeance} onChange={(e) => setEcheance(e.target.value)} required />
+            </Champ>
+            <Champ label="Devise" aide="Code utilisé pour tous les montants du document (ex. XOF, EUR).">
+              <input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase().slice(0, 8))} placeholder="XOF" />
+            </Champ>
+          </div>
+        </SectionFormulaire>
+
+        <SectionFormulaire
+          titre="Lignes du document"
+          description="Une carte par produit ou prestation. Le montant de chaque ligne se calcule automatiquement — aucun total à saisir à la main."
+        >
+          <div className="space-y-3">
+            {lignes.map((l, i) => {
+              const montantLigne = computeTotals([lignesNumeriques[i]]).total;
+              return (
+                <div key={i} className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 sm:p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-semibold text-white">Ligne {i + 1}</h4>
+                    <button
+                      type="button" onClick={() => retirerLigne(i)} disabled={lignes.length <= 1}
+                      aria-label={`Supprimer la ligne ${i + 1}`} title="Supprimer cette ligne"
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-200 transition hover:bg-rose-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 size={14} /> Supprimer
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Champ label="Produit du catalogue (optionnel)" aide="Choisir un produit remplit la désignation et le prix ; sinon, saisissez une ligne libre.">
+                        <select className={inputCls} value={l.productId} onChange={(e) => choisirProduit(i, e.target.value)} aria-label="Produit du catalogue">
+                          <option value="">Ligne libre…</option>
+                          {produits.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                        </select>
+                      </Champ>
+                      <Champ label="Désignation" requis>
+                        <input className={inputCls} value={l.description} onChange={(e) => majLigne(i, { description: e.target.value })} placeholder="Ex. Prestation de conseil — 5 jours" aria-label="Désignation" />
+                      </Champ>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <Champ label="Quantité" requis>
+                        <input className={inputCls} inputMode="decimal" value={l.quantity} onChange={(e) => majLigne(i, { quantity: e.target.value })} placeholder="1" aria-label="Quantité" />
+                      </Champ>
+                      <Champ label={`Prix unitaire (${deviseAffichee})`} requis>
+                        <input className={inputCls} inputMode="decimal" value={l.unitPrice} onChange={(e) => majLigne(i, { unitPrice: e.target.value })} placeholder="Ex. 150000" aria-label="Prix unitaire" />
+                      </Champ>
+                      <Champ label="Remise (%)" aide="Laisser à 0 si aucune remise.">
+                        <input className={inputCls} inputMode="decimal" value={l.discountPct} onChange={(e) => majLigne(i, { discountPct: e.target.value })} placeholder="0" aria-label="Remise %" />
+                      </Champ>
+                      <Champ label="TVA (%)" aide="Laisser à 0 si le prix est déjà TTC ou non taxable.">
+                        <input className={inputCls} inputMode="decimal" value={l.taxPct} onChange={(e) => majLigne(i, { taxPct: e.target.value })} placeholder="0" aria-label="Taxe %" />
+                      </Champ>
+                    </div>
+                    <p className="text-right text-sm text-slate-400">
+                      Montant de la ligne :{' '}
+                      <strong className="font-semibold text-cyan-200">{formatMontantSomme(montantLigne)} {deviseAffichee}</strong>
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <button type="button" className={btnGhost} onClick={() => setLignes((ls) => [...ls, ligneVide()])}>+ Ajouter une ligne</button>
+        </SectionFormulaire>
+
+        <SectionFormulaire titre="Totaux calculés automatiquement" description="Mise à jour en direct à chaque modification des lignes.">
+          <div className="space-y-1.5 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-sm sm:p-4" data-testid="totaux-document">
+            <p className="flex items-center justify-between text-slate-400"><span>Sous-total (avant remise)</span><span>{formatMontantSomme(totaux.subtotal)} {deviseAffichee}</span></p>
+            <p className="flex items-center justify-between text-slate-400"><span>Remises</span><span>−{formatMontantSomme(totaux.discount)} {deviseAffichee}</span></p>
+            <p className="flex items-center justify-between text-slate-400"><span>Taxes</span><span>{formatMontantSomme(totaux.tax)} {deviseAffichee}</span></p>
+            <p className="flex items-center justify-between border-t border-white/[0.08] pt-2 text-base font-bold text-white"><span>Total {deviseAffichee}</span><span className="text-cyan-200">{formatMontantSomme(totaux.total)} {deviseAffichee}</span></p>
+          </div>
+        </SectionFormulaire>
+
+        <SectionFormulaire titre="Conditions commerciales" description="Conditions affichées telles quelles sur le document imprimé ou partagé.">
+          <Champ label="Conditions (affichées sur le document)">
+            <ZoneTexte className={inputCls} minRows={4} value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="Ex. Paiement à 30 jours par virement bancaire. Offre valable jusqu'à la date de validité ci-dessus. Livraison sous 7 jours ouvrés après réception du paiement…" />
           </Champ>
-          <Champ label="Votre entreprise (sur le document)">
-            <input className={inputCls} value={entreprise} onChange={(e) => setEntreprise(e.target.value)} placeholder="Raison sociale affichée" />
-          </Champ>
-          <Champ label="Date d’émission"><input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} required /></Champ>
-          <Champ label={kind === 'devis' ? 'Validité jusqu’au' : 'Échéance'}>
-            <input type="date" className={inputCls} value={echeance} onChange={(e) => setEcheance(e.target.value)} required />
-          </Champ>
-          <Champ label="Devise"><input className={inputCls} value={devise} onChange={(e) => setDevise(e.target.value.toUpperCase().slice(0, 8))} /></Champ>
-        </div>
+        </SectionFormulaire>
 
         <div className="space-y-2">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Lignes du document</p>
-          {lignes.map((l, i) => (
-            <div key={i} className="grid gap-2 rounded-lg border border-white/[0.06] p-2 sm:grid-cols-[1.3fr_1.5fr_.7fr_1.1fr_.6fr_.6fr]">
-              <select className={inputCls} value={l.productId} onChange={(e) => choisirProduit(i, e.target.value)} aria-label="Produit du catalogue">
-                <option value="">Ligne libre…</option>
-                {produits.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-              <input className={inputCls} value={l.description} onChange={(e) => majLigne(i, { description: e.target.value })} placeholder="Désignation" aria-label="Désignation" />
-              <input className={inputCls} inputMode="decimal" value={l.quantity} onChange={(e) => majLigne(i, { quantity: e.target.value })} placeholder="Qté" aria-label="Quantité" />
-              <input className={inputCls} inputMode="decimal" value={l.unitPrice} onChange={(e) => majLigne(i, { unitPrice: e.target.value })} placeholder="Prix unit." aria-label="Prix unitaire" />
-              <input className={inputCls} inputMode="decimal" value={l.discountPct} onChange={(e) => majLigne(i, { discountPct: e.target.value })} placeholder="Rem. %" aria-label="Remise %" />
-              <input className={inputCls} inputMode="decimal" value={l.taxPct} onChange={(e) => majLigne(i, { taxPct: e.target.value })} placeholder="TVA %" aria-label="Taxe %" />
-            </div>
-          ))}
-          <button type="button" className={btnGhost} onClick={() => setLignes((ls) => [...ls, ligneVide()])}>+ Ajouter une ligne</button>
+          <button type="submit" disabled={occuper} className={cn(btnCyan, 'w-full justify-center sm:w-auto')}>
+            <FileText size={14} /> {occuper ? 'Création…' : kind === 'devis' ? 'Créer le devis (brouillon)' : 'Créer la facture (brouillon)'}
+          </button>
+          <p className="text-xs leading-relaxed text-slate-500">
+            {kind === 'devis'
+              ? "Le devis sera enregistré en brouillon. Vous pourrez ensuite l'envoyer ou le partager au client, l'imprimer, puis le convertir en commande une fois accepté."
+              : "La facture sera enregistrée en brouillon. Ajoutez les paiements reçus au fil de l'eau depuis sa fiche pour suivre le reste à payer."}
+          </p>
         </div>
-
-        <Champ label="Conditions (affichées sur le document)">
-          <ZoneTexte className={inputCls} minRows={4} value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="Délais, modalités de paiement, validité de l’offre…" />
-        </Champ>
-        <button type="submit" disabled={occuper} className={btnCyan}>
-          <FileText size={14} /> {occuper ? 'Création…' : kind === 'devis' ? 'Créer le devis (brouillon)' : 'Créer la facture (brouillon)'}
-        </button>
       </form>
     </Panneau>
   );

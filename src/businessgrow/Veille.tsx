@@ -17,7 +17,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, Eye, Pencil, Plus, Search } from 'lucide-react';
 import type { BGCharge } from './data';
 import { BG2_CATEGORIES, formatMontant, type SourceVeille, type VeilleConcurrent, type VeilleSignal } from './model';
-import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, Panneau, Stat, Vide, ZoneTexte } from './ui';
+import { BadgeStatut, BoutonSupprimer, btnCyan, btnGhost, Champ, dateFr, EntetePage, inputCls, Panneau, SectionFormulaire, Stat, Vide, ZoneTexte } from './ui';
 import { useRecords } from '../business/records/useRecords';
 import { todayIso } from '../business/crm/model';
 import {
@@ -462,6 +462,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panneau titre={editionConcurrentId ? 'Modifier le concurrent' : 'Ajouter un concurrent (saisie manuelle)'}>
           <form onSubmit={(e) => void sauverConcurrent(e)} className="space-y-3">
+          <SectionFormulaire titre="Le concurrent" description="Qui est-ce, où le trouve-t-on, et comment se positionne-t-il ?">
             <Champ label="Nom du concurrent *">
               <input className={inputCls} value={formConcurrent.name} onChange={(e) => setFormConcurrent({ ...formConcurrent, name: e.target.value })} placeholder="Ex. Boutique concurrente du quartier" required />
             </Champ>
@@ -471,16 +472,20 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
             <Champ label="Positionnement observé">
               <input className={inputCls} value={formConcurrent.positioning} onChange={(e) => setFormConcurrent({ ...formConcurrent, positioning: e.target.value })} placeholder="Ex. Premium, livraison rapide" />
             </Champ>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Forces et faiblesses observées" description="Ce que vous constatez concrètement sur le terrain.">
             <div className="grid gap-3 sm:grid-cols-2">
-              <Champ label="Forces observées">
+              <Champ label="Forces observées" aide="Ce que ce concurrent fait mieux que vous, vu concrètement.">
                 <ZoneTexte className={cn(inputCls, 'min-h-16')} minRows={4} value={formConcurrent.strengths} onChange={(e) => setFormConcurrent({ ...formConcurrent, strengths: e.target.value })} />
               </Champ>
-              <Champ label="Faiblesses observées">
+              <Champ label="Faiblesses observées" aide="Ses points faibles exploitables : délais, prix, service…">
                 <ZoneTexte className={cn(inputCls, 'min-h-16')} minRows={4} value={formConcurrent.weaknesses} onChange={(e) => setFormConcurrent({ ...formConcurrent, weaknesses: e.target.value })} />
               </Champ>
             </div>
+            </SectionFormulaire>
+            <SectionFormulaire titre="Prix relevé" description="Un prix public observé chez ce concurrent, avec sa date de relevé.">
             <div className="grid gap-3 sm:grid-cols-3">
-              <Champ label="Prix relevé">
+              <Champ label="Prix relevé" aide="Prix relevé, dans la devise choisie ci-contre.">
                 <input className={inputCls} inputMode="decimal" value={formConcurrent.prix} onChange={(e) => setFormConcurrent({ ...formConcurrent, prix: e.target.value })} placeholder="Vide si inconnu" />
               </Champ>
               <Champ label="Devise">
@@ -490,6 +495,7 @@ export function VeillePage({ bg }: { bg: BGCharge }) {
                 <input type="date" className={inputCls} value={formConcurrent.releveLe} onChange={(e) => setFormConcurrent({ ...formConcurrent, releveLe: e.target.value })} />
               </Champ>
             </div>
+            </SectionFormulaire>
             <Champ label="Notes internes">
               <ZoneTexte className={cn(inputCls, 'min-h-14')} minRows={3} value={formConcurrent.notes} onChange={(e) => setFormConcurrent({ ...formConcurrent, notes: e.target.value })} />
             </Champ>
