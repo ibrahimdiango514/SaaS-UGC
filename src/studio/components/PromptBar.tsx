@@ -280,6 +280,10 @@ export function PromptBar({
         {/* Statut compact sous le composer — jamais au-dessus du canvas. */}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-[10.5px] text-gris-500">
           {estimate && <span>Solde {balance} crédits</span>}
+          {estimate && cost !== null && summary.remaining !== null && (
+            <span>Après cette génération : {summary.remaining} crédits restants</span>
+          )}
+          {state.prompt.length > 0 && <span>{state.prompt.length} / 4000 caractères</span>}
           {summary.quoteToConfirm && (
             <span data-testid="studio-quote-warning" className="font-medium text-amber-300">
               Coût en crédits à confirmer · génération bloquée

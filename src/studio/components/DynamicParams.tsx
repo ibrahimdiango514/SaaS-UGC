@@ -20,7 +20,7 @@ function Field({ name, model, value, onChange }: {
   // `select`. Every declared option is a real constraint; honour it first.
   if (options.length > 0) {
     return (
-      <Select id={`param-${name}`} label={`${def.label ?? paramLabel(name)}${required ? ' *' : ''}`} value={stringValue}
+      <Select id={`param-${name}`} label={`${def.label ?? paramLabel(name)}${required ? ' *' : ''}`} hint={typeof def.description === 'string' ? def.description : undefined} value={stringValue}
         onChange={(e) => onChange(name, normalizeParamValue(model, name, e.target.value))}>
         {options.map((option) => <option key={option} value={option}>{option}{name === 'duration' ? ' s' : ''}</option>)}
       </Select>
@@ -59,6 +59,7 @@ function Field({ name, model, value, onChange }: {
           placeholder={def.default !== undefined ? String(def.default) : 'Valeur numérique déclarée'}
           onChange={(e) => onChange(name, Number(e.target.value))}
           className="studio-input mt-1.5" />
+        {typeof def.description === 'string' && <span className="mt-1 block text-[11px] leading-relaxed text-gris-500">{def.description}</span>}
       </label>
     );
   }
@@ -72,7 +73,7 @@ function Field({ name, model, value, onChange }: {
             onChange={(e) => onChange(name, e.target.value)}
             className="studio-input mt-1.5" />
         </label>
-        <p className="mt-1.5 text-[9px] leading-relaxed text-gris-600">Saisissez une valeur compatible avec les indications affichées ; aucune valeur n’est supposée.</p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-gris-500">Saisissez une valeur compatible avec les indications affichées ; aucune valeur n’est supposée.</p>
       </div>
     );
   }
@@ -98,7 +99,7 @@ export function DynamicParams({ model, values, onChange }: {
         <div>
           <h3 className="text-sm font-semibold text-white">Paramètres dynamiques</h3>
           <p className="mt-0.5 text-[11px] leading-relaxed text-gris-500">
-            Générés depuis <code className="text-gris-400">GET /api/v1/models/{'{name}'}</code> : seules les entrées réellement déclarées sont affichées.
+            Ces réglages viennent du modèle sélectionné : seuls ceux qu’il déclare réellement sont affichés, avec leurs valeurs possibles.
           </p>
         </div>
       </div>

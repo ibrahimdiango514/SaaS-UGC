@@ -273,15 +273,15 @@ export function PlansManager() {
       >
         <form id="plan-form" onSubmit={(e) => void onSubmit(e)} className="space-y-4">
           {editing === 'new' && (
-            <Input label="Clé de la formule" value={form.plan_key} onChange={(e) => setField('plan_key')(e.target.value.toLowerCase())} placeholder="business_plus" required />
+            <Input label="Clé de la formule" hint="Identifiant serveur : minuscules, chiffres et underscores (ex. business_plus)." value={form.plan_key} onChange={(e) => setField('plan_key')(e.target.value.toLowerCase())} placeholder="business_plus" required />
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <Input label="Nom affiché" value={form.display_name} onChange={(e) => setField('display_name')(e.target.value)} placeholder="Business Plus" required />
-            <Input label="Prix mensuel (FCFA)" type="number" min="0" step="1" value={form.priceXof} onChange={(e) => setField('priceXof')(e.target.value)} required />
+            <Input label="Prix mensuel (FCFA)" hint="Prix mensuel affiché aux clients, en FCFA." type="number" min="0" step="1" value={form.priceXof} onChange={(e) => setField('priceXof')(e.target.value)} required />
           </div>
           <Input label="Accroche commerciale (optionnel)" value={form.tagline} onChange={(e) => setField('tagline')(e.target.value)} placeholder="Pour les équipes qui vendent chaque jour" />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Crédits inclus / mois" type="number" min="0" value={form.monthly_credits} onChange={(e) => setField('monthly_credits')(e.target.value)} />
+            <Input label="Crédits inclus / mois" hint="Crédits ajoutés chaque mois aux abonnés de cette formule." type="number" min="0" value={form.monthly_credits} onChange={(e) => setField('monthly_credits')(e.target.value)} />
             <Input label="Projets maximum" type="number" min="0" value={form.max_projects} onChange={(e) => setField('max_projects')(e.target.value)} />
             <Input label="Scripts / mois" type="number" min="0" value={form.max_scripts_per_month} onChange={(e) => setField('max_scripts_per_month')(e.target.value)} />
             <Input label="Prompts / mois" type="number" min="0" value={form.max_prompts_per_month} onChange={(e) => setField('max_prompts_per_month')(e.target.value)} />

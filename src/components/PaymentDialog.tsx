@@ -512,7 +512,7 @@ export default function PaymentDialog({ open, product, item, title, onClose, onC
                   {order.product === 'studio'
                     ? `${order.credits ?? ''} crédits ont été ajoutés à votre solde Studio.`
                     : 'Votre abonnement SORAHNEX Grow est actif.'}
-                  {' '}Référence : {order.internal_reference}.
+                  {' '}Montant payé : {formatAmount(order.quoted_total_amount ?? order.amount, order.currency)}. Référence : {order.internal_reference}.
                 </p>
               </>
             ) : order.state === 'unapplied' ? (

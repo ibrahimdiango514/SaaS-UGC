@@ -905,9 +905,10 @@ export default function GenerationStudio() {
       )}
 
       <Modal open={projectModal} onClose={() => setProjectModal(false)} title="Nouveau projet UGC" size="sm"
-        description="Utilise la RPC, les quotas et les RLS existants. Aucune table ni politique modifiée."
+        description="Donnez un nom à ce projet : il regroupera vos générations et leurs médias."
         footer={<><Button variant="ghost" onClick={() => setProjectModal(false)}>Annuler</Button><Button onClick={() => void onCreateProject()}>Créer le projet</Button></>}>
-        <input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Ex. Campagne Sérum Éclat" className="studio-input" />
+        <label className="block text-[11px] font-medium text-gris-300">Nom du projet<input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Ex. Campagne Sérum Éclat" aria-label="Nom du projet" className="studio-input mt-1.5" /></label>
+        <p className="mt-2 text-[11px] leading-relaxed text-gris-500">Vous pourrez renommer le projet plus tard depuis sa fiche.</p>
       </Modal>
 
       <footer className="mx-auto mt-2 flex w-full max-w-[1400px] flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 text-[10px] text-gris-600 sm:px-6">

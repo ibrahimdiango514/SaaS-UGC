@@ -321,6 +321,10 @@ export default function StudioPricing() {
 
       {/* Packs */}
       <section aria-label="Packs de crédits">
+        <h2 className="text-sm font-semibold text-white">Choisissez votre pack</h2>
+        <p className="mb-3 mt-1 text-[11.5px] leading-relaxed text-gris-500">
+          Chaque pack affiche son prix et le nombre exact de crédits reçus. Même prix au crédit partout, aucune remise cachée.
+        </p>
         <div className="grid gap-3 sm:grid-cols-3">
           {packs.map((pack) => (
             <article
@@ -409,6 +413,9 @@ export default function StudioPricing() {
               className="studio-number mt-1"
               aria-label="Montant de la recharge en FCFA"
             />
+            <span className="mt-1 block text-[10.5px] text-gris-500">
+              Entre {formatXof(recharge.min_xof)} et {formatXof(recharge.max_xof)} — le champ accepte les montants longs, aucun chiffre n’est tronqué.
+            </span>
           </label>
           {!online && (
             <div className="text-[11px] text-gris-400">

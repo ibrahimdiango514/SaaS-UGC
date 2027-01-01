@@ -377,7 +377,8 @@ export function ExtendPanel({
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#67E8F9]/80"><Scissors size={12} /> Extension vidéo</p>
             <h2 className="mt-1 text-[18px] font-semibold text-white">Étendre cette vidéo</h2>
-            <p className="mt-1 truncate text-[11.5px] text-[#7b8792]">Source associée : {source.title}</p>
+            <p className="mt-1 text-[11.5px] text-[#7b8792]">Source associée : {source.title}</p>
+            <p className="mt-2 max-w-md text-[11.5px] leading-relaxed text-[#8c99a4]">Choisissez un modèle compatible, la durée de prolongement, puis décrivez la suite de la scène : le coût en crédits s’affichera avant la confirmation.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fermer le panneau d’extension" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/10 text-[#7b8792] transition hover:text-white">
             <X size={16} />
@@ -411,8 +412,8 @@ export function ExtendPanel({
                       <Check size={11} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12px] font-semibold text-white">{option.name}</span>
-                      <span className="mt-0.5 block truncate text-[10px] text-[#7b8792]">
+                      <span className="block text-[12px] font-semibold leading-snug text-white">{option.name}</span>
+                      <span className="mt-0.5 block text-[10px] leading-relaxed text-[#7b8792]">
                         {extensionKindLabel(option.extensionKind)}
                         {option.duration ? ` · ${option.minSeconds}–${option.maxSeconds} s` : ' · durée fournisseur'}
                       </span>

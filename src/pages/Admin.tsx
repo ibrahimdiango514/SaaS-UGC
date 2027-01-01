@@ -462,13 +462,13 @@ export default function Admin() {
             <CardHeader title="Tarification interne — SORAHNEX Studio" description="Les coûts fournisseur et les conversions restent visibles uniquement dans cette console." />
             <form onSubmit={(e) => void onVideoPricing(e)} className="space-y-4 p-5">
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="Taux USD → FCFA (XOF)" type="number" min="0.0001" step="0.0001" required
+                <Input label="Taux USD → FCFA (XOF)" hint="Conversion des coûts fournisseur libellés en USD." type="number" min="0.0001" step="0.0001" required
                   value={videoPricing.usdToXof} onChange={(e) => setVideoPricing((v) => ({ ...v, usdToXof: e.target.value }))} />
-                <Input label="Valeur d’un crédit (FCFA)" type="number" min="0.0001" step="0.0001" required
+                <Input label="Valeur d’un crédit (FCFA)" hint="Prix d’un crédit Studio dans la grille affichée aux clients." type="number" min="0.0001" step="0.0001" required
                   value={videoPricing.creditValueXof} onChange={(e) => setVideoPricing((v) => ({ ...v, creditValueXof: e.target.value }))} />
-                <Input label="Majoration (%)" type="number" min="0" max="10000" step="0.01" required
+                <Input label="Majoration (%)" hint="Marge appliquée sur le coût fournisseur, en pourcent." type="number" min="0" max="10000" step="0.01" required
                   value={videoPricing.markupPercent} onChange={(e) => setVideoPricing((v) => ({ ...v, markupPercent: e.target.value }))} />
-                <Input label="Coût additionnel par génération (USD)" type="number" min="0" step="0.000001" required
+                <Input label="Coût additionnel par génération (USD)" hint="Frais fixes ajoutés à chaque génération, en USD." type="number" min="0" step="0.000001" required
                   value={videoPricing.additionalCostUsd} onChange={(e) => setVideoPricing((v) => ({ ...v, additionalCostUsd: e.target.value }))} />
               </div>
               <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm">
@@ -599,7 +599,7 @@ export default function Admin() {
       <Modal open={Boolean(editingService)} onClose={() => setEditingService(null)} title="Modifier le service" description={editingService?.display_name}
         footer={<><Button variant="ghost" onClick={() => setEditingService(null)}>Annuler</Button><Button type="submit" form="service-form" loading={busy === 'service'}>Enregistrer</Button></>}>
         <form id="service-form" onSubmit={(e) => void onService(e)} className="space-y-4">
-          <Input label="Coût en crédits" type="number" min={0} max={100000} value={serviceCost} onChange={(e) => setServiceCost(Number(e.target.value))} />
+          <Input label="Coût en crédits" hint="Crédits débités au client à chaque utilisation de ce service." type="number" min={0} max={100000} value={serviceCost} onChange={(e) => setServiceCost(Number(e.target.value))} />
           <Select label="Disponibilité" value={serviceActive ? 'active' : 'inactive'} onChange={(e) => setServiceActive(e.target.value === 'active')}><option value="active">Actif</option><option value="inactive">Inactif</option></Select>
         </form>
       </Modal>

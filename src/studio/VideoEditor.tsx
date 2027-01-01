@@ -855,6 +855,7 @@ export default function VideoEditor() {
           {/* Output Format & Title */}
           <section className="rounded-2xl border border-white/[0.08] bg-[#080410] p-4">
             <p className="text-xs font-semibold text-white">Projet & format de sortie</p>
+            <p className="mt-1 text-[10px] leading-relaxed text-gris-500">Titre du montage et format de la vidéo finale exportée.</p>
             <label className="mt-2 block text-[10px] text-gris-400">Titre du montage
               <input
                 value={project.title}

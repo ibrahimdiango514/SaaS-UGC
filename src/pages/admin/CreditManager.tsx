@@ -124,7 +124,7 @@ export default function CreditManager({ user, onClose, onApplied }: {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Input label="Montant (crédits)" type="number" min={1} max={100000} value={amount}
+            <Input label="Montant (crédits)" hint="Crédits à ajouter (mode Ajouter) ou à retirer (mode Retirer) du solde." type="number" min={1} max={100000} value={amount}
               onChange={(event) => setAmount(event.target.value)} />
             <Input label="Motif (obligatoire, tracé dans l’audit)" value={reason}
               onChange={(event) => setReason(event.target.value)} placeholder="Ex. geste commercial ticket #142" />

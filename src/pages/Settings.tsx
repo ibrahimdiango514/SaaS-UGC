@@ -221,7 +221,7 @@ export default function Settings() {
       {tab === 'profil' && (
         <Card className="max-w-2xl"><CardHeader title="Informations personnelles" description={`Compte : ${user?.email}`} />
           <form onSubmit={(e) => void onSaveProfile(e)} className="space-y-4 p-5">
-            <Input label="Nom affiché" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Votre nom" />
+            <Input label="Nom affiché" hint="Nom présenté dans votre espace SORAHNEX." value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Votre nom" />
             <div className="flex items-center justify-between rounded-xl border border-line bg-white/[0.03] px-4 py-3">
               <span className="text-sm text-gris-400">Rôle du compte</span>
               <Badge tone={isAdmin ? 'success' : 'neutral'}>{isAdmin ? 'Administrateur' : 'Utilisateur'}</Badge>
